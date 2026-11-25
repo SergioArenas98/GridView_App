@@ -26,7 +26,8 @@ match their lengths/hashes. Their restore records embed the complete manifests,
 but the original standalone manifests are missing and both referenced temporary
 backup directories are empty. The archived records are evidence, not available
 131-file operational backups; no restoration capability was re-established.
-Neither original JSON may be deleted before the owner's cleanup confirmation.
+Final cleanup approval was received on 2026-11-25. Both worktree copies were
+removed after re-verifying the private archive; both raw indexes remain preserved there.
 
 ## Baseline and scope
 

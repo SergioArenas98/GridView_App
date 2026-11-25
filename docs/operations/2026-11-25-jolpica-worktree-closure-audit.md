@@ -1,6 +1,6 @@
 # Jolpica development worktree closure audit — 2026-11-25
 
-**Disposition: final cleanup authorized by the product owner on 2026-11-25.**
+**Disposition: cleanup completed and verified on 2026-11-25.**
 The owner confirms **2.0.0+9 is already published on Google Play**; code-8
 records are historical and do not block closure. Authorization covers committing
 the consolidated documentation, verifying preservation, removing the audited
@@ -8,6 +8,34 @@ Jolpica worktree and local branch, and recording the result. Credentials, privat
 backups, release artifacts, catalog evidence, other worktrees and deployed
 infrastructure remain protected. No deployment, provider request, Console
 operation, workflow dispatch or release modification is part of this cleanup.
+
+## Final cleanup outcome
+
+The 12 consolidated Markdown files were reviewed and committed on local master
+as `78304c577bfbb741ff42ea38b486959e607b22de`. The owner-approved cleanup then
+removed the Jolpica worktree contents, Git registration and directory, both
+verified JSON worktree copies, and the local `feat/jolpica-egress-proxy` branch.
+The remote branch was retained. No Git force option or broad cleanup was used.
+
+Windows initially held the empty directory open after Git removed its contents
+and registration. Gracefully closing the retired VS Code workspace (which
+returned to `Gridview_project`) and stopping its local Dart MCP tooling released
+the lock; the empty directory was then deleted nonrecursively. No lock remains.
+
+Final verification confirms 38 to 37 registered worktrees, with all 36 other
+linked worktrees unchanged. All 254 private archive files and 20 indexed U8
+artifacts still match their recorded hashes. Both archived release copies and
+main-checkout source outputs, plus the historical code-8 AAB/mapping, are
+unchanged. R0 and P0 each load ten sources from the main checkout after removal.
+Credentials, private backups, catalog evidence, release worktrees/artifacts and
+deployed infrastructure were preserved. Neither raw U8 JSON was committed.
+
+There is no unresolved worktree-closure blocker or release-status issue.
+Previously documented evidence/custody limitations remain historical facts;
+this cleanup opens no new investigation or release task. The main checkout is
+ready for normal development. Documentation commits are local; nothing was
+pushed. Execution and final verification records are retained in the private
+archive, alongside the original audit inventory.
 
 ## Scope and Git findings
 
@@ -174,7 +202,7 @@ is proposed.
   the private archive stays retained. No tracked historical document is
   proposed for deletion in this consolidation.
 
-## Approved cleanup procedure
+## Approved cleanup procedure — executed
 
 1. Review and commit **only consolidation Markdown files in the main checkout**,
    including this report. Keep raw JSON, archives, release files and secrets
@@ -236,10 +264,11 @@ is proposed.
 
 Consolidation changes **12 Markdown files** in the main checkout. Scope and
 `git diff --check` pass; all **58 local Markdown links** resolve. The cleanup
-PowerShell block parses without execution. All **254 archived source copies**
+PowerShell block was syntax-checked before authorized cleanup. All **254 archived source copies**
 match their manifests, and all **20 indexed evidence artifacts** match their
 original lengths/hashes. Both ten-source R0/P0 corpora load successfully from
-the main checkout using the retained Git pins. The target still has exactly
-the two original untracked JSONs and no tracked change. Historical test counts
+the main checkout using the retained Git pins. Before removal the target had exactly
+the two original untracked JSONs and no tracked change; final verification confirms
+the worktree and local branch are now absent. Historical test counts
 are retained observations, not newly rerun tests. Live provider, staging,
 production and Play checks are outside this documentation change.
