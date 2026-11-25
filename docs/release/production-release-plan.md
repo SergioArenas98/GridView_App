@@ -1,5 +1,33 @@
 # GridView 2.0.0 — production release plan
 
+## Published release and artifact custody — owner confirmation 2026-11-25
+
+The product owner confirms that **2.0.0+9 is correct and already published on
+Google Play**. This supersedes the earlier pending-review and publishing-to-do
+statements below. The code-8 release record is historical, not a release blocker.
+Worktree closure does not reopen Android versioning, signing or publication.
+No Console operation, rebuild or resubmission is part of this cleanup.
+
+Current `master` at `f9e4fcf` declares **2.0.0+9**, following logo commit
+`2e305af`; application ID and namespace remain `com.sejuma.gridview`. The retained
+verified release evidence at `~/.gridview/evidence/play-release-2026-11-24/`
+identifies the historical **2.0.0+8** AAB built from `2fe5712`, SHA-256
+`279659acb46bec3dd603b9f75f0e330ad5c7eb1a0bfd0bcd44e2ad5b861d8a0d`, with matching
+Crashlytics mapping SHA-256
+`0c982e935c9d3d9b9f4eee16be4574e5b2329875a669942b630c879ae68745f2`.
+Both files' hashes were rechecked locally. Keep this historical artifact pair,
+the later main-checkout build and its mapping, and existing release records.
+Their preservation is complete for worktree closure; no further release
+investigation is required by this task.
+
+Signing remains the main checkout's ignored `android/key.properties` and the
+existing upload keystore it references; neither belongs to the Jolpica worktree.
+Do not delete signing files, Firebase configuration, AABs, mappings or private
+release records. Every future versionCode still requires the actual Play
+maximum; neither 8 nor 9 is an invented next release number. The older R3/R6
+procedures below remain release history/guidance, not new work opened by cleanup.
+See [closure audit](../operations/2026-11-25-jolpica-worktree-closure-audit.md).
+
 ## Release readiness checked 2026-11-24
 
 This dated record supersedes older status statements below; the release

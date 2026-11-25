@@ -1,5 +1,23 @@
 # Identity catalog operator runbook — U8 local rehearsal / future rollout
 
+## Current use — consolidated 2026-11-25
+
+U8 below is a historical local rehearsal; U9/U10 and U11 subsequently completed.
+U11 Addenda N-S record runtime cutover, the reviewed inventory change,
+production P0 and genesis. Staging later activated R2; AU-7 is active in
+production. The current runtime uses `optional-drivers`, discovery `off` and
+read-only identity administration. Required classification/standings references
+still fail closed. The U8 `strict/1` limitation and uncommitted-build baseline
+below must not be used as today's deployment instructions.
+
+Use [current backend operations](../technical/GridView_Backend_Operations.md)
+for environment state, monitoring and incident entry points, [U11](GridView_Identity_Catalog_U11.md)
+for remote recovery evidence and role/approval decisions, and ADRs 0029-0031
+for authority rules. Every new remote mutation still needs its own authorization.
+An old gate's approval does not authorize a repeat. Local worktree/branch names
+in dated records are provenance; use a clean checkout of the reviewed commit
+and repository-relative `services/edge-api` for maintenance.
+
 This is a review artifact. **NOT EXECUTED / FUTURE APPROVAL REQUIRED** applies
 to every remote inspection, secret/configuration change, deployment, import,
 activation, synchronization and publication below. U8 authorizes only isolated
@@ -304,7 +322,8 @@ Record active revision/sequence, dataset/projection, pin adoption and latency,
 complete context load time, administrative deadlines, logical/physical storage,
 backlog age, discovery losses/failures, stale/conflicting operations, required
 unknown rows, hold/block reasons and D14–D16 refusals. Retain existing
-coordination/publication budgets, two-second pin attempts (one identical retry),
+coordination/publication budgets, ten-second pin attempts (one identical retry;
+ADR 0031 amendment of 2026-11-23),
 ten-second admin namespace deadline and all byte/capacity caps. R0 measurements
 do not certify the accepted maximum. Stop rather than enlarge limits to pass.
 

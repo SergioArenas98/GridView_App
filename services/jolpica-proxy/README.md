@@ -5,8 +5,14 @@ built-ins at runtime. No framework, database, cache, queue, retries, data
 normalization or scheduling. GridView still owns reservations, pacing, 429
 holds, validation, synchronization, reconciliation and publication.
 
-Phase 2 provides code, offline tests and deployment templates. Nothing is
-provisioned or activated. Live provider tests require separate authorization.
+**Current role (2026-11-25):** this transport supports the active production
+automatic-update path (AU-7, owner acceptance 2026-11-24). Staging also selects
+it but is deliberately unscheduled. The original Phase 2/3 preparation steps
+below are retained as provisioning guidance, not current deployment status.
+See [current backend operations](../../docs/technical/GridView_Backend_Operations.md)
+for monitoring, failure handling and recovery. Live provider tests still need
+separate authorization. Retiring the development worktree does not retire this
+deployed service or its source directory.
 
 ## Contract and security
 
@@ -115,7 +121,7 @@ cd ../edge-api
 npm test -- test/providers/jolpica-proxy-compatibility.test.mjs test/providers/jolpica-transport.test.ts test/config/jolpica-transport.test.ts test/sync/coordinated/entry-points/proxy-transport.test.ts --maxWorkers=1
 ```
 
-## Later Webdock deployment — Phase 3 authorization required
+## Provisioning reference — separate deployment authorization required
 
 1. Confirm VPS resources, Linux image with systemd 247+ credentials support, patched
    Node at `/usr/bin/node`, Caddy version, SSH access, a DNS-only hostname pointing
@@ -152,7 +158,7 @@ npm test -- test/providers/jolpica-proxy-compatibility.test.mjs test/providers/j
    Preserve existing holds/state; no schedules or production activation are part
    of this phase. A dedicated public IP does not guarantee provider acceptance.
 
-Caddyfile syntax was adapted offline with Caddy 2.11.9. Native systemd/Caddy runtime validation, TLS issuance/renewal and actual egress
+Caddyfile syntax was adapted offline with Caddy 2.11.9. At Phase 2, native systemd/Caddy runtime validation, TLS issuance/renewal and actual egress
 verification require the later Linux environment. Offline tests do not establish
 those operational properties or measured VPS capacity.
 
@@ -160,7 +166,10 @@ References: [Node HTTPS](https://nodejs.org/api/https.html#httpsrequestoptions-c
 [Caddy transport/retries](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy),
 [systemd credentials](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html#LoadCredential=).
 
-## Removal
+## Service decommissioning — separate from worktree cleanup
+
+This procedure changes production dependencies and needs its own reviewed
+authorization. Do not execute it as part of closing a local development worktree.
 
 1. Select direct transport in Cloudflare (`JOLPICA_TRANSPORT=direct`, or unset)
    through an authorized deployment. Verify direct operation under existing

@@ -6,6 +6,28 @@ U8 authorizes local synthetic operations only.
 U9/U10/U11, real curation, remote configuration/provisioning, live providers,
 operational synchronization/publication and production remain unauthorized.
 
+**Archival clarification, 2026-11-25.** The authorization/status statements in
+this report apply to U8's 2026-11-15 session. Later U11 gates and AU-7 have their
+own executed records; see [current operations](../technical/GridView_Backend_Operations.md).
+The two evidence indexes named below remained untracked and are intentionally
+not added to Git. Both were inspected and hash-verified during the
+[closure audit](2026-11-25-jolpica-worktree-closure-audit.md), then copied with
+their raw evidence and test logs to the private archive
+`~/.gridview/custody/jolpica-worktree-2026-11-25/files/` (original relative paths).
+They contain local filesystem paths and synthetic installation/checkpoint IDs;
+no authentication secret or private key was found in either index. The initial
+index is pre-correction history; the final index supersedes it for acceptance.
+
+The corrected results, R0 hashes, parity counts, recovery-verifier defect/fix
+and local-only capacity limits are already recorded in this committed report.
+The private indexes add exact artifact hashes/lengths, per-run UUIDs, table
+inventories and measurements for provenance. All 20 indexed artifacts still
+match their lengths/hashes. Their restore records embed the complete manifests,
+but the original standalone manifests are missing and both referenced temporary
+backup directories are empty. The archived records are evidence, not available
+131-file operational backups; no restoration capability was re-established.
+Neither original JSON may be deleted before the owner's cleanup confirmation.
+
 ## Baseline and scope
 
 Work is restricted to `Gridview-jolpica-proxy`, branch
@@ -163,7 +185,7 @@ activate: effective semantics match but original receipts and authority are
 not inherited. This distinction prevents revision-export integrity from being
 misrepresented as general operational restoration.
 
-[The corrected evidence index](identity-u8-evidence-final.json) records SHA-256/length and paths
+The privately archived corrected evidence index, `identity-u8-evidence-final.json`, records SHA-256/length and paths
 for all ten final full-suite evidence groups, including the complete recovery
 manifest's path/hash, checked active checkpoint and hash-identified cold backup
 directory. The selected operational backup contains **131 files**. The full
@@ -316,7 +338,7 @@ results directly; retained log files are not claimed for those executions.
 Initial focused command `npm test -- test/identity/integration --maxWorkers=1
 --testTimeout=30000` exited 0: **43 passed in five files**, zero failures,
 timeouts or skips, **86.89 s**. See
-[the focused log](../../services/edge-api/identity-u8-focused-final.log).
+the privately archived `services/edge-api/identity-u8-focused-final.log`.
 It includes the strengthened two-revision restore/irreversible-flag case.
 
 | Validation                          | Result                                                                                                                                      |
@@ -336,7 +358,7 @@ It includes the strengthened two-revision restore/irreversible-flag case.
 | Final preservation / whitespace     | All **1,505** original files byte-identical, zero missing; branch/HEAD/index and prior expanded status entries preserved; diff check passed |
 
 The full command was `npm test -- --maxWorkers=1 --testTimeout=30000`.
-[The final full log](../../services/edge-api/identity-u8-full-final.log) includes
+The privately archived `services/edge-api/identity-u8-full-final.log` includes
 all U1–U7 identity/admin/security/role/batch/canonical-export regressions,
 coordinated sync and verification, reconciliation/lease/sequencer and D14–D16
 guards, provider transport/network containment, public API and all 43 new U8
@@ -354,7 +376,7 @@ The lockfile retained SHA-256
 The separate final command used `flutter --no-version-check test --no-pub
 --concurrency=1` with the seven database/repository/sync files from design T33
 plus `mapping_test.dart`, `dto_parsing_test.dart` and `api_failure_test.dart`.
-[The Flutter result summary](../../services/edge-api/identity-u8-flutter-result.log)
+The privately archived `services/edge-api/identity-u8-flutter-result.log`
 records the exact command and the 143-pass result. Existing Drift multiple-
 database debug warnings appeared during deliberate on-disk reopen cases and
 were not suppressed. There was no UI-redesign access or Flutter/Android edit.
@@ -397,8 +419,8 @@ acceptance result.
 --testTimeout=30000` exited **0** with **6,247 passed**, the same **six existing
 opt-in skips**, zero failures/timeouts; **307 passed files and three skipped
 (310 total)**, **670.29 seconds**. All **44 U8 tests** are included. See
-[the corrected full log](../../services/edge-api/identity-u8-cold-copy-full-final.log)
-and [corrected focused log](../../services/edge-api/identity-u8-cold-copy-focused.log).
+the privately archived `services/edge-api/identity-u8-cold-copy-full-final.log`
+and `services/edge-api/identity-u8-cold-copy-focused.log`.
 No production/test code changed after this corrected full run. The separate
 143-pass Flutter result remains applicable: client source and its lockfile are
 byte-identical, and the correction touches only the Node test recovery helper
@@ -425,6 +447,8 @@ Added tests/support under `services/edge-api/test/identity/integration/`:
 and five JSON records: `identity-u8-session-baseline.json`,
 `identity-u8-evidence.json`, `identity-u8-preservation.json`,
 `identity-u8-evidence-final.json`, `identity-u8-preservation-final.json`.
+The two evidence indexes are private archival records, not committed additions;
+the original inventory below describes the session's nonignored paths.
 The first evidence/preservation records retain the pre-correction snapshot.
 There are **16 added
 tracked/nonignored paths**, including the preservation artifact itself, and

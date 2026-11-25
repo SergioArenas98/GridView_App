@@ -1,5 +1,17 @@
 # GridView identity catalog - U11: staging preflight, strict rollout packet and go/no-go
 
+**Reading this history (2026-11-25).** The initial NO-GO and later addenda are
+dated evidence, not current deployment instructions. U11 closed in Addendum S;
+PR #111 merged with ancestry preserved at `627ff58`, and AU-7 subsequently became
+active (accepted 2026-11-24). Staging R2 and its corrected scheduled-path check
+completed on 2026-11-23; staging is intentionally unscheduled again. See
+[current operations](../technical/GridView_Backend_Operations.md) for maintenance.
+Portable encrypted R1/R2/P0 custody remains incomplete in the inspected private
+records; the recovery-drill Worker's last recorded deployment is historical and
+was not rechecked or removed by this audit. The U8 indexes are privately archived
+with their raw artifacts; their synthetic cold-copy evidence is not production
+recovery evidence. See [closure audit](2026-11-25-jolpica-worktree-closure-audit.md).
+
 - Date: 2026-11-17 (preflight window 18:05-18:25Z)
 - Worktree: `Gridview-jolpica-proxy`, branch `feat/jolpica-egress-proxy`, HEAD
   `027da5da59bf6b8c75a3fc432ef4fdc691772528`, index empty, U0-U10 uncommitted.

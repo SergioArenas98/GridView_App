@@ -1,8 +1,15 @@
 # Staging-only proxy activation
 
-Prepared procedure, not an executed deployment. Every live deployment, secret
-upload and provider probe below needs separate authorization. Work only in
-`Gridview-jolpica-proxy`, branch `feat/jolpica-egress-proxy`.
+Historical activation procedure, retained for controlled deployment and secret
+transfer. Staging and production now select the proxy; see
+[current operations](../../../docs/technical/GridView_Backend_Operations.md).
+The baseline versions, three-class configuration and staging-only restriction
+below describe the original activation, not today's deployment delta. Reconcile
+against current committed configuration and live state before reusing it.
+
+Every live deployment, secret upload and provider probe needs separate
+authorization. Use a clean checkout of the reviewed commit and run commands
+from `services/edge-api`; no branch or Windows worktree name is required.
 
 ## Baseline and deployment delta
 
