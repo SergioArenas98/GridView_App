@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router/entity_navigation.dart';
 import '../../../app/router/route_paths.dart';
+import '../../../core/media/media_image_loader.dart';
 import '../../../core/theme/theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/application/providers.dart';
@@ -14,13 +15,16 @@ import '../application/standings_providers.dart';
 import '../application/standings_state.dart';
 import '../application/standings_ui_state.dart';
 import 'standings_row_view.dart';
+import 'widgets/compact_standings_card.dart';
+import 'widgets/constructor_standings_card.dart';
+import 'widgets/driver_standings_card.dart';
 import 'widgets/standings_header.dart';
 import 'widgets/standings_status_block.dart';
 import 'widgets/standings_table.dart';
 
 /// The Standings branch, in Primer V2 (Step 55C.5): the drivers' and
 /// constructors' championship tables for the resolved season, read from Drift
-/// in their delivered order, as a timing-sheet ranking.
+/// in their delivered order, with a featured first card and compact livery cards.
 ///
 /// The title row, the season row and the championship selector are pinned
 /// above the selected table; that table's freshness caption, provisional
@@ -124,9 +128,10 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
     final StandingsChampionship selected = state.selected;
     final int? season = state.season;
     final bool showMock = ref.watch(usesMockDataProvider);
-
     return Scaffold(
-      backgroundColor: context.gvPrimer.surface.page,
+      backgroundColor: context.gvPrimer.brightness == Brightness.dark
+          ? standingsDarkPage
+          : context.gvPrimer.surface.page,
       body: SafeArea(
         // Step 55C.15R: the header stays pinned unless it would leave the
         // list less than two targets (a short viewport at large text with the
@@ -159,7 +164,19 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
   }
 }
 
-class _DriversTable extends StatelessWidget {
+typedef DriverStandingPortraitKey = ({
+  int season,
+  String driverId,
+  String constructorId,
+});
+
+/// The pilot supplies season- and team-matched driver portraits in review only.
+final driverStandingsPortraitsProvider =
+    Provider<Map<DriverStandingPortraitKey, MediaImageRequest>>(
+      (Ref ref) => const {},
+    );
+
+class _DriversTable extends ConsumerWidget {
   const _DriversTable({
     required this.state,
     required this.controller,
@@ -173,8 +190,11 @@ class _DriversTable extends StatelessWidget {
   final Future<void> Function() onRefresh;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final StandingsFormatter format = _formatter(context);
+    final String pointsUnit = format.pointsUnit;
+    final portraits = ref.watch(driverStandingsPortraitsProvider);
     return switch (state) {
       StandingsLoading<DriverStandingEntry>() => const StandingsSkeleton(),
       StandingsFirstLoadError<DriverStandingEntry>(
@@ -226,8 +246,34 @@ class _DriversTable extends StatelessWidget {
             showMock: showMock,
             provisional: provisional == StandingsProvisionalSummary.provisional,
           ),
-          rows: _driverRowViews(context, rows, provisional),
-          pointsUnit: _formatter(context).pointsUnit,
+          rows: _driverRowViews(format, rows, provisional),
+          cardBuilder: (int index, StandingsRowView row, VoidCallback open) {
+            final DriverStandingEntry entry = rows[index];
+            final String? constructorId = entry.constructorId;
+            final MediaImageRequest? portrait = constructorId == null
+                ? null
+                : portraits[(
+                    season: season,
+                    driverId: entry.driverId,
+                    constructorId: constructorId,
+                  )];
+            return index == 0
+                ? DriverStandingsCard(
+                    row: row,
+                    team: entry.constructorName,
+                    wins: format.wins(entry.wins),
+                    pointsUnit: pointsUnit,
+                    onOpen: open,
+                    portrait: portrait,
+                  )
+                : CompactStandingsCard(
+                    row: row,
+                    pointsUnit: pointsUnit,
+                    illustration: StandingsIllustration.portrait,
+                    artwork: portrait,
+                    onOpen: open,
+                  );
+          },
           // The table's exact season travels with the entity, so a historical
           // route opens that season's profile rather than the current one.
           onOpen: (String id) =>
@@ -237,7 +283,15 @@ class _DriversTable extends StatelessWidget {
   }
 }
 
-class _ConstructorsTable extends StatelessWidget {
+/// Artwork requests must match both the constructor and the standings season.
+/// The review harness supplies local art through an override. Until verified
+/// season-specific media is available, the app uses the livery surface alone.
+final constructorStandingsArtProvider =
+    Provider<Map<({int season, String constructorId}), MediaImageRequest>>(
+      (Ref ref) => const {},
+    );
+
+class _ConstructorsTable extends ConsumerWidget {
   const _ConstructorsTable({
     required this.state,
     required this.controller,
@@ -251,8 +305,10 @@ class _ConstructorsTable extends StatelessWidget {
   final Future<void> Function() onRefresh;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final artwork = ref.watch(constructorStandingsArtProvider);
+    final String pointsUnit = _formatter(context).pointsUnit;
     return switch (state) {
       StandingsLoading<ConstructorStandingEntry>() => const StandingsSkeleton(),
       StandingsFirstLoadError<ConstructorStandingEntry>(
@@ -305,7 +361,24 @@ class _ConstructorsTable extends StatelessWidget {
             provisional: provisional == StandingsProvisionalSummary.provisional,
           ),
           rows: _constructorRowViews(context, rows, provisional),
-          pointsUnit: _formatter(context).pointsUnit,
+          cardBuilder: (int index, StandingsRowView row, VoidCallback open) {
+            final MediaImageRequest? car =
+                artwork[(season: season, constructorId: row.entityId)];
+            return index == 0
+                ? ConstructorStandingsCard(
+                    row: row,
+                    pointsUnit: pointsUnit,
+                    artwork: car,
+                    onOpen: open,
+                  )
+                : CompactStandingsCard(
+                    row: row,
+                    pointsUnit: pointsUnit,
+                    illustration: StandingsIllustration.car,
+                    artwork: car,
+                    onOpen: open,
+                  );
+          },
           onOpen: (String id) =>
               context.openEntity(RoutePaths.constructor(id), season: season),
         ),
@@ -333,11 +406,10 @@ Widget _firstLoadError(
 );
 
 List<StandingsRowView> _driverRowViews(
-  BuildContext context,
+  StandingsFormatter format,
   List<DriverStandingEntry> rows,
   StandingsProvisionalSummary provisional,
 ) {
-  final StandingsFormatter format = _formatter(context);
   final bool tied = hasTiedLeaders(
     rows.map((DriverStandingEntry r) => r.position),
   );

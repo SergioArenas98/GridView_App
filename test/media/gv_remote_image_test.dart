@@ -30,6 +30,7 @@ Widget _host({
   bool disableAnimations = false,
   Size size = const Size(400, 800),
   bool showPlaceholder = true,
+  ValueChanged<bool>? onImageAvailabilityChanged,
 }) {
   final Widget image = GvRemoteImage(
     request: request,
@@ -38,6 +39,7 @@ Widget _host({
     decorative: decorative,
     semanticLabel: semanticLabel,
     showPlaceholder: showPlaceholder,
+    onImageAvailabilityChanged: onImageAvailabilityChanged,
   );
   return MaterialApp(
     theme: theme ?? buildGridViewDarkTheme(),
@@ -174,6 +176,36 @@ void main() {
 
       expect(find.byType(Image), findsOneWidget);
       expect(loader.fetches, isEmpty);
+    });
+
+    testWidgets('decoded image availability follows the rendered frame', (
+      WidgetTester tester,
+    ) async {
+      final List<bool> availability = <bool>[];
+      final FakeMediaImageLoader loader = FakeMediaImageLoader(
+        cachedFiles: <String, File>{_request.cacheKey: image},
+      );
+      await tester.pumpWidget(
+        _host(loader: loader, onImageAvailabilityChanged: availability.add),
+      );
+      expect(availability, isEmpty);
+      for (int frame = 0; frame < 40 && availability.isEmpty; frame++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+      expect(availability, <bool>[true]);
+
+      await tester.pumpWidget(
+        _host(
+          loader: loader,
+          request: null,
+          onImageAvailabilityChanged: availability.add,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(availability, <bool>[true, false]);
     });
 
     testWidgets('a fetched file renders', (WidgetTester tester) async {

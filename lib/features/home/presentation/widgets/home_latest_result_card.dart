@@ -9,14 +9,10 @@ import '../../application/home_state.dart';
 import '../../domain/home_race_winner.dart';
 import '../home_formatting.dart';
 import '../home_status_kinds.dart';
+import 'home_card_style.dart';
 import 'home_primer_parts.dart';
 
-/// The latest completed Grand Prix (`refinement-01` `.result`): an open
-/// composition on the page with the section title and status chips, the
-/// condensed event name, the round and location line, the oxide "Winner" tag
-/// with the winner and team, and the "View Grand Prix" link, over a faint
-/// outlined watermark of the event's own round number. The whole section opens
-/// the Grand Prix; only the link is focusable and announced as the link.
+/// The latest completed Grand Prix, read alongside its cached race winner.
 ///
 /// Result enrichment stays strictly additive:
 /// - a winner is shown only when the read model resolved one from an already
@@ -64,156 +60,130 @@ class HomeLatestResultCard extends StatelessWidget {
         module.event.grandPrix.endDate,
       ),
     ].join(' · ');
-    final bool dark = roles.brightness == Brightness.dark;
+    final TextStyle small = homeTextStyle(
+      size: 13,
+      height: 1.3,
+      color: roles.text.secondary,
+    );
+    final Widget event = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Semantics(
+          header: true,
+          child: HomeDisplayText(
+            module.event.grandPrix.name,
+            size: 21,
+            cap: 33,
+            weight: 820,
+            width: 88,
+            height: 1.08,
+            color: roles.text.primary,
+          ),
+        ),
+        const SizedBox(height: 4),
+        HomeReadable(child: Text(meta, style: small)),
+      ],
+    );
+    final Widget outcome = winner == null
+        ? HomeReadable(
+            child: Text(
+              resultStatus != null
+                  ? l10n.homeWinnerUnavailable
+                  : _uncachedResultMessage(l10n),
+              style: small,
+            ),
+          )
+        : MergeSemantics(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(l10n.homeWinnerLabel, style: small),
+                const SizedBox(height: 3),
+                HomeDisplayText(
+                  winner.name,
+                  size: 18,
+                  cap: 28,
+                  weight: 800,
+                  width: 90,
+                  height: 1.12,
+                  color: roles.text.primary,
+                ),
+                if (winner.teamName case final String team)
+                  Text(team, style: small),
+              ],
+            ),
+          );
 
     return HomeStretchedLink(
       key: const ValueKey<String>('home-latest-result'),
       onOpen: onOpen,
-      child: Stack(
-        clipBehavior: Clip.none,
+      ringGeometry: GvPrimerFocusGeometry.leaderRow,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Positioned(
-            right: -8,
-            bottom: 4,
-            child: ExcludeSemantics(
-              child: _Watermark(
-                text: '${module.round}',
-                // Chalk 11% (Dark) / Graphite 10% (Light) stroke: token map §5.
-                color: roles.text.primary.withValues(alpha: dark ? 0.11 : 0.10),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          SizedBox(
+            key: const ValueKey<String>('home-latest-result-head'),
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 8,
               children: <Widget>[
-                // `.result__head`: flex-wrap with space-between. The row takes
-                // the full width so the heading sits at the start and the
-                // chips at the end; when both cannot fit, the chips wrap to
-                // the start of the next line (a run of one), never clipped.
-                // Wrap follows the ambient text direction (RTL mirrors it).
-                SizedBox(
-                  key: const ValueKey<String>('home-latest-result-head'),
-                  width: double.infinity,
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 12,
-                    runSpacing: 8,
-                    children: <Widget>[
-                      GvPrimerSectionTitle(l10n.homeLatestResult),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: <Widget>[
-                          if (showEventStatus)
-                            GvPrimerStatusChip(
-                              label: requiredEventStatusLabel(l10n, status),
-                              kind: homeEventStatusKind(status),
-                            ),
-                          if (resultStatus != null)
-                            GvPrimerStatusChip(
-                              label: resultStatusLabel(l10n, resultStatus),
-                              kind: homeResultStatusKind(resultStatus),
-                            ),
-                        ],
+                GvPrimerSectionTitle(l10n.homeLatestResult),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: <Widget>[
+                    if (showEventStatus)
+                      GvPrimerStatusChip(
+                        label: requiredEventStatusLabel(l10n, status),
+                        kind: homeEventStatusKind(status),
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Semantics(
-                  header: true,
-                  child: HomeDisplayText(
-                    module.event.grandPrix.name,
-                    size: 26,
-                    cap: 38,
-                    weight: 800,
-                    width: 80,
-                    height: 1.05,
-                    tracking: -0.02,
-                    color: roles.text.primary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                HomeReadable(
-                  child: Text(
-                    meta,
-                    style: homeTextStyle(color: roles.text.secondary),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                if (winner != null)
-                  MergeSemantics(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        HomeLiveryTag(l10n.homeWinnerLabel),
-                        const SizedBox(height: 8),
-                        HomeDisplayText(
-                          winner.name,
-                          size: 28,
-                          cap: 40,
-                          weight: 800,
-                          width: 84,
-                          height: 1.05,
-                          tracking: -0.02,
-                          color: roles.text.primary,
-                        ),
-                        if (winner.teamName case final String team)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Text(
-                              team,
-                              style: homeTextStyle(color: roles.text.secondary),
-                            ),
-                          ),
-                      ],
-                    ),
-                  )
-                else
-                  HomeReadable(
-                    child: Text(
-                      // A cached classification that named no resolvable
-                      // winner is a different fact from having none at all.
-                      resultStatus != null
-                          ? l10n.homeWinnerUnavailable
-                          : _uncachedResultMessage(l10n),
-                      style: homeTextStyle(color: roles.text.secondary),
-                    ),
-                  ),
-                const SizedBox(height: 8),
-                HomeStretchedLinkAnchor(
-                  semanticLabel: l10n.homeOpenGrandPrix,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minHeight: GvPrimerLayout.minTarget,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Flexible(
-                          child: Text(
-                            l10n.homeOpenGrandPrix,
-                            style: homeTextStyle(
-                              weight: 700,
-                              height: 1.3,
-                              color: roles.text.primary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        GvPrimerIcon(
-                          GvPrimerGlyph.arrowRight,
-                          size: 24,
-                          color: roles.text.primary,
-                        ),
-                      ],
-                    ),
-                  ),
+                    if (resultStatus != null)
+                      GvPrimerStatusChip(
+                        label: resultStatusLabel(l10n, resultStatus),
+                        kind: homeResultStatusKind(resultStatus),
+                      ),
+                  ],
                 ),
               ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          DecoratedBox(
+            decoration: homePanelDecoration(roles),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      if (constraints.maxWidth < 272 ||
+                          MediaQuery.textScalerOf(context).scale(16) > 21) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            event,
+                            const SizedBox(height: 10),
+                            outcome,
+                          ],
+                        );
+                      }
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Expanded(flex: 6, child: event),
+                          const SizedBox(width: 14),
+                          Expanded(flex: 4, child: outcome),
+                        ],
+                      );
+                    },
+                  ),
+                  HomeCardAction(l10n.homeOpenGrandPrix),
+                ],
+              ),
             ),
           ),
         ],
@@ -227,38 +197,4 @@ class HomeLatestResultCard extends StatelessWidget {
       module.event.grandPrix.hasResults
       ? l10n.homeResultNotLoaded
       : l10n.homeResultUnavailable;
-}
-
-/// The outlined round numeral behind the section (`.result__mark`): 160px
-/// capped at 170, weight 900, `wdth` 125, 1.5px stroke, no fill. Decoration
-/// that repeats a real value; never read.
-class _Watermark extends StatelessWidget {
-  const _Watermark({required this.text, required this.color});
-
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final TextStyle base = homeDisplayStyle(
-      MediaQuery.textScalerOf(context),
-      size: 160,
-      cap: 170,
-      weight: 900,
-      width: 125,
-      height: 0.8,
-      tracking: -0.06,
-      tabular: true,
-    );
-    return Text(
-      text,
-      textScaler: TextScaler.noScaling,
-      style: base.copyWith(
-        foreground: Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.5
-          ..color = color,
-      ),
-    );
-  }
 }

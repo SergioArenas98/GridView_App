@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/app_localizations.dart';
+import 'home_card_style.dart';
 import 'home_primer_parts.dart';
 
 /// One Explore shortcut.
@@ -46,7 +47,7 @@ class HomeExploreStrip extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         GvPrimerSectionTitle(l10n.homeQuickLinks),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
             final bool narrow =
@@ -60,11 +61,7 @@ class HomeExploreStrip extends StatelessWidget {
                 _link(context, roles, links[i], narrow, separated: i > 0),
             ];
             return DecoratedBox(
-              decoration: BoxDecoration(
-                color: roles.surface.band,
-                border: Border.all(color: roles.line.subtle),
-                borderRadius: BorderRadius.circular(GvPrimerLayout.radiusMd),
-              ),
+              decoration: homePanelDecoration(roles),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(
                   GvPrimerLayout.radiusMd - 1,
@@ -105,7 +102,12 @@ class HomeExploreStrip extends StatelessWidget {
     );
     final Widget label = Text(
       link.label,
-      style: homeTextStyle(weight: 700, height: 1.3, color: roles.text.primary),
+      style: homeTextStyle(
+        size: 14,
+        weight: 700,
+        height: 1.3,
+        color: roles.text.primary,
+      ),
     );
     final Widget body = narrow
         ? ConstrainedBox(
@@ -122,13 +124,13 @@ class HomeExploreStrip extends StatelessWidget {
             ),
           )
         : ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 84),
+            constraints: const BoxConstraints(minHeight: 66),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.end,
-                children: <Widget>[icon, const SizedBox(height: 10), label],
+                children: <Widget>[icon, const SizedBox(height: 5), label],
               ),
             ),
           );

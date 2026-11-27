@@ -67,6 +67,8 @@ flutter:
   uses-material-design: true
   generate: true
   assets:
+    # GridView's launcher mark, cropped for the Constructors header.
+    - assets/branding/gridview-mark.png
     # Dev/staging-only fixture snapshots served by the injected fixture API.
     # OpenAPI-valid; never used in production builds (see FixtureGridViewApi).
     - assets/dev_fixtures/

@@ -10,8 +10,9 @@ import 'gv_primer_livery_cut.dart';
 /// The Primer V2 segmented selector (Standings championship, Explore
 /// category; `selector.css`, DK-2, DK-3, LT-4).
 ///
-/// - Selection: a flat Red Oxide slab cut at 12° (no gradient, no underline,
-///   no extra tick), Chalk label at weight 800; unselected labels
+/// - Default selection: a flat Red Oxide slab cut at 12°, with a Chalk label
+///   at weight 800. An optional palette provides a recessed rail and a
+///   shaded selection. Unselected labels use
 ///   `text.secondary` at 600 on the band container.
 /// - Semantics: each option is a button with the `selected` flag, as the
 ///   legacy control.
@@ -31,11 +32,19 @@ class GvPrimerSegmentedControl extends StatelessWidget {
     required this.selectedIndex,
     required this.onChanged,
     this.optionPadding = 12,
+    this.compact = false,
+    this.palette,
   }) : assert(segments.length >= 2);
 
   final List<String> segments;
   final int selectedIndex;
   final ValueChanged<int> onChanged;
+
+  /// Tightens the frame while keeping the 48dp option targets.
+  final bool compact;
+
+  /// A scoped palette for the recessed rail and shaded selection.
+  final ({Color container, Color selected, Color edge})? palette;
 
   /// Horizontal padding inside each option: 12 (Standings) or 10 (Explore);
   /// the prototypes differ and whether that is intended is not recorded.
@@ -54,11 +63,22 @@ class GvPrimerSegmentedControl extends StatelessWidget {
     final GvPrimerSurfaceData surface = GvPrimerSurface.of(context);
     final GvPrimerSelectorRoles sel = surface.roles.selector;
     final TextScaler scaler = MediaQuery.textScalerOf(context);
+    final bool dark = surface.roles.brightness == Brightness.dark;
+    final colors = palette;
+    final double inset = compact ? 1 : _containerPadding;
+    final double radius = compact ? 10 : _radius;
+    final Widget slab = colors == null
+        ? DecoratedBox(
+            decoration: ShapeDecoration(
+              color: sel.selectedSlab,
+              shape: GvLiveryCut(radius: compact ? 4 : 6),
+            ),
+          )
+        : _InsetSelection(fill: colors.selected, edge: colors.edge);
 
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final double inner =
-            constraints.maxWidth - 2 * (_border + _containerPadding);
+        final double inner = constraints.maxWidth - 2 * (_border + inset);
         final GvPrimerFit fit = gvPrimerChooseFit(
           labels: segments,
           fontSize: _fontSize,
@@ -72,19 +92,35 @@ class GvPrimerSegmentedControl extends StatelessWidget {
           optionPadding: optionPadding,
           slabs: slabs,
           roles: sel,
+          slab: slab,
+          slabInset: compact ? 5 : -slabOverhang,
           onChanged: onChanged,
         );
         return Container(
           decoration: BoxDecoration(
             color: sel.container,
-            borderRadius: BorderRadius.circular(_radius),
+            gradient: colors == null
+                ? null
+                : LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: <Color>[
+                      Color.lerp(
+                        colors.container,
+                        Colors.black,
+                        dark ? 0.24 : 0.06,
+                      )!,
+                      colors.container,
+                    ],
+                  ),
+            borderRadius: BorderRadius.circular(radius),
             border: Border.all(color: surface.roles.line.subtle),
           ),
           child: ClipRRect(
             // `overflow: hidden` clips the slab overhang at the padding box.
-            borderRadius: BorderRadius.circular(_radius - _border),
+            borderRadius: BorderRadius.circular(radius - _border),
             child: Padding(
-              padding: const EdgeInsets.all(_containerPadding),
+              padding: EdgeInsets.all(inset),
               child: Stack(
                 children: <Widget>[
                   ExcludeSemantics(
@@ -101,6 +137,49 @@ class GvPrimerSegmentedControl extends StatelessWidget {
   }
 }
 
+class _InsetSelection extends StatelessWidget {
+  const _InsetSelection({required this.fill, required this.edge});
+
+  final Color fill;
+  final Color edge;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 3),
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: edge.withValues(alpha: 0.57),
+          shape: const GvLiveryCut(radius: 7),
+          shadows: const <BoxShadow>[
+            BoxShadow(
+              color: Color(0x30101828),
+              blurRadius: 5,
+              offset: Offset(0, 1),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(0.8),
+          child: DecoratedBox(
+            decoration: ShapeDecoration(
+              shape: const GvLiveryCut(radius: 6),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: <Color>[
+                  Color.lerp(fill, edge, 0.19)!,
+                  Color.lerp(fill, Colors.black, 0.26)!,
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _SegmentLayer extends StatelessWidget {
   const _SegmentLayer({
     required this.segments,
@@ -109,6 +188,8 @@ class _SegmentLayer extends StatelessWidget {
     required this.optionPadding,
     required this.slabs,
     required this.roles,
+    required this.slab,
+    required this.slabInset,
     required this.onChanged,
   });
 
@@ -118,6 +199,8 @@ class _SegmentLayer extends StatelessWidget {
   final double optionPadding;
   final bool slabs;
   final GvPrimerSelectorRoles roles;
+  final Widget slab;
+  final double slabInset;
   final ValueChanged<int> onChanged;
 
   @override
@@ -131,6 +214,8 @@ class _SegmentLayer extends StatelessWidget {
           optionPadding: optionPadding,
           slabOnly: slabs,
           roles: roles,
+          slab: slab,
+          slabInset: slabInset,
           onTap: () => onChanged(i),
         ),
     ];
@@ -157,6 +242,8 @@ class _Segment extends StatelessWidget {
     required this.optionPadding,
     required this.slabOnly,
     required this.roles,
+    required this.slab,
+    required this.slabInset,
     required this.onTap,
   });
 
@@ -166,6 +253,8 @@ class _Segment extends StatelessWidget {
   final double optionPadding;
   final bool slabOnly;
   final GvPrimerSelectorRoles roles;
+  final Widget slab;
+  final double slabInset;
   final VoidCallback onTap;
 
   @override
@@ -202,16 +291,11 @@ class _Segment extends StatelessWidget {
         children: <Widget>[
           if (selected)
             Positioned(
-              left: -GvPrimerSegmentedControl.slabOverhang,
-              right: -GvPrimerSegmentedControl.slabOverhang,
+              left: slabInset,
+              right: slabInset,
               top: 0,
               bottom: 0,
-              child: DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: roles.selectedSlab,
-                  shape: const GvLiveryCut(radius: 6),
-                ),
-              ),
+              child: slab,
             ),
           cell,
         ],

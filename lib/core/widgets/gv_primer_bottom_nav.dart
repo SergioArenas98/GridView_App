@@ -42,8 +42,9 @@ class GvPrimerNavItem {
 ///   the theme's navigation shadow; content sits above the system bottom
 ///   inset (`MediaQuery.paddingOf`), which is added to the 68 minimum height,
 ///   never a constant.
-/// - Selected: flat Red Oxide 60×32 slab cut at 12° behind the icon; icon
-///   Chalk; label weight 800, Chalk (Dark) or Graphite (Light).
+/// - Selected: shaded steel-blue 60×32 slab with a fine outline and a 12°
+///   cut behind the Chalk icon. Label weight 800, Chalk (Dark) or Graphite
+///   (Light).
 ///   Unselected: `text.secondary`, weight 600. A destination may opt in to
 ///   the selected-label fallback ([GvPrimerNavItem.selectedLabelFallback]).
 /// - Semantics: one button per destination with the `selected` flag (as the
@@ -207,6 +208,17 @@ class _PrimerTab extends StatelessWidget {
 
   /// The icon well and its slab (`.tab__icon`).
   static const Size iconWell = Size(60, 32);
+  static const GvLiveryCut _selectionCut = GvLiveryCut(radius: 4);
+  static const _darkSelection = (
+    top: Color(0xFF385A73),
+    bottom: Color(0xFF20394E),
+    edge: Color(0xFF648BA9),
+  );
+  static const _lightSelection = (
+    top: Color(0xFF456983),
+    bottom: Color(0xFF2A475F),
+    edge: Color(0xFF67839A),
+  );
 
   Widget _icon(Color color) {
     final GvPrimerGlyph? glyph = item.glyph;
@@ -219,6 +231,9 @@ class _PrimerTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final GvPrimerNavRoles nav = roles.nav;
+    final selection = roles.brightness == Brightness.dark
+        ? _darkSelection
+        : _lightSelection;
     final bool stacked = fit == GvPrimerFit.stacked;
     final bool fallback =
         selected && item.selectedLabelFallback && fit != GvPrimerFit.regular;
@@ -239,17 +254,22 @@ class _PrimerTab extends StatelessWidget {
             children: <Widget>[
               SizedBox.fromSize(
                 size: iconWell,
-                child: DecoratedBox(
-                  decoration: selected
-                      ? ShapeDecoration(
-                          color: nav.selectedSlab,
-                          shape: const GvLiveryCut(radius: 4),
-                        )
-                      : const BoxDecoration(),
-                  child: Center(
-                    child: _icon(selected ? nav.selectedIcon : nav.unselected),
-                  ),
-                ),
+                child: selected
+                    ? DecoratedBox(
+                        decoration: ShapeDecoration(
+                          shape: _selectionCut,
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: <Color>[selection.top, selection.bottom],
+                          ),
+                        ),
+                        child: CustomPaint(
+                          painter: _NavSelectionOutline(selection.edge),
+                          child: Center(child: _icon(nav.selectedIcon)),
+                        ),
+                      )
+                    : Center(child: _icon(nav.unselected)),
               ),
               const SizedBox(height: 4),
               Text(
@@ -273,4 +293,26 @@ class _PrimerTab extends StatelessWidget {
       ),
     );
   }
+}
+
+class _NavSelectionOutline extends CustomPainter {
+  const _NavSelectionOutline(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Rect bounds = (Offset.zero & size).deflate(0.5);
+    canvas.drawPath(
+      _PrimerTab._selectionCut.getOuterPath(bounds),
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_NavSelectionOutline oldDelegate) =>
+      color != oldDelegate.color;
 }

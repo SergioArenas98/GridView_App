@@ -267,15 +267,17 @@ void main() {
   });
 
   group('hero', () {
-    testWidgets('renders no imagery: the approved Primer hero has none', (
+    testWidgets('no unverified track diagram or image placeholder is shown', (
       WidgetTester tester,
     ) async {
       await pumpHome(tester);
       expect(find.byType(GvImagePlaceholder), findsNothing);
       expect(
-        find.byType(Image),
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('home-hero-open')),
+          matching: find.byType(GvRemoteImage),
+        ),
         findsNothing,
-        reason: 'Phase 7D never requests remote imagery',
       );
     });
 
@@ -299,13 +301,25 @@ void main() {
       );
     });
 
-    testWidgets('shows a relative start alongside the explicit time', (
+    testWidgets('shows concise event dates and keeps the explicit session time', (
       WidgetTester tester,
     ) async {
       await pumpHome(tester);
-      // The Belgian weekend opens 2026-07-24 10:30Z and the pinned clock is
-      // 2026-07-18 12:10Z, so the label coarsens to whole days.
-      expect(find.text('Starts in 5 days'), findsWidgets);
+      final Finder hero = find.byKey(const ValueKey<String>('home-hero-open'));
+      expect(
+        find.descendant(of: hero, matching: find.text('Jul 24–26')),
+        findsOneWidget,
+      );
+      for (final String hidden in [
+        'Upcoming',
+        'Starts in 5 days',
+        'Sprint weekend',
+      ]) {
+        expect(
+          find.descendant(of: hero, matching: find.text(hidden)),
+          findsNothing,
+        );
+      }
       // The explicit localized time is always present too. The default policy is
       // the device clock, pinned to UTC by the harness, and the zone is stated.
       expect(find.textContaining('UTC'), findsWidgets);
@@ -571,7 +585,7 @@ void main() {
         ),
       );
       expect(find.text('No leader yet'), findsOneWidget);
-      expect(find.text("Teams' Championship leader"), findsOneWidget);
+      expect(find.text("Constructors' Championship leader"), findsOneWidget);
       expect(find.text('McLaren Formula 1 Team'), findsWidgets);
     });
   });
@@ -1212,6 +1226,9 @@ void main() {
       WidgetTester tester,
     ) async {
       await pumpHome(tester, surfaceSize: _narrow, textScale: 2.0);
+      final Finder hero = find.byKey(const ValueKey<String>('home-hero-open'));
+      await tester.scrollUntilVisible(hero, 150);
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('Belgian Grand Prix'), findsWidgets);
     });

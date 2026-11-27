@@ -1664,6 +1664,12 @@ abstract class AppLocalizations {
   /// **'This season has no published events yet. Home will fill in as soon as it does.'**
   String get homeCalendarUnavailableMessage;
 
+  /// Home heading grouping the drivers' and constructors' championship leader cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Championship Leaders'**
+  String get homeChampionshipLeaders;
+
   /// Section title for the drivers' championship leader module.
   ///
   /// In en, this message translates to:
@@ -1673,7 +1679,7 @@ abstract class AppLocalizations {
   /// Section title for the teams' championship leader module.
   ///
   /// In en, this message translates to:
-  /// **'Teams\' Championship leader'**
+  /// **'Constructors\' Championship leader'**
   String get homeTeamsLeaderTitle;
 
   /// Shown when several competitors share a confirmed position 1.

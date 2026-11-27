@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/router/entity_navigation.dart';
 import '../../../app/router/route_paths.dart';
+import '../../../core/media/media_image_loader.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/app_localizations.dart';
@@ -18,9 +19,10 @@ import 'widgets/calendar_header.dart';
 import 'widgets/calendar_scroll_anchor.dart';
 import 'widgets/calendar_status_block.dart';
 
-/// The Calendar branch root, in Primer V2 (Step 55C.2, Calendar Stage 1): the
-/// locally resolved current season's events, read from Drift in their persisted
-/// (round) order, as a running order of race rows.
+const Color _calendarDarkPage = Color(0xFF0B121E);
+
+/// The Calendar branch root shows the locally resolved current season's
+/// events in their persisted round order.
 ///
 /// The title row and the season row are pinned above the list; the last-check
 /// caption and the notices scroll with the rows (CT-03). The screen never
@@ -126,7 +128,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     };
 
     return Scaffold(
-      backgroundColor: roles.surface.page,
+      backgroundColor: roles.brightness == Brightness.dark
+          ? _calendarDarkPage
+          : roles.surface.page,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -143,6 +147,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     );
   }
 }
+
+/// Optional, verified circuit artwork for an exact event edition. The
+/// review harness can supply it without bundling artwork with the app.
+final calendarCircuitArtProvider =
+    Provider<
+      Map<({int season, int round, String circuitId}), MediaImageRequest>
+    >((Ref ref) => const {});
 
 /// Space above the scrolling content (`.cal { padding-top: 12px }`) and below
 /// it (24px; the shell already reserves the navigation's height and inset).
@@ -176,6 +187,7 @@ class _CalendarList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final List<CalendarEntry> events = state.events;
     final RelevantEvent? relevant = state.relevant;
+    final artwork = ref.watch(calendarCircuitArtProvider);
     final int relevantIndex = relevant == null
         ? -1
         : events.indexWhere((CalendarEntry e) => e.id == relevant.event.id);
@@ -240,6 +252,7 @@ class _CalendarList extends ConsumerWidget {
             final int index = item - _leading;
             final CalendarEntry entry = events[index];
             final bool isRelevant = index == relevantIndex;
+            final String circuitId = entry.grandPrix.circuitId;
             final Widget row = CalendarEventRow(
               key: ValueKey<String>('calendar-event-${entry.round}'),
               entry: entry,
@@ -248,16 +261,30 @@ class _CalendarList extends ConsumerWidget {
                   : (relevant!.inProgress
                         ? CalendarRowEmphasis.current
                         : CalendarRowEmphasis.next),
-              // Hairlines run between ordinary rows only: none above the first
-              // round, and none on or under the emphasised row.
-              dividerAbove: index > 0 && index - 1 != relevantIndex,
+              artwork: isRelevant && entry.circuit?.id == circuitId
+                  ? artwork[(
+                      season: entry.season,
+                      round: entry.round,
+                      circuitId: circuitId,
+                    )]
+                  : null,
               onOpen: () => context.openEntity(
                 RoutePaths.grandPrix(season: entry.season, round: entry.round),
               ),
             );
             // The anchored row carries the global key the one-time initial
             // positioning scrolls to.
-            return isRelevant ? KeyedSubtree(key: anchorKey, child: row) : row;
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(
+                GvPrimerLayout.gutter,
+                0,
+                GvPrimerLayout.gutter,
+                8,
+              ),
+              child: isRelevant
+                  ? KeyedSubtree(key: anchorKey, child: row)
+                  : row,
+            );
           },
         ),
       ),

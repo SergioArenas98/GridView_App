@@ -1212,11 +1212,15 @@
   "@homeCalendarUnavailableMessage": {
     "description": "Message for a valid season with no known events."
   },
+  "homeChampionshipLeaders": "Championship Leaders",
+  "@homeChampionshipLeaders": {
+    "description": "Home heading grouping the drivers' and constructors' championship leader cards."
+  },
   "homeDriversLeaderTitle": "Drivers' Championship leader",
   "@homeDriversLeaderTitle": {
     "description": "Section title for the drivers' championship leader module."
   },
-  "homeTeamsLeaderTitle": "Teams' Championship leader",
+  "homeTeamsLeaderTitle": "Constructors' Championship leader",
   "@homeTeamsLeaderTitle": {
     "description": "Section title for the teams' championship leader module."
   },

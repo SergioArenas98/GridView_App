@@ -13,16 +13,15 @@ import '../../../home/presentation/widgets/home_header.dart'
     show HomeIconButton;
 import '../../application/standings_state.dart';
 
+const Color standingsDarkPage = Color(0xFF0B121E);
+const Color _standingsDarkHeader = Color(0xFF101926);
+
 /// The pinned Standings header (`standings/`, light-foundations
 /// `st-index-*`): the title row (adaptive title, Refresh, Settings) and the
 /// season row (ST01), then the championship selector bar (ST02) with a
-/// hairline below. It sits outside the tables' scroll views, so it stays
-/// pinned; the selected table's caption and notices scroll with its rows.
-///
-/// The header budget (DD S-1, backlog XS-06: the title row scrolling away at
-/// large text) is **not** applied: it is approved only with conditions that
-/// require device validation first, so the whole header stays pinned at every
-/// text size, as Flutter's header always has.
+/// hairline below. The screen pins it above the selected table when there is
+/// room for the table to scroll, and the caption and notices travel with the
+/// standings rows.
 class StandingsHeader extends StatelessWidget {
   const StandingsHeader({
     super.key,
@@ -45,6 +44,27 @@ class StandingsHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
+    final bool dark = roles.brightness == Brightness.dark;
+    final String? seasonLabel = season;
+    final Widget? seasonText = seasonLabel == null
+        ? null
+        : Semantics(
+            container: true,
+            sortKey: const OrdinalSortKey(3),
+            child: Text(
+              seasonLabel,
+              key: const ValueKey<String>('standings-season'),
+              style: GvPrimerTypography.archivo(
+                size: 13,
+                weight: 500,
+                height: 1.3,
+              ).copyWith(color: roles.text.secondary),
+            ),
+          );
+    final Widget title = Semantics(
+      sortKey: const OrdinalSortKey(0),
+      child: CalendarTitle(l10n.standingsTitle),
+    );
     // Reading order follows the prototype's markup (title, Refresh, Settings,
     // season, selector), not geometry: the 48dp buttons start above the
     // title's text box, so a geometric sort would read Refresh first.
@@ -52,70 +72,54 @@ class StandingsHeader extends StatelessWidget {
       container: true,
       explicitChildNodes: true,
       child: ColoredBox(
-        color: roles.surface.page,
+        color: dark ? _standingsDarkHeader : roles.surface.page,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Padding(
-              // `.appbar`: 12px top, gutter sides (actions `margin-right:
-              // -4px`); `.appbar--pinned`: 4px bottom.
               padding: const EdgeInsets.fromLTRB(
                 GvPrimerLayout.gutter,
-                12,
+                9,
                 GvPrimerLayout.gutter - 4,
                 4,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              child: Row(
                 children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Semantics(
-                          sortKey: const OrdinalSortKey(0),
-                          child: CalendarTitle(l10n.standingsTitle),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Semantics(
-                        sortKey: const OrdinalSortKey(1),
-                        child: HomeIconButton(
-                          key: const ValueKey<String>('standings-refresh'),
-                          icon: Icons.refresh,
-                          label: l10n.standingsRefreshAction,
-                          onPressed: onRefresh,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Semantics(
-                        sortKey: const OrdinalSortKey(2),
-                        child: HomeIconButton(
-                          key: const ValueKey<String>('standings-settings'),
-                          icon: Icons.settings_outlined,
-                          label: l10n.settingsOpen,
-                          onPressed: onOpenSettings,
-                        ),
-                      ),
-                    ],
+                  Image.asset(
+                    'assets/branding/gridview-mark.png',
+                    width: 37,
+                    height: 19,
+                    fit: BoxFit.contain,
+                    excludeFromSemantics: true,
+                    color: dark ? null : roles.text.primary,
                   ),
-                  if (season case final String label)
-                    Transform.translate(
-                      // `.appbar--pinned .season { margin-top: -4px }`.
-                      offset: const Offset(0, -4),
-                      child: Semantics(
-                        container: true,
-                        sortKey: const OrdinalSortKey(3),
-                        child: Text(
-                          label,
-                          key: const ValueKey<String>('standings-season'),
-                          style: GvPrimerTypography.archivo(
-                            size: GvPrimerLayout.bodyFontSize,
-                            weight: 500,
-                            height: 1.3,
-                          ).copyWith(color: roles.text.secondary),
-                        ),
-                      ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[title, ?seasonText],
                     ),
+                  ),
+                  const SizedBox(width: 8),
+                  Semantics(
+                    sortKey: const OrdinalSortKey(1),
+                    child: HomeIconButton(
+                      key: const ValueKey<String>('standings-refresh'),
+                      icon: Icons.refresh,
+                      label: l10n.standingsRefreshAction,
+                      onPressed: onRefresh,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Semantics(
+                    sortKey: const OrdinalSortKey(2),
+                    child: HomeIconButton(
+                      key: const ValueKey<String>('standings-settings'),
+                      icon: Icons.settings_outlined,
+                      label: l10n.settingsOpen,
+                      onPressed: onOpenSettings,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -134,8 +138,7 @@ class StandingsHeader extends StatelessWidget {
 }
 
 /// The selector bar (`.pinbar`): the Drivers / Constructors segmented control
-/// on the page colour, 8px above and 12px below it on the gutter, with the
-/// full-width hairline under the pinned header. The group is labelled
+/// on the Standings surface with a full-width hairline under the pinned header. The group is labelled
 /// "Championship" (ST02) and each option is a selected-aware button.
 class StandingsSelectorBar extends StatelessWidget {
   const StandingsSelectorBar({
@@ -151,18 +154,19 @@ class StandingsSelectorBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
+    final bool dark = roles.brightness == Brightness.dark;
     return DecoratedBox(
       key: const ValueKey<String>('standings-selector-bar'),
       decoration: BoxDecoration(
-        color: roles.surface.page,
+        color: dark ? _standingsDarkHeader : roles.surface.page,
         border: Border(bottom: BorderSide(color: roles.line.subtle)),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
           GvPrimerLayout.gutter,
-          8,
+          7,
           GvPrimerLayout.gutter,
-          12,
+          10,
         ),
         child: Semantics(
           label: l10n.standingsChampionshipSelector,
@@ -173,6 +177,18 @@ class StandingsSelectorBar extends StatelessWidget {
               l10n.standingsConstructors,
             ],
             selectedIndex: selected.index,
+            compact: true,
+            palette: dark
+                ? (
+                    container: const Color(0xFF121D2C),
+                    selected: const Color(0xFF294A64),
+                    edge: const Color(0xFF82AFD2),
+                  )
+                : (
+                    container: roles.surface.band,
+                    selected: const Color(0xFF365A78),
+                    edge: const Color(0xFF8EB9DA),
+                  ),
             onChanged: (int index) =>
                 onSelect(StandingsChampionship.values[index]),
           ),

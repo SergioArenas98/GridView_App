@@ -12,8 +12,11 @@ import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart
 import 'package:gridview/features/shared/domain/entities/standing_entry.dart';
 import 'package:gridview/features/shared/domain/entities/sync_state.dart';
 import 'package:gridview/features/standings/presentation/standings_screen.dart';
+import 'package:gridview/features/standings/presentation/widgets/compact_standings_card.dart';
+import 'package:gridview/features/standings/presentation/widgets/constructor_standings_card.dart';
+import 'package:gridview/features/standings/presentation/widgets/driver_standings_card.dart';
+import 'package:gridview/features/standings/presentation/widgets/standings_card_frame.dart';
 import 'package:gridview/features/standings/presentation/widgets/standings_header.dart';
-import 'package:gridview/features/standings/presentation/widgets/standings_table.dart';
 import 'package:gridview/features/sync/application/sync_providers.dart';
 import 'package:gridview/features/sync/domain/app_sync_state.dart';
 import 'package:gridview/features/sync/domain/sync_plan.dart';
@@ -116,8 +119,12 @@ Finder get _list => find
     )
     .last;
 
-List<GvPrimerStandingsRow> _rows(WidgetTester tester) => tester
-    .widgetList<GvPrimerStandingsRow>(find.byType(GvPrimerStandingsRow))
+List<CompactStandingsCard> _rows(WidgetTester tester) => tester
+    .widgetList<CompactStandingsCard>(find.byType(CompactStandingsCard))
+    .toList();
+
+List<DriverStandingsCard> _cards(WidgetTester tester) => tester
+    .widgetList<DriverStandingsCard>(find.byType(DriverStandingsCard))
     .toList();
 
 List<GvPrimerNotice> _notices(WidgetTester tester) =>
@@ -155,51 +162,51 @@ List<DriverStandingEntry> _tied(int season) => <DriverStandingEntry>[
 
 void main() {
   group('ranking rows (S-5, RK-1, RK-4)', () {
-    testWidgets('a confirmed position 1 is the one leader card, with the '
-        'visible kicker and the points unit', (WidgetTester tester) async {
-      await _pump(tester);
-      final List<GvPrimerStandingsRow> rows = _rows(tester);
-      final List<GvPrimerStandingsRow> leaders = rows
-          .where((GvPrimerStandingsRow r) => r.leaderLabel != null)
-          .toList();
-      expect(leaders, hasLength(1));
-      expect(leaders.single.name, 'Max Verstappen');
-      expect(leaders.single.leaderLabel, 'Championship leader');
-      expect(leaders.single.pointsUnit, 'pts');
-      expect(find.text('Championship leader'), findsOneWidget);
-      // Ordinary rows: no unit, and no hairline directly under the card.
-      final GvPrimerStandingsRow second = rows[1];
-      expect(second.pointsUnit, isNull);
-      expect(second.dividerAbove, isFalse);
-      expect(rows[2].dividerAbove, isTrue);
-    });
-
-    testWidgets('tied leaders: both cards say tied, positions stay '
-        'duplicated, the second follows the first', (
+    testWidgets('one featured driver precedes all compact driver cards', (
       WidgetTester tester,
     ) async {
-      await _pump(tester, drivers: _tied);
-      final List<GvPrimerStandingsRow> rows = _rows(tester);
-      expect(rows.map((GvPrimerStandingsRow r) => r.position), <String>[
-        '1',
-        '1',
-        '3',
-      ]);
-      expect(rows[0].leaderLabel, 'Tied for the championship lead');
-      expect(rows[1].leaderLabel, 'Tied for the championship lead');
-      expect(rows[0].followsLeader, isFalse);
-      expect(rows[1].followsLeader, isTrue);
-      expect(rows[2].leaderLabel, isNull);
-      expect(rows[2].dividerAbove, isFalse);
-      expect(find.text('Tied for the championship lead'), findsNWidgets(2));
-      expect(find.text('Championship leader'), findsNothing);
+      await _pump(tester);
+      final DriverStandingsCard first = _cards(tester).single;
+      expect(first.row.name, 'Max Verstappen');
+      expect(first.row.position, '1');
+      expect(first.pointsUnit, 'pts');
+      expect(find.text('Championship leader'), findsOneWidget);
       expect(
-        find.bySemanticsLabel(RegExp('Tied A.*Tied for the championship lead')),
-        findsOneWidget,
+        _rows(tester).map((CompactStandingsCard card) => card.row.position),
+        ['2', '3', '19', '—'],
       );
     });
 
-    testWidgets('no confirmed position 1: no leader is manufactured', (
+    testWidgets(
+      'tied leaders keep their shared rank and their delivered order',
+      (WidgetTester tester) async {
+        await _pump(tester, drivers: _tied);
+        final DriverStandingsCard first = _cards(tester).single;
+        final List<CompactStandingsCard> cards = _rows(tester);
+        expect(first.row.position, '1');
+        expect(
+          cards.map((CompactStandingsCard card) => card.row.position),
+          <String>['1', '3'],
+        );
+        expect(first.row.leaderLabel, 'Tied for the championship lead');
+        expect(cards[0].row.leaderLabel, 'Tied for the championship lead');
+        expect(cards[1].row.leaderLabel, isNull);
+        expect(
+          tester.getTopLeft(find.byWidget(first)).dy,
+          lessThan(tester.getTopLeft(find.byWidget(cards[0])).dy),
+        );
+        expect(find.text('Tied for the championship lead'), findsNWidgets(2));
+        expect(find.text('Championship leader'), findsNothing);
+        expect(
+          find.bySemanticsLabel(
+            RegExp('Tied A.*Tied for the championship lead'),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('the first delivered driver is featured even when unranked', (
       WidgetTester tester,
     ) async {
       await _pump(
@@ -220,12 +227,11 @@ void main() {
           ),
         ],
       );
-      expect(
-        _rows(tester).where((GvPrimerStandingsRow r) => r.leaderLabel != null),
-        isEmpty,
-      );
+      expect(_cards(tester).single.row.leaderLabel, isNull);
+      expect(_cards(tester).single.row.position, '—');
+      expect(find.text('—'), findsOneWidget);
       expect(find.textContaining('leader'), findsNothing);
-      expect(_rows(tester).first.position, '—');
+      expect(_rows(tester).single.row.position, '2');
     });
 
     testWidgets('points: fractions, a confirmed zero, and missing wins '
@@ -235,14 +241,14 @@ void main() {
         constructors: (int season) => <ConstructorStandingEntry>[
           constructorStandingEntry(
             order: 0,
-            position: 1,
+            position: 4,
             constructorId: 'a',
             seasonName: 'Alpha Team',
             points: 0.5,
           ),
           constructorStandingEntry(
             order: 1,
-            position: 2,
+            position: 1,
             constructorId: 'b',
             seasonName: 'Beta Team',
             points: 0,
@@ -250,30 +256,35 @@ void main() {
           ),
         ],
       );
-      final List<GvPrimerStandingsRow> drivers = _rows(tester);
-      expect(drivers[1].points, '232.5');
-      expect(drivers[3].points, '0');
-      expect(drivers[3].details, <String>['Alpine', '0 wins']);
+      final List<CompactStandingsCard> drivers = _rows(tester);
+      expect(drivers.first.row.points, '232.5');
+      expect(drivers[2].row.points, '0');
+      expect(drivers[2].row.details, <String>['Alpine', '0 wins']);
       // The reserve entrant: no team, no wins, nothing invented.
-      expect(drivers[4].details, isEmpty);
+      expect(drivers.last.row.details, isEmpty);
 
       await tester.tap(_segment('Constructors'));
       await tester.pumpAndSettle();
-      final List<GvPrimerStandingsRow> teams = _rows(tester);
-      expect(teams[0].points, '0.5');
-      expect(teams[0].details, isEmpty, reason: 'wins not supplied');
-      expect(teams[1].points, '0');
-      expect(teams[1].details, <String>['0 wins']);
+      final ConstructorStandingsCard first = tester.widget(
+        find.byType(ConstructorStandingsCard),
+      );
+      expect(first.row.position, '4');
+      expect(first.row.points, '0.5');
+      expect(first.row.details, isEmpty, reason: 'wins not supplied');
+      expect(_rows(tester).single.row.position, '1');
+      expect(_rows(tester).single.row.points, '0');
+      expect(find.text('0 wins'), findsOneWidget);
     });
 
     testWidgets('Spanish: decimal comma, plural wins, unranked "Sin '
         'clasificar" (RK-1)', (WidgetTester tester) async {
       await _pump(tester, locale: const Locale('es'));
-      final List<GvPrimerStandingsRow> rows = _rows(tester);
-      expect(rows[1].points, '232,5');
-      expect(rows[0].details, <String>['Red Bull Racing', '6 victorias']);
-      expect(rows[0].leaderLabel, 'Líder del campeonato');
-      expect(rows[0].pointsUnit, 'pts');
+      final List<DriverStandingsCard> cards = _cards(tester);
+      expect(_rows(tester).first.row.points, '232,5');
+      expect(cards.first.team, 'Red Bull Racing');
+      expect(cards.first.wins, '6 victorias');
+      expect(cards.first.row.leaderLabel, 'Líder del campeonato');
+      expect(cards.first.pointsUnit, 'pts');
       expect(
         find.bySemanticsLabel(RegExp(r'^Sin clasificar, Reserve Entrant, ')),
         findsOneWidget,
@@ -291,7 +302,7 @@ void main() {
             driverId: 'a',
             driverName: 'Row A',
             points: 10,
-            provisional: true,
+            provisional: !mixed,
           ),
           driverStandingEntry(
             order: 1,
@@ -299,7 +310,7 @@ void main() {
             driverId: 'b',
             driverName: 'Row B',
             points: 5,
-            provisional: !mixed,
+            provisional: true,
           ),
         ];
 
@@ -314,24 +325,20 @@ void main() {
       expect(find.byType(GvPrimerStatusChip), findsNothing);
     });
 
-    testWidgets('rows disagree: only the provisional row has the compact '
-        'word-only marker', (WidgetTester tester) async {
-      await _pump(tester, drivers: (int s) => provisional(mixed: true));
-      expect(
-        find.byKey(const ValueKey<String>('standings-provisional')),
-        findsNothing,
-      );
-      final List<GvPrimerStandingsRow> rows = _rows(tester);
-      expect(rows[0].statuses, const <GvPrimerStatusLabel>[
-        GvPrimerStatusLabel('Provisional', GvPrimerChipKind.known),
-      ]);
-      expect(rows[1].statuses, isEmpty);
-      final GvPrimerStatusChip chip = tester.widget(
-        find.byType(GvPrimerStatusChip),
-      );
-      expect(chip.label, 'Provisional', reason: 'no dagger (VS-3)');
-      expect(chip.size, GvPrimerChipSize.small);
-    });
+    testWidgets(
+      'compact cards show a row marker when provisional flags disagree',
+      (WidgetTester tester) async {
+        await _pump(tester, drivers: (int s) => provisional(mixed: true));
+        expect(
+          find.byKey(const ValueKey<String>('standings-provisional')),
+          findsNothing,
+        );
+        final List<DriverStandingsCard> cards = _cards(tester);
+        expect(cards.single.row.provisionalLabel, isNull);
+        expect(_rows(tester).single.row.provisionalLabel, 'Provisional');
+        expect(find.text('Provisional'), findsOneWidget);
+      },
+    );
   });
 
   group('freshness caption (PD-03 / STD-01)', () {
@@ -588,14 +595,12 @@ void main() {
         final double header = tester
             .getSize(find.byType(StandingsHeader))
             .height;
-        // Measured 235px (33.9%); the status block is not part of it.
+        // The status block scrolls independently of the pinned header.
         expect(header / 693, lessThan(0.40));
         // Step 55C.15R (owner decision D1): the approved 2 × 2 navigation
         // (155px at 320 @200%, the legacy pill was 89px) leaves the list
-        // 303px, 43.7% of the screen, where the old test asked for 50%. The
-        // share was only a proxy; this checks the contract it stood for: an
-        // unobstructed list viewport in which every row, the last included,
-        // can be scrolled whole into view and still takes a tap there.
+        // list viewport unobstructed. Every entry must scroll into view
+        // and take a tap there, including cards taller than the viewport.
         final Finder nav = find.byType(GvPrimerBottomNav);
         final Finder pinned = find.byType(StandingsHeader);
         final Rect list = tester.getRect(_list);
@@ -609,7 +614,7 @@ void main() {
         for (final String driver in names) {
           final Finder row = find.ancestor(
             of: find.text(driver),
-            matching: find.byType(GvPrimerStandingsRow),
+            matching: find.byType(StandingsCardFrame),
           );
           if (row.evaluate().isEmpty) {
             await tester.scrollUntilVisible(
@@ -626,29 +631,10 @@ void main() {
             navigation: nav,
             reason: driver,
           );
-          // Standard rows fit whole. The leader card (316px English, 352px
-          // Spanish) is taller than the 303px list at this size; it is
-          // checked above line by line instead, and takes a tap.
-          if (tester.widget<GvPrimerStandingsRow>(row.first).leaderLabel !=
-              null) {
-            continue;
-          }
-          expect(
-            tester.getSize(row.first).height,
-            lessThanOrEqualTo(
-              visibleListArea(
-                tester,
-                scrollable: _list,
-                header: pinned,
-                navigation: nav,
-              ).height,
-            ),
-            reason: driver,
-          );
         }
         await scrollToEnd(tester, _list);
         final Rect lastRow = tester.getRect(
-          find.byType(GvPrimerStandingsRow).last,
+          find.byType(CompactStandingsCard).last,
         );
         expect(lastRow.bottom, lessThanOrEqualTo(tester.getRect(nav).top));
         expect(tester.takeException(), isNull);
@@ -684,7 +670,7 @@ void main() {
             ..._tied(season),
             driverStandingEntry(
               order: 3,
-              position: 4,
+              position: 3,
               driverId: 'long',
               // Layout test data, not a result.
               driverName: 'Maximiliano Alessandro Villanueva-Hernández',
@@ -710,14 +696,20 @@ void main() {
             )) {
           final String text = p.text.toPlainText();
           expect(p.overflow, isNot(TextOverflow.ellipsis), reason: text);
-          final double need = p.softWrap
-              ? p.getMinIntrinsicWidth(double.infinity)
-              : p.getMaxIntrinsicWidth(double.infinity);
-          expect(
-            need,
-            lessThanOrEqualTo(p.size.width + 0.5),
-            reason: '"$text" is clipped',
-          );
+          // Check the laid-out words, excluding trailing whitespace that
+          // can hang past a line break without painting outside the column.
+          for (final RegExpMatch word in RegExp(r'\S+').allMatches(text)) {
+            for (final box in p.getBoxesForSelection(
+              TextSelection(baseOffset: word.start, extentOffset: word.end),
+            )) {
+              expect(box.left, greaterThanOrEqualTo(-0.5), reason: text);
+              expect(
+                box.right,
+                lessThanOrEqualTo(p.size.width + 0.5),
+                reason: '"$text" is clipped',
+              );
+            }
+          }
           expect(p.didExceedMaxLines, isFalse, reason: text);
         }
         final String kicker = locale.languageCode == 'es'
@@ -811,8 +803,9 @@ void main() {
           (AppThemePreference.dark, GvPrimerRoles.dark),
           (AppThemePreference.light, GvPrimerRoles.light),
         ]) {
-      testWidgets('${pref.wire}: page, opaque header and the inverse leader '
-          'plane', (WidgetTester tester) async {
+      testWidgets('${pref.wire}: page, opaque header and team livery cards', (
+        WidgetTester tester,
+      ) async {
         await _pump(tester, theme: pref);
         final Scaffold scaffold = tester.widget<Scaffold>(
           find
@@ -822,7 +815,11 @@ void main() {
               )
               .first,
         );
-        expect(scaffold.backgroundColor, roles.surface.page);
+        final bool dark = pref == AppThemePreference.dark;
+        expect(
+          scaffold.backgroundColor,
+          dark ? standingsDarkPage : roles.surface.page,
+        );
         final ColoredBox header = tester.widget<ColoredBox>(
           find
               .descendant(
@@ -831,11 +828,17 @@ void main() {
               )
               .first,
         );
-        expect(header.color, roles.surface.page);
-        final LinearGradient plane = _leaderGradient(tester)! as LinearGradient;
-        final LinearGradient expected = roles.surface.inverse.toGradient();
-        expect(plane.colors, expected.colors);
-        expect(plane.stops, expected.stops);
+        expect(
+          header.color,
+          dark ? const Color(0xFF101926) : roles.surface.page,
+        );
+        final StandingsCardFrame frame = tester.widget(
+          find.byType(StandingsCardFrame).first,
+        );
+        expect(
+          frame.palette.base.computeLuminance(),
+          dark ? lessThan(0.10) : greaterThan(0.75),
+        );
       });
     }
 
@@ -889,92 +892,29 @@ void main() {
     });
   });
 
-  group('team tick (ST08 / ST13, XT-3)', () {
-    testWidgets('drawn only with a supplied colour, unchanged, decorative', (
-      WidgetTester tester,
-    ) async {
-      final SemanticsHandle handle = tester.ensureSemantics();
-      await _pump(tester);
-      final List<GvPrimerTeamMark> marks = tester
-          .widgetList<GvPrimerTeamMark>(find.byType(GvPrimerTeamMark))
-          .toList();
-      // Verstappen, Norris, Leclerc carry colours; Colapinto and the reserve
-      // entrant do not.
-      expect(marks.map((GvPrimerTeamMark m) => m.color), <Color>[
-        const Color(0xFF1E41FF),
-        const Color(0xFFFF8000),
-        const Color(0xFFE8002D),
-      ]);
-      expect(
-        marks.every((GvPrimerTeamMark m) => m.shape == GvPrimerTeamShape.tick),
-        isTrue,
-      );
-      expect(
-        find.byKey(const ValueKey<String>('standings-tick-franco-colapinto')),
-        findsNothing,
-      );
-      // The rows' accessible names are unchanged by the tick.
-      expect(
-        find.bySemanticsLabel(
-          'Position 2, Lando Norris, McLaren, 232.5 points, 5 wins',
-        ),
-        findsOneWidget,
-      );
-      // Fixed tick length (40), not stretched to the row.
-      expect(
-        tester.getSize(find.byType(GvPrimerTeamMark).at(1)).height,
-        StandingsRankRow.tickLength,
-      );
-      handle.dispose();
-    });
-
-    testWidgets('the 1px boundary appears only below 3:1 on the surface it '
-        'sits on', (WidgetTester tester) async {
-      await _pump(tester);
-      final List<GvPrimerTeamMarkPainter> painters = tester
-          .widgetList<CustomPaint>(
-            find.descendant(
-              of: find.byType(GvPrimerTeamMark),
-              matching: find.byType(CustomPaint),
-            ),
-          )
-          .map((CustomPaint p) => p.painter)
-          .whereType<GvPrimerTeamMarkPainter>()
-          .toList();
-      expect(painters, hasLength(3));
-      // Leader #1E41FF on the Dark Chalk plane: well above 3:1, no boundary.
-      expect(painters[0].edge, isNull);
-      // #FF8000 on the Dark page: 7.25:1, no boundary.
-      expect(painters[1].edge, isNull);
-
-      // #1E41FF on an ordinary row of the Dark page (2.83:1): the 1px
-      // boundary in the page's primary text colour; the fill is unchanged.
-      await _pump(
-        tester,
-        drivers: (int season) => <DriverStandingEntry>[
-          driverStandingEntry(
-            order: 0,
-            position: 2,
-            driverId: 'blue',
-            driverName: 'Blue Team Driver',
-            teamColor: '#1E41FF',
-            points: 10,
-          ),
-        ],
-      );
-      final GvPrimerTeamMarkPainter blue =
-          tester
-                  .widget<CustomPaint>(
-                    find.descendant(
-                      of: find.byType(GvPrimerTeamMark),
-                      matching: find.byType(CustomPaint),
-                    ),
-                  )
-                  .painter!
-              as GvPrimerTeamMarkPainter;
-      expect(blue.color, const Color(0xFF1E41FF));
-      expect(blue.edge, GvPrimerRoles.dark.text.primary);
-    });
+  testWidgets('compact cards retain supplied and neutral livery surfaces', (
+    WidgetTester tester,
+  ) async {
+    await _pump(tester);
+    StandingsCardFrame frame(String id) => tester.widget(
+      find.descendant(
+        of: find.byKey(ValueKey<String>('driver-standing-$id')),
+        matching: find.byType(StandingsCardFrame),
+      ),
+    );
+    final StandingsCardFrame norris = frame('lando-norris');
+    final StandingsCardFrame reserve = frame('reserve-entrant');
+    expect(norris.row.accentColor, const Color(0xFFFF8000));
+    expect(reserve.row.accentColor, isNull);
+    expect(norris.palette.plane, isNot(reserve.palette.plane));
+    expect(norris.compact, isTrue);
+    expect(reserve.compact, isTrue);
+    expect(
+      find.bySemanticsLabel(
+        'Position 2, Lando Norris, McLaren, 232.5 points, 5 wins',
+      ),
+      findsOneWidget,
+    );
   });
 
   group('responsive matrix (EN/ES × 390@100% / 320@200% × Dark/Light)', () {
@@ -1034,17 +974,4 @@ void main() {
       }
     }
   });
-}
-
-Gradient? _leaderGradient(WidgetTester tester) {
-  final Finder leader = find.byWidgetPredicate(
-    (Widget w) => w is GvPrimerStandingsRow && w.leaderLabel != null,
-  );
-  for (final DecoratedBox box in tester.widgetList<DecoratedBox>(
-    find.descendant(of: leader.first, matching: find.byType(DecoratedBox)),
-  )) {
-    final Decoration d = box.decoration;
-    if (d is BoxDecoration && d.gradient != null) return d.gradient;
-  }
-  return null;
 }

@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import '../../../../core/theme/theme.dart';
-import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../home/presentation/widgets/home_header.dart'
+    show HomeIconButton;
 
-/// The pinned Calendar header (Calendar Stage 1, CT-03): the title row
-/// (adaptive title, Refresh, Settings) and the season row, on the opaque page
-/// colour with a hairline below. It sits outside the scroll view, so both rows
-/// stay pinned while the caption, notices and rows scroll beneath it. No other
-/// sticky element and no dynamic title release (Stage 2) exist.
+const Color _calendarDarkHeader = Color(0xFF101926);
+
+/// The pinned Calendar header. The title, season and actions stay visible
+/// while the freshness caption, notices and event cards scroll.
 class CalendarHeader extends StatelessWidget {
   const CalendarHeader({
     super.key,
@@ -28,6 +28,7 @@ class CalendarHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
+    final bool dark = roles.brightness == Brightness.dark;
     // Reading order follows the prototype's markup (title, Refresh, Settings,
     // season), not geometry: the 48dp buttons start above the title's text
     // box, so a geometric sort would read Refresh first.
@@ -36,60 +37,65 @@ class CalendarHeader extends StatelessWidget {
       explicitChildNodes: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: roles.surface.page,
+          color: dark ? _calendarDarkHeader : roles.surface.page,
           border: Border(bottom: BorderSide(color: roles.line.subtle)),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(GvPrimerLayout.gutter, 12, 12, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          padding: const EdgeInsets.fromLTRB(GvPrimerLayout.gutter, 6, 12, 6),
+          child: Row(
             children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Semantics(
+              Image.asset(
+                'assets/branding/gridview-mark.png',
+                width: 37,
+                height: 19,
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
+                color: dark ? null : roles.text.primary,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Semantics(
                       sortKey: const OrdinalSortKey(0),
                       child: CalendarTitle(l10n.calendarTitle),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Semantics(
-                    sortKey: const OrdinalSortKey(1),
-                    child: _CalendarIconButton(
-                      key: const ValueKey<String>('calendar-refresh'),
-                      icon: Icons.refresh,
-                      label: l10n.calendarRefreshAction,
-                      onPressed: onRefresh,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Semantics(
-                    sortKey: const OrdinalSortKey(2),
-                    child: _CalendarIconButton(
-                      icon: Icons.settings_outlined,
-                      label: l10n.settingsOpen,
-                      onPressed: onOpenSettings,
-                    ),
-                  ),
-                ],
-              ),
-              if (season case final String label)
-                Transform.translate(
-                  // `.appbar--sticky .season { margin-top: -4px }`.
-                  offset: const Offset(0, -4),
-                  child: Semantics(
-                    container: true,
-                    sortKey: const OrdinalSortKey(3),
-                    child: Text(
-                      label,
-                      style: GvPrimerTypography.archivo(
-                        size: GvPrimerLayout.bodyFontSize,
-                        weight: 500,
-                        height: 1.3,
-                      ).copyWith(color: roles.text.secondary),
-                    ),
-                  ),
+                    if (season case final String label)
+                      Semantics(
+                        container: true,
+                        sortKey: const OrdinalSortKey(3),
+                        child: Text(
+                          label,
+                          style: GvPrimerTypography.archivo(
+                            size: 13,
+                            weight: 500,
+                            height: 1.3,
+                          ).copyWith(color: roles.text.secondary),
+                        ),
+                      ),
+                  ],
                 ),
+              ),
+              const SizedBox(width: 8),
+              Semantics(
+                sortKey: const OrdinalSortKey(1),
+                child: HomeIconButton(
+                  key: const ValueKey<String>('calendar-refresh'),
+                  icon: Icons.refresh,
+                  label: l10n.calendarRefreshAction,
+                  onPressed: onRefresh,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Semantics(
+                sortKey: const OrdinalSortKey(2),
+                child: HomeIconButton(
+                  icon: Icons.settings_outlined,
+                  label: l10n.settingsOpen,
+                  onPressed: onOpenSettings,
+                ),
+              ),
             ],
           ),
         ),
@@ -167,46 +173,6 @@ class CalendarTitle extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-/// The 48dp round app-bar action (`.icon-btn`), as on Home: the primary-text
-/// icon, `state.hover` from hovering pointers, `state.pressed.control` while
-/// pressed (XT-5), the standard outer ring, one button node named by [label]
-/// and the tooltip the legacy action had. (A second copy of Home's private
-/// action; promoting one shared app-bar action is left to the shell step so
-/// Home is not modified here.)
-class _CalendarIconButton extends StatelessWidget {
-  const _CalendarIconButton({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    const BorderRadius round = BorderRadius.all(Radius.circular(24));
-    return Tooltip(
-      message: label,
-      excludeFromSemantics: true,
-      child: GvPrimerFocusTarget(
-        onActivate: onPressed,
-        semanticLabel: label,
-        hoverColor: roles.surface.band,
-        pressedColor: roles.state.pressedControl,
-        fillRadius: round,
-        child: SizedBox.square(
-          dimension: GvPrimerLayout.minTarget,
-          child: Center(child: Icon(icon, size: 24, color: roles.text.primary)),
-        ),
-      ),
     );
   }
 }

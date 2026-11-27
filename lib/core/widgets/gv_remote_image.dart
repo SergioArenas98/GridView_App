@@ -35,6 +35,7 @@ class GvRemoteImage extends StatefulWidget {
     this.decorative = false,
     this.showPlaceholder = true,
     this.failedPlaceholder,
+    this.onImageAvailabilityChanged,
   });
 
   /// Markers for the three no-image states.
@@ -97,6 +98,10 @@ class GvRemoteImage extends StatefulWidget {
   /// counts as a failure; the three state keys are unchanged.
   final Widget? failedPlaceholder;
 
+  /// Reports when the slot gains or loses a decoded image, after the frame.
+  /// The slot starts unavailable while it waits for its first decoded frame.
+  final ValueChanged<bool>? onImageAvailabilityChanged;
+
   @override
   State<GvRemoteImage> createState() => _GvRemoteImageState();
 }
@@ -116,6 +121,7 @@ class _GvRemoteImageState extends State<GvRemoteImage> {
   /// Guards against a late completion writing state for a superseded request or
   /// after disposal.
   int _generation = 0;
+  bool _imageAvailable = false;
 
   @override
   void initState() {
@@ -219,7 +225,10 @@ class _GvRemoteImageState extends State<GvRemoteImage> {
 
   Widget _body(BuildContext context) {
     final File? file = _file;
-    if (file == null) return _placeholder();
+    if (file == null) {
+      _reportImageAvailability(false);
+      return _placeholder();
+    }
 
     final double? cacheWidth = _decodeWidth(context);
     final Widget image = Image.file(
@@ -232,7 +241,16 @@ class _GvRemoteImageState extends State<GvRemoteImage> {
       // 40px row never keeps detail-resolution pixels in memory.
       cacheWidth: cacheWidth?.round(),
       // A decode failure is just another way of having no image.
-      errorBuilder: (_, _, _) => _placeholder(decodeFailed: true),
+      errorBuilder: (_, _, _) {
+        _reportImageAvailability(false);
+        return _placeholder(decodeFailed: true);
+      },
+      frameBuilder: widget.onImageAvailabilityChanged == null
+          ? null
+          : (_, Widget child, int? frame, _) {
+              _reportImageAvailability(frame != null);
+              return child;
+            },
       // Frames arriving from disk are already decoded quickly; a cached hit is
       // shown immediately so scrolling back does not replay a fade.
       gaplessPlayback: true,
@@ -247,6 +265,19 @@ class _GvRemoteImageState extends State<GvRemoteImage> {
 
     if (_wasCached || MediaQuery.disableAnimationsOf(context)) return clipped;
     return _FadeIn(child: clipped);
+  }
+
+  void _reportImageAvailability(bool available) {
+    if (widget.onImageAvailabilityChanged == null ||
+        _imageAvailable == available) {
+      return;
+    }
+    _imageAvailable = available;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _imageAvailable == available) {
+        widget.onImageAvailabilityChanged?.call(available);
+      }
+    });
   }
 
   /// The physical width to decode at, or `null` when the slot's width is unknown

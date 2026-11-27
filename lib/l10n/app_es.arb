@@ -327,6 +327,10 @@
   "@homeCalendarUnavailableMessage": {
     "description": "Message for a valid season with no known events."
   },
+  "homeChampionshipLeaders": "Líderes del campeonato",
+  "@homeChampionshipLeaders": {
+    "description": "Home heading grouping the drivers' and constructors' championship leader cards."
+  },
   "homeDriversLeaderTitle": "Líder del Campeonato de Pilotos",
   "@homeDriversLeaderTitle": {
     "description": "Section title for the drivers' championship leader module."

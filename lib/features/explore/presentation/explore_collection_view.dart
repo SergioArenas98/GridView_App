@@ -5,23 +5,14 @@ import 'package:flutter/scheduler.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../home/presentation/widgets/home_card_style.dart';
 import '../application/explore_state.dart';
 import 'widgets/explore_entity_row.dart';
 
-/// Builds one row: the card, whether the collection has an image column, and
-/// whether a hairline runs above it.
-typedef ExploreRowBuilder<C> =
-    Widget Function(
-      BuildContext context,
-      C card, {
-      required bool mediaColumn,
-      required bool dividerAbove,
-    });
+typedef ExploreRowBuilder<C> = Widget Function(C card);
 
-/// Space above the scrolling content (`.lib-page { padding-top: 4px }`) and
-/// below it (24px; the shell already reserves the navigation's height and
-/// inset).
-const EdgeInsets exploreContentPadding = EdgeInsets.only(top: 4, bottom: 24);
+const EdgeInsets _contentPadding = EdgeInsets.only(top: 10, bottom: 24);
+const double _cardSpacing = 12;
 
 /// Renders one Explore collection's sealed state, in Primer V2.
 ///
@@ -49,7 +40,7 @@ class ExploreCollectionView<C> extends StatelessWidget {
     required this.errorTitle,
     required this.emptyIcon,
     required this.onRetry,
-    required this.hasMedia,
+    required this.kind,
     required this.itemBuilder,
     this.onOffsetCorrected,
   });
@@ -72,9 +63,7 @@ class ExploreCollectionView<C> extends StatelessWidget {
   final IconData emptyIcon;
   final VoidCallback onRetry;
 
-  /// Whether a card has a media reference: decides the collection's image
-  /// column once, from the read model, before anything loads (DD EF-3).
-  final bool Function(C card) hasMedia;
+  final ExploreCardKind kind;
   final ExploreRowBuilder<C> itemBuilder;
 
   /// Called after the offset was corrected for a status height change, so the
@@ -82,11 +71,11 @@ class ExploreCollectionView<C> extends StatelessWidget {
   /// no scroll listener).
   final VoidCallback? onOffsetCorrected;
 
-  /// The status sliver: the list's 4px top padding, then the status block.
+  /// The status sliver contains the top padding and the status block.
   Widget _status() => ExploreStatusSliver(
     onCorrected: onOffsetCorrected,
     child: Padding(
-      padding: EdgeInsets.only(top: exploreContentPadding.top),
+      padding: EdgeInsets.only(top: _contentPadding.top),
       child: status,
     ),
   );
@@ -95,9 +84,7 @@ class ExploreCollectionView<C> extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     return switch (state) {
-      // No card is known yet, so no media reference is either: the
-      // deterministic policy gives no image column (DD EF-4).
-      ExploreCollectionLoading<C>() => const ExploreSkeleton(),
+      ExploreCollectionLoading<C>() => ExploreSkeleton(kind: kind),
       ExploreCollectionFirstLoadError<C>(:final ExploreFailure failure) =>
         _ExploreBlock(
           child: GvPrimerEmptyState(
@@ -119,7 +106,7 @@ class ExploreCollectionView<C> extends StatelessWidget {
         slivers: <Widget>[
           _status(),
           SliverPadding(
-            padding: EdgeInsets.only(bottom: exploreContentPadding.bottom),
+            padding: EdgeInsets.only(bottom: _contentPadding.bottom),
             sliver: SliverToBoxAdapter(
               child: GvPrimerEmptyState(
                 key: const ValueKey<String>('explore-empty'),
@@ -138,7 +125,6 @@ class ExploreCollectionView<C> extends StatelessWidget {
   }
 
   Widget _list(List<C> cards) {
-    final bool mediaColumn = cards.any(hasMedia);
     return CustomScrollView(
       // Keeps this category's own position when another one is shown.
       key: PageStorageKey<String>(storageKey),
@@ -146,15 +132,18 @@ class ExploreCollectionView<C> extends StatelessWidget {
       slivers: <Widget>[
         _status(),
         SliverPadding(
-          padding: EdgeInsets.only(bottom: exploreContentPadding.bottom),
-          sliver: SliverList.builder(
+          padding: EdgeInsets.fromLTRB(
+            GvPrimerLayout.gutter,
+            0,
+            GvPrimerLayout.gutter,
+            _contentPadding.bottom,
+          ),
+          sliver: SliverList.separated(
             itemCount: cards.length,
-            itemBuilder: (BuildContext context, int index) => itemBuilder(
-              context,
-              cards[index],
-              mediaColumn: mediaColumn,
-              dividerAbove: index > 0,
-            ),
+            itemBuilder: (BuildContext context, int index) =>
+                itemBuilder(cards[index]),
+            separatorBuilder: (BuildContext context, int index) =>
+                const SizedBox(height: _cardSpacing),
           ),
         ),
       ],
@@ -230,76 +219,64 @@ class _ExploreBlock extends StatelessWidget {
   );
 }
 
-/// The structured loading placeholder, shown only while the selected
-/// collection has no materialized local representation, laid out as the rows
-/// it stands for (DD EF-4): six static 76px rows whose two lines start at the
-/// row's text column, in the theme's placeholder colours (LT-16), announced
-/// once.
-///
-/// With [mediaColumn] each row also reserves the 40px slot at the gutter, as
-/// the rows of a collection with a media column do. While loading, no card
-/// (and so no media reference) is known yet, so the collection view passes the
-/// deterministic answer, no column; with the approved media inventory empty
-/// that is also what the loaded rows show, so nothing appears or disappears.
+/// An accessible loading state with the selected collection's card rhythm.
 class ExploreSkeleton extends StatelessWidget {
-  const ExploreSkeleton({super.key, this.mediaColumn = false});
+  const ExploreSkeleton({super.key, required this.kind});
 
-  final bool mediaColumn;
+  final ExploreCardKind kind;
 
   @override
-  Widget build(BuildContext context) {
-    final double start = mediaColumn
-        ? GvPrimerLayout.gutter
-        : GvPrimerLayout.gutter + ExploreEntityRow.lane;
-    return ListView(
-      padding: exploreContentPadding,
-      children: <Widget>[
-        GvPrimerLoading(
-          semanticLabel: AppLocalizations.of(context).a11yLoading,
-          child: Padding(
-            key: const ValueKey<String>('explore-skeleton'),
-            // The row's own insets: text column on the left, the chevron's
-            // gutter on the right.
-            padding: EdgeInsets.fromLTRB(start, 0, GvPrimerLayout.gutter, 0),
-            child: Column(
-              children: <Widget>[
-                for (int i = 0; i < 6; i++)
-                  SizedBox(
-                    key: ValueKey<String>('explore-skeleton-row-$i'),
-                    height: 76,
-                    child: Row(
-                      children: <Widget>[
-                        if (mediaColumn) ...<Widget>[
-                          const GvPrimerSkeleton(
-                            key: ValueKey<String>('explore-skeleton-slot'),
-                            width: ExploreEntityRow.mediaSlot,
-                            height: ExploreEntityRow.mediaSlot,
+  Widget build(BuildContext context) => ListView(
+    padding: _contentPadding,
+    children: <Widget>[
+      GvPrimerLoading(
+        semanticLabel: AppLocalizations.of(context).a11yLoading,
+        child: Padding(
+          key: const ValueKey<String>('explore-skeleton'),
+          padding: const EdgeInsets.symmetric(
+            horizontal: GvPrimerLayout.gutter,
+          ),
+          child: Column(
+            children: <Widget>[
+              for (int i = 0; i < 6; i++) ...<Widget>[
+                if (i > 0) const SizedBox(height: _cardSpacing),
+                SizedBox(
+                  key: ValueKey<String>('explore-skeleton-row-$i'),
+                  height: kind.height,
+                  child: DecoratedBox(
+                    decoration: homePanelDecoration(context.gvPrimer),
+                    child: const Padding(
+                      padding: EdgeInsetsDirectional.fromSTEB(
+                        ExploreEntityRow.textInset,
+                        0,
+                        ExploreEntityRow.endInset + ExploreEntityRow.arrowWidth,
+                        0,
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          FractionallySizedBox(
+                            widthFactor: 0.64,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: GvPrimerSkeleton(height: 12, radius: 6),
                           ),
-                          const SizedBox(width: ExploreEntityRow.mediaGap),
+                          SizedBox(height: 8),
+                          FractionallySizedBox(
+                            widthFactor: 0.40,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: GvPrimerSkeleton(height: 12, radius: 6),
+                          ),
                         ],
-                        const Expanded(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: <Widget>[
-                              GvPrimerSkeleton(height: 12, radius: 6),
-                              SizedBox(height: 8),
-                              FractionallySizedBox(
-                                widthFactor: 0.6,
-                                alignment: AlignmentDirectional.centerStart,
-                                child: GvPrimerSkeleton(height: 12, radius: 6),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
+                ),
               ],
-            ),
+            ],
           ),
         ),
-      ],
-    );
-  }
+      ),
+    ],
+  );
 }

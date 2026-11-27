@@ -461,13 +461,22 @@ void main() {
     });
 
     testWidgets(
-      'selected roles: oxide 60×32 slab cut at 12°, Chalk icon; label '
+      'selected roles: steel-blue 60×32 slab cut at 12°, Chalk icon; label '
       'Chalk (Dark) or Graphite (Light)',
       (WidgetTester tester) async {
-        for (final (ThemeData theme, Color label) in <(ThemeData, Color)>[
-          (buildGridViewDarkTheme(), GvPrimerPalette.chalk100),
-          (buildGridViewLightTheme(), GvPrimerPalette.graphite900),
-        ]) {
+        for (final (ThemeData theme, Color label, List<Color> fill)
+            in <(ThemeData, Color, List<Color>)>[
+              (
+                buildGridViewDarkTheme(),
+                GvPrimerPalette.chalk100,
+                <Color>[Color(0xFF385A73), Color(0xFF20394E)],
+              ),
+              (
+                buildGridViewLightTheme(),
+                GvPrimerPalette.graphite900,
+                <Color>[Color(0xFF456983), Color(0xFF2A475F)],
+              ),
+            ]) {
           await pumpIn(
             tester,
             const SizedBox(),
@@ -475,17 +484,18 @@ void main() {
             theme: theme,
           );
           final Finder slabBox = find.descendant(
-            of: tab('Home'),
+            of: find.byType(GvPrimerBottomNav),
             matching: find.byWidgetPredicate(
               (Widget w) =>
                   w is DecoratedBox && w.decoration is ShapeDecoration,
             ),
           );
+          expect(slabBox, findsOneWidget);
           expect(tester.getSize(slabBox), const Size(60, 32));
           final ShapeDecoration d =
               tester.widget<DecoratedBox>(slabBox).decoration
                   as ShapeDecoration;
-          expect(d.color, GvPrimerPalette.oxide600);
+          expect(d.gradient!.colors, fill);
           expect(d.shape, const GvLiveryCut(radius: 4));
           expect(
             tester.widget<Icon>(find.byIcon(Icons.home_outlined)).color,

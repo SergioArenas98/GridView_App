@@ -21,8 +21,8 @@ class StandingsList extends StatelessWidget {
     required this.onRefresh,
     required this.status,
     required this.rows,
-    required this.pointsUnit,
     required this.onOpen,
+    required this.cardBuilder,
   });
 
   final String keyPrefix;
@@ -32,9 +32,9 @@ class StandingsList extends StatelessWidget {
   final Widget status;
   final List<StandingsRowView> rows;
 
-  /// The localized unit under the leader's points ("pts").
-  final String pointsUnit;
   final void Function(String entityId) onOpen;
+  final Widget Function(int index, StandingsRowView row, VoidCallback onOpen)
+  cardBuilder;
 
   /// List items before the first row: the status block.
   static const int _leading = 1;
@@ -55,123 +55,20 @@ class StandingsList extends StatelessWidget {
           if (item < _leading) return status;
           final int index = item - _leading;
           final StandingsRowView row = rows[index];
-          final bool afterLeader = index > 0 && rows[index - 1].isLeader;
-          return StandingsRankRow(
-            key: ValueKey<String>('$keyPrefix-${row.entityId}'),
-            row: row,
-            pointsUnit: pointsUnit,
-            // Hairlines run between ordinary rows only: none above the first
-            // row, none on a leader card and none directly under one.
-            dividerAbove: index > 0 && !afterLeader,
-            followsLeader: afterLeader,
-            onOpen: () => onOpen(row.entityId),
+          final Key key = ValueKey<String>('$keyPrefix-${row.entityId}');
+          void open() => onOpen(row.entityId);
+          return Padding(
+            key: key,
+            padding: EdgeInsets.fromLTRB(
+              GvPrimerLayout.gutter,
+              index == 0 ? 2 : 12,
+              GvPrimerLayout.gutter,
+              0,
+            ),
+            child: cardBuilder(index, row, open),
           );
         },
       ),
-    );
-  }
-}
-
-/// One ranking row: the shared [GvPrimerStandingsRow] (ordinary row, or the
-/// leader card for a confirmed position 1), plus the decorative team-colour
-/// tick when the standing supplies a colour (ST08 / ST13, XT-3).
-///
-/// The tick sits where the prototype's `.st--accent` tick does (6px into the
-/// link, 16px from its top) at the XT-3 tick geometry (3px, 12°), drawn by
-/// [GvPrimerTeamMark] with the supplied colour unchanged and its 1px boundary
-/// only below 3:1 against the surface it sits on (the page, or the leader's
-/// inverse plane). Its length is Explore's fixed 40px tick (`.ent` tick):
-/// the Standings CSS stretched it to the row (`bottom: 16px`), which was
-/// never rendered (STD-06) and, in rows several lines tall at 200% text,
-/// leaned across the leader's position figure and past the screen edge. It is
-/// hidden from semantics and ignores pointers, so it never changes the row's
-/// target, reading order or focus.
-class StandingsRankRow extends StatelessWidget {
-  const StandingsRankRow({
-    super.key,
-    required this.row,
-    required this.pointsUnit,
-    required this.dividerAbove,
-    required this.followsLeader,
-    required this.onOpen,
-  });
-
-  final StandingsRowView row;
-  final String pointsUnit;
-  final bool dividerAbove;
-  final bool followsLeader;
-  final VoidCallback onOpen;
-
-  /// The tick's inset from the link's leading edge and top, and its length.
-  static const double tickStart = 6;
-  static const double tickTop = 16;
-  static const double tickLength = 40;
-
-  @override
-  Widget build(BuildContext context) {
-    final String? provisional = row.provisionalLabel;
-    final Widget base = GvPrimerStandingsRow(
-      position: row.position,
-      name: row.name,
-      nameIsFallback: row.nameIsFallback,
-      leaderLabel: row.leaderLabel,
-      details: row.details,
-      statuses: <GvPrimerStatusLabel>[
-        if (provisional != null)
-          GvPrimerStatusLabel(provisional, GvPrimerChipKind.known),
-      ],
-      points: row.points,
-      pointsUnit: row.isLeader ? pointsUnit : null,
-      semanticLabel: row.semanticLabel,
-      onOpen: onOpen,
-      dividerAbove: dividerAbove && !row.isLeader,
-      followsLeader: row.isLeader && followsLeader,
-    );
-    final Color? accent = row.accentColor;
-    if (accent == null) return base;
-
-    final Widget tick;
-    final Offset at;
-    if (row.isLeader) {
-      // The leader card is inset 8px (4px above unless it follows another
-      // leader, 6px below); the tick sits on its inverse plane.
-      final Color plane = GvPrimerSurface.of(
-        context,
-      ).themeRoles.surface.inverse.colors.first;
-      tick = GvPrimerSurface(
-        kind: GvPrimerSurfaceKind.inverse,
-        child: GvPrimerTeamMark(
-          shape: GvPrimerTeamShape.tick,
-          color: accent,
-          surface: plane,
-          length: tickLength,
-        ),
-      );
-      at = Offset(8 + tickStart, (followsLeader ? 0 : 4) + tickTop);
-    } else {
-      tick = GvPrimerTeamMark(
-        shape: GvPrimerTeamShape.tick,
-        color: accent,
-        length: tickLength,
-      );
-      at = const Offset(tickStart, tickTop);
-    }
-    return Stack(
-      children: <Widget>[
-        base,
-        Positioned(
-          left: at.dx,
-          top: at.dy,
-          width: GvPrimerTeamMark.thicknessOf(GvPrimerTeamShape.tick),
-          height: tickLength,
-          child: IgnorePointer(
-            child: KeyedSubtree(
-              key: ValueKey<String>('standings-tick-${row.entityId}'),
-              child: tick,
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

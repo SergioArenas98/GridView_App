@@ -908,6 +908,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Esta temporada todavía no tiene eventos publicados. La pantalla de inicio se completará en cuanto los haya.';
 
   @override
+  String get homeChampionshipLeaders => 'Líderes del campeonato';
+
+  @override
   String get homeDriversLeaderTitle => 'Líder del Campeonato de Pilotos';
 
   @override

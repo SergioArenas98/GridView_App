@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/app_localizations.dart';
+import 'home_card_style.dart';
 import 'home_primer_parts.dart';
 
 /// The Home app bar (`shared/components/app-bar.css`, primary variant): the
@@ -34,17 +35,25 @@ class HomeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(GvPrimerLayout.gutter, 12, 12, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Wrap(
-                  spacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.end,
+    final bool dark = roles.brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: dark ? homeDarkHeader : roles.surface.page,
+        border: Border(bottom: BorderSide(color: roles.line.subtle)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(GvPrimerLayout.gutter, 6, 12, 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final bool large =
+                    MediaQuery.textScalerOf(context).scale(24) > 30;
+                final bool compact = constraints.maxWidth < 338 && large;
+                final bool stack = constraints.maxWidth < 285 && large;
+                final Widget title = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Semantics(
                       header: true,
@@ -60,54 +69,85 @@ class HomeHeader extends StatelessWidget {
                       ),
                     ),
                     if (season case final String label)
-                      Padding(
-                        // Baseline alignment with the larger wordmark.
-                        padding: const EdgeInsets.only(bottom: 2),
-                        child: HomeReadable(
-                          child: Text(
-                            label,
-                            style: homeTextStyle(
-                              weight: 500,
-                              height: 1.3,
-                              color: roles.text.secondary,
-                            ),
+                      HomeReadable(
+                        child: Text(
+                          label,
+                          style: homeTextStyle(
+                            size: 13,
+                            weight: 500,
+                            height: 1.3,
+                            color: roles.text.secondary,
                           ),
                         ),
                       ),
                   ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              HomeIconButton(
-                key: const ValueKey<String>('home-refresh'),
-                icon: Icons.refresh,
-                label: l10n.homeRefreshAction,
-                onPressed: onRefresh,
-              ),
-              const SizedBox(width: 4),
-              HomeIconButton(
-                icon: Icons.settings_outlined,
-                label: l10n.settingsOpen,
-                onPressed: onOpenSettings,
-              ),
-            ],
-          ),
-          if (caption case final String text)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: HomeReadable(
-                child: Text(
-                  text,
-                  key: const ValueKey<String>('home-freshness'),
-                  style: homeTextStyle(
-                    size: 13,
-                    height: 1.35,
-                    color: roles.text.secondary,
+                );
+                final Widget actions = Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    HomeIconButton(
+                      key: const ValueKey<String>('home-refresh'),
+                      icon: Icons.refresh,
+                      label: l10n.homeRefreshAction,
+                      onPressed: onRefresh,
+                    ),
+                    const SizedBox(width: 4),
+                    HomeIconButton(
+                      icon: Icons.settings_outlined,
+                      label: l10n.settingsOpen,
+                      onPressed: onOpenSettings,
+                    ),
+                  ],
+                );
+                if (stack) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      title,
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: actions,
+                      ),
+                    ],
+                  );
+                }
+                return Row(
+                  children: <Widget>[
+                    if (!compact) ...<Widget>[
+                      Image.asset(
+                        'assets/branding/gridview-mark.png',
+                        width: 37,
+                        height: 19,
+                        fit: BoxFit.contain,
+                        excludeFromSemantics: true,
+                        color: dark ? null : roles.text.primary,
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(child: title),
+                    const SizedBox(width: 8),
+                    actions,
+                  ],
+                );
+              },
+            ),
+            if (caption case final String text)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: HomeReadable(
+                  child: Text(
+                    text,
+                    key: const ValueKey<String>('home-freshness'),
+                    style: homeTextStyle(
+                      size: 13,
+                      height: 1.35,
+                      color: roles.text.secondary,
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

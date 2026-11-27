@@ -10,6 +10,9 @@ import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart
 import 'package:gridview/features/shared/domain/entities/standing_entry.dart';
 import 'package:gridview/features/shared/domain/refresh_result.dart';
 import 'package:gridview/features/standings/presentation/standings_screen.dart';
+import 'package:gridview/features/standings/presentation/widgets/compact_standings_card.dart';
+import 'package:gridview/features/standings/presentation/widgets/constructor_standings_card.dart';
+import 'package:gridview/features/standings/presentation/widgets/driver_standings_card.dart';
 import 'package:intl/intl.dart';
 
 import '../support/domain_fixtures.dart';
@@ -18,7 +21,7 @@ import '../support/router_harness.dart';
 
 /// A surface tall enough for the whole fixture table, so content assertions do
 /// not depend on scroll position.
-const Size _tallSurface = Size(400, 1200);
+const Size _tallSurface = Size(400, 1800);
 
 /// A short surface, so both tables genuinely overflow and can be scrolled.
 const Size _shortSurface = Size(400, 500);
@@ -77,18 +80,6 @@ Finder _segment(String label) => find.descendant(
   of: find.byType(GvPrimerFocusTarget),
   matching: find.text(label),
 );
-
-/// A row's secondary line as the Primer row renders it: the parts in order,
-/// joined by " · " with the separator kept with the part before it (a
-/// no-break space), and the last part (the stat) never split. A part wider
-/// than a whole line may keep its ordinary spaces, which depends on the font.
-Finder _detailsText(List<String> parts) => find.byWidgetPredicate((Widget w) {
-  if (w is! Text || w.data == null) return false;
-  final String data = w.data!;
-  return data.replaceAll(' ', ' ') == parts.join(' · ') &&
-      data.endsWith(parts.last.replaceAll(' ', ' ')) &&
-      (parts.length == 1 || data.contains(' · '));
-}, description: 'details ${parts.join(' · ')}');
 
 Future<void> _selectConstructors(WidgetTester tester) async {
   await tester.tap(_segment('Constructors'));
@@ -259,18 +250,16 @@ void main() {
 
         expect(find.text('Max Verstappen'), findsOneWidget);
         expect(find.text('2026 season'), findsOneWidget);
-        // Team name and wins share the row's secondary line.
-        expect(
-          _detailsText(<String>['Red Bull Racing', '6 wins']),
-          findsOneWidget,
-        );
+        expect(find.text('Red Bull Racing'), findsOneWidget);
+        expect(find.text('6 wins'), findsOneWidget);
         // Integer points drop the meaningless decimal; fractions survive.
         expect(find.text('241'), findsOneWidget);
         expect(find.text('232.5'), findsOneWidget);
         // A confirmed zero is shown as zero.
         expect(find.text('0'), findsWidgets);
         // A confirmed zero wins is shown, not hidden.
-        expect(_detailsText(<String>['Ferrari', '0 wins']), findsOneWidget);
+        expect(find.text('0 wins'), findsNWidgets(2));
+        expect(find.text('Alpine'), findsOneWidget);
         // No placeholder content remains.
         expect(find.text('Alex Driver'), findsNothing);
         expect(find.text('Scuderia Rossa'), findsNothing);
@@ -299,7 +288,7 @@ void main() {
       );
     });
 
-    testWidgets('a row with no team leaves no dangling separator', (
+    testWidgets('a compact card with no team renders only supplied details', (
       WidgetTester tester,
     ) async {
       await pumpApp(
@@ -307,17 +296,17 @@ void main() {
         initialLocation: '/standings',
         surfaceSize: _tallSurface,
       );
-      // The reserve entrant has no constructor and no statistics at all, so
-      // its row has no secondary line; every line that exists starts and ends
-      // with a value, never with the separator.
-      final Iterable<String> lines = tester
-          .widgetList<Text>(find.textContaining('·'))
-          .map((Text t) => t.data!);
-      expect(lines, isNotEmpty);
-      for (final String line in lines) {
-        expect(line.trim().startsWith('·'), isFalse, reason: line);
-        expect(line.trim().endsWith('·'), isFalse, reason: line);
-      }
+      final Iterable<String?> text = tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.byKey(
+                const ValueKey<String>('driver-standing-reserve-entrant'),
+              ),
+              matching: find.byType(Text),
+            ),
+          )
+          .map((Text widget) => widget.data);
+      expect(text, ['—', 'Reserve Entrant', '0', 'pts']);
     });
 
     testWidgets('the constructors table uses season branding', (
@@ -401,7 +390,7 @@ void main() {
         findsNWidgets(2),
       );
       // Duplicate displayed positions stay duplicated.
-      expect(find.text('1'), findsNWidgets(2));
+      expect(find.text('P1'), findsNWidgets(2));
     });
 
     testWidgets('rows keep their delivered order', (WidgetTester tester) async {
@@ -510,7 +499,7 @@ void main() {
       expect(find.text('Known Driver'), findsOneWidget);
       // Wins render; the unavailable team contributes nothing and leaves no
       // dangling separator.
-      expect(_detailsText(<String>['1 win']), findsOneWidget);
+      expect(find.text('1 win'), findsOneWidget);
       expect(find.textContaining('unsynced'), findsNothing);
     });
 
@@ -941,7 +930,7 @@ void main() {
         expect(before, greaterThan(0));
 
         await tester.tap(
-          find.textContaining(RegExp(r'^Team \d+ Racing$')).hitTestable().first,
+          find.byType(ConstructorStandingsCard).hitTestable().first,
         );
         await tester.pumpAndSettle();
         expect(find.byType(ConstructorDetailScreen), findsOneWidget);
@@ -1168,7 +1157,12 @@ void main() {
         surfaceSize: _tallSurface,
       );
       for (final Element element
-          in find.byType(GvPrimerStandingsRow).evaluate().toList()) {
+          in find
+              .byWidgetPredicate(
+                (Widget w) =>
+                    w is CompactStandingsCard || w is DriverStandingsCard,
+              )
+              .evaluate()) {
         expect(
           tester.getSize(find.byWidget(element.widget)).height,
           greaterThanOrEqualTo(48),
@@ -1203,7 +1197,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Max Verstappen'), findsOneWidget);
       expect(find.text('241'), findsOneWidget);
-      expect(find.text('1'), findsWidgets);
+      expect(find.text('P1'), findsOneWidget);
     });
 
     testWidgets('Spanish copy and decimal comma render without overflow', (
@@ -1220,10 +1214,8 @@ void main() {
       expect(find.text('Pilotos'), findsWidgets);
       // Locale-aware decimals: a comma in Spanish.
       expect(find.text('232,5'), findsOneWidget);
-      expect(
-        _detailsText(<String>['Red Bull Racing', '6 victorias']),
-        findsOneWidget,
-      );
+      expect(find.text('Red Bull Racing'), findsOneWidget);
+      expect(find.text('6 victorias'), findsOneWidget);
     });
   });
 }

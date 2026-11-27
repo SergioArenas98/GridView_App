@@ -3,26 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
 
-/// Small Home-only Primer V2 compositions (Step 55C.1) that the frozen
-/// specification defers to the screen: the text link, the livery tag, the
-/// stretched-link panel and the display-type helpers. Each reads its colours
-/// from the surface it sits on ([GvPrimerSurface]); none adds a colour.
-
-/// The two literal parts of a localized template around one placeholder, so a
-/// composition can style the value apart from its words without hardcoding
-/// either or assuming a word order ("Round {round}" → "Round ", "").
-({String before, String after}) homeTemplateParts(
-  String Function(String placeholder) template,
-) {
-  const String marker = '\u0000';
-  final String filled = template(marker);
-  final int at = filled.indexOf(marker);
-  if (at < 0) return (before: filled, after: '');
-  return (
-    before: filled.substring(0, at),
-    after: filled.substring(at + marker.length),
-  );
-}
+Color homeLinkColor(GvPrimerRoles roles) => roles.brightness == Brightness.dark
+    ? const Color(0xFFACD3EF)
+    : const Color(0xFF305C7A);
 
 /// A Primer display style written `min(<size>, <cap>px)`: already scaled by
 /// the reader's text scale and capped, so render it with
@@ -145,7 +128,7 @@ class HomeTextLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    final Color color = accent ? roles.text.accent : roles.text.primary;
+    final Color color = accent ? homeLinkColor(roles) : roles.text.primary;
     final Widget text = Text(
       label,
       style: homeTextStyle(weight: 700, height: 1.3, color: color),
@@ -167,38 +150,6 @@ class HomeTextLink extends StatelessWidget {
               SizedBox(width: expand ? 12 : 8),
               GvPrimerIcon(GvPrimerGlyph.arrowRight, size: 24, color: color),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The livery tag (`shared/components/tag.css`): a flat Red Oxide 12°
-/// parallelogram behind a 13px weight-700 Chalk word ("Winner"), the
-/// client-derived key fact. The word is read; the shape is decoration.
-class HomeLiveryTag extends StatelessWidget {
-  const HomeLiveryTag(this.label, {super.key});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final GvPrimerPair brand = GvPrimerSurface.of(context).roles.fill.brand;
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: brand.fill,
-        shape: const GvLiveryCut(),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 6, 18, 6),
-        child: Text(
-          label,
-          style: homeTextStyle(
-            size: 13,
-            weight: 700,
-            height: 1.2,
-            color: brand.on,
           ),
         ),
       ),

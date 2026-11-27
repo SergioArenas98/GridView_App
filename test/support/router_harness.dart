@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -213,6 +214,9 @@ Future<GoRouter> pumpApp(
   /// remote image slot issues any request at all.
   MediaImageLoader? mediaLoader,
 
+  /// Additional overrides for feature-specific presentation dependencies.
+  List<Override> providerOverrides = const <Override>[],
+
   /// The persisted preference snapshot the app starts from. Seeded through a
   /// real in-memory repository rather than stubbed, so a test exercises the same
   /// read path production does.
@@ -307,6 +311,7 @@ Future<GoRouter> pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        ...providerOverrides,
         homeRepositoryProvider.overrideWithValue(repo),
         calendarRepositoryProvider.overrideWithValue(repo),
         grandPrixRepositoryProvider.overrideWithValue(repo),

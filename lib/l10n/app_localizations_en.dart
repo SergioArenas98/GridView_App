@@ -901,10 +901,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'This season has no published events yet. Home will fill in as soon as it does.';
 
   @override
+  String get homeChampionshipLeaders => 'Championship Leaders';
+
+  @override
   String get homeDriversLeaderTitle => 'Drivers\' Championship leader';
 
   @override
-  String get homeTeamsLeaderTitle => 'Teams\' Championship leader';
+  String get homeTeamsLeaderTitle => 'Constructors\' Championship leader';
 
   @override
   String get homeTiedLeaders => 'Tied leaders';
