@@ -153,15 +153,25 @@ describe.sequential(
       expect(
         (await restored.raw('/health', undefined, h.person.token)).status,
       ).toBe(401);
-      expect(
-        (
-          await restored.fetch('/internal/admin/season/ingest', {
-            method: 'POST',
-            headers: { Authorization: 'Bearer ' + h.operatorToken },
-            body: JSON.stringify(submission),
-          })
-        ).status,
-      ).toBe(401);
+      // The obsolete operator bearer is refused on authentication alone: the
+      // admin router answers 401 before reading the body. A small envelope for
+      // the same operation is sent instead of the ~163 KiB submission, because
+      // workerd may reset a connection whose large body is still being uploaded
+      // after that early 401 (`write ECONNRESET`, QA-001). The UNAUTHORIZED code
+      // rules out a 400 for the incomplete body; the unchanged rows below and
+      // the authenticated replay of this operation prove no side effect.
+      const obsolete = await restored.fetch('/internal/admin/season/ingest', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + h.operatorToken },
+        body: JSON.stringify({
+          kind: submission.kind,
+          schemaVersion: submission.schemaVersion,
+          operationId: submission.operationId,
+          season: submission.season,
+        }),
+      });
+      expect(obsolete.status).toBe(401);
+      expect((await obsolete.json()).error.code).toBe('UNAUTHORIZED');
       const restoredState = await restored.inspect();
       expect(restoredState.rows).toEqual(state.rows);
       expect(await restored.pin(request)).toEqual(pin);
