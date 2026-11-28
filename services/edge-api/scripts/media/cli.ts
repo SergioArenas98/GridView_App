@@ -90,6 +90,11 @@ function report(result: PublicationReport): number {
       `REFUSED ${refusal.assetId}: ${refusal.code} - ${refusal.detail}`,
     );
   }
+  for (const collision of result.keyCollisions) {
+    console.error(
+      `KEY COLLISION ${collision.objectKey}: ${collision.assetIds.join(', ')}`,
+    );
+  }
   if (result.reason) console.error(result.reason);
   return result.outcome === 'dry-run' || result.outcome === 'uploaded' ? 0 : 1;
 }

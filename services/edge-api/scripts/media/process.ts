@@ -133,6 +133,7 @@ export async function processMaster(
       objectKey: mediaObjectKey({
         entityType: record.entityType,
         entityId: record.entityId,
+        assetId: record.assetId,
         version: record.version,
         variant: slot,
         format,

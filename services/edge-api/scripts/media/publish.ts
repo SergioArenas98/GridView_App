@@ -51,6 +51,13 @@ export interface PublicationRequest {
 
 export type PublicationOutcome = 'dry-run' | 'uploaded' | 'refused' | 'blocked';
 
+/// One object key that more than one planned variant would write.
+export interface ObjectKeyCollision {
+  readonly objectKey: string;
+  /// Every asset claiming the key, sorted.
+  readonly assetIds: readonly string[];
+}
+
 export interface PublicationReport {
   readonly outcome: PublicationOutcome;
   readonly target: PublicationTarget;
@@ -58,6 +65,8 @@ export interface PublicationReport {
   readonly assets: readonly MediaAssetFragment[];
   readonly objects: ReturnType<typeof objectInventory>;
   readonly refusals: readonly RightsRefusal[];
+  /// Planned keys claimed more than once; non-empty only for that refusal.
+  readonly keyCollisions: readonly ObjectKeyCollision[];
   readonly reason: string | null;
 }
 
@@ -69,8 +78,10 @@ const CONTENT_TYPE: Record<string, string> = {
 /// Validates, processes and — only when explicitly asked — uploads.
 ///
 /// The order is the point. Rights are decided first, for **every** asset; then
-/// masters are processed; then the immutable-key check runs against the store;
-/// and only then does anything get written. A single unapproved asset blocks the
+/// masters are processed; then the plan is checked for object keys claimed more
+/// than once (in dry-run and upload alike, before the store is touched); then the
+/// immutable-key check runs against the store; and only then does anything get
+/// written. A single unapproved asset blocks the
 /// whole publication rather than being skipped, because a partial publication
 /// against an inventory an operator believed was approved is worse than none.
 ///
@@ -97,6 +108,7 @@ export async function publishMedia(
     uploaded: false,
     assets: [] as MediaAssetFragment[],
     objects: [] as ReturnType<typeof objectInventory>,
+    keyCollisions: [] as ObjectKeyCollision[],
   };
 
   if (!isHttpsUrl(publicBaseUrl)) {
@@ -161,6 +173,23 @@ export async function publishMedia(
     );
   }
 
+  // 3. Every planned key exactly once. Checked for dry-run and upload alike and
+  // before the store is consulted, so a plan that two variants would write to
+  // one key never yields a manifest. Identical bytes are no exception: two
+  // assets claiming one key is a planning error, not something to deduplicate.
+  // Across separate runs, an existing key with identical content stays a no-op
+  // (step 5).
+  const keyCollisions = plannedKeyCollisions(processed);
+  if (keyCollisions.length > 0) {
+    return {
+      ...empty,
+      outcome: 'blocked',
+      refusals: [],
+      keyCollisions,
+      reason: `${keyCollisions.length} planned object key(s) are claimed by more than one variant; the publication is blocked in full.`,
+    };
+  }
+
   const assets = processed.map((asset) =>
     manifestFragment(asset, publicBaseUrl),
   );
@@ -174,11 +203,12 @@ export async function publishMedia(
       assets,
       objects,
       refusals: [],
+      keyCollisions: [],
       reason: null,
     };
   }
 
-  // 3. Immutability, checked across the whole set before the first write, so a
+  // 4. Immutability, checked across the whole set before the first write, so a
   // conflict cannot leave half a version uploaded.
   const objectStore = store!;
   for (const asset of processed) {
@@ -192,13 +222,14 @@ export async function publishMedia(
           assets,
           objects,
           refusals: [],
+          keyCollisions: [],
           reason: `Object "${variant.objectKey}" already exists with different content. Immutable objects are never overwritten; bump the asset version instead.`,
         };
       }
     }
   }
 
-  // 4. Write. Identical content at an existing key is a no-op rather than a
+  // 5. Write. Identical content at an existing key is a no-op rather than a
   // conflict, which keeps a re-run idempotent.
   for (const asset of processed) {
     for (const variant of asset.variants) {
@@ -219,8 +250,37 @@ export async function publishMedia(
     assets,
     objects,
     refusals: [],
+    keyCollisions: [],
     reason: null,
   };
+}
+
+/// Every object key that more than one planned variant would write, sorted by
+/// key, each with its claiming assets sorted, so the refusal reads the same on
+/// every run whatever order the register lists its records in.
+export function plannedKeyCollisions(
+  processed: readonly ProcessedAsset[],
+): ObjectKeyCollision[] {
+  const claims = new Map<string, string[]>();
+  for (const asset of processed) {
+    for (const variant of asset.variants) {
+      const claimants = claims.get(variant.objectKey) ?? [];
+      claimants.push(asset.assetId);
+      claims.set(variant.objectKey, claimants);
+    }
+  }
+  return [...claims]
+    .filter(([, claimants]) => claimants.length > 1)
+    .map(([objectKey, claimants]) => ({
+      objectKey,
+      assetIds: [...claimants].sort(compareCodeUnits),
+    }))
+    .sort((a, b) => compareCodeUnits(a.objectKey, b.objectKey));
+}
+
+/// Locale-independent ordering, so a report is identical on every machine.
+function compareCodeUnits(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /// The same HTTPS rule the client applies to a media URL, so a manifest can never
