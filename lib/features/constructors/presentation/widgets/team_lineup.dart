@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../home/presentation/widgets/home_card_style.dart'
+    show HomeChevron, homePanelColor, homePanelDecoration;
 
 /// One line-up row's presentation data: a participation span, already
 /// formatted. Every optional part is omitted when absent, never invented.
@@ -31,8 +33,7 @@ class TeamLineupEntry {
   final String? number;
   final String? code;
 
-  /// The observed participation span ("Until round 6"), or `null` when no
-  /// boundary was observed: such a row never claims a period.
+  /// The formatted participation span ("Until round 6" or "From season start").
   final String? span;
 
   bool get hasFigure => number != null || code != null;
@@ -53,17 +54,7 @@ class TeamLineupTerms {
   final String role;
 }
 
-/// The Team Detail line-up (`td.css` `.lu`, T10–T14): one row per
-/// participation span, exactly in the order supplied (the read model's
-/// roster order), so a returning driver keeps one row per span.
-///
-/// When no row has a number or a code the list is plain (`.lu--plain`): no
-/// figure column and no seam. The seam carries the team colour when one is
-/// supplied, with the XT-3 contextual boundary against the page; without a
-/// colour it is a `line.strong` hairline. At or below 20em (320dp at 200%)
-/// each row narrows: number and code share the first line with the
-/// chevron, the driver and the facts take the full width below, and the
-/// seam is dropped.
+/// One card per participation span in the order supplied by the read model.
 class TeamLineup extends StatelessWidget {
   const TeamLineup({
     super.key,
@@ -81,38 +72,39 @@ class TeamLineup extends StatelessWidget {
   static const double narrowEm = 20;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (BuildContext context, BoxConstraints constraints) {
-      final bool narrow =
-          constraints.maxWidth <=
-          GvPrimerLayout.containerEm(
-            MediaQuery.textScalerOf(context),
-            narrowEm,
-          );
-      final bool plain = !entries.any((TeamLineupEntry e) => e.hasFigure);
-      return Column(
-        key: const ValueKey<String>('team-lineup'),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          for (final (int i, TeamLineupEntry e) in entries.indexed)
-            TeamLineupRow(
-              key: ValueKey<String>('team-lineup-${e.entryId}'),
-              entry: e,
-              terms: terms,
-              teamColor: teamColor,
-              figureColumn: !plain,
-              narrow: narrow,
-              dividerAbove: i > 0,
-            ),
-        ],
-      );
-    },
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: GvPrimerLayout.gutter),
+    child: LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final bool narrow =
+            constraints.maxWidth <=
+            GvPrimerLayout.containerEm(
+              MediaQuery.textScalerOf(context),
+              narrowEm,
+            );
+        final bool hasFigures = entries.any((TeamLineupEntry e) => e.hasFigure);
+        return Column(
+          key: const ValueKey<String>('team-lineup'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: <Widget>[
+            for (final TeamLineupEntry entry in entries)
+              TeamLineupRow(
+                key: ValueKey<String>('team-lineup-${entry.entryId}'),
+                entry: entry,
+                terms: terms,
+                teamColor: teamColor,
+                figureColumn: hasFigures,
+                narrow: narrow,
+              ),
+          ],
+        );
+      },
+    ),
   );
 }
 
-/// One line-up row (`.lu__row`): the figure column (number over code,
-/// right-aligned, 3.5em), the 2px seam, the driver and the facts, the 16px
-/// chevron; at least 72px tall, 14px padding on the gutter, 14px column gap.
+/// One focusable driver card with the number, team seam and participation facts.
 ///
 /// The whole row is the link to the driver, announced as
 /// [TeamLineupEntry.linkLabel]; the visible name is hidden inside it, and
@@ -128,7 +120,6 @@ class TeamLineupRow extends StatelessWidget {
     this.teamColor,
     this.figureColumn = true,
     this.narrow = false,
-    this.dividerAbove = false,
   });
 
   final TeamLineupEntry entry;
@@ -140,16 +131,14 @@ class TeamLineupRow extends StatelessWidget {
 
   /// The narrow layout (`@container lu (max-width: 20em)`).
   final bool narrow;
-  final bool dividerAbove;
 
   /// Minimum row height (`.lu__row { min-height: 72px }`).
   static const double minHeight = 72;
 
-  /// Column gap (`column-gap: 14px`).
-  static const double columnGap = 14;
+  static const double columnGap = 12;
 
-  /// The figure column in `em` of the 15px body text (`3.5em`).
-  static const double figureEm = 3.5;
+  /// The figure column in `em` of the 15px body text.
+  static const double figureEm = 3;
 
   /// The seam's height bounds (`min-height: 36px; max-height: 56px`).
   static const double seamMin = 36;
@@ -164,12 +153,7 @@ class TeamLineupRow extends StatelessWidget {
     final Widget? figure = figureColumn && entry.hasFigure
         ? _Figure(entry: entry, terms: terms, text: text, narrow: narrow)
         : null;
-    const Widget chevron = GvPrimerRowChevron(size: 16);
-    // `margin-right: -4px`: the chevron's box reaches 4px into the gutter.
-    final Widget go = Transform.translate(
-      offset: const Offset(4, 0),
-      child: chevron,
-    );
+    const Widget go = ExcludeSemantics(child: HomeChevron());
 
     final Widget content = !figureColumn
         ? _plain(body, go)
@@ -191,33 +175,24 @@ class TeamLineupRow extends StatelessWidget {
           )
         : _wide(scaler, figure, body, go);
 
-    final Widget row = Stack(
-      children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: GvPrimerLayout.gutter,
-            vertical: 14,
-          ),
+    return DecoratedBox(
+      decoration: homePanelDecoration(roles),
+      child: GvPrimerFocusTarget(
+        onActivate: entry.onOpen,
+        role: GvPrimerTargetRole.link,
+        semanticLabel: entry.linkLabel,
+        geometry: GvPrimerFocusGeometry.row,
+        pressedColor: roles.state.pressedRow,
+        hoverColor: roles.state.hover,
+        fillRadius: BorderRadius.circular(GvPrimerLayout.radiusMd),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: minHeight - 28),
+            constraints: const BoxConstraints(minHeight: minHeight - 24),
             child: Center(widthFactor: 1, child: content),
           ),
         ),
-        if (dividerAbove)
-          const GvPrimerRowDivider(
-            start: GvPrimerLayout.gutter,
-            end: GvPrimerLayout.gutter,
-          ),
-      ],
-    );
-    return GvPrimerFocusTarget(
-      onActivate: entry.onOpen,
-      role: GvPrimerTargetRole.link,
-      semanticLabel: entry.linkLabel,
-      geometry: GvPrimerFocusGeometry.row,
-      pressedColor: roles.state.pressedRow,
-      hoverColor: roles.state.hover,
-      child: row,
+      ),
     );
   }
 
@@ -259,8 +234,8 @@ class TeamLineupRow extends StatelessWidget {
             go,
           ],
         ),
-        Positioned(
-          left: figureWidth + columnGap,
+        PositionedDirectional(
+          start: figureWidth + columnGap,
           top: 0,
           bottom: 0,
           width: seamWidth,
@@ -322,15 +297,20 @@ class _Seam extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
     final double width = GvPrimerTeamMark.thicknessOf(GvPrimerTeamShape.seam);
     final Widget shape = color == null
         ? DecoratedBox(
             decoration: ShapeDecoration(
-              color: GvPrimerSurface.of(context).roles.line.strong,
+              color: roles.line.strong,
               shape: const GvLiveryCut(),
             ),
           )
-        : GvPrimerTeamMark(shape: GvPrimerTeamShape.seam, color: color!);
+        : GvPrimerTeamMark(
+            shape: GvPrimerTeamShape.seam,
+            color: color!,
+            surface: homePanelColor(roles),
+          );
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(

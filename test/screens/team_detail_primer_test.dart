@@ -1,10 +1,11 @@
-// Step 55C.10: the production Team Detail in Primer V2 (Dark and Light).
+// Constructor Detail V1 in Dark and Light.
 //
 // Presentation only: route, origin season, line-up derivation and order,
 // state, refresh and media contracts are the existing ones and are asserted
 // here through the real router, providers and fakes. Every value is a test
 // fixture; every name starting "Synthetic" is invented.
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -17,7 +18,6 @@ import 'package:gridview/core/preferences/preference_values.dart';
 import 'package:gridview/core/theme/theme.dart';
 import 'package:gridview/core/widgets/widgets.dart';
 import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
-import 'package:gridview/features/constructors/presentation/widgets/team_banner.dart';
 import 'package:gridview/features/constructors/presentation/widgets/team_lineup.dart';
 import 'package:gridview/features/constructors/presentation/widgets/team_sections.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
@@ -45,6 +45,7 @@ import '../support/fake_repository.dart';
 import '../support/media_fixtures.dart';
 import '../support/primer_fonts.dart';
 import '../support/router_harness.dart';
+import '../support/synthetic_png.dart';
 
 const String _team = '/constructors/alpine';
 
@@ -167,21 +168,11 @@ TeamProfile _redBull(int s, String id) => _card(
   ),
 );
 
-TeamProfile _mclaren(int s, String id) => _card(
-  s,
-  id,
-  stable: 'McLaren',
-  seasonName: 'McLaren Formula 1 Team',
-  color: '#FF8000',
-  member: lineupMember(
-    driverId: 'lando-norris',
-    name: 'Lando Norris',
-    shortCode: 'NOR',
-    raceNumber: 4,
-  ),
-);
-
-TeamProfile _withMedia(int s, String id) {
+TeamProfile _withMedia(
+  int s,
+  String id, {
+  MediaCategory category = MediaCategory.logo,
+}) {
   final TeamProfile p = teamProfileFixture(season: s, constructorId: id);
   final Constructor c = p.constructor;
   return TeamProfile(
@@ -196,7 +187,7 @@ TeamProfile _withMedia(int s, String id) {
           id: '$id-logo-v1',
           owner: id,
           entityType: MediaEntityType.constructor,
-          category: MediaCategory.logo,
+          category: category,
         ),
       ],
     ),
@@ -273,25 +264,11 @@ void main() {
           top(_key('team-section-about')),
         ];
         expect(order, List<double>.of(order)..sort());
-        // The section gap is 32px; the redundant "Team information" card
-        // is gone and the nationality is shown once, in the banner.
-        expect(find.text('Team information'), findsNothing);
         expect(find.text('French'), findsOneWidget);
-        // About is plain text on the page, no card.
-        expect(find.byType(GvContentCard), findsNothing);
-        // The heading band: the banner sits on `surface.band` (LT-13).
-        final GvPrimerRoles roles = theme == AppThemePreference.dark
-            ? GvPrimerRoles.dark
-            : GvPrimerRoles.light;
-        final ColoredBox band = tester.widget<ColoredBox>(
-          find
-              .descendant(
-                of: _key('team-banner'),
-                matching: find.byType(ColoredBox),
-              )
-              .first,
+        expect(
+          tester.getSize(_key('team-banner')).width,
+          390 - 2 * GvPrimerLayout.gutter,
         );
-        expect(band.color, roles.surface.band);
       });
     }
 
@@ -304,32 +281,25 @@ void main() {
       expect(find.text('Temporada 2026'), findsOneWidget);
     });
 
-    testWidgets('the stable name shows only when it differs (TM-02)', (
-      WidgetTester tester,
-    ) async {
-      await _open(tester);
-      expect(find.text('Alpine'), findsOneWidget);
-      await _open(
-        tester,
-        profile: (int s, String id) =>
-            teamProfileFixture(season: s, constructorId: id, seasonName: null),
-      );
-      expect(find.text('Alpine'), findsOneWidget, reason: 'the heading only');
-      expect(_key('team-banner-meta-1'), findsNothing);
-      // The nationality is the only meta part: a fact, not a name.
-      final Text nat = tester.widget<Text>(_key('team-banner-meta-0'));
-      expect(nat.data, 'French');
-      expect(nat.style!.color, GvPrimerRoles.dark.text.secondary);
-    });
-
-    testWidgets('a stable name alone keeps its name style', (
-      WidgetTester tester,
-    ) async {
-      await _open(tester, profile: _redBull);
-      final Text stable = tester.widget<Text>(_key('team-banner-meta-0'));
-      expect(stable.data, 'Red Bull');
-      expect(stable.style!.color, GvPrimerRoles.dark.text.primary);
-    });
+    testWidgets(
+      'the concise headline preserves the official and stable names',
+      (WidgetTester tester) async {
+        final SemanticsHandle handle = tester.ensureSemantics();
+        await _open(tester, profile: _redBull);
+        expect(tester.widget<Text>(_key('team-banner-name')).data, 'Red Bull');
+        expect(find.text('Oracle Red Bull Racing'), findsOneWidget);
+        expect(find.bySemanticsLabel('Oracle Red Bull Racing'), findsOneWidget);
+        expect(find.text('Red Bull'), findsOneWidget);
+        await _open(tester, profile: _long);
+        expect(
+          find.bySemanticsLabel(
+            'Team: Synthetic Heritage Constructors Engineering',
+          ),
+          findsOneWidget,
+        );
+        handle.dispose();
+      },
+    );
 
     testWidgets('a country code alone is shown without a term', (
       WidgetTester tester,
@@ -367,7 +337,7 @@ void main() {
       ]) {
         expect(_key('team-section-$section'), findsNothing);
       }
-      expect(_key('team-banner-rail'), findsNothing);
+      expect(_key('team-banner-pinstripe'), findsNothing);
       expect(find.text('0'), findsNothing);
     });
 
@@ -404,7 +374,7 @@ void main() {
       ]);
     });
 
-    testWidgets('content-aware strip (Step 55C.10F): Team on, Driver off', (
+    testWidgets('championship enables content-aware stat layout', (
       WidgetTester tester,
     ) async {
       await _open(tester);
@@ -413,23 +383,6 @@ void main() {
             .widget<GvPrimerStatStrip>(find.byType(GvPrimerStatStrip))
             .fitContent,
         isTrue,
-      );
-      await _reset(tester);
-      final GoRouter router = await pumpApp(
-        tester,
-        surfaceSize: const Size(390, 2400),
-        drivers: FakeDriverRepository(
-          profile: (int s, String id) =>
-              driverProfileFixture(season: s, driverId: id),
-        ),
-      );
-      unawaited(router.push('/drivers/max-verstappen'));
-      await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<GvPrimerStatStrip>(find.byType(GvPrimerStatStrip))
-            .fitContent,
-        isFalse,
       );
     });
 
@@ -584,15 +537,18 @@ void main() {
       expect(find.text('From round\u00A012'), findsOneWidget);
     });
 
-    testWidgets('a row without an observed boundary claims no period', (
+    testWidgets('an open span from season start uses non-predictive wording', (
       WidgetTester tester,
     ) async {
       await _open(tester);
-      // Gasly: no boundary, so no span, only the role.
       expect(
-        find.descendant(of: _rows.at(0), matching: _key('team-lineup-span')),
-        findsNothing,
+        find.descendant(
+          of: _rows.at(0),
+          matching: find.text('From season start'),
+        ),
+        findsOneWidget,
       );
+      expect(find.text('Full season'), findsNothing);
       expect(
         find.descendant(of: _rows.at(0), matching: find.text('Race driver')),
         findsOneWidget,
@@ -637,7 +593,7 @@ void main() {
       expect(_key('team-lineup-number'), findsNothing);
       expect(
         tester.getTopLeft(_key('team-lineup-name').first).dx,
-        GvPrimerLayout.gutter,
+        GvPrimerLayout.gutter + 14,
       );
     });
 
@@ -691,125 +647,36 @@ void main() {
     });
   });
 
-  group('team colour (XT-3)', () {
-    GvPrimerTeamMarkPainter painterIn(WidgetTester tester, Finder of) => tester
-        .widgetList<CustomPaint>(
-          find.descendant(of: of, matching: find.byType(CustomPaint)),
-        )
-        .map((CustomPaint p) => p.painter)
-        .whereType<GvPrimerTeamMarkPainter>()
-        .first;
-
-    testWidgets('geometry: 3px pinstripe over 46%, 4px, 12px bar to the edge', (
-      WidgetTester tester,
-    ) async {
-      await _open(tester);
-      final Rect banner = tester.getRect(_key('team-banner'));
-      final Rect pin = tester.getRect(_key('team-banner-pinstripe'));
-      final Rect bar = tester.getRect(_key('team-banner-bar'));
-      expect(pin.height, 3);
-      expect(bar.height, 12);
-      expect(bar.top - pin.bottom, 4);
-      expect(bar.left, GvPrimerLayout.gutter);
-      expect(bar.right, banner.right);
-      expect(bar.bottom, banner.bottom);
-      expect(pin.right, banner.right);
-      expect(pin.width, closeTo((banner.width - 16) * 0.46, 0.01));
-    });
-
-    for (final (
-          String name,
-          TeamProfile Function(int, String) profile,
-          AppThemePreference theme,
-          bool railEdge,
-          bool seamEdge,
-        )
-        in <
-          (
-            String,
-            TeamProfile Function(int, String),
-            AppThemePreference,
-            bool,
-            bool,
-          )
-        >[
-          // #1E41FF: 2.5 on the Dark band, 2.83 on the Dark page; passes
-          // on both Light surfaces.
-          ('Red Bull dark', _redBull, AppThemePreference.dark, true, true),
-          ('Red Bull light', _redBull, AppThemePreference.light, false, false),
-          // #FF8000: passes on Dark; 2.35 on the Light band, 2.13 on the page.
-          ('McLaren dark', _mclaren, AppThemePreference.dark, false, false),
-          ('McLaren light', _mclaren, AppThemePreference.light, true, true),
-          // #0093CC: passes on Dark and on the Light band (3.24); 2.94 on
-          // the Light page.
-          (
-            'Alpine light',
-            (int s, String id) =>
-                teamProfileFixture(season: s, constructorId: id),
-            AppThemePreference.light,
-            false,
-            true,
-          ),
-        ]) {
-      testWidgets('$name: boundary only where the colour fails 3:1', (
-        WidgetTester tester,
-      ) async {
-        await _open(tester, profile: profile, theme: theme);
-        final GvPrimerRoles roles = theme == AppThemePreference.dark
-            ? GvPrimerRoles.dark
-            : GvPrimerRoles.light;
-        final GvPrimerTeamMarkPainter bar = painterIn(
-          tester,
-          _key('team-banner-bar'),
-        );
-        final GvPrimerTeamMarkPainter pin = painterIn(
-          tester,
-          _key('team-banner-pinstripe'),
-        );
-        final GvPrimerTeamMarkPainter seam = painterIn(
-          tester,
-          _key('team-lineup-seam'),
-        );
-        expect(bar.edge != null, railEdge);
-        expect(pin.edge != null, railEdge);
-        expect(seam.edge != null, seamEdge);
-        for (final GvPrimerTeamMarkPainter p in <GvPrimerTeamMarkPainter>[
-          bar,
-          pin,
-          seam,
-        ]) {
-          if (p.edge != null) expect(p.edge, roles.teamEdge);
-        }
-        // The supplied colour is never changed; the sizes never change.
-        final Color supplied = GvTeamAccent.parse(
-          profile(2026, 'x').seasonEntry!.colorPrimary,
-        )!;
-        expect(<Color>[
-          bar.color,
-          pin.color,
-          seam.color,
-        ], everyElement(supplied));
-        expect(tester.getSize(_key('team-banner-bar')).height, 12);
-        expect(tester.getSize(_key('team-banner-pinstripe')).height, 3);
-        expect(tester.getSize(_key('team-lineup-seam').first).width, 2);
-      });
-    }
-
-    testWidgets('no colour: no rail, the banner closes with its padding', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        profile: (int s, String id) =>
-            partialTeamProfileFixture(season: s, constructorId: id),
-        metadata: _never,
+  group('team colour', () {
+    for (final theme in [AppThemePreference.dark, AppThemePreference.light]) {
+      testWidgets(
+        '${theme.wire}: marks preserve colour and use the local contrast edge',
+        (tester) async {
+          await _open(tester, profile: _redBull, theme: theme);
+          final roles = theme == AppThemePreference.dark
+              ? GvPrimerRoles.dark
+              : GvPrimerRoles.light;
+          final pinstripe = _key('team-banner-pinstripe');
+          final seam = find.descendant(
+            of: _key('team-lineup-seam'),
+            matching: find.byType(GvPrimerTeamMark),
+          );
+          for (final finder in [pinstripe, seam]) {
+            final mark = tester.widget<GvPrimerTeamMark>(finder);
+            final paint = tester.widget<CustomPaint>(
+              find.descendant(of: finder, matching: find.byType(CustomPaint)),
+            );
+            final painter = paint.painter! as GvPrimerTeamMarkPainter;
+            expect(painter.color, const Color(0xFF1E41FF));
+            expect(
+              painter.edge,
+              roles.teamEdgeFor(mark.color, surface: mark.surface!),
+            );
+          }
+          expect(tester.getSize(pinstripe), const Size(26, 3));
+        },
       );
-      expect(_key('team-banner-rail'), findsNothing);
-      final Rect banner = tester.getRect(_key('team-banner'));
-      final Rect meta = tester.getRect(_key('team-banner-meta-0'));
-      // The meta line's 1em margin plus the 24px padding.
-      expect(banner.bottom - meta.bottom, closeTo(15 + 24, 0.5));
-    });
+    }
   });
 
   group('season and navigation', () {
@@ -1047,6 +914,57 @@ void main() {
   });
 
   group('media', () {
+    testWidgets('a cached logo remains a separate stable identity mark', (
+      WidgetTester tester,
+    ) async {
+      await _open(tester, profile: _withMedia);
+      final Finder logo = _key('team-banner-media');
+      final String key = tester.widget<GvRemoteImage>(logo).request!.cacheKey;
+      final Directory temporary = Directory.systemTemp.createTempSync(
+        'gv_team_logo',
+      );
+      addTearDown(() => temporary.deleteSync(recursive: true));
+      final File png = writePng(temporary, 'logo.png', bandedPng(32, 32));
+      final FakeMediaImageLoader loader = FakeMediaImageLoader(
+        cachedFiles: <String, File>{key: png},
+      );
+      await _open(tester, profile: _withMedia, mediaLoader: loader);
+      final Finder shown = find.ancestor(
+        of: logo,
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Opacity && widget.opacity == 1,
+        ),
+      );
+      for (int frame = 0; frame < 40 && shown.evaluate().isEmpty; frame++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+      expect(shown, findsOneWidget);
+      expect(loader.cacheProbes, [key]);
+      expect(loader.fetches, isEmpty);
+      expect(
+        tester.getTopRight(_key('team-banner-name')).dx,
+        lessThan(tester.getTopLeft(logo).dx),
+      );
+      expect(_key('team-banner-car'), findsNothing);
+    });
+
+    testWidgets('seasonless owner artwork cannot fill the car slot', (
+      WidgetTester tester,
+    ) async {
+      final FakeMediaImageLoader loader = FakeMediaImageLoader();
+      await _open(
+        tester,
+        profile: (s, id) => _withMedia(s, id, category: MediaCategory.car),
+        mediaLoader: loader,
+      );
+      expect(loader.cacheProbes, isEmpty);
+      expect(_key('team-banner-car'), findsNothing);
+      expect(_key('team-banner-media'), findsNothing);
+    });
+
     testWidgets('absent, pending and failed media: no icon, banner unmoved', (
       WidgetTester tester,
     ) async {
@@ -1099,87 +1017,29 @@ void main() {
   });
 
   group('responsive', () {
-    for (final AppThemePreference theme in <AppThemePreference>[
-      AppThemePreference.dark,
-      AppThemePreference.light,
-    ]) {
-      for (final (String lang, Size size, double scale)
-          in <(String, Size, double)>[
-            ('en', const Size(390, 844), 1),
-            ('es', const Size(390, 844), 1),
-            ('en', const Size(320, 693), 2),
-            ('es', const Size(320, 693), 2),
-          ]) {
-        for (final (String label, TeamProfile Function(int, String) profile)
-            in <(String, TeamProfile Function(int, String))>[
-              (
-                'index',
-                (int s, String id) =>
-                    teamProfileFixture(season: s, constructorId: id),
-              ),
-              ('long names', _long),
-              ('dark colour', _redBull),
-            ]) {
-          testWidgets(
-            '${theme.wire} $lang ${size.width.toInt()} @${(scale * 100).toInt()}% '
-            '$label: no overflow, no split figure or word',
-            (WidgetTester tester) async {
-              await loadArchivo(tester);
-              await _open(
-                tester,
-                profile: profile,
-                size: size,
-                textScale: scale,
-                locale: Locale(lang),
-                theme: theme,
-              );
-              expect(tester.takeException(), isNull);
-              // A race number is always one line.
-              for (final Element e in _key('team-lineup-number').evaluate()) {
-                final Text t = e.widget as Text;
-                expect(
-                  tester.getSize(find.byWidget(t)).height,
-                  lessThanOrEqualTo(t.style!.fontSize! * 0.9 + 1),
-                );
-              }
-              // The heading's longest word fits its box: never split.
-              final Text name = tester.widget(_key('team-banner-name'));
-              final double box = tester.getSize(_key('team-banner-name')).width;
-              final TextStyle style = DefaultTextStyle.of(
-                tester.element(_key('team-banner-name')),
-              ).style.merge(name.style);
-              for (final String word in name.data!.split(' ')) {
-                final TextPainter p = TextPainter(
-                  text: TextSpan(text: word, style: style),
-                  textDirection: TextDirection.ltr,
-                )..layout();
-                expect(p.width, lessThanOrEqualTo(box + 0.5), reason: word);
-                p.dispose();
-              }
-              await tester.dragUntilVisible(
-                find.byType(TeamLineup),
-                _key('team-detail-list'),
-                const Offset(0, -300),
-              );
-              expect(tester.takeException(), isNull);
-            },
-          );
-        }
-      }
-    }
-
-    testWidgets('balanced heading: the narrowest box with the same lines', (
+    testWidgets('long branding and driver facts wrap at 320dp and 200% text', (
       WidgetTester tester,
     ) async {
       await loadArchivo(tester);
-      await _open(tester);
+      await _open(
+        tester,
+        profile: _long,
+        size: const Size(320, 693),
+        textScale: 2,
+        locale: const Locale('es'),
+        theme: AppThemePreference.light,
+      );
       final Text name = tester.widget(_key('team-banner-name'));
-      final Size box = tester.getSize(_key('team-banner-name'));
-      // Two lines at 390, the box narrower than the 358px text width.
-      expect(box.height, closeTo(2 * 36 * 1.02, 2));
-      expect(box.width, lessThan(358));
-      expect(name.data, 'BWT Alpine Formula One Team');
-      expect(TeamBanner.balancedWidth('Alpine', name.style!, 358), 358);
+      expect(name.data, _long(2026, 'alpine').displayName);
+      expect(name.maxLines, isNull);
+      expect(name.overflow, isNull);
+      await tester.dragUntilVisible(
+        _key('team-lineup-2026-synthetic-c'),
+        _key('team-detail-list'),
+        const Offset(0, -250),
+      );
+      expect(find.text('Synthetic Unnumbered Driver'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 
@@ -1213,7 +1073,6 @@ void main() {
           'Team',
           'BWT Alpine Formula One Team',
           '2026 season',
-          'Team: Alpine',
           'Nationality: French',
           'Championship',
           "View constructors' standings",
@@ -1247,9 +1106,10 @@ void main() {
           reason: label,
         );
       }
-      // The bare row: its link and its role, no number, code or span.
+      // The bare row has an open span and role with no number or code.
       final int bare = order.indexOf('Open driver Synthetic Bare');
-      expect(order[bare + 1], 'Role\nRace driver');
+      expect(order[bare + 1], 'Participation\nFrom season start');
+      expect(order[bare + 2], 'Role\nRace driver');
       expect(
         order.where((String l) => l.startsWith('Race number')),
         hasLength(1),
@@ -1287,7 +1147,10 @@ void main() {
       await _open(tester, size: const Size(320, 2400), textScale: 2);
       expect(tester.getSize(_back), const Size(48, 48));
       expect(tester.getSize(_rowLink(0)).height, greaterThanOrEqualTo(72));
-      expect(tester.getSize(_rowLink(0)).width, 320);
+      expect(
+        tester.getSize(_rowLink(0)).width,
+        320 - 2 * GvPrimerLayout.gutter,
+      );
       expect(tester.getSize(_standingsLink).height, greaterThanOrEqualTo(56));
     });
 

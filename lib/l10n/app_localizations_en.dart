@@ -884,6 +884,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeNextSession => 'Next session';
 
   @override
+  String get homeNextSessionUnconfirmed => 'Next session unconfirmed';
+
+  @override
   String get homeSessionUnavailable => 'Session times not available';
 
   @override

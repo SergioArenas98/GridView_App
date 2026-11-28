@@ -7,13 +7,14 @@ import '../../../core/media/media_image_loader.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../home/presentation/widgets/home_card_style.dart' show homeDarkPage;
 import '../../shared/application/entity_detail_scope.dart';
 import '../../shared/application/entity_detail_state.dart';
 import '../../shared/domain/entities/entity_profile.dart';
+import '../../shared/domain/entities/enums.dart';
 import '../../shared/domain/entities/season_card.dart';
 import '../../shared/domain/entities/season_entry.dart';
 import '../../shared/domain/entities/standing.dart';
-import '../../shared/domain/media/media_slot_policy.dart';
 import '../../shared/domain/media/media_variant_selector.dart';
 import '../../shared/presentation/entity_formatting.dart';
 import '../../shared/presentation/media_slot.dart';
@@ -21,13 +22,16 @@ import '../../shared/presentation/widgets/primer_detail_app_bar.dart';
 import '../../shared/presentation/widgets/primer_detail_notices.dart';
 import '../../shared/presentation/widgets/primer_detail_parts.dart';
 import '../../shared/presentation/widgets/primer_detail_states.dart';
+import '../../standings/presentation/standings_row_view.dart'
+    show StandingsFormatter;
+import '../../standings/presentation/standings_screen.dart'
+    show constructorStandingsArtProvider;
 import '../application/team_detail_providers.dart';
 import 'widgets/team_banner.dart';
 import 'widgets/team_lineup.dart';
 import 'widgets/team_sections.dart';
 
-/// Team detail for one exact season, in Primer V2 (Step 55C.10; Dark and
-/// Light; frozen reference `light-rollout-b1/td-*`, TM-01..03, XT-3, LT-13).
+/// Team detail for one exact season, led by the constructor's identity.
 ///
 /// "Team" is the product vocabulary; **Constructor** stays the technical
 /// domain, repository, resource-key and route vocabulary, so the route
@@ -72,7 +76,9 @@ class ConstructorDetailScreen extends ConsumerWidget {
         ref.read(teamDetailControllerProvider(scope).notifier).retry();
 
     return Scaffold(
-      backgroundColor: context.gvPrimer.surface.page,
+      backgroundColor: Theme.of(context).brightness == Brightness.dark
+          ? homeDarkPage
+          : context.gvPrimer.surface.page,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -107,8 +113,12 @@ class ConstructorDetailScreen extends ConsumerWidget {
                     retryLabel: l10n.retry,
                     onRetry: retry,
                   ),
-                final EntityDetailReady<TeamProfile> ready => _TeamBody(
-                  ready: ready,
+                final EntityDetailReady<TeamProfile> ready => Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 640),
+                    child: _TeamBody(ready: ready),
+                  ),
                 ),
               },
             ),
@@ -119,22 +129,21 @@ class ConstructorDetailScreen extends ConsumerWidget {
   }
 }
 
-/// The ready profile: notices, banner, then Championship, Drivers, Team
-/// details and About (TM-01: Championship before Drivers), 32px apart,
-/// ending 32px above the bottom inset. One primary scrollable.
-class _TeamBody extends StatelessWidget {
+/// One scrollable contains the identity, championship, line-up and facts.
+class _TeamBody extends ConsumerWidget {
   const _TeamBody({required this.ready});
 
   final EntityDetailReady<TeamProfile> ready;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final EntityFormatter fmt = EntityFormatter(
-      Localizations.localeOf(context).toString(),
-      l10n,
-    );
+    final String locale = Localizations.localeOf(context).toString();
+    final EntityFormatter fmt = EntityFormatter(locale, l10n);
     final TeamProfile profile = ready.profile;
+    final MediaImageRequest? car = ref.watch(
+      constructorStandingsArtProvider,
+    )[(season: ready.season, constructorId: profile.constructorId)];
     return ListView(
       key: const ValueKey<String>('team-detail-list'),
       padding: EdgeInsets.only(
@@ -145,8 +154,8 @@ class _TeamBody extends StatelessWidget {
           notices: detailNotices(ready, l10n),
           blockKey: const ValueKey<String>('team-detail-notices'),
         ),
-        _banner(l10n, profile),
-        ..._championship(context, l10n, fmt, profile.standing),
+        _banner(context, l10n, profile, car),
+        ..._championship(context, l10n, fmt, locale, profile.standing),
         ..._lineup(context, l10n, fmt, profile),
         ..._seasonFacts(l10n, profile),
         ..._about(l10n, profile),
@@ -154,28 +163,41 @@ class _TeamBody extends StatelessWidget {
     );
   }
 
-  /// The entrant banner: the season-aware name, the season line (the ready
-  /// state's season, DR-02), the stable name only when it differs (read as
-  /// "Team: …", TM-02) and the nationality, shown once, here (TEAM-01 item
-  /// 3; the "Team information" card is gone). Without a nationality the
-  /// country code is shown alone, as before.
-  Widget _banner(AppLocalizations l10n, TeamProfile profile) {
+  Widget _banner(
+    BuildContext context,
+    AppLocalizations l10n,
+    TeamProfile profile,
+    MediaImageRequest? car,
+  ) {
+    final String stable = profile.constructor.name;
+    final String official =
+        _present(profile.seasonEntry?.fullName) ??
+        _present(profile.seasonEntry?.shortName) ??
+        stable;
+    final String name =
+        _present(profile.seasonEntry?.shortName) ??
+        (official == stable ? _present(profile.constructor.shortName) : null) ??
+        official;
     final String? nationality = _present(profile.constructor.nationality);
-    final String? countryCode = _present(profile.constructor.countryCode);
     return TeamBanner(
-      name: profile.displayName,
-      seasonLine: l10n.seasonLabel('${ready.season}'),
-      meta: <TeamBannerMeta>[
-        if (profile.stableFallbackName case final String stable)
-          TeamBannerMeta(value: stable, term: l10n.fieldTeam, stableName: true),
-        if (nationality != null)
-          TeamBannerMeta(value: nationality, term: l10n.fieldNationality)
-        else if (countryCode != null)
-          TeamBannerMeta(value: countryCode),
-      ],
+      name: name,
+      officialName: official,
+      season: l10n.seasonLabel('${ready.season}'),
+      stableName: stable == name || stable == official ? null : stable,
+      stableNameLabel: l10n.fieldTeam,
+      nationality: nationality ?? _present(profile.constructor.countryCode),
+      nationalityLabel: nationality == null ? null : l10n.fieldNationality,
       teamColor: _teamColor(profile),
-      media: (BuildContext context, double width) =>
-          _media(context, profile, width),
+      car: car,
+      // The owner-scoped media contract has no car model or season metadata.
+      // A stable logo is still valid as a separate identity mark.
+      logo: resolveMediaSlot(
+        context,
+        media: profile.media,
+        preference: const <MediaCategory>[MediaCategory.logo],
+        role: MediaDisplayRole.thumbnail,
+        logicalWidth: TeamBanner.logoWidth,
+      ),
     );
   }
 
@@ -184,30 +206,17 @@ class _TeamBody extends StatelessWidget {
     profile.seasonEntry?.colorPrimary ?? profile.constructor.colorPrimary,
   );
 
-  /// The constructor's stable imagery (never a season livery).
-  static MediaImageRequest? _media(
-    BuildContext context,
-    TeamProfile profile,
-    double width,
-  ) => resolveMediaSlot(
-    context,
-    media: profile.media,
-    preference: MediaSlotPolicy.constructorMark,
-    role: MediaDisplayRole.detail,
-    logicalWidth: width,
-  );
-
   /// The constructors' championship for the exact season, only with a
-  /// standing. A null position is the word "Unranked", never 0; null points
-  /// render empty (unchanged); wins only when present, a confirmed zero
-  /// kept.
+  /// standing. An unranked standing and confirmed zero figures are preserved.
   List<Widget> _championship(
     BuildContext context,
     AppLocalizations l10n,
     EntityFormatter fmt,
+    String locale,
     ConstructorStanding? standing,
   ) {
     if (standing == null) return const <Widget>[];
+    final StandingsFormatter standings = StandingsFormatter(l10n, locale);
     return <Widget>[
       ..._section(l10n.teamChampionshipSection, 'championship'),
       TeamChampionship(
@@ -221,7 +230,7 @@ class _TeamBody extends StatelessWidget {
           ),
           GvPrimerStat(
             label: l10n.fieldPoints,
-            value: fmt.points(standing.points) ?? '',
+            value: standings.points(standing.points),
           ),
           if (fmt.count(standing.wins) case final String wins)
             GvPrimerStat(label: l10n.fieldWins, value: wins),
@@ -246,7 +255,7 @@ class _TeamBody extends StatelessWidget {
   /// The season line-up, derived from participation entries, in the order
   /// the read model supplies. Each real driver is rendered with their own
   /// span, so two spans are never flattened into a false simultaneous
-  /// line-up; a span is printed only when a boundary was observed.
+  /// line-up. An open span from season start uses the existing localized label.
   /// Unresolved driver stubs are omitted upstream and never become invented
   /// names here.
   List<Widget> _lineup(
@@ -276,14 +285,12 @@ class _TeamBody extends StatelessWidget {
               role: fmt.role(m.role),
               number: fmt.count(m.raceNumber),
               code: _present(m.shortCode),
-              span: m.hasObservedBoundary
-                  ? _keepRoundNumber(
-                      fmt.participationSpan(
-                        startRound: m.startRound,
-                        endRound: m.endRound,
-                      ),
-                    )
-                  : null,
+              span: _keepRoundNumber(
+                fmt.participationSpan(
+                  startRound: m.startRound,
+                  endRound: m.endRound,
+                ),
+              ),
               onOpen: () => context.openEntity(
                 RoutePaths.driver(m.driverId),
                 season: ready.season,
@@ -329,9 +336,9 @@ class _TeamBody extends StatelessWidget {
     ];
   }
 
-  /// A section's 32px gap and its title on the gutter.
+  /// A section's title on the gutter.
   static List<Widget> _section(String title, String id) => <Widget>[
-    const SizedBox(height: 32),
+    const SizedBox(height: 20),
     Padding(
       key: ValueKey<String>('team-section-$id'),
       padding: const EdgeInsets.symmetric(horizontal: GvPrimerLayout.gutter),

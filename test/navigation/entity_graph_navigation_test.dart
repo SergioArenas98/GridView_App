@@ -19,6 +19,23 @@ import '../support/router_harness.dart';
 
 const Size _tallSurface = Size(400, 2400);
 
+Future<void> _tapDriverTeamLink(WidgetTester tester) async {
+  final SemanticsHandle semantics = tester.ensureSemantics();
+  try {
+    final Finder link = find.bySemanticsLabel(
+      'Open team Oracle Red Bull Racing',
+    );
+    expect(
+      tester.getSemantics(link),
+      isSemantics(isLink: true, hasTapAction: true),
+    );
+    await tester.tap(link);
+    await tester.pumpAndSettle();
+  } finally {
+    semantics.dispose();
+  }
+}
+
 /// A coherent two-entity graph: the driver races for the team, and the team's
 /// derived line-up contains that driver — so an A → B → A loop is genuinely
 /// reachable from both sides.
@@ -121,13 +138,17 @@ void main() {
       await pumpApp(
         tester,
         initialLocation: '/drivers/max-verstappen',
+        currentSeason: 2024,
         surfaceSize: _tallSurface,
         drivers: _linkedDrivers(),
         constructors: _linkedTeams(),
       );
-      await tester.tap(find.text('Oracle Red Bull Racing').first);
-      await tester.pumpAndSettle();
-      expect(find.byType(ConstructorDetailScreen), findsOneWidget);
+      await _tapDriverTeamLink(tester);
+      final ConstructorDetailScreen team = tester.widget(
+        find.byType(ConstructorDetailScreen),
+      );
+      expect(team.constructorId, 'red-bull');
+      expect(team.originSeason, 2024);
     });
 
     testWidgets('Team detail → Driver detail', (WidgetTester tester) async {
@@ -158,9 +179,16 @@ void main() {
 
       await tester.tap(find.text('Max Verstappen'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Oracle Red Bull Racing').first);
-      await tester.pumpAndSettle();
+      await _tapDriverTeamLink(tester);
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
+      expect(
+        tester
+            .widget<ConstructorDetailScreen>(
+              find.byType(ConstructorDetailScreen),
+            )
+            .originSeason,
+        2026,
+      );
 
       await tester.tap(find.text('Max Verstappen'));
       await tester.pumpAndSettle();
@@ -192,9 +220,14 @@ void main() {
       await tester.tap(find.text('Max Verstappen'));
       await tester.pumpAndSettle();
       expect(find.byType(DriverDetailScreen), findsOneWidget);
+      expect(
+        tester
+            .widget<DriverDetailScreen>(find.byType(DriverDetailScreen))
+            .originSeason,
+        2026,
+      );
 
-      await tester.tap(find.text('Oracle Red Bull Racing').first);
-      await tester.pumpAndSettle();
+      await _tapDriverTeamLink(tester);
       expect(find.byType(DriverDetailScreen), findsNothing);
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
 

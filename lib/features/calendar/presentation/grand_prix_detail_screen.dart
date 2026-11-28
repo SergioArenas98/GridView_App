@@ -4,11 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router/entity_navigation.dart';
 import '../../../app/router/route_paths.dart';
+import '../../../core/media/media_image_loader.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/time/session_time.dart';
 import '../../../core/time/session_time_scope.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../home/domain/home_session_focus.dart';
 import '../../shared/application/providers.dart';
 import '../../shared/domain/entities/enums.dart';
 import '../../shared/domain/entities/grand_prix.dart';
@@ -22,6 +24,7 @@ import '../../shared/presentation/widgets/primer_detail_notices.dart';
 import '../application/grand_prix_detail_providers.dart';
 import '../application/grand_prix_detail_state.dart';
 import '../application/grand_prix_results_state.dart';
+import 'calendar_screen.dart' show calendarCircuitArtProvider;
 import 'widgets/grand_prix_band.dart';
 import 'widgets/grand_prix_circuit_row.dart';
 import 'widgets/grand_prix_detail_skeleton.dart';
@@ -33,9 +36,8 @@ import 'widgets/grand_prix_schedule.dart';
 /// reference `light-rollout-b2/gp-*`, the VS-1 dashed unknowns of
 /// `light-coverage-gaps/gp-states-*`, VS-4 notice icons, N-1/N-2, LT-17).
 ///
-/// Identity band (no image: GP10 / XS-15), the circuit row, the weekend
-/// schedule and the stored classifications, top to bottom in one primary
-/// scrollable under the Primer detail app bar.
+/// The event hero and circuit link, weekend schedule and classifications share
+/// one scrollable under the Primer detail app bar.
 ///
 /// Everything renders from Drift. Detail and results are two independent
 /// on-demand resources: each is requested at most once when the route opens,
@@ -178,9 +180,8 @@ class _PageMessage extends StatelessWidget {
   );
 }
 
-/// The ready detail: the fixture banner and the event's notices, the
-/// identity band, the circuit row, Sessions 32px below and the results
-/// sections, ending 32px above the bottom inset.
+/// The ready detail keeps notices above the hero and both sporting sections
+/// below it.
 class _GrandPrixBody extends ConsumerWidget {
   const _GrandPrixBody({required this.gpKey, required this.state});
 
@@ -199,6 +200,10 @@ class _GrandPrixBody extends ConsumerWidget {
     final String deviceTimeZone = ref.watch(deviceTimeZoneLabelProvider);
     final bool remoteFreshness = ref.watch(remoteFreshnessNoticesProvider);
     final SessionTimePresenter presenter = sessionTimePresenterOf(context, ref);
+    final circuit = view.circuit;
+    final MediaImageRequest? artwork = ref.watch(
+      calendarCircuitArtProvider,
+    )[(season: gp.season, round: gp.round, circuitId: gp.circuitId)];
     final List<DetailNoticeSpec> notices = grandPrixEventNotices(
       detail: state,
       results: results,
@@ -230,21 +235,22 @@ class _GrandPrixBody extends ConsumerWidget {
           l10n,
           presenter,
           view,
-          topHairline: showMock || notices.isNotEmpty,
-        ),
-        GrandPrixCircuitRow(
-          kicker: l10n.grandPrixCircuit,
-          name: view.circuit?.name,
-          action: l10n.grandPrixViewCircuit,
-          semanticLabel: <String>[
-            l10n.grandPrixViewCircuit,
-            ?view.circuit?.name,
-          ].join(', '),
-          // The event's own season travels with the circuit, so its related
-          // event resolves to this weekend rather than the current season.
-          onOpen: () => context.openEntity(
-            RoutePaths.circuit(gp.circuitId),
-            season: gp.season,
+          trackMap:
+              artwork != null && circuit != null && circuit.id == gp.circuitId
+              ? (request: artwork, label: l10n.circuitLayoutImage(circuit.name))
+              : null,
+          circuitLink: GrandPrixCircuitRow(
+            name: circuit?.name,
+            action: l10n.grandPrixViewCircuit,
+            semanticLabel: <String>[
+              l10n.grandPrixViewCircuit,
+              ?circuit?.name,
+            ].join(', '),
+            // Resolve the circuit's related event in this weekend's season.
+            onOpen: () => context.openEntity(
+              RoutePaths.circuit(gp.circuitId),
+              season: gp.season,
+            ),
           ),
         ),
         Padding(
@@ -256,7 +262,7 @@ class _GrandPrixBody extends ConsumerWidget {
                 GrandPrixZoneFact(l10n.fieldEventTimeZone, zone),
               GrandPrixZoneFact(l10n.fieldDeviceTimeZone, deviceTimeZone),
             ],
-            days: _days(l10n, presenter, gp),
+            days: _days(l10n, presenter, gp, ref.watch(clockProvider)()),
             emptyTitle: l10n.grandPrixNoSessionsTitle,
             emptyMessage: l10n.grandPrixNoSessionsMessage,
           ),
@@ -282,7 +288,8 @@ class _GrandPrixBody extends ConsumerWidget {
     AppLocalizations l10n,
     SessionTimePresenter presenter,
     GrandPrixDetailView view, {
-    required bool topHairline,
+    required Widget circuitLink,
+    required ({MediaImageRequest request, String label})? trackMap,
   }) {
     final GrandPrix gp = view.grandPrix;
     final String name = gp.name.trim();
@@ -323,7 +330,8 @@ class _GrandPrixBody extends ConsumerWidget {
         if (dates != null) GrandPrixBandFact(l10n.fieldDates, dates),
         if (location != null) GrandPrixBandFact(l10n.fieldLocation, location),
       ],
-      topHairline: topHairline,
+      trackMap: trackMap,
+      circuitLink: circuitLink,
     );
   }
 
@@ -334,7 +342,18 @@ class _GrandPrixBody extends ConsumerWidget {
     AppLocalizations l10n,
     SessionTimePresenter presenter,
     GrandPrix gp,
+    DateTime now,
   ) {
+    final HomeSessionFocus? focus = resolveHomeSessionFocus(gp.sessions, now);
+    final bool showNext =
+        focus != null &&
+        focus.isNext &&
+        focus.session.status != SessionStatus.completed &&
+        gp.status != EventStatus.completed &&
+        gp.status != EventStatus.cancelled;
+    final String? focusId = showNext || (focus?.isLive ?? false)
+        ? focus?.session.id
+        : null;
     final List<(Session, PresentedTime?)> presented =
         <(Session, PresentedTime?)>[
           for (final Session s in gp.sessions)
@@ -354,6 +373,10 @@ class _GrandPrixBody extends ConsumerWidget {
                 name: sessionDisplayName(l10n, session),
                 status: requiredSessionStatusLabel(l10n, session.status),
                 statusKind: primerSessionStatusKind(session.status),
+                focused: session.id == focusId,
+                focusLabel: showNext && session.id == focusId
+                    ? l10n.homeNextSession
+                    : null,
                 time: shown?.primary.time,
                 zone: shown?.primary.zoneLabel,
                 // A conversion that moves the session onto a different

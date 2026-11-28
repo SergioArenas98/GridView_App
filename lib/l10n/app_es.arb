@@ -307,6 +307,7 @@
   "@homeNextSession": {
     "description": "Label for the next session of the weekend."
   },
+  "homeNextSessionUnconfirmed": "Próxima sesión sin confirmar",
   "homeSessionUnavailable": "Horarios de sesión no disponibles",
   "@homeSessionUnavailable": {
     "description": "Shown when the weekend supplied no usable session times."

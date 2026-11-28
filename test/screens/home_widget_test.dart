@@ -9,6 +9,7 @@ import 'package:gridview/features/home/presentation/home_screen.dart';
 import 'package:gridview/features/home/presentation/widgets/home_header.dart';
 import 'package:gridview/features/shared/domain/entities/calendar_entry.dart';
 import 'package:gridview/features/shared/domain/entities/enums.dart';
+import 'package:gridview/features/shared/domain/entities/grand_prix_view.dart';
 import 'package:gridview/features/shared/domain/entities/home_dashboard.dart';
 import 'package:gridview/features/shared/domain/entities/race_result.dart';
 import 'package:gridview/features/shared/domain/entities/session.dart';
@@ -376,6 +377,89 @@ void main() {
   });
 
   group('session timing', () {
+    testWidgets(
+      'a summary session stays unconfirmed until Home has the schedule',
+      (WidgetTester tester) async {
+        final dashboard = StreamController<HomeDashboardView?>();
+        final detail = StreamController<GrandPrixDetailView?>();
+        addTearDown(dashboard.close);
+        addTearDown(detail.close);
+        final HomeFocus summary = homeFocusFixture(
+          sessions: [raceSessionBelgian()],
+        );
+        final FakeRaceWeekendRepository repo = FakeRaceWeekendRepository(
+          dashboardStream: dashboard.stream,
+          grandPrixStream: (season, round) {
+            expect((season, round), (summary.season, summary.round));
+            return detail.stream;
+          },
+        );
+        dashboard.add(homeDashboardFixture(focus: summary));
+        detail.add(GrandPrixDetailView(grandPrix: summary.grandPrix));
+        await pumpApp(
+          tester,
+          surfaceSize: _tall,
+          disableAnimations: true,
+          clock: DateTime.utc(2026, 7, 25, 9),
+          repository: repo,
+        );
+        final Finder focused = find.byKey(
+          const ValueKey<String>('home-session-focus'),
+        );
+        expect(
+          find.descendant(of: focused, matching: find.text('Race')),
+          findsOneWidget,
+        );
+        expect(find.text('Next session unconfirmed'), findsOneWidget);
+        expect(find.text('Next session'), findsNothing);
+        expect(
+          find.bySemanticsLabel(RegExp('^Next session unconfirmed, Race,')),
+          findsOneWidget,
+        );
+
+        // The detail and Home streams can emit in either order. An early detail
+        // emission must never certify the older summary row as next.
+        detail.add(grandPrixDetailFixture(summary.season, summary.round));
+        await tester.pumpAndSettle();
+        expect(find.text('Next session unconfirmed'), findsOneWidget);
+        expect(find.text('Next session'), findsNothing);
+
+        dashboard.add(homeDashboardFixture());
+        await tester.pumpAndSettle();
+        expect(find.text('Next session unconfirmed'), findsNothing);
+        expect(
+          find.descendant(of: focused, matching: find.text('Sprint')),
+          findsOneWidget,
+        );
+        expect(find.text('Next session'), findsOneWidget);
+        expect(repo.grandPrixRefreshCount, 0);
+      },
+    );
+
+    testWidgets('a matching cached one-session schedule confirms next', (
+      WidgetTester tester,
+    ) async {
+      final HomeFocus summary = homeFocusFixture(
+        sessions: [raceSessionBelgian()],
+      );
+      final FakeRaceWeekendRepository repo = FakeRaceWeekendRepository(
+        dashboard: homeDashboardFixture(focus: summary),
+        grandPrix: (_, _) => GrandPrixDetailView(
+          grandPrix: summary.grandPrix,
+          freshness: freshness(generatedAt: DateTime.utc(2026, 7, 18)),
+        ),
+      );
+      await pumpApp(
+        tester,
+        surfaceSize: _tall,
+        disableAnimations: true,
+        repository: repo,
+      );
+      expect(find.text('Next session'), findsOneWidget);
+      expect(find.text('Next session unconfirmed'), findsNothing);
+      expect(repo.grandPrixRefreshCount, 0);
+    });
+
     testWidgets('shows the next session and a bounded schedule window', (
       WidgetTester tester,
     ) async {
@@ -428,6 +512,7 @@ void main() {
       );
 
       expect(find.text('Race'), findsWidgets);
+      expect(find.text('Next session'), findsNothing);
       expect(
         renderedText(tester).join(' '),
         isNot(contains('00:00')),

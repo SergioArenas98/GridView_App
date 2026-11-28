@@ -49,13 +49,9 @@ class GrandPrixResultsArea extends StatelessWidget {
     return switch (results) {
       GrandPrixResultsUnavailable() => _titled(
         l10n.grandPrixResults,
-        GvPrimerEmptyState(
-          key: const ValueKey<String>('gp-results-unavailable'),
-          icon: Icons.flag_outlined,
+        _PendingResults(
           title: l10n.grandPrixResultsUnavailableTitle,
           message: l10n.grandPrixResultsPending,
-          padding: GvPrimerEmptyState.inlinePadding,
-          announceTitle: true,
         ),
       ),
       GrandPrixResultsLoading() => _titled(
@@ -93,7 +89,7 @@ class GrandPrixResultsArea extends StatelessWidget {
 
   static Widget _titled(String title, Widget body) => Padding(
     key: const ValueKey<String>('gp-results-section'),
-    padding: const EdgeInsets.only(top: 32),
+    padding: const EdgeInsets.only(top: 28),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -107,6 +103,102 @@ class GrandPrixResultsArea extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _PendingResults extends StatelessWidget {
+  const _PendingResults({required this.title, required this.message});
+
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        GvPrimerLayout.gutter,
+        10,
+        GvPrimerLayout.gutter,
+        0,
+      ),
+      child: _ResultSurface(
+        key: const ValueKey<String>('gp-results-unavailable'),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              ExcludeSemantics(
+                child: Icon(
+                  Icons.flag_outlined,
+                  size: 20,
+                  color: roles.text.secondary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Semantics(
+                      header: true,
+                      liveRegion: true,
+                      child: Text(
+                        title,
+                        style: GvPrimerTypography.archivo(
+                          size: 16,
+                          weight: 750,
+                          height: 1.25,
+                        ).copyWith(color: roles.text.primary),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      message,
+                      style: GvPrimerTypography.archivo(
+                        size: 14,
+                        weight: 400,
+                        height: 1.35,
+                      ).copyWith(color: roles.text.secondary),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ResultSurface extends StatelessWidget {
+  const _ResultSurface({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
+    final bool dark = roles.brightness == Brightness.dark;
+    const BorderRadius radius = BorderRadius.all(
+      Radius.circular(GvPrimerLayout.radiusMd),
+    );
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(color: roles.line.subtle),
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: ColoredBox(
+          color: dark ? const Color(0xFF161F2D) : const Color(0xFFF7F9FC),
+          child: child,
+        ),
+      ),
+    );
+  }
 }
 
 /// `.skel.skel--rows`: 12px above, two 56px rows on the gutter 8px apart,
@@ -136,7 +228,7 @@ class _ResultsSkeleton extends StatelessWidget {
 /// title ("Race results", "Sprint results", or the generic "Results" for
 /// any other type) and status chip on one wrapping line, the results
 /// notices when given, then every entry in delivered order as a
-/// [GvPrimerResultRow], 12px below.
+/// [GvPrimerResultRow] on the same surface.
 ///
 /// Rules carried over unchanged from the legacy section:
 /// - entries are never reordered or deduplicated; a missing position is
@@ -174,49 +266,64 @@ class GrandPrixClassificationSection extends StatelessWidget {
     final RaceResultEntry? winnerEntry = winner == null ? null : _winnerEntry();
     final String pointsUnit = _pointsUnit(l10n);
     final List<RaceResultEntry> entries = document.entries;
+    final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
     return Padding(
-      padding: const EdgeInsets.only(top: 32),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: GvPrimerLayout.gutter,
-            ),
-            child: Wrap(
-              key: ValueKey<String>('results-head-${document.id}'),
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 12,
-              runSpacing: 8,
-              children: <Widget>[
-                GvPrimerSectionTitle(_title(l10n)),
-                GvPrimerStatusChip(
-                  key: ValueKey<String>('results-status-${document.id}'),
-                  label: resultStatusLabel(l10n, document.status),
-                  kind: primerResultStatusKind(document.status),
+      padding: const EdgeInsets.fromLTRB(
+        GvPrimerLayout.gutter,
+        28,
+        GvPrimerLayout.gutter,
+        0,
+      ),
+      child: _ResultSurface(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: roles.brightness == Brightness.dark
+                    ? const Color(0xFF202A38)
+                    : const Color(0xFFEAF0F6),
+                border: Border(bottom: BorderSide(color: roles.line.subtle)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
                 ),
-              ],
+                child: Wrap(
+                  key: ValueKey<String>('results-head-${document.id}'),
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    GvPrimerSectionTitle(_title(l10n)),
+                    GvPrimerStatusChip(
+                      key: ValueKey<String>('results-status-${document.id}'),
+                      label: resultStatusLabel(l10n, document.status),
+                      kind: primerResultStatusKind(document.status),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-          if (notices.isEmpty)
-            const SizedBox(height: 12)
-          else
-            PrimerDetailNotices(
-              notices: notices,
-              blockKey: const ValueKey<String>('gp-results-notices'),
-            ),
-          for (int i = 0; i < entries.length; i++)
-            _row(
-              context,
-              l10n,
-              formatter,
-              entries[i],
-              pointsUnit: pointsUnit,
-              winner: identical(entries[i], winnerEntry),
-              dividerAbove: i > 0,
-            ),
-        ],
+            if (notices.isNotEmpty)
+              PrimerDetailNotices(
+                notices: notices,
+                blockKey: const ValueKey<String>('gp-results-notices'),
+              ),
+            for (int i = 0; i < entries.length; i++)
+              _row(
+                context,
+                l10n,
+                formatter,
+                entries[i],
+                pointsUnit: pointsUnit,
+                winner: identical(entries[i], winnerEntry),
+                dividerAbove: i > 0,
+              ),
+          ],
+        ),
       ),
     );
   }

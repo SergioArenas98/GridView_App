@@ -20,7 +20,6 @@ import 'package:gridview/core/widgets/widgets.dart';
 import 'package:gridview/features/calendar/application/grand_prix_detail_state.dart';
 import 'package:gridview/features/calendar/application/grand_prix_results_state.dart';
 import 'package:gridview/features/calendar/presentation/grand_prix_detail_screen.dart';
-import 'package:gridview/features/calendar/presentation/widgets/grand_prix_band.dart';
 import 'package:gridview/features/calendar/presentation/widgets/grand_prix_notices.dart';
 import 'package:gridview/features/calendar/presentation/widgets/grand_prix_schedule.dart';
 import 'package:gridview/features/circuits/presentation/circuit_detail_screen.dart';
@@ -304,7 +303,7 @@ void main() {
       expect(find.text('Location'), findsOneWidget);
     });
 
-    testWidgets('the heading is a header; the band reads in prototype order', (
+    testWidgets('the heading is a header and the reading order is retained', (
       WidgetTester tester,
     ) async {
       final SemanticsHandle handle = tester.ensureSemantics();
@@ -326,6 +325,9 @@ void main() {
         '2026 season',
         'Belgian Grand Prix',
         'Formula 1 Mock Belgian Grand Prix 2026',
+        'Dates\nJul 24 – Sun, Jul 26',
+        'Location\nSpa, Belgium',
+        'View circuit, Circuit de Spa-Francorchamps',
       ];
       int cursor = -1;
       for (final String label in expected) {
@@ -333,7 +335,6 @@ void main() {
         expect(at, greaterThan(cursor), reason: '$label in $order');
         cursor = at;
       }
-      expect(order.last, startsWith('Location'));
       handle.dispose();
     });
 
@@ -419,64 +420,54 @@ void main() {
       expect(find.textContaining('null'), findsNothing);
     });
 
-    testWidgets('Graphite band in both themes; no image (GP10 / XS-15)', (
+    testWidgets('the text-only hero includes the circuit link in both themes', (
       WidgetTester tester,
     ) async {
       for (final AppThemePreference theme in AppThemePreference.values.where(
         (AppThemePreference t) => t != AppThemePreference.system,
       )) {
         await _open(tester, theme: theme);
-        // The fill is its own layer: a BoxDecoration with a gradient would
-        // ignore its colour and let the page show through.
         expect(
-          tester.widget<ColoredBox>(_key('gp-band-fill')).color,
-          GvPrimerRoles.dark.surface.band,
-          reason: theme.name,
-        );
-        for (final DecoratedBox box in tester.widgetList<DecoratedBox>(
-          find.descendant(of: _band, matching: find.byType(DecoratedBox)),
-        )) {
-          final Decoration d = box.decoration;
-          if (d is BoxDecoration && d.gradient != null) {
-            expect(d.color, isNull, reason: 'a gradient hides its colour');
-          }
-        }
-        // The fact rail starts 16px below the identity block, on the band.
-        expect(
-          tester.getTopLeft(_key('gp-band-facts')).dy,
-          greaterThanOrEqualTo(
-            tester.getBottomLeft(_key('gp-band-seam')).dy + 4 + 16 - 0.5,
-          ),
-        );
-        expect(
-          find.descendant(of: _band, matching: find.byType(Image)),
+          find.descendant(of: _band, matching: find.byType(GvRemoteImage)),
           findsNothing,
+        );
+        expect(find.descendant(of: _band, matching: _circuit), findsOneWidget);
+        expect(tester.getSize(_circuit).height, greaterThanOrEqualTo(48));
+        expect(
+          tester.getTopLeft(_circuit).dy,
+          greaterThan(tester.getBottomLeft(_key('gp-band-facts')).dy),
         );
       }
     });
 
-    testWidgets('wide at 390dp, narrow at 320dp and at 200% text', (
+    testWidgets('the title leads at 390dp and wraps at 320dp and 200% text', (
       WidgetTester tester,
     ) async {
-      double figure() =>
-          tester.widget<Text>(_key('gp-band-round')).style!.fontSize!;
       await _open(tester);
-      expect(figure(), 88);
-      // Wide: the season sits beside the figure, right of the seam.
+      final Finder name = _key('gp-band-name');
+      final Finder round = _key('gp-band-round');
+      final double defaultSize = tester.widget<Text>(name).style!.fontSize!;
       expect(
-        tester.getTopLeft(_key('gp-band-season')).dx,
-        greaterThan(tester.getTopRight(_key('gp-band-seam')).dx),
+        defaultSize,
+        greaterThan(tester.widget<Text>(round).style!.fontSize!),
       );
-      await _open(tester, size: const Size(320, 2600));
-      expect(figure(), 64);
-      // Narrow: the name takes the full width below the figure.
-      expect(tester.getTopLeft(_key('gp-band-name')).dx, GvPrimerLayout.gutter);
+      await _open(
+        tester,
+        detail: _detail(name: 'Gran Premio de Bélgica en Spa-Francorchamps'),
+        size: const Size(320, 1800),
+        locale: const Locale('es'),
+        textScale: 2,
+      );
+      final Rect title = tester.getRect(name);
+      final Text text = tester.widget<Text>(name);
+      expect(text.style!.fontSize, greaterThan(defaultSize));
+      expect(title.left, greaterThan(tester.getRect(_band).left));
+      expect(title.right, lessThan(tester.getRect(_band).right));
+      expect(title.height, greaterThan(text.style!.fontSize! * 2));
       expect(
-        tester.getTopLeft(_key('gp-band-name')).dy,
-        greaterThan(tester.getBottomLeft(_key('gp-band-round')).dy),
+        title.bottom,
+        lessThan(tester.getTopLeft(_key('gp-band-chips')).dy),
       );
-      await _open(tester, size: const Size(390, 4000), textScale: 2);
-      expect(figure(), 72);
       expect(tester.takeException(), isNull);
     });
   });
@@ -588,6 +579,29 @@ void main() {
       expect(find.text('Scheduled'), findsNWidgets(5));
     });
 
+    testWidgets('next session keeps its scheduled status and a single accent', (
+      WidgetTester tester,
+    ) async {
+      await _open(tester);
+      const String first = 'session-2026-belgian-grand-prix-practice-1';
+      final Finder accent = _key('gp-session-focus');
+      final Finder row = _key(first);
+      expect(accent, findsOneWidget);
+      expect(find.descendant(of: row, matching: accent), findsOneWidget);
+      expect(
+        find.descendant(of: row, matching: find.text('Next session')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: row, matching: find.text('Scheduled')),
+        findsOneWidget,
+      );
+
+      await _open(tester, detail: _completed());
+      expect(accent, findsNothing);
+      expect(find.text('Next session'), findsNothing);
+    });
+
     testWidgets('a day that reappears later starts a new header', (
       WidgetTester tester,
     ) async {
@@ -685,6 +699,15 @@ void main() {
       });
       expect(find.text('Session'), findsOneWidget);
       expect(find.text('Completed'), findsOneWidget);
+      expect(_key('gp-session-focus'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: _key('session-l'),
+          matching: _key('gp-session-focus'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Next session'), findsNothing);
     });
 
     testWidgets('PD-06: each row reads time, name, status as one node', (
@@ -1926,7 +1949,7 @@ void main() {
             expect(heading.maxLines, isNull);
             expect(heading.overflow, isNull);
             final double width = tester.getSize(_band).width;
-            expect(width, size.width);
+            expect(width, size.width - 2 * GvPrimerLayout.gutter);
           });
         }
       }
@@ -1934,11 +1957,6 @@ void main() {
 
     test('container thresholds', () {
       const TextScaler one = TextScaler.noScaling;
-      final TextScaler two = const TextScaler.linear(2);
-      // Band: 20em of 15px body text (300 at 100%).
-      expect(GrandPrixBand.isNarrow(358, one), isFalse);
-      expect(GrandPrixBand.isNarrow(288, one), isTrue);
-      expect(GrandPrixBand.isNarrow(358, two), isTrue);
       // Schedule: 22em (330 at 100%), on the full width.
       expect(GrandPrixSchedule.isNarrow(390, one), isFalse);
       expect(GrandPrixSchedule.isNarrow(320, one), isTrue);

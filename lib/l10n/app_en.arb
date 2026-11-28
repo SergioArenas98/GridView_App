@@ -1192,6 +1192,10 @@
   "@homeNextSession": {
     "description": "Label for the next session of the weekend."
   },
+  "homeNextSessionUnconfirmed": "Next session unconfirmed",
+  "@homeNextSessionUnconfirmed": {
+    "description": "Home session row label when only a summary is available and the next session cannot be confirmed."
+  },
   "homeSessionUnavailable": "Session times not available",
   "@homeSessionUnavailable": {
     "description": "Shown when the weekend supplied no usable session times."

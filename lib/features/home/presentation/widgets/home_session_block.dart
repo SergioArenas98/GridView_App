@@ -5,10 +5,15 @@ import '../../../../core/theme/theme.dart';
 import '../../../../core/time/session_time.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../calendar/application/grand_prix_detail_providers.dart'
+    show grandPrixCacheProvider;
 import '../../../shared/application/providers.dart';
+import '../../../shared/domain/entities/grand_prix.dart';
+import '../../../shared/domain/entities/grand_prix_view.dart';
 import '../../../shared/domain/entities/session.dart';
 import '../../../shared/presentation/domain_status.dart';
 import '../../application/home_state.dart';
+import '../../domain/home_session_focus.dart';
 import '../home_formatting.dart';
 import '../home_status_kinds.dart';
 import 'home_card_style.dart';
@@ -32,7 +37,17 @@ class HomeSessionBlock extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final GvPrimerRoles roles = context.gvPrimer;
-    final Session? focus = module.sessionFocus?.session;
+    final HomeSessionFocus? selection = module.sessionFocus;
+    final Session? focus = selection?.session;
+    String? focusLabel = selection == null
+        ? null
+        : format.sessionFocusLabel(selection);
+    if (selection != null &&
+        selection.isNext &&
+        module.focus.sessions.length == 1 &&
+        !_hasMatchingDetail(ref, selection.session)) {
+      focusLabel = l10n.homeNextSessionUnconfirmed;
+    }
     final List<Session> window = module.scheduleWindow.isNotEmpty
         ? module.scheduleWindow
         : <Session>[?focus];
@@ -76,13 +91,33 @@ class HomeSessionBlock extends ConsumerWidget {
                 module: module,
                 format: format,
                 l10n: l10n,
-                focused: session.id == focus?.id,
+                focusLabel: session.id == focus?.id ? focusLabel : null,
               ),
               focused: session.id == focus?.id,
               onOpen: onOpen,
             ),
       ],
     );
+  }
+
+  // The Home summary can supply one session without the rest of the weekend.
+  // Use the detail snapshot and its sessions from the same cached view, so a
+  // detail arriving ahead of the Home update cannot confirm an older row.
+  bool _hasMatchingDetail(WidgetRef ref, Session session) {
+    final GrandPrixDetailView? detail = ref
+        .watch(
+          grandPrixCacheProvider((season: module.season, round: module.round)),
+        )
+        .value;
+    if (detail == null || detail.freshness == null) return false;
+    final GrandPrix event = detail.grandPrix;
+    if (event.id != module.focus.grandPrix.id || event.sessions.length != 1) {
+      return false;
+    }
+    final Session cached = event.sessions.single;
+    return cached.id == session.id &&
+        cached.startTime == session.startTime &&
+        cached.status == session.status;
   }
 }
 
@@ -265,7 +300,7 @@ class HomeSessionView {
   final GvPrimerChipKind statusKind;
   final String semanticLabel;
 
-  /// "Next session" / "Current session" on the focused row only.
+  /// The relevance label on the focused row, when supported by the schedule.
   final String? focusLabel;
 
   /// The primary clock time, its zone label and its localized date; all
@@ -283,7 +318,7 @@ class HomeSessionView {
     required HomeEventModule module,
     required HomeFormatter format,
     required AppLocalizations l10n,
-    required bool focused,
+    required String? focusLabel,
   }) {
     final PresentedTime? shown = format.time.present(
       session.startTime,
@@ -291,9 +326,6 @@ class HomeSessionView {
     );
     final String name = sessionDisplayName(l10n, session);
     final String status = requiredSessionStatusLabel(l10n, session.status);
-    final String? label = focused && module.sessionFocus != null
-        ? format.sessionFocusLabel(module.sessionFocus!)
-        : null;
     final String? secondary = switch (shown?.secondary) {
       final DisplayedTime other => <String>[
         if (shown!.crossesDay) '${other.dayLabel} ·',
@@ -310,13 +342,13 @@ class HomeSessionView {
       name: name,
       statusLabel: status,
       statusKind: homeSessionStatusKind(session.status),
-      focusLabel: label,
+      focusLabel: focusLabel,
       time: shown?.primary.time,
       zone: shown?.primary.zoneLabel,
       date: shown?.primary.dayLabel,
       secondaryTime: secondary,
       semanticLabel: <String>[
-        ?label,
+        ?focusLabel,
         name,
         ?spokenTime,
         ?secondary,

@@ -23,21 +23,7 @@ class CircuitRecordAttribute {
   final bool tabular;
 }
 
-/// The lap record as a timing readout (`.lap`, CI09–CI11): the time as the
-/// one large figure, then holder and year. 12px under the section title, on
-/// the gutter. No position figure, no seams, no row grammar: it reads
-/// neither as a standing nor as a classification.
-///
-/// - Time (only when present): the term, then, 6px below and 2px to the
-///   left, `min(3rem, 52px)`, 830, `wdth` 118, −0.025em, line height 0.92,
-///   tabular; never localized (CD-13).
-/// - Holder and year: a wrapping row, 36px apart (12px between lines); each
-///   term, then 4px below `min(1.1875rem, 30px)`, 780, `wdth` 90, line
-///   height 1.2. Unavailable copy: secondary, 600, `wdth` 100 (PD-13a). A
-///   1px `line.subtle` rule and 12px separate the row from a time, 16px
-///   below it; a year-only record has no rule.
-///
-/// The holder is never a link and never an identifier.
+/// A compact timing readout with only the available record attributes.
 class CircuitLapRecord extends StatelessWidget {
   const CircuitLapRecord({
     super.key,
@@ -59,9 +45,8 @@ class CircuitLapRecord extends StatelessWidget {
       weight: 700,
       height: 1.25,
     ).copyWith(color: roles.text.secondary);
-    final double timeSize = GvPrimerTypography.cappedSize(scaler, 48, 52);
-    final double valueSize = GvPrimerTypography.cappedSize(scaler, 19, 30);
-    final String? shownTime = time;
+    final double timeSize = GvPrimerTypography.cappedSize(scaler, 28, 38);
+    final double valueSize = GvPrimerTypography.cappedSize(scaler, 17, 28);
     return Padding(
       key: const ValueKey<String>('circuit-lap-record'),
       padding: const EdgeInsets.fromLTRB(
@@ -70,102 +55,72 @@ class CircuitLapRecord extends StatelessWidget {
         GvPrimerLayout.gutter,
         0,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Wrap(
+        spacing: 22,
+        runSpacing: 12,
+        crossAxisAlignment: WrapCrossAlignment.end,
         children: <Widget>[
-          if (shownTime != null)
-            MergeSemantics(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(timeLabel, style: term),
-                  const SizedBox(height: 6),
-                  Transform.translate(
-                    offset: const Offset(-2, 0),
-                    child: Text(
-                      // A word wider than the line breaks between characters
-                      // in Flutter, as `overflow-wrap: anywhere`.
-                      shownTime,
-                      key: const ValueKey<String>('circuit-lap-time'),
-                      textScaler: TextScaler.noScaling,
-                      style:
-                          GvPrimerTypography.archivo(
-                            size: timeSize,
-                            weight: 830,
-                            width: 118,
-                            height: 0.92,
-                            tabularFigures: true,
-                          ).copyWith(
-                            letterSpacing: -0.025 * timeSize,
-                            color: roles.text.primary,
-                          ),
-                    ),
-                  ),
-                ],
+          if (time case final String shownTime)
+            _field(
+              label: timeLabel,
+              term: term,
+              value: Text(
+                shownTime,
+                key: const ValueKey<String>('circuit-lap-time'),
+                textScaler: TextScaler.noScaling,
+                style: GvPrimerTypography.archivo(
+                  size: timeSize,
+                  weight: 830,
+                  width: 106,
+                  height: 1,
+                  tabularFigures: true,
+                ).copyWith(color: roles.text.primary),
               ),
             ),
-          if (attributes.isNotEmpty)
-            _attributes(roles, term, valueSize, ruled: shownTime != null),
+          for (final CircuitRecordAttribute attribute in attributes)
+            _field(
+              label: attribute.label,
+              term: term,
+              value: Text(
+                attribute.value,
+                key: attribute.unavailable
+                    ? const ValueKey<String>('circuit-lap-unavailable')
+                    : null,
+                textScaler: TextScaler.noScaling,
+                style:
+                    GvPrimerTypography.archivo(
+                      size: valueSize,
+                      weight: attribute.unavailable ? 600 : 780,
+                      width: 90,
+                      height: 1.2,
+                      tabularFigures: attribute.tabular,
+                    ).copyWith(
+                      color: attribute.unavailable
+                          ? roles.text.secondary
+                          : roles.text.primary,
+                    ),
+              ),
+            ),
         ],
       ),
     );
   }
 
-  Widget _attributes(
-    GvPrimerRoles roles,
-    TextStyle term,
-    double size, {
-    required bool ruled,
-  }) {
-    final Widget row = Wrap(
-      spacing: 36,
-      runSpacing: 12,
+  Widget _field({
+    required String label,
+    required TextStyle term,
+    required Text value,
+  }) => MergeSemantics(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        for (final CircuitRecordAttribute a in attributes)
-          MergeSemantics(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text(a.label, style: term),
-                const SizedBox(height: 4),
-                Text(
-                  a.value,
-                  key: a.unavailable
-                      ? const ValueKey<String>('circuit-lap-unavailable')
-                      : null,
-                  textScaler: TextScaler.noScaling,
-                  style: a.unavailable
-                      ? GvPrimerTypography.archivo(
-                          size: size,
-                          weight: 600,
-                          height: 1.2,
-                        ).copyWith(color: roles.text.secondary)
-                      : GvPrimerTypography.archivo(
-                          size: size,
-                          weight: 780,
-                          width: 90,
-                          height: 1.2,
-                          tabularFigures: a.tabular,
-                        ).copyWith(color: roles.text.primary),
-                ),
-              ],
-            ),
-          ),
+        Text(label, style: term),
+        const SizedBox(height: 4),
+        value,
       ],
-    );
-    if (!ruled) return row;
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: DecoratedBox(
-        key: const ValueKey<String>('circuit-lap-rule'),
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: roles.line.subtle)),
-        ),
-        child: Padding(padding: const EdgeInsets.only(top: 12), child: row),
-      ),
-    );
-  }
+    ),
+  );
 }
 
 /// The season line that leads the related section in both states

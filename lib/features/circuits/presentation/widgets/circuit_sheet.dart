@@ -5,154 +5,138 @@ import 'package:flutter/material.dart';
 import '../../../../core/media/media_image_loader.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
-import '../../../shared/presentation/widgets/primer_detail_parts.dart';
-import 'circuit_facts.dart';
+import '../../../home/presentation/widgets/home_card_style.dart';
+import '../../../home/presentation/widgets/home_primer_parts.dart'
+    show homeLinkColor;
 
-/// The circuit's own media, when the profile selected an asset (CI04).
-@immutable
-class CircuitSheetMedia {
-  const CircuitSheetMedia({this.request, this.semanticLabel});
-
-  /// The resolved request, or `null` when the selected asset has no
-  /// acceptable variant (shown as the failed fallback).
-  final MediaImageRequest? request;
-
-  /// "Track layout of {circuit}" for a layout diagram (informative);
-  /// `null` for a photograph (decorative).
-  final String? semanticLabel;
-}
-
-/// The Circuit Detail sheet (`cd.css` `.ch`, CI01–CI08, Step 55C.11): the
-/// circuit's stable identity in one band, nothing season-scoped.
-///
-/// A full-bleed band (Dark: `surface.band` under the 4.5% white sheen;
-/// Light: the flat band, light-b2 §3) with 24px top padding on the gutter:
-///
-/// 1. the name (the page's heading): Primer's most condensed cut, `wdth` 72,
-///    `min(2.5rem, 44px)` (`min(2.125rem, 36px)` on a narrow sheet), weight
-///    820, line height 0.98, −0.012em, at most 14em wide, balanced, never
-///    truncated; a hyphenated word of up to 18 characters is kept whole
-///    (`.nobr`);
-/// 2. the location, secondary, 15px weight 600, 10px below;
-/// 3. the media frame, only when an asset was selected ([media]);
-/// 4. the "Circuit facts" kicker (an `h2`) and the facts ([facts]), 24px
-///    below, closing the band 20px under the last fact. Without facts the
-///    band closes 26px under its last line (`.ch--bare`).
-///
-/// "Narrow" is the CSS container query `@container ch (max-width: 21em)` on
-/// the band's content box.
+/// The circuit's stable name and location, with room for the complete layout.
 class CircuitSheet extends StatelessWidget {
   const CircuitSheet({
     super.key,
     required this.name,
+    required this.layoutLabel,
+    required this.layout,
     this.location,
-    this.media,
-    this.facts,
   });
 
   final String name;
   final String? location;
+  final String layoutLabel;
+  final MediaImageRequest? Function(BuildContext context, double width) layout;
 
-  /// Built from the sheet's own context and content width; `null` when no
-  /// asset is selected (no slot at all).
-  final CircuitSheetMedia? Function(BuildContext context, double width)? media;
-
-  /// The physical facts, or `null` when the profile has none
-  /// (`hasPhysicalFacts`).
-  final CircuitFactsData? facts;
-
-  /// The name's maximum width in `em` (`max-width: 14em`).
   static const double nameMaxEm = 14;
-
-  /// The longest hyphenated word kept on one line (`.nobr`).
   static const int unbrokenHyphenatedMax = 18;
-
-  /// The most lines a name is balanced over (Chromium's limit).
   static const int balanceMaxLines = 6;
 
-  /// Whether a sheet whose content box is [contentWidth] wide is narrow.
   static bool isNarrow(double contentWidth, TextScaler scaler) =>
       contentWidth <= GvPrimerLayout.containerEm(scaler, 21);
 
-  /// [value] with a word joiner after each hyphen of a word of at most
-  /// [unbrokenHyphenatedMax] characters, so "Spa-Francorchamps" never
-  /// breaks after "Spa-" (CSS `.nobr`). Longer words keep their break.
-  static String keepShortHyphenatedWords(String value) => value.splitMapJoin(
+  /// Keeps short names like Spa-Francorchamps together on one line.
+  static String keepShortHyphenatedWords(
+    String value, {
+    bool Function(String)? fits,
+  }) => value.splitMapJoin(
     RegExp(r'\S+'),
-    onMatch: (Match m) {
-      final String word = m[0]!;
-      if (!word.contains('-') || word.length > unbrokenHyphenatedMax) {
+    onMatch: (Match match) {
+      final String word = match[0]!;
+      if (!word.contains('-') ||
+          word.length > unbrokenHyphenatedMax ||
+          fits?.call(word) == false) {
         return word;
       }
-      return word.replaceAll('-', '-⁠');
+      return word.replaceAll('-', '-\u2060');
     },
   );
 
   @override
   Widget build(BuildContext context) {
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    final bool dark = Theme.of(context).brightness == Brightness.dark;
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final double content = math.max(
-          0,
-          constraints.maxWidth - 2 * GvPrimerLayout.gutter,
-        );
-        final TextScaler scaler = MediaQuery.textScalerOf(context);
-        final bool narrow = isNarrow(content, scaler);
-        final CircuitSheetMedia? slot = media?.call(context, content);
-        final CircuitFactsData? data = facts;
-        return Semantics(
-          key: const ValueKey<String>('circuit-sheet'),
-          container: true,
-          explicitChildNodes: true,
-          child: ColoredBox(
-            color: roles.surface.band,
+    final Color steel = homeLinkColor(roles);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        GvPrimerLayout.gutter,
+        12,
+        GvPrimerLayout.gutter,
+        0,
+      ),
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final double width = constraints.maxWidth;
+          final TextScaler scaler = MediaQuery.textScalerOf(context);
+          const double titleInset = 16;
+          const double mapInset = CircuitMediaFrame.horizontalInset;
+          final MediaImageRequest? request = layout(
+            context,
+            width - 2 * mapInset,
+          );
+          return Semantics(
+            key: const ValueKey<String>('circuit-sheet'),
+            container: true,
+            explicitChildNodes: true,
             child: DecoratedBox(
-              // Dark: the sheen as the band's second background layer.
+              position: DecorationPosition.foreground,
               decoration: BoxDecoration(
-                gradient: dark
-                    ? PrimerDetailHeading.darkSheen.toGradient()
-                    : null,
-              ),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  GvPrimerLayout.gutter,
-                  24,
-                  GvPrimerLayout.gutter,
-                  data == null ? 26 : 0,
+                borderRadius: homeCardRadius,
+                border: Border.all(
+                  color: Color.lerp(roles.line.subtle, steel, 0.28)!,
                 ),
+              ),
+              child: ClipRRect(
+                borderRadius: homeCardRadius,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    _name(context, roles, scaler, content, narrow),
-                    if (location case final String place) ...<Widget>[
-                      const SizedBox(height: 10),
-                      Text(
-                        place,
-                        key: const ValueKey<String>('circuit-sheet-location'),
-                        style: GvPrimerTypography.archivo(
-                          size: 15,
-                          weight: 600,
-                          height: 1.35,
-                        ).copyWith(color: roles.text.secondary),
+                    ColoredBox(
+                      color: homePanelColor(roles),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          titleInset,
+                          18,
+                          titleInset,
+                          16,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            _name(
+                              context,
+                              roles,
+                              scaler,
+                              width - 2 * titleInset,
+                              isNarrow(width, scaler),
+                            ),
+                            if (location case final String place) ...<Widget>[
+                              const SizedBox(height: 8),
+                              Text(
+                                place,
+                                key: const ValueKey<String>(
+                                  'circuit-sheet-location',
+                                ),
+                                style: GvPrimerTypography.archivo(
+                                  size: 15,
+                                  weight: 600,
+                                  height: 1.35,
+                                ).copyWith(color: roles.text.secondary),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                    ],
-                    if (slot != null) ...<Widget>[
-                      const SizedBox(height: 20),
-                      CircuitMediaFrame(media: slot, width: content),
-                    ],
-                    if (data != null) ...<Widget>[
-                      const SizedBox(height: 24),
-                      CircuitFacts(data: data, narrow: narrow),
-                    ],
+                    ),
+                    if (request != null)
+                      CircuitMediaFrame(
+                        key: ValueKey<String>(request.cacheKey),
+                        request: request,
+                        width: width - 2 * mapInset,
+                        label: layoutLabel,
+                      ),
                   ],
                 ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -172,10 +156,25 @@ class CircuitSheet extends StatelessWidget {
       width: 72,
       height: 0.98,
     ).copyWith(letterSpacing: -0.012 * size, color: roles.text.primary);
-    final String shown = keepShortHyphenatedWords(name);
+    final TextStyle measuredStyle = DefaultTextStyle.of(
+      context,
+    ).style.merge(style);
+    final TextDirection direction = Directionality.of(context);
+    final String shown = keepShortHyphenatedWords(
+      name,
+      fits: (String word) {
+        final TextPainter painter = TextPainter(
+          text: TextSpan(text: word, style: measuredStyle),
+          textDirection: direction,
+        )..layout();
+        final bool fits = painter.width <= content;
+        painter.dispose();
+        return fits;
+      },
+    );
     final double box = balancedWidth(
       shown,
-      DefaultTextStyle.of(context).style.merge(style),
+      measuredStyle,
       math.min(content, nameMaxEm * size),
     );
     return Align(
@@ -248,101 +247,143 @@ class CircuitSheet extends StatelessWidget {
   }
 }
 
-/// The 16:9 media frame (`.ch__media`): reserved from the first frame,
-/// because the asset is selected before the first paint, so loading,
-/// failure and arrival never move the page.
-///
-/// The frame is the deep page tone (`--ground-low`: Graphite 950 in Dark,
-/// the Light band in Light) with eight 14 × 1.5px secondary registration
-/// marks at its corners. Pending: the empty frame. Failed (or a selected
-/// asset with no acceptable variant): the decorative 32px route glyph,
-/// secondary, centred. A layout diagram is announced with its label; a
-/// photograph is decorative. No production media exists (CD-12).
-class CircuitMediaFrame extends StatelessWidget {
+/// A map panel that appears when the first image frame has decoded.
+class CircuitMediaFrame extends StatefulWidget {
   const CircuitMediaFrame({
     super.key,
-    required this.media,
+    required this.request,
     required this.width,
+    required this.label,
   });
 
-  final CircuitSheetMedia media;
+  static const double horizontalInset = 12;
+
+  final MediaImageRequest request;
   final double width;
+  final String label;
+
+  @override
+  State<CircuitMediaFrame> createState() => _CircuitMediaFrameState();
+}
+
+class _CircuitMediaFrameState extends State<CircuitMediaFrame>
+    with AutomaticKeepAliveClientMixin<CircuitMediaFrame> {
+  bool _decoded = false;
+
+  @override
+  bool get wantKeepAlive => _decoded;
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
     final bool dark = roles.brightness == Brightness.dark;
-    final Color ground = dark
-        ? GvPrimerPalette.graphite950
-        : GvPrimerPalette.neutralLightBand;
-    final Widget failed = Center(
-      key: const ValueKey<String>('circuit-media-failed'),
-      child: GvPrimerIcon(
-        GvPrimerGlyph.circuit,
-        size: 32,
-        color: roles.text.secondary,
+    final Color steel = homeLinkColor(roles);
+    const double aspectRatio = 3 / 2;
+    return Offstage(
+      offstage: !_decoded,
+      child: AspectRatio(
+        key: const ValueKey<String>('circuit-media-frame'),
+        aspectRatio: aspectRatio,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: dark ? const Color(0xFF101A28) : const Color(0xFFE5EDF4),
+            border: Border(
+              top: BorderSide(color: steel.withValues(alpha: 0.22)),
+            ),
+          ),
+          child: CustomPaint(
+            painter: _MapBackdrop(
+              plane: dark ? const Color(0xFF192B3D) : const Color(0xFFD6E3EE),
+              accent: steel,
+              rtl: Directionality.of(context) == TextDirection.rtl,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: CircuitMediaFrame.horizontalInset,
+                vertical: 16,
+              ),
+              child: GvRemoteImage(
+                request: widget.request,
+                aspectRatio: aspectRatio,
+                logicalWidth: widget.width,
+                fit: BoxFit.contain,
+                borderRadius: BorderRadius.zero,
+                semanticLabel: widget.label,
+                showPlaceholder: false,
+                onImageAvailabilityChanged: (bool decoded) {
+                  setState(() => _decoded = decoded);
+                  updateKeepAlive();
+                },
+              ),
+            ),
+          ),
+        ),
       ),
     );
-    final MediaImageRequest? request = media.request;
-    final Widget image = request == null
-        ? AspectRatio(aspectRatio: 16 / 9, child: failed)
-        : GvRemoteImage(
-            key: const ValueKey<String>('circuit-media'),
-            request: request,
-            aspectRatio: 16 / 9,
-            logicalWidth: width,
-            placeholderIcon: Icons.route_outlined,
-            borderRadius: BorderRadius.zero,
-            decorative: media.semanticLabel == null,
-            semanticLabel: media.semanticLabel,
-            showPlaceholder: false,
-            failedPlaceholder: failed,
-          );
-    final Widget framed = CustomPaint(
-      key: const ValueKey<String>('circuit-media-frame'),
-      painter: _RegistrationMarks(ground: ground, mark: roles.text.secondary),
-      child: image,
-    );
-    if (request != null) return framed;
-    // No request: the frame is the failed fallback; the diagram label is
-    // still the slot's name when the asset is a diagram.
-    return media.semanticLabel == null
-        ? ExcludeSemantics(child: framed)
-        : Semantics(image: true, label: media.semanticLabel, child: framed);
   }
 }
 
-/// The frame fill and its eight corner marks (14 × 1.5px each).
-class _RegistrationMarks extends CustomPainter {
-  const _RegistrationMarks({required this.ground, required this.mark});
+/// The diagram surface uses the shared 12° cut and inset registration marks.
+class _MapBackdrop extends CustomPainter {
+  const _MapBackdrop({
+    required this.plane,
+    required this.accent,
+    required this.rtl,
+  });
 
-  final Color ground;
-  final Color mark;
-
-  static const double length = 14;
-  static const double thickness = 1.5;
+  final Color plane;
+  final Color accent;
+  final bool rtl;
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = ground);
-    final Paint paint = Paint()..color = mark;
-    final double r = size.width;
-    final double b = size.height;
-    for (final Rect rect in <Rect>[
-      const Rect.fromLTWH(0, 0, length, thickness),
-      const Rect.fromLTWH(0, 0, thickness, length),
-      Rect.fromLTWH(r - length, 0, length, thickness),
-      Rect.fromLTWH(r - thickness, 0, thickness, length),
-      Rect.fromLTWH(0, b - thickness, length, thickness),
-      Rect.fromLTWH(0, b - length, thickness, length),
-      Rect.fromLTWH(r - length, b - thickness, length, thickness),
-      Rect.fromLTWH(r - thickness, b - length, thickness, length),
+    canvas.save();
+    if (rtl) {
+      canvas.translate(size.width, 0);
+      canvas.scale(-1, 1);
+    }
+    final Rect panel = Offset.zero & size;
+    final Rect trailing = Rect.fromLTRB(
+      size.width * 0.57,
+      0,
+      size.width,
+      size.height,
+    );
+    canvas.drawPath(
+      const GvLiveryCut(edges: GvLiveryCutEdges.leading).getOuterPath(trailing),
+      Paint()..color = plane,
+    );
+    canvas.drawLine(
+      trailing.topLeft + Offset(GvLiveryCut.runFor(size.height), 0),
+      trailing.bottomLeft,
+      Paint()..color = accent.withValues(alpha: 0.16),
+    );
+    canvas.restore();
+    canvas.drawRect(
+      panel,
+      Paint()
+        ..shader = RadialGradient(
+          radius: 0.56,
+          colors: <Color>[accent.withValues(alpha: 0.13), Colors.transparent],
+        ).createShader(panel),
+    );
+    final Rect guides = panel.deflate(10);
+    final Paint mark = Paint()..color = accent.withValues(alpha: 0.34);
+    for (final Offset corner in <Offset>[
+      guides.topLeft,
+      guides.topRight,
+      guides.bottomLeft,
+      guides.bottomRight,
     ]) {
-      canvas.drawRect(rect, paint);
+      final double dx = corner.dx < panel.center.dx ? 9 : -9;
+      final double dy = corner.dy < panel.center.dy ? 9 : -9;
+      canvas.drawLine(corner, corner.translate(dx, 0), mark);
+      canvas.drawLine(corner, corner.translate(0, dy), mark);
     }
   }
 
   @override
-  bool shouldRepaint(_RegistrationMarks old) =>
-      old.ground != ground || old.mark != mark;
+  bool shouldRepaint(_MapBackdrop old) =>
+      old.plane != plane || old.accent != accent || old.rtl != rtl;
 }

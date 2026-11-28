@@ -1634,6 +1634,12 @@ abstract class AppLocalizations {
   /// **'Next session'**
   String get homeNextSession;
 
+  /// Home session row label when only a summary is available and the next session cannot be confirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Next session unconfirmed'**
+  String get homeNextSessionUnconfirmed;
+
   /// Shown when the weekend supplied no usable session times.
   ///
   /// In en, this message translates to:

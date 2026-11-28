@@ -47,8 +47,12 @@ class HomeFormatter {
   };
 
   /// The label introducing the focused session.
-  String sessionFocusLabel(HomeSessionFocus focus) =>
-      focus.isLive ? l10n.homeCurrentSession : l10n.homeNextSession;
+  String? sessionFocusLabel(HomeSessionFocus focus) =>
+      switch (focus.relevance) {
+        HomeSessionRelevance.live => l10n.homeCurrentSession,
+        HomeSessionRelevance.next => l10n.homeNextSession,
+        HomeSessionRelevance.latest => null,
+      };
 
   /// The hero's compact calendar dates. Keep the locale's month/day order.
   String? compactDateRange(String? startDate, String? endDate) {
