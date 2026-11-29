@@ -1,0 +1,7 @@
+{
+  "$schema": "../schemas/media-assets.schema.json",
+  "kind": "media-assets",
+  "status": "authoritative",
+  "note": "The single descriptor source season media catalogs resolve against (ADR 0032 D4). It is EMPTY, and that is the accurate state: no media rights have been cleared, so the rights register is empty too and no descriptor could match an approved record. A descriptor belongs here only after its objects are uploaded and verified and its rights record is approved. Do not add an entry to make a test or a build pass: automated tests use synthetic fixtures outside content/.",
+  "assets": []
+}

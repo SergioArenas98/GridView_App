@@ -13,6 +13,11 @@ import { heading, printAjvErrors, summarize } from './lib/report.mjs';
 import { validateAttributionDocument } from './lib/attribution-rules.mjs';
 import { validateDriverSeasonEntries } from './lib/driver-entry-rules.mjs';
 import {
+  locateDescriptorSource,
+  validateCatalogFiles,
+  validateDescriptorSource,
+} from './lib/media-content-rules.mjs';
+import {
   validateEvidenceCoverage,
   validateMappingDocument,
   validateRegistryDocumentSet,
@@ -48,6 +53,7 @@ const kindToSchemaId = {
     'https://gridview.local/schemas/constructor-season-entries.schema.json',
   'media-assets': 'https://gridview.local/schemas/media-assets.schema.json',
   'media-rights': 'https://gridview.local/schemas/media-rights.schema.json',
+  'media-catalog': 'https://gridview.local/schemas/media-catalog.schema.json',
   'provider-mappings':
     'https://gridview.local/schemas/provider-mappings.schema.json',
   'provider-evidence':
@@ -265,6 +271,75 @@ for (const { label, data } of seasonMetadata) {
     console.error(`FAIL ${label}`);
     for (const problem of problems) console.error(`  - ${problem}`);
     failures += 1;
+  }
+}
+
+// ADR 0032 D2/D4: one descriptor source, each descriptor matching exactly one
+// approved rights record, and curated season catalogs whose references,
+// identities and derived catalogVersion are current. Approval itself stays
+// with the rights register and the processing gate.
+heading('season media catalogs');
+{
+  const toLabel = ({ label, data }) => ({
+    label: label.split(sep).join('/'),
+    data,
+  });
+  const located = locateDescriptorSource(
+    (parsedByKind.get('media-assets') ?? []).map(toLabel),
+  );
+  const registers = (parsedByKind.get('media-rights') ?? []).filter(
+    ({ data }) => data.status === 'authoritative',
+  );
+  const report = (label, messages) => {
+    semanticChecks += 1;
+    if (messages.length === 0) return true;
+    failures += 1;
+    console.error(`FAIL ${label}`);
+    for (const message of messages) console.error(`  - ${message}`);
+    return false;
+  };
+  report(
+    'media descriptor source location',
+    located.problems.map((p) => `${p.label}: ${p.message}`),
+  );
+  if (registers.length > 1) {
+    report('media rights register', [
+      'more than one authoritative media rights register',
+    ]);
+  }
+  let descriptors = new Map();
+  if (located.source !== null) {
+    const result = validateDescriptorSource(
+      located.source.data,
+      registers.length === 1 ? registers[0].data : null,
+    );
+    if (report(located.source.label, result.problems)) {
+      console.log(
+        `ok   ${located.source.label}  (${result.descriptors.size} descriptors)`,
+      );
+    }
+    descriptors = result.descriptors;
+  }
+  const catalogs = (parsedByKind.get('media-catalog') ?? []).map(toLabel);
+  if (catalogs.length > 0 && registryProblems.length > 0) {
+    report('season media catalogs', [
+      'identity registries are invalid; catalog identities were not checked',
+    ]);
+  } else if (catalogs.length > 0) {
+    const result = await validateCatalogFiles(catalogs, {
+      descriptors,
+      registryIds,
+    });
+    for (const { label, data } of catalogs) {
+      const messages = result.problems
+        .filter((p) => p.label === label)
+        .map((p) => p.message);
+      if (report(label, messages)) {
+        console.log(`ok   ${label}  (season ${data.season})`);
+      }
+    }
+  } else {
+    console.log('ok   no curated season media catalog present');
   }
 }
 

@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "RESOURCE_NOT_AVAILABLE",
+    "message": "The requested resource is not available.",
+    "retryable": false,
+    "requestId": "req-mock-0001"
+  }
+}

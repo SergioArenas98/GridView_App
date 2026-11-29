@@ -2,12 +2,16 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gridview.local/schemas/media-assets.schema.json",
   "title": "GridView media asset registry",
+  "description": "MediaAsset descriptors, each defined once. The authoritative instance, content/media/media-assets.json, is the single descriptor source season media catalogs resolve against (ADR 0032 D4): every descriptor in it must match exactly one approved record in the media rights register, which stays the only approval authority. Mock and development instances are non-authoritative data for tests and the mock provider.",
   "type": "object",
   "additionalProperties": false,
   "required": ["kind", "status", "assets"],
   "properties": {
     "kind": { "const": "media-assets" },
-    "status": { "$ref": "common.schema.json#/$defs/mockStatus" },
+    "status": {
+      "description": "`authoritative` only for the descriptor source at content/media/media-assets.json. `mock`/`development` mark non-authoritative data. An authoritative source with no assets is valid and is the honest state until real approvals exist.",
+      "enum": ["authoritative", "mock", "development"]
+    },
     "note": { "type": "string" },
     "assets": {
       "type": "array",

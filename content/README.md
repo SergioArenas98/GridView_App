@@ -18,6 +18,7 @@ content/
 │   ├── driver-season-entries.schema.json
 │   ├── constructor-season-entries.schema.json
 │   ├── media-assets.schema.json
+│   ├── media-catalog.schema.json    (association-only season media catalog)
 │   ├── data-source-attribution.schema.json  (per-source data attribution)
 │   ├── provider-mappings.schema.json   (INTERNAL: curated provider-ID mappings)
 │   ├── provider-evidence.schema.json   (INTERNAL: approved provider-ID corpus)
@@ -25,7 +26,7 @@ content/
 ├── registries/        stable identities (drivers, constructors, circuits, events)
 ├── seasons/2026/      season entries, provider mappings, provider evidence, overrides
 ├── attribution/       the data-source attribution record the app renders
-└── media/             media asset metadata
+└── media/             media rights, descriptor source and season catalogs
 ```
 
 Each content file carries a `kind` discriminator that selects its schema, an
@@ -75,6 +76,27 @@ credential or a confidential document. No image binary is committed under
 
 `media/media-assets.mock.json` remains non-authoritative development data on a
 non-routable `.local` host, and is never a publication source.
+
+## Season media catalogs (ADR 0032)
+
+- `media/media-assets.json` (`kind: media-assets`, `status: authoritative`) is the
+  **single descriptor source**: every `MediaAsset` a season catalog may use,
+  defined once. It is **empty**, for the same reason the register is. Every
+  descriptor must match exactly one **approved** rights record (id, entity,
+  category, version, attribution, licence). The register stays the only approval
+  authority.
+- `media/catalogs/<season>.json` (`kind: media-catalog`) lists one season's
+  driver portraits, constructor cars and logos, and Grand Prix layouts **by asset
+  id only**. No season has one yet. A season without a file publishes the empty
+  catalog with a `null` `catalogVersion`; a file that lists nothing is an
+  explicitly curated empty catalog.
+- `catalogVersion` is **derived, never hand-edited**. `npm run validate:content`
+  reports the expected value when the stored one is stale, including after a
+  shared descriptor changes.
+- `npm run media:catalog-review` lists every descriptor added, changed or removed
+  since `origin/master` (or `--base <ref>`) and every season that references it.
+  A new version of a shared descriptor changes the image for all of those
+  seasons; if any must keep the old image, use a new asset id.
 
 See `../docs/technical/GridView_Media.md`.
 
