@@ -21,6 +21,7 @@ import '../data/repositories/driver_repository_impl.dart';
 import '../data/repositories/grand_prix_repository_impl.dart';
 import '../data/repositories/home_repository_impl.dart';
 import '../data/repositories/result_repository_impl.dart';
+import '../data/repositories/season_media_repository_impl.dart';
 import '../data/repositories/season_repository_impl.dart';
 import '../data/repositories/standings_repository_impl.dart';
 import '../data/sync/refresh_coordinator.dart';
@@ -38,6 +39,7 @@ import '../domain/repositories/driver_repository.dart';
 import '../domain/repositories/grand_prix_repository.dart';
 import '../domain/repositories/home_repository.dart';
 import '../domain/repositories/result_repository.dart';
+import '../domain/repositories/season_media_repository.dart';
 import '../domain/repositories/season_repository.dart';
 import '../domain/repositories/standings_repository.dart';
 
@@ -395,5 +397,18 @@ final Provider<ContentRepository> contentRepositoryProvider =
         coordinator: ref.watch(refreshCoordinatorProvider),
         now: ref.watch(clockProvider),
         currentSeason: ref.watch(currentSeasonResolverProvider),
+      ),
+    );
+
+/// The season media catalog repository (ADR 0032): `media:<year>` refreshes and
+/// pure local catalog reads.
+final Provider<SeasonMediaRepository> seasonMediaRepositoryProvider =
+    Provider<SeasonMediaRepository>(
+      (Ref ref) => SeasonMediaRepositoryImpl(
+        remote: ref.watch(remoteApiProvider),
+        sync: ref.watch(resourceSyncProvider),
+        coordinator: ref.watch(refreshCoordinatorProvider),
+        now: ref.watch(clockProvider),
+        local: ref.watch(databaseProvider).seasonMediaDao,
       ),
     );

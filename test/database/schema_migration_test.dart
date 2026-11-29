@@ -6,18 +6,19 @@ import 'package:gridview/core/database/gridview_database.dart';
 
 import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
+import 'generated/schema_v2.dart' as v2;
 
 /// Schema-version and migration coverage for the Drift database.
 ///
 /// Two concerns are covered:
-/// 1. The **fresh v2** schema that `onCreate` produces (a clean install).
-/// 2. The **non-destructive 1 -> 2 migration**, verified against the exported
-///    `drift_schema_v2.json` and proven to preserve every Phase 4 (v1) row.
+/// 1. The **fresh v3** schema that `onCreate` produces (a clean install).
+/// 2. The **non-destructive 1 -> 3 and 2 -> 3 migrations**, verified against
+///    the exported `drift_schema_v3.json` and proven to preserve existing rows.
 ///
 /// Future schema bumps must add another `verifier.schemaAt(n)` migration step
 /// and extend the expected-tables set below.
 void main() {
-  group('fresh v2 schema (onCreate)', () {
+  group('fresh v3 schema (onCreate)', () {
     late GridViewDatabase db;
 
     setUp(() => db = GridViewDatabase.forTesting(NativeDatabase.memory()));
@@ -38,10 +39,13 @@ void main() {
       'driver_media', 'constructor_media', 'circuit_media', 'grand_prix_media',
       // v2 sync
       'resource_sync_metadata',
+      // v3 season media catalog
+      'season_driver_portraits', 'season_constructor_media',
+      'season_grand_prix_layouts', 'season_media_catalogs',
     };
 
-    test('schema version is 2', () {
-      expect(db.schemaVersion, 2);
+    test('schema version is 3', () {
+      expect(db.schemaVersion, 3);
     });
 
     test('onCreate builds every v2 table', () async {
@@ -214,6 +218,9 @@ void main() {
           'idx_grand_prix_media_gp',
           'idx_resource_sync_stale_after',
           'idx_resource_sync_season_stale',
+          'idx_season_driver_portraits_media',
+          'idx_season_constructor_media_media',
+          'idx_season_grand_prix_layouts_media',
         ]),
       );
     });
@@ -315,13 +322,13 @@ void main() {
     );
   });
 
-  group('migration v1 -> v2', () {
+  group('migration v1 -> v3', () {
     late SchemaVerifier verifier;
 
     setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
 
     test(
-      'upgrades to the exported v2 schema and preserves every Phase 4 row',
+      'upgrades to the exported v3 schema and preserves every Phase 4 row',
       () async {
         final schema = await verifier.schemaAt(1);
 
@@ -404,8 +411,8 @@ void main() {
         final GridViewDatabase db = GridViewDatabase.forTesting(
           schema.newConnection(),
         );
-        // Throws unless the migrated schema matches the exported v2 schema.
-        await verifier.migrateAndValidate(db, 2);
+        // Throws unless the migrated schema matches the exported v3 schema.
+        await verifier.migrateAndValidate(db, 3);
 
         // --- Every seeded v1 row survives, unchanged. ---
         final List<SeasonRow> seasons = await db.select(db.seasons).get();
@@ -457,5 +464,61 @@ void main() {
         await db.close();
       },
     );
+  });
+
+  group('migration v2 -> v3', () {
+    late SchemaVerifier verifier;
+
+    setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
+
+    test('creates the season media tables and preserves every v2 row', () async {
+      final schema = await verifier.schemaAt(2);
+      final v2.DatabaseAtV2 oldDb = v2.DatabaseAtV2(schema.newConnection());
+      for (final String sql in <String>[
+        "INSERT INTO seasons (year, status, is_current) VALUES (2026, 'active', 1)",
+        "INSERT INTO drivers (id, full_name) VALUES ('test-driver', 'Test Driver')",
+        "INSERT INTO constructors (id, name) VALUES ('test-team', 'Test Team')",
+        'INSERT INTO media_assets (id, entity_type, entity_id, category, format, '
+            "version, attribution) VALUES ('test-driver-portrait', 'driver', "
+            "'test-driver', 'portrait', 'webp', 'v1', 'GridView synthetic')",
+        'INSERT INTO media_variants (media_id, variant_name, url, width, height) '
+            "VALUES ('test-driver-portrait', 'card', "
+            "'https://media.gridview.invalid/card.webp', 480, 480)",
+        'INSERT INTO driver_media (media_id, driver_id, order_index) '
+            "VALUES ('test-driver-portrait', 'test-driver', 0)",
+        'INSERT INTO resource_sync_metadata (resource_key, season, etag, '
+            "generated_at, last_success_at) VALUES ('calendar:2026', 2026, "
+            "'\"etag-1\"', '2026-07-20T10:00:00.000Z', "
+            "'2026-07-20T10:01:00.000Z')",
+      ]) {
+        await oldDb.customStatement(sql);
+      }
+      await oldDb.close();
+
+      final GridViewDatabase db = GridViewDatabase.forTesting(
+        schema.newConnection(),
+      );
+      await verifier.migrateAndValidate(db, 3);
+
+      expect((await db.select(db.seasons).getSingle()).year, 2026);
+      expect((await db.select(db.drivers).getSingle()).id, 'test-driver');
+      expect((await db.select(db.constructors).getSingle()).id, 'test-team');
+      final MediaAssetRow asset = await db.select(db.mediaAssets).getSingle();
+      expect(asset.id, 'test-driver-portrait');
+      expect(asset.version, 'v1');
+      expect(await db.select(db.mediaAssetVariants).get(), hasLength(1));
+      expect(await db.select(db.driverMedia).get(), hasLength(1));
+      final ResourceSyncMetadataRow meta = await db
+          .select(db.resourceSyncMetadata)
+          .getSingle();
+      expect(meta.resourceKey, 'calendar:2026');
+      expect(meta.etag, '"etag-1"');
+
+      expect(await db.select(db.seasonDriverPortraits).get(), isEmpty);
+      expect(await db.select(db.seasonConstructorMedia).get(), isEmpty);
+      expect(await db.select(db.seasonGrandPrixLayouts).get(), isEmpty);
+      expect(await db.select(db.seasonMediaCatalogs).get(), isEmpty);
+      await db.close();
+    });
   });
 }

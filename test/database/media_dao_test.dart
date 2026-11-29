@@ -25,6 +25,7 @@ void main() {
     String id, {
     required MediaEntityType type,
     String? entityId,
+    String version = 'v1',
   }) => MediaAsset(
     id: id,
     entityType: type,
@@ -40,7 +41,7 @@ void main() {
       detail: MediaVariant(url: 'https://cdn/detail.webp'),
     ),
     aspectRatio: 1.0,
-    version: 'v1',
+    version: version,
     attribution: 'GridView',
   );
 
@@ -186,18 +187,17 @@ void main() {
           ),
         ],
       );
-      // Move to driver-b (same owner type).
-      await dao.replaceOwnerMedia(
-        MediaEntityType.driver,
-        'driver-b',
-        <MediaAsset>[
-          portrait(
-            'asset-x',
-            type: MediaEntityType.driver,
-            entityId: 'driver-b',
-          ),
-        ],
-      );
+      // Move to driver-b (same owner type). The descriptor changes, so under
+      // ADR 0032 D2 it must carry a higher version.
+      await dao
+          .replaceOwnerMedia(MediaEntityType.driver, 'driver-b', <MediaAsset>[
+            portrait(
+              'asset-x',
+              type: MediaEntityType.driver,
+              entityId: 'driver-b',
+              version: 'v2',
+            ),
+          ]);
       expect(
         await dao.mediaForOwner(MediaEntityType.driver, 'driver-a'),
         isEmpty,
@@ -216,6 +216,7 @@ void main() {
             'asset-x',
             type: MediaEntityType.constructor,
             entityId: 'team-c',
+            version: 'v3',
           ),
         ],
       );
@@ -227,6 +228,26 @@ void main() {
       expect(await db.select(db.grandPrixMedia).get(), isEmpty);
       // And still a single media_assets row (no duplication across the moves).
       expect(await db.select(db.mediaAssets).get(), hasLength(1));
+
+      // The same version with a different descriptor is a consistency
+      // failure: refused, and nothing changes.
+      await expectLater(
+        dao.replaceOwnerMedia(
+          MediaEntityType.constructor,
+          'team-c',
+          <MediaAsset>[
+            portrait(
+              'asset-x',
+              type: MediaEntityType.constructor,
+              entityId: 'team-c-renamed',
+              version: 'v3',
+            ),
+          ],
+        ),
+        throwsA(isA<MediaVersionConflictException>()),
+      );
+      expect((await db.select(db.mediaAssets).getSingle()).entityId, 'team-c');
+      expect(await db.select(db.constructorMedia).get(), hasLength(1));
     },
   );
 

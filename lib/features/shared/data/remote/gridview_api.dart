@@ -3,6 +3,7 @@ import '../../../../core/api/dto/detail_dto.dart';
 import '../../../../core/api/dto/event_dto.dart';
 import '../../../../core/api/dto/result_dto.dart';
 import '../../../../core/api/dto/season_dto.dart';
+import '../../../../core/api/dto/season_media_dto.dart';
 import '../../../../core/api/dto/standing_dto.dart';
 import '../../../../core/api/dto/summary_dto.dart';
 import '../../../../core/api/dto/view_dto.dart';
@@ -165,6 +166,17 @@ abstract interface class GridViewApi {
 
   /// `GET /v1/content/manifest` — content/media manifest (SnapshotMeta).
   Future<RemoteResult<ContentManifestDto>> fetchContentManifest({
+    String? etag,
+    RemoteCancellation? cancellation,
+  });
+
+  // --- Media --------------------------------------------------------------
+
+  /// `GET /v1/seasons/{season}/media` — the season media catalog (ADR 0032
+  /// D3). A season whose active release carries no `media` document answers
+  /// `404 RESOURCE_NOT_AVAILABLE`, a [RemoteFailure] like any other.
+  Future<RemoteResult<SeasonMediaCatalogDto>> fetchSeasonMedia({
+    required int season,
     String? etag,
     RemoteCancellation? cancellation,
   });

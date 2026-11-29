@@ -5,6 +5,7 @@ import 'package:gridview/core/api/dto/detail_dto.dart';
 import 'package:gridview/core/api/dto/event_dto.dart';
 import 'package:gridview/core/api/dto/result_dto.dart';
 import 'package:gridview/core/api/dto/season_dto.dart';
+import 'package:gridview/core/api/dto/season_media_dto.dart';
 import 'package:gridview/core/api/dto/standing_dto.dart';
 import 'package:gridview/core/api/dto/summary_dto.dart';
 import 'package:gridview/core/api/dto/view_dto.dart';
@@ -68,6 +69,16 @@ class ScriptedGridViewApi extends BaseFakeGridViewApi {
   FutureOr<RemoteResult<CircuitDetailDto>> Function(String? etag)? circuit;
   FutureOr<RemoteResult<ContentManifestDto>> Function(String? etag)?
   contentManifest;
+
+  /// The season media catalog responder. Receives the requested season.
+  FutureOr<RemoteResult<SeasonMediaCatalogDto>> Function(
+    int season,
+    String? etag,
+  )?
+  seasonMedia;
+
+  /// The season of every media request, in order.
+  final List<int> mediaSeasons = <int>[];
 
   int callsFor(String endpoint) => calls[endpoint] ?? 0;
 
@@ -206,6 +217,22 @@ class ScriptedGridViewApi extends BaseFakeGridViewApi {
     String? etag,
     RemoteCancellation? cancellation,
   }) async => _dispatch('contentManifest', etag, contentManifest);
+
+  @override
+  Future<RemoteResult<SeasonMediaCatalogDto>> fetchSeasonMedia({
+    required int season,
+    String? etag,
+    RemoteCancellation? cancellation,
+  }) async {
+    mediaSeasons.add(season);
+    final FutureOr<RemoteResult<SeasonMediaCatalogDto>> Function(int, String?)?
+    responder = seasonMedia;
+    return _dispatch(
+      'seasonMedia',
+      etag,
+      responder == null ? null : (String? e) => responder(season, e),
+    );
+  }
 }
 
 // --- Result builders from shared fixtures -------------------------------

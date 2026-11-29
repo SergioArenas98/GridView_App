@@ -9,6 +9,7 @@ import '../../shared/domain/repositories/driver_repository.dart';
 import '../../shared/domain/repositories/grand_prix_repository.dart';
 import '../../shared/domain/repositories/home_repository.dart';
 import '../../shared/domain/repositories/result_repository.dart';
+import '../../shared/domain/repositories/season_media_repository.dart';
 import '../../shared/domain/repositories/season_repository.dart';
 import '../../shared/domain/repositories/standings_repository.dart';
 import '../domain/sync_resource.dart';
@@ -38,6 +39,7 @@ class ResourceRefreshDispatcher {
     required this.content,
     required this.grandPrix,
     required this.results,
+    required this.seasonMedia,
   });
 
   final BootstrapRepository bootstrap;
@@ -51,6 +53,7 @@ class ResourceRefreshDispatcher {
   final ContentRepository content;
   final GrandPrixRepository grandPrix;
   final ResultRepository results;
+  final SeasonMediaRepository seasonMedia;
 
   /// Refreshes [resource], or returns null when this build cannot dispatch it.
   ///
@@ -95,6 +98,8 @@ class ResourceRefreshDispatcher {
       ContentManifestSyncResource() => content.refreshContentManifest(
         cancellation: cancellation,
       ),
+      SeasonMediaSyncResource(:final int year) =>
+        seasonMedia.refreshSeasonMedia(year, cancellation: cancellation),
       GrandPrixSyncResource(:final int year, :final int round) =>
         grandPrix.refreshGrandPrix(
           season: year,

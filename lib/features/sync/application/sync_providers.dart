@@ -29,6 +29,7 @@ final Provider<ResourceRefreshDispatcher> resourceRefreshDispatcherProvider =
         content: ref.watch(contentRepositoryProvider),
         grandPrix: ref.watch(grandPrixRepositoryProvider),
         results: ref.watch(resultRepositoryProvider),
+        seasonMedia: ref.watch(seasonMediaRepositoryProvider),
       ),
     );
 

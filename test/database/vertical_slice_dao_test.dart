@@ -26,8 +26,8 @@ void main() {
   final DateTime t1 = DateTime.utc(2026, 7, 18, 13);
 
   group('schema', () {
-    test('schema version is 2', () {
-      expect(db.schemaVersion, 2);
+    test('schema version is 3', () {
+      expect(db.schemaVersion, 3);
     });
 
     test('all vertical-slice tables are created', () async {

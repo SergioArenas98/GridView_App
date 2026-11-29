@@ -189,6 +189,19 @@ reject invalid batches transactionally.
   `circuits` column and `createTable` for every new table. It never touches,
   rewrites or drops an existing v1 row — the Phase 4 calendar spine survives the
   upgrade intact. A fresh install is created directly at v2 via `onCreate`.
+- **v2 → v3 is non-destructive** (ADR 0032 D7): it creates
+  `season_driver_portraits`, `season_constructor_media` (`kind` car or logo),
+  `season_grand_prix_layouts` and the `season_media_catalogs` marker, plus a
+  `mediaId` index per link table. Link `mediaId`s reference `media_assets` with
+  `ON DELETE RESTRICT`; there are no foreign keys to sporting rows. No existing
+  row is read or rewritten. `drift_schema_v3.json` is committed beside v1/v2.
+- **Shared media assets** (ADR 0032 D2/D7): `MediaDao.upsertAssetsMonotonic`
+  (insert, keep a higher stored version, no-op on an identical equal version,
+  `MediaVersionConflictException` on a conflicting equal version, replace on a
+  higher one) and `sweepOrphanAssets` (assets referenced by none of the seven
+  owner and link tables) are shared by `SeasonMediaDao.replaceSeasonCatalog`
+  and the legacy `replaceOwnerMedia`, which now deletes only its own
+  association rows and never an asset.
 - **Schema export**: both `drift_schemas/drift_schema_v1.json` and
   `drift_schema_v2.json` are committed (v1 retained). Regenerate with
   `dart run drift_dev schema dump lib/core/database/gridview_database.dart drift_schemas/`

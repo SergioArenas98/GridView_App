@@ -21,6 +21,10 @@ abstract final class SyncFailureCategory {
   /// A 304 was received but the local domain data is absent, and the
   /// unconditional retry did not recover it.
   static const String invalidCache = 'invalid_cache';
+
+  /// A media descriptor arrived at the version already stored, with different
+  /// content (ADR 0032 D2). The whole response was rejected, nothing applied.
+  static const String mediaVersionConflict = 'media_version_conflict';
 }
 
 /// The transactional writer for `resource_sync_metadata` and its owning domain

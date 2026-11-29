@@ -19,7 +19,7 @@ import '../../../../app/environment/app_environment.dart';
 import '../../../../core/database/daos/competitor_dao.dart'
     show InvalidSeasonEntriesException;
 import '../../../../core/database/daos/media_dao.dart'
-    show InvalidMediaOwnershipException;
+    show InvalidMediaOwnershipException, MediaVersionConflictException;
 import '../../../../core/database/entity_validation.dart'
     show InvalidEntityException;
 import '../../../../core/observability/error_reporter.dart';
@@ -59,7 +59,7 @@ RefreshOutcomeObserver observeRefreshOutcomes({
 ///
 /// ## One owner per failure
 ///
-/// The three typed validation exceptions are **not** reported here, and that is
+/// The typed validation exceptions are **not** reported here, and that is
 /// the whole point of this function's shape. They are raised by the DAOs while
 /// rejecting a *remote payload*, and `SyncedRepository` converts each one into
 /// `RefreshFailure(invalidResponse)`, which [observeRefreshOutcomes] then
@@ -80,7 +80,8 @@ SnapshotApplyObserver observeSnapshotApplyErrors({
   return (String key, Object error) {
     if (error is InvalidEntityException ||
         error is InvalidSeasonEntriesException ||
-        error is InvalidMediaOwnershipException) {
+        error is InvalidMediaOwnershipException ||
+        error is MediaVersionConflictException) {
       // Owned by the refresh boundary. See the doc above.
       return;
     }

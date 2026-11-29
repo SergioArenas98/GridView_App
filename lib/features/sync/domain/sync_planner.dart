@@ -151,6 +151,7 @@ abstract final class SyncPlanner {
       if (season != null) SeasonConstructorsSyncResource(season),
       if (season != null) SeasonCircuitsSyncResource(season),
       const ContentManifestSyncResource(),
+      if (season != null) SeasonMediaSyncResource(season),
     ]),
   ];
 

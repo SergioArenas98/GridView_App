@@ -8,6 +8,7 @@ import '../../../../core/api/dto/detail_dto.dart';
 import '../../../../core/api/dto/event_dto.dart';
 import '../../../../core/api/dto/result_dto.dart';
 import '../../../../core/api/dto/season_dto.dart';
+import '../../../../core/api/dto/season_media_dto.dart';
 import '../../../../core/api/dto/standing_dto.dart';
 import '../../../../core/api/dto/summary_dto.dart';
 import '../../../../core/api/dto/view_dto.dart';
@@ -274,6 +275,20 @@ class DioGridViewApi implements GridViewApi {
   }) => _get<ContentManifestDto>(
     '/v1/content/manifest',
     parse: (Object? d) => ContentManifestDto.fromJson(_asMap(d)),
+    etag: etag,
+    cancellation: cancellation,
+  );
+
+  // --- Media --------------------------------------------------------------
+
+  @override
+  Future<RemoteResult<SeasonMediaCatalogDto>> fetchSeasonMedia({
+    required int season,
+    String? etag,
+    RemoteCancellation? cancellation,
+  }) => _get<SeasonMediaCatalogDto>(
+    '/v1/seasons/$season/media',
+    parse: (Object? d) => SeasonMediaCatalogDto.fromJson(_asMap(d)),
     etag: etag,
     cancellation: cancellation,
   );
