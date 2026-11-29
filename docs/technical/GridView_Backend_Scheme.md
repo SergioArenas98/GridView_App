@@ -1015,6 +1015,19 @@ The app may use this to determine whether long-lived profile content requires re
 
 ---
 
+## 10.11 Season media catalog (contract only)
+
+### `GET /v1/seasons/{season}/media`
+
+Defined in the OpenAPI contract by ADR 0032 (M3); **not yet served** (M4).
+Returns one season's `MediaAsset`s and their contextual associations: driver
+portraits per driver and constructor, constructor cars and logos, and Grand Prix
+layouts per round, with a derived `catalogVersion` (`null` only for a season with
+no curated catalog). A `404 RESOURCE_NOT_AVAILABLE` means the active release
+carries no media document and is never a withdrawal.
+
+---
+
 ## 11. Response envelope
 
 Success response:

@@ -351,6 +351,40 @@ export interface ContentManifest {
   minimumApiSchemaVersion: number;
 }
 
+// ---- Season media catalog (ADR 0032) --------------------------------------
+
+/** The portrait shown for a driver while driving for a constructor. */
+export interface SeasonMediaDriverPortrait {
+  driverId: Slug;
+  constructorId: Slug;
+  mediaId: GridViewId;
+}
+
+/** A constructor's car or logo in the catalog's season. */
+export interface SeasonMediaConstructorLink {
+  constructorId: Slug;
+  mediaId: GridViewId;
+}
+
+/** A round's circuit layout; `circuitId` is asserted, never trusted alone. */
+export interface SeasonMediaGrandPrixLayout {
+  round: number;
+  circuitId: Slug;
+  mediaId: GridViewId;
+}
+
+/** `GET /v1/seasons/{season}/media`. Reuses `MediaAsset` unchanged. */
+export interface SeasonMediaCatalog {
+  season: number;
+  /** Derived digest; `null` only for a season with no curated catalog. */
+  catalogVersion: string | null;
+  assets: MediaAsset[];
+  driverPortraits: SeasonMediaDriverPortrait[];
+  constructorCars: SeasonMediaConstructorLink[];
+  constructorLogos: SeasonMediaConstructorLink[];
+  grandPrixLayouts: SeasonMediaGrandPrixLayout[];
+}
+
 // ---- Envelopes ------------------------------------------------------------
 
 export interface BaseMeta {

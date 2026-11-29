@@ -12,7 +12,9 @@ architecture, and they do not block Phase 8 engineering closure — see
 [ADR 0032](../adr/0032-season-media-catalog.md), accepted on 2026-11-29,
 establishes a season media catalog: a separate season resource that associates
 existing `MediaAsset`s with season, driver, team and Grand Prix context. It also
-sets out the M3-M11 roadmap that builds it. **None of it is implemented yet.**
+sets out the M3-M11 roadmap that builds it. M3 (in review) defines the contract,
+curated schemas, validation and DTOs only; nothing serves, publishes, persists
+or synchronizes the catalog yet.
 This document describes the system as it exists. Statements that the ADR will
 change are marked where they appear (§2, §5, §19, §21).
 

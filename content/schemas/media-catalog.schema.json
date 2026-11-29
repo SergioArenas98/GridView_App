@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gridview.local/schemas/media-catalog.schema.json",
+  "title": "GridView curated season media catalog",
+  "description": "One season's media associations, by asset id only (ADR 0032 D4). Stored as content/media/catalogs/<season>.json, one file per season. It holds no descriptors: the generator resolves each mediaId against the one descriptor source, content/media/media-assets.json. It carries no approval data and cannot approve anything: the rights register is the only approval authority. A season with no file publishes the empty catalog with a null catalogVersion; a file that lists nothing is an explicitly curated empty catalog with a derived catalogVersion. catalogVersion is derived, never hand-edited: `npm run validate:content` reports the expected value when it is stale.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "status",
+    "season",
+    "catalogVersion",
+    "driverPortraits",
+    "constructorCars",
+    "constructorLogos",
+    "grandPrixLayouts"
+  ],
+  "properties": {
+    "kind": { "const": "media-catalog" },
+    "status": {
+      "description": "`authoritative` for the real curated catalog. `mock`/`development` mark non-authoritative data.",
+      "enum": ["authoritative", "mock", "development"]
+    },
+    "note": { "type": "string" },
+    "season": { "type": "integer", "minimum": 1950, "maximum": 2100 },
+    "catalogVersion": {
+      "description": "The derived digest of the resolved catalog: `sha256:` and 64 lower-case hexadecimal digits.",
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "driverPortraits": {
+      "description": "Unique per (driverId, constructorId). The asset must be the driver's portrait.",
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["driverId", "constructorId", "mediaId"],
+        "properties": {
+          "driverId": { "$ref": "common.schema.json#/$defs/slug" },
+          "constructorId": { "$ref": "common.schema.json#/$defs/slug" },
+          "mediaId": { "$ref": "common.schema.json#/$defs/gridviewId" }
+        }
+      }
+    },
+    "constructorCars": { "$ref": "#/$defs/constructorLinks" },
+    "constructorLogos": { "$ref": "#/$defs/constructorLinks" },
+    "grandPrixLayouts": {
+      "description": "Unique per round. circuitId is an asserted attribute: a client shows the layout only when it also matches the round's circuit.",
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["round", "circuitId", "mediaId"],
+        "properties": {
+          "round": { "type": "integer", "minimum": 1 },
+          "circuitId": { "$ref": "common.schema.json#/$defs/slug" },
+          "mediaId": { "$ref": "common.schema.json#/$defs/gridviewId" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "constructorLinks": {
+      "description": "Unique per constructorId. The asset must be that constructor's car (constructorCars) or logo (constructorLogos).",
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["constructorId", "mediaId"],
+        "properties": {
+          "constructorId": { "$ref": "common.schema.json#/$defs/slug" },
+          "mediaId": { "$ref": "common.schema.json#/$defs/gridviewId" }
+        }
+      }
+    }
+  }
+}

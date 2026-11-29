@@ -51,6 +51,12 @@ export {
 } from './entities';
 
 export { mediaAsset as mediaAssetCheck } from './media';
+export {
+  seasonMediaCatalogCheck,
+  seasonMediaCatalogVersionIsCurrent,
+  validateSeasonMediaCatalog,
+  type SeasonMediaCatalogValidation,
+} from './season-media';
 export { arrayOf, type Check } from './values';
 export { objectOf, type Field } from './object';
 export { collect, IssueCollector } from './issues';

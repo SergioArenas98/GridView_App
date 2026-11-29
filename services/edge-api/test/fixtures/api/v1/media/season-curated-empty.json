@@ -1,0 +1,21 @@
+{
+  "data": {
+    "season": 2026,
+    "catalogVersion": "sha256:d7fddeae1d65517425a0ab4246da2c32b1ea08cd28491719794ec60b80845834",
+    "assets": [],
+    "driverPortraits": [],
+    "constructorCars": [],
+    "constructorLogos": [],
+    "grandPrixLayouts": []
+  },
+  "meta": {
+    "apiVersion": "1",
+    "generatedAt": "2026-05-01T12:00:00.000Z",
+    "requestId": "test-media-curated-empty",
+    "schemaVersion": 1,
+    "sourceUpdatedAt": "2026-05-01T12:00:00.000Z",
+    "staleAfter": "2026-05-02T12:00:00.000Z",
+    "contentVersion": "mock-2026.1",
+    "season": 2026
+  }
+}

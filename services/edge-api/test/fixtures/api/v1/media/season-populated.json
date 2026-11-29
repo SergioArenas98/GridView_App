@@ -1,0 +1,184 @@
+{
+  "data": {
+    "season": 2026,
+    "catalogVersion": "sha256:d1a8c277737eb084f21ad6b7fed7028d79d28ff697d39952cd2583a4af445f84",
+    "assets": [
+      {
+        "id": "test-team-red-car-2026",
+        "entityType": "constructor",
+        "entityId": "test-team-red",
+        "category": "car",
+        "format": "webp",
+        "variants": {
+          "thumbnail": {
+            "url": "https://media.gridview.invalid/media/constructors/test-team-red/test-team-red-car-2026/v1/thumbnail.webp",
+            "width": 160,
+            "height": 160
+          },
+          "card": {
+            "url": "https://media.gridview.invalid/media/constructors/test-team-red/test-team-red-car-2026/v1/card.webp",
+            "width": 480,
+            "height": 480
+          },
+          "detail": null,
+          "hero": null
+        },
+        "aspectRatio": 1,
+        "version": "v1",
+        "attribution": "Synthetic test asset",
+        "license": "synthetic-test-only",
+        "fallbackCategory": "car"
+      },
+      {
+        "id": "test-circuit-north-layout-2000",
+        "entityType": "circuit",
+        "entityId": "test-circuit-north",
+        "category": "circuit_layout",
+        "format": "webp",
+        "variants": {
+          "thumbnail": {
+            "url": "https://media.gridview.invalid/media/circuits/test-circuit-north/test-circuit-north-layout-2000/v1/thumbnail.webp",
+            "width": 160,
+            "height": 160
+          },
+          "card": {
+            "url": "https://media.gridview.invalid/media/circuits/test-circuit-north/test-circuit-north-layout-2000/v1/card.webp",
+            "width": 480,
+            "height": 480
+          },
+          "detail": null,
+          "hero": null
+        },
+        "aspectRatio": 1,
+        "version": "v1",
+        "attribution": "Synthetic test asset",
+        "license": "synthetic-test-only",
+        "fallbackCategory": "circuit_layout"
+      },
+      {
+        "id": "test-team-red-logo",
+        "entityType": "constructor",
+        "entityId": "test-team-red",
+        "category": "logo",
+        "format": "webp",
+        "variants": {
+          "thumbnail": {
+            "url": "https://media.gridview.invalid/media/constructors/test-team-red/test-team-red-logo/v1/thumbnail.webp",
+            "width": 160,
+            "height": 160
+          },
+          "card": {
+            "url": "https://media.gridview.invalid/media/constructors/test-team-red/test-team-red-logo/v1/card.webp",
+            "width": 480,
+            "height": 480
+          },
+          "detail": null,
+          "hero": null
+        },
+        "aspectRatio": 1,
+        "version": "v1",
+        "attribution": "Synthetic test asset",
+        "license": "synthetic-test-only",
+        "fallbackCategory": "logo"
+      },
+      {
+        "id": "test-driver-a-team-blue-portrait",
+        "entityType": "driver",
+        "entityId": "test-driver-a",
+        "category": "portrait",
+        "format": "webp",
+        "variants": {
+          "thumbnail": {
+            "url": "https://media.gridview.invalid/media/drivers/test-driver-a/test-driver-a-team-blue-portrait/v1/thumbnail.webp",
+            "width": 160,
+            "height": 160
+          },
+          "card": {
+            "url": "https://media.gridview.invalid/media/drivers/test-driver-a/test-driver-a-team-blue-portrait/v1/card.webp",
+            "width": 480,
+            "height": 480
+          },
+          "detail": null,
+          "hero": null
+        },
+        "aspectRatio": 1,
+        "version": "v1",
+        "attribution": "Synthetic test asset",
+        "license": "synthetic-test-only",
+        "fallbackCategory": "portrait"
+      },
+      {
+        "id": "test-driver-a-team-red-portrait",
+        "entityType": "driver",
+        "entityId": "test-driver-a",
+        "category": "portrait",
+        "format": "webp",
+        "variants": {
+          "thumbnail": {
+            "url": "https://media.gridview.invalid/media/drivers/test-driver-a/test-driver-a-team-red-portrait/v1/thumbnail.webp",
+            "width": 160,
+            "height": 160
+          },
+          "card": {
+            "url": "https://media.gridview.invalid/media/drivers/test-driver-a/test-driver-a-team-red-portrait/v1/card.webp",
+            "width": 480,
+            "height": 480
+          },
+          "detail": null,
+          "hero": null
+        },
+        "aspectRatio": 1,
+        "version": "v1",
+        "attribution": "Synthetic test asset",
+        "license": "synthetic-test-only",
+        "fallbackCategory": "portrait"
+      }
+    ],
+    "driverPortraits": [
+      {
+        "driverId": "test-driver-a",
+        "constructorId": "test-team-blue",
+        "mediaId": "test-driver-a-team-blue-portrait"
+      },
+      {
+        "driverId": "test-driver-a",
+        "constructorId": "test-team-red",
+        "mediaId": "test-driver-a-team-red-portrait"
+      }
+    ],
+    "constructorCars": [
+      {
+        "constructorId": "test-team-red",
+        "mediaId": "test-team-red-car-2026"
+      }
+    ],
+    "constructorLogos": [
+      {
+        "constructorId": "test-team-red",
+        "mediaId": "test-team-red-logo"
+      }
+    ],
+    "grandPrixLayouts": [
+      {
+        "round": 3,
+        "circuitId": "test-circuit-north",
+        "mediaId": "test-circuit-north-layout-2000"
+      },
+      {
+        "round": 9,
+        "circuitId": "test-circuit-north",
+        "mediaId": "test-circuit-north-layout-2000"
+      }
+    ]
+  },
+  "meta": {
+    "apiVersion": "1",
+    "generatedAt": "2026-05-01T12:00:00.000Z",
+    "requestId": "test-media-populated",
+    "schemaVersion": 1,
+    "sourceUpdatedAt": "2026-05-01T12:00:00.000Z",
+    "staleAfter": "2026-05-02T12:00:00.000Z",
+    "contentVersion": "mock-2026.1",
+    "season": 2026
+  }
+}

@@ -6,6 +6,7 @@ import 'package:gridview/core/api/dto/event_dto.dart';
 import 'package:gridview/core/api/dto/result_dto.dart';
 import 'package:gridview/core/api/dto/season_dto.dart';
 import 'package:gridview/core/api/dto/season_entry_dto.dart';
+import 'package:gridview/core/api/dto/season_media_dto.dart';
 import 'package:gridview/core/api/dto/standing_dto.dart';
 import 'package:gridview/core/api/dto/summary_dto.dart';
 import 'package:gridview/core/api/dto/view_dto.dart';
@@ -35,6 +36,7 @@ final Map<String, DtoParser> singleParsers = {
   'CircuitDetail': CircuitDetailDto.fromJson,
   'DriverSeasonEntry': DriverSeasonEntryDto.fromJson,
   'ConstructorSeasonEntry': ConstructorSeasonEntryDto.fromJson,
+  'SeasonMediaCatalog': SeasonMediaCatalogDto.fromJson,
 };
 
 void main() {

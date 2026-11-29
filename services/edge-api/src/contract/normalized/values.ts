@@ -138,7 +138,8 @@ function identifier(maxLength: number): Check {
 export const slug = identifier(slugMaxLength);
 export const gridViewId = identifier(gridViewIdMaxLength);
 
-function patterned(pattern: RegExp): Check {
+/** A string matching a declared pattern that is not an identifier. */
+export function patterned(pattern: RegExp): Check {
   return (value, path, collector) => {
     if (value === null) return collector.add(path, 'null');
     if (typeof value !== 'string') return collector.add(path, 'type');
