@@ -6,6 +6,7 @@ import { publishMedia } from '../../scripts/media/publish.ts';
 import {
   IMMUTABLE_CACHE_CONTROL,
   R2ObjectStore,
+  canonicalQuery,
   encodeKey,
   r2CredentialsFromEnv,
   signRequest,
@@ -38,7 +39,22 @@ function fakeR2() {
       return new Response('<Code>AccessDenied</Code>', { status: 403 });
     }
     const key = decodeURIComponent(url.pathname);
+    if (url.searchParams.get('list-type') === '2') {
+      const prefix = `${url.pathname}/${url.searchParams.get('prefix')}`;
+      const keys = [...objects.keys()]
+        .filter((k) => k.startsWith(prefix))
+        .map(
+          (k) =>
+            `<Contents><Key>${k.slice(url.pathname.length + 1)}</Key></Contents>`,
+        );
+      return new Response(
+        `<ListBucketResult><IsTruncated>false</IsTruncated>${keys.join('')}</ListBucketResult>`,
+      );
+    }
     if (method === 'PUT') {
+      if (headers.get('if-none-match') === '*' && objects.has(key)) {
+        return new Response('<Code>PreconditionFailed</Code>', { status: 412 });
+      }
       const body = Buffer.from(init!.body as Uint8Array);
       const hash = createHash('sha256').update(body).digest('hex');
       if (hash !== headers.get('x-amz-content-sha256')) {
@@ -116,6 +132,44 @@ describe('R2 object store', () => {
     expect(await s.head('media/x.webp')).toEqual({ contentHash: hash });
     expect(await s.get('media/x.webp')).toEqual(bytes);
     expect(await s.get('media/missing.json')).toBeNull();
+  });
+
+  it('creates objects conditionally and lists by prefix', async () => {
+    const r2 = fakeR2();
+    const s = store(r2);
+    await s.put(
+      'media/descriptors/a-car/v1.json',
+      Buffer.from('one'),
+      'application/json',
+    );
+    // A concurrent writer got there first: the conditional put does not
+    // overwrite, and the stored hash shows the other content.
+    await s.put(
+      'media/descriptors/a-car/v1.json',
+      Buffer.from('two'),
+      'application/json',
+    );
+    const put = r2.requests.filter((r) => r.method === 'PUT');
+    expect(put.every((r) => r.headers.get('if-none-match') === '*')).toBe(true);
+    expect((await s.get('media/descriptors/a-car/v1.json'))!.toString()).toBe(
+      'one',
+    );
+    await s.put(
+      'media/descriptors/a-car-2/v1.json',
+      Buffer.from('x'),
+      'application/json',
+    );
+    expect(await s.list('media/descriptors/a-car/')).toEqual([
+      'media/descriptors/a-car/v1.json',
+    ]);
+  });
+
+  it('encodes slashes in the canonical query string', () => {
+    expect(
+      canonicalQuery(
+        new URLSearchParams({ prefix: 'media/a b', 'list-type': '2' }),
+      ),
+    ).toBe('list-type=2&prefix=media%2Fa%20b');
   });
 
   it('never treats an object without a recorded hash as identical', async () => {

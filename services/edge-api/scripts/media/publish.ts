@@ -5,7 +5,7 @@ import {
 } from './manifest.ts';
 import {
   descriptorObject,
-  priorDescriptorKeys,
+  descriptorPrefix,
   subjectChange,
   type DescriptorObject,
 } from './descriptor.ts';
@@ -35,6 +35,10 @@ export interface MediaObjectStore {
   /// The bytes at [objectKey], or `null` when the key is free. Used to read
   /// earlier descriptors of the same asset id (ADR 0032 D2).
   get(objectKey: string): Promise<Buffer | null>;
+
+  /// Every object key starting with [prefix]. Used to find each published
+  /// version of an asset id, whatever its number.
+  list(prefix: string): Promise<string[]>;
 }
 
 /// Reads a source master. Injected so a test needs no fixture on disk and a
@@ -300,8 +304,9 @@ export async function publishMedia(
 }
 
 /// Why the upload must not start, or `null`: an existing variant or descriptor
-/// with different content, or an earlier version of the same id that names a
-/// different entity type, entity id or category.
+/// with different content, or any other published version of the same id
+/// (lower or higher) that names a different entity type, entity id or
+/// category.
 async function firstConflict(
   store: MediaObjectStore,
   processed: readonly ProcessedAsset[],
@@ -319,12 +324,13 @@ async function firstConflict(
         return `Object "${objectKey}" already exists with different content. Immutable objects are never overwritten; bump the asset version instead.`;
       }
     }
-    for (const priorKey of priorDescriptorKeys(asset.record)) {
-      const prior = await store.get(priorKey);
-      if (prior === null) continue;
-      const change = subjectChange(prior, asset.record);
+    for (const otherKey of await store.list(descriptorPrefix(asset.assetId))) {
+      if (otherKey === descriptor.objectKey) continue;
+      const other = await store.get(otherKey);
+      if (other === null) continue;
+      const change = subjectChange(other, asset.record);
       if (change !== null) {
-        return `Asset "${asset.assetId}" ${asset.record.version} changes its ${change} from the earlier descriptor "${priorKey}". A different subject needs a new asset id.`;
+        return `Asset "${asset.assetId}" ${asset.record.version} changes its ${change} from the published descriptor "${otherKey}". A different subject needs a new asset id.`;
       }
     }
   }

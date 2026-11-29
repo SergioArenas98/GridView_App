@@ -175,6 +175,10 @@ export class FakeObjectStore {
     return existing ? { contentHash: existing.contentHash } : null;
   }
 
+  async list(prefix: string): Promise<string[]> {
+    return [...this.objects.keys()].filter((key) => key.startsWith(prefix));
+  }
+
   async get(objectKey: string): Promise<Buffer | null> {
     return this.objects.get(objectKey)?.bytes ?? null;
   }

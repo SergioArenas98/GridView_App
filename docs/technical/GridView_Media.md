@@ -765,12 +765,14 @@ every planned key and reports `new`, `present` or `CONFLICT`. With `--upload`:
 
 1. every variant and descriptor key is checked first: an existing key with other
    content blocks the whole run;
-2. each earlier version's descriptor of the same id is read; a version that
+2. every published version's descriptor of the same id (found by listing
+   `media/descriptors/<asset-id>/`, lower and higher) is read; a version that
    changes entity type, entity id or category blocks the run (a different subject
    needs a new id, ADR 0032 D2);
-3. variants are written with `Cache-Control: public, max-age=31536000,
-   immutable`, the payload hash R2 verifies, and a recorded `sha256`; every put
-   is followed by a HEAD and a hash comparison;
+3. variants are created with `If-None-Match: *` (no concurrent overwrite),
+   `Cache-Control: public, max-age=31536000, immutable`, the payload hash R2
+   verifies, and a recorded `sha256`; every put is followed by a HEAD and a hash
+   comparison;
 4. the immutable descriptor `media/descriptors/<asset-id>/<version>.json` is
    written last, so it exists only once its objects are verified;
 5. `upload-record.json` records what was verified in which bucket. Identical

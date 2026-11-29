@@ -8,17 +8,14 @@ import type { MediaRightsRecord } from './rights.ts';
 // One object per `id@version`, written after that version's variants are
 // verified. The object store is the durable history Git does not provide: an
 // existing descriptor with different bytes refuses the upload, and so does a
-// new version whose entity type, entity id or category differs from an earlier
-// version of the same id.
+// version whose entity type, entity id or category differs from any other
+// published version of the same id, lower or higher.
 //
-// The key is scoped by asset id alone, not by owner, so an earlier version is
-// found even when a later version tries to move the asset to another entity.
+// The key is scoped by asset id alone, not by owner, so every version is found
+// by listing one prefix, even when a version tries to move the asset to
+// another entity.
 
 export const DESCRIPTOR_FORMAT = 'gv-media-descriptor/1';
-
-/// The highest version an upload accepts, so the prior-version check stays a
-/// bounded number of reads.
-export const MAX_VERSION = 999;
 
 export interface DescriptorObject {
   readonly objectKey: string;
@@ -55,25 +52,14 @@ export function descriptorObject(
   };
 }
 
-/// The descriptor keys of every lower version of [record]'s asset id, newest
-/// first. Versions may skip numbers, so each lower number is checked.
-export function priorDescriptorKeys(
-  record: Pick<MediaRightsRecord, 'assetId' | 'version'>,
-): string[] {
-  const current = Number(record.version.slice(1));
-  if (!Number.isInteger(current) || current < 1 || current > MAX_VERSION) {
-    throw new Error(
-      `Asset "${record.assetId}" version ${record.version} is outside v1..v${MAX_VERSION}; every earlier descriptor must be checkable.`,
-    );
-  }
-  const keys: string[] = [];
-  for (let n = current - 1; n >= 1; n--) {
-    keys.push(descriptorKey(record.assetId, `v${n}`));
-  }
-  return keys;
+/// The listing prefix holding every published version's descriptor of
+/// [assetId]. The trailing slash keeps `a-car` from matching `a-car-2`.
+export function descriptorPrefix(assetId: string): string {
+  assertKeySegment(assetId, 'assetId');
+  return `media/descriptors/${assetId}/`;
 }
 
-/// Which subject field [record] changes relative to the earlier descriptor
+/// Which subject field [record] changes relative to the published descriptor
 /// [prior], or `null` when entity type, entity id and category all match.
 export function subjectChange(
   prior: Buffer,
@@ -85,7 +71,7 @@ export function subjectChange(
       JSON.parse(prior.toString('utf8')) as { asset?: MediaAssetFragment }
     ).asset;
   } catch {
-    return 'descriptor (the earlier descriptor is unreadable)';
+    return 'descriptor (the published descriptor is unreadable)';
   }
   if (asset?.entityType !== record.entityType) return 'entity type';
   if (asset.entityId !== record.entityId) return 'entity id';

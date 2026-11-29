@@ -165,14 +165,13 @@ export function eventName(
   season: number,
   slug: string,
 ): string | null {
-  const id = `${SITE}/en/racing/${season}/${slug}`.replace(
-    /[.*+?^${}()|[\]\\/]/g,
-    '\\$&',
-  );
-  const match = new RegExp(
-    `"@type":"SportsEvent","@id":"${id}","name":"([^"]{1,200})"`,
-  ).exec(html);
-  return match ? match[1]! : null;
+  const marker = `"@type":"SportsEvent","@id":"${SITE}/en/racing/${season}/${slug}","name":"`;
+  const start = html.indexOf(marker);
+  if (start < 0) return null;
+  const from = start + marker.length;
+  const end = html.indexOf('"', from);
+  if (end < 0 || end - from < 1 || end - from > 200) return null;
+  return html.slice(from, end);
 }
 
 /// Builds candidates from one page's HTML.

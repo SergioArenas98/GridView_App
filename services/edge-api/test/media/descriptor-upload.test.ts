@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   descriptorKey,
-  priorDescriptorKeys,
+  descriptorPrefix,
 } from '../../scripts/media/descriptor.ts';
 import { publishMedia } from '../../scripts/media/publish.ts';
 import type { MediaRightsRecord } from '../../scripts/media/rights.ts';
@@ -116,22 +116,22 @@ describe('immutable descriptor objects', () => {
     ).not.toBeNull();
   });
 
-  it('refuses a version too high to check every earlier descriptor', () => {
-    expect(() =>
-      priorDescriptorKeys({ assetId: 'a-portrait', version: 'v1000' }),
-    ).toThrow(/outside v1\.\.v999/);
+  it('refuses a lower version published later that changes the subject', async () => {
+    const store = new FakeObjectStore();
+    await upload(store, rightsRecord({ version: 'v2' }));
+    const writes = store.puts.length;
+    const older = await upload(
+      store,
+      rightsRecord({ version: 'v1', entityId: 'other-shape' }),
+      await syntheticMaster(1600, 902),
+    );
+    expect(older.outcome).toBe('blocked');
+    expect(older.reason).toContain('descriptors/test-shape-portrait-v1/v2');
+    expect(store.puts.length).toBe(writes);
   });
 
-  it('lists every lower version, newest first', () => {
-    expect(
-      priorDescriptorKeys({ assetId: 'a-portrait', version: 'v3' }),
-    ).toEqual([
-      'media/descriptors/a-portrait/v2.json',
-      'media/descriptors/a-portrait/v1.json',
-    ]);
-    expect(
-      priorDescriptorKeys({ assetId: 'a-portrait', version: 'v1' }),
-    ).toEqual([]);
+  it('lists versions under an exact id prefix', () => {
+    expect(descriptorPrefix('a-car')).toBe('media/descriptors/a-car/');
   });
 });
 
