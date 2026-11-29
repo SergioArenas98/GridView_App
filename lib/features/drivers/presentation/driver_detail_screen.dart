@@ -12,10 +12,12 @@ import '../../shared/application/entity_detail_scope.dart';
 import '../../shared/application/entity_detail_state.dart';
 import '../../shared/domain/entities/entity_profile.dart';
 import '../../shared/domain/entities/standing.dart';
+import '../../shared/domain/media/media_presentation.dart';
 import '../../shared/domain/media/media_slot_policy.dart';
 import '../../shared/domain/media/media_variant_selector.dart';
 import '../../shared/presentation/entity_formatting.dart';
 import '../../shared/presentation/media_slot.dart';
+import '../../shared/presentation/season_media_art.dart';
 import '../../shared/presentation/widgets/primer_detail_app_bar.dart';
 import '../../shared/presentation/widgets/primer_detail_notices.dart';
 import '../../shared/presentation/widgets/primer_detail_parts.dart';
@@ -147,6 +149,17 @@ class _DriverBody extends ConsumerWidget {
             driverId: profile.driverId,
             constructorId: relevant.constructorId,
           )];
+    // The catalog portrait for the exact (season, team) the hero shows. No
+    // relevant participation in this season means no team context: the
+    // existing placeholder, never another season's or team's portrait.
+    final MediaPresentation? catalogPortrait =
+        relevant == null || relevant.entry.season != ready.season
+        ? null
+        : catalogDriverPortrait(
+            watchSeasonMediaCatalog(ref, ready.season),
+            driverId: profile.driverId,
+            constructorId: relevant.constructorId,
+          );
     return ListView(
       key: const ValueKey<String>('driver-detail-list'),
       padding: EdgeInsets.only(
@@ -157,7 +170,7 @@ class _DriverBody extends ConsumerWidget {
           notices: detailNotices(ready, l10n),
           blockKey: const ValueKey<String>('driver-detail-notices'),
         ),
-        _hero(l10n, fmt, profile, relevant, reviewPortrait),
+        _hero(l10n, fmt, profile, relevant, reviewPortrait, catalogPortrait),
         ..._participation(context, l10n, fmt, profile),
         ..._championship(context, l10n, fmt, locale, profile.standing),
         ..._profileFacts(l10n, fmt, profile),
@@ -173,6 +186,7 @@ class _DriverBody extends ConsumerWidget {
     DriverProfile profile,
     DriverParticipation? relevant,
     MediaImageRequest? reviewPortrait,
+    MediaPresentation? catalogPortrait,
   ) {
     final String? raceNumber = fmt.count(relevant?.raceNumber);
     final String? permanent = fmt.count(profile.driver.permanentNumber);
@@ -190,7 +204,14 @@ class _DriverBody extends ConsumerWidget {
           : null,
       code: _present(profile.driver.shortCode),
       portrait: (BuildContext context, double width) =>
-          reviewPortrait ?? _portrait(context, profile, width),
+          reviewPortrait ??
+          seasonArtRequest(
+            context,
+            catalogPortrait,
+            role: MediaDisplayRole.detail,
+            logicalWidth: width,
+          ) ??
+          _portrait(context, profile, width),
     );
   }
 

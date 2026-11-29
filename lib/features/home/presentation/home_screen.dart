@@ -12,7 +12,10 @@ import '../../../core/widgets/widgets.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/application/providers.dart';
 import '../../shared/domain/entities/calendar_entry.dart';
+import '../../shared/domain/entities/season_media.dart';
+import '../../shared/domain/media/media_variant_selector.dart';
 import '../../shared/presentation/domain_status.dart';
+import '../../shared/presentation/season_media_art.dart';
 import '../../shared/presentation/widgets/mock_data_banner.dart';
 import '../../standings/presentation/standings_screen.dart'
     show constructorStandingsArtProvider, driverStandingsPortraitsProvider;
@@ -160,7 +163,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
 const double _sectionGap = 20;
 
-/// Review overrides may supply verified geometry for an exact event edition.
+/// The Home hero's circuit diagram width (`HomeHero`).
+const double _heroDiagramWidth = 162;
+
+/// Review overrides may supply verified geometry for an exact event edition;
+/// production falls back to the persisted season media catalog (ADR 0032 D8).
 final homeCircuitArtProvider =
     Provider<
       Map<({int season, int round, String circuitId}), MediaImageRequest>
@@ -191,20 +198,41 @@ class _HomeDashboard extends ConsumerWidget {
     final int season = state.seasonYear;
     final bool showMock = ref.watch(usesMockDataProvider);
     final List<HomeNoticeSpec> notices = homeReadyNotices(state, l10n);
+    final SeasonMediaCatalog? catalog = watchSeasonMediaCatalog(ref, season);
+    // A leader card is half the championship band; its art never exceeds it.
+    final double leaderArtWidth = MediaQuery.sizeOf(context).width / 2;
     final MediaImageRequest? driverPortrait =
         switch (state.driverLeader.leader) {
           HomeSingleLeader(:final entityId, constructorId: final String team) =>
             ref.watch(driverStandingsPortraitsProvider)[(
-              season: season,
-              driverId: entityId,
-              constructorId: team,
-            )],
+                  season: season,
+                  driverId: entityId,
+                  constructorId: team,
+                )] ??
+                seasonArtRequest(
+                  context,
+                  catalogDriverPortrait(
+                    catalog,
+                    driverId: entityId,
+                    constructorId: team,
+                  ),
+                  role: MediaDisplayRole.thumbnail,
+                  logicalWidth: leaderArtWidth,
+                ),
           _ => null,
         };
     final MediaImageRequest? constructorArt = switch (state.teamLeader.leader) {
-      HomeSingleLeader(:final entityId) => ref.watch(
-        constructorStandingsArtProvider,
-      )[(season: season, constructorId: entityId)],
+      HomeSingleLeader(:final entityId) =>
+        ref.watch(constructorStandingsArtProvider)[(
+              season: season,
+              constructorId: entityId,
+            )] ??
+            seasonArtRequest(
+              context,
+              catalogConstructorArt(catalog, constructorId: entityId),
+              role: MediaDisplayRole.thumbnail,
+              logicalWidth: leaderArtWidth,
+            ),
       _ => null,
     };
 
@@ -251,7 +279,17 @@ class _HomeDashboard extends ConsumerWidget {
                     season: season,
                     round: state.event.round,
                     circuitId: state.event.focus.grandPrix.circuitId,
-                  )],
+                  )] ??
+                  seasonArtRequest(
+                    context,
+                    catalogGrandPrixLayout(
+                      state.event.season == season ? catalog : null,
+                      round: state.event.round,
+                      circuitId: state.event.focus.grandPrix.circuitId,
+                    ),
+                    role: MediaDisplayRole.thumbnail,
+                    logicalWidth: _heroDiagramWidth,
+                  ),
               onOpen: () => openGrandPrix(state.event.round),
             ),
           ),

@@ -17,11 +17,13 @@ import '../../shared/domain/entities/circuit.dart';
 import '../../shared/domain/entities/entity_profile.dart';
 import '../../shared/domain/entities/enums.dart';
 import '../../shared/domain/entities/season_card.dart';
+import '../../shared/domain/media/media_presentation.dart';
 import '../../shared/domain/media/media_variant_selector.dart';
 import '../../shared/presentation/domain_status.dart';
 import '../../shared/presentation/entity_formatting.dart';
 import '../../shared/presentation/media_slot.dart';
 import '../../shared/presentation/primer_status_kinds.dart';
+import '../../shared/presentation/season_media_art.dart';
 import '../../shared/presentation/widgets/primer_detail_app_bar.dart';
 import '../../shared/presentation/widgets/primer_detail_notices.dart';
 import '../../shared/presentation/widgets/primer_detail_states.dart';
@@ -158,6 +160,17 @@ class _CircuitBody extends ConsumerWidget {
             round: event.round,
             circuitId: profile.circuitId,
           )];
+    // The catalog layout of the exact edition the screen relates to. With no
+    // related Grand Prix in this season there is no edition context: the
+    // existing placeholder, never another edition's layout.
+    final MediaPresentation? catalogLayout =
+        event == null || event.season != ready.season
+        ? null
+        : catalogGrandPrixLayout(
+            watchSeasonMediaCatalog(ref, ready.season),
+            round: event.round,
+            circuitId: profile.circuitId,
+          );
     return ListView(
       key: const ValueKey<String>('circuit-detail-list'),
       padding: EdgeInsets.only(
@@ -178,7 +191,14 @@ class _CircuitBody extends ConsumerWidget {
           ], separator: ', '),
           layoutLabel: l10n.circuitLayoutImage(profile.circuit.name),
           layout: (BuildContext context, double width) =>
-              reviewLayout ?? _layout(context, profile, width),
+              reviewLayout ??
+              seasonArtRequest(
+                context,
+                catalogLayout,
+                role: MediaDisplayRole.detail,
+                logicalWidth: width,
+              ) ??
+              _layout(context, profile, width),
         ),
         if (facts != null) CircuitFacts(data: facts),
         ..._lapRecord(l10n, fmt, profile),

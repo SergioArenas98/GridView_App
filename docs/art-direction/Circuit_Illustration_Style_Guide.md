@@ -1,5 +1,7 @@
 # GridView - Circuit Illustration Style Guide
 
+> **Superseded for production media** ([ADR 0032](../adr/0032-season-media-catalog.md), 2026-11-29). Production imagery comes from the season media catalog: real, rights-cleared driver portraits, season cars, constructor logos and circuit layouts. Faceted illustrations are not used in production and are never a fallback. The layout, placement and slot-geometry guidance in this document remains the reference.
+
 **Version:** 0.8 - provisional style; track shape accuracy gate pending | **Date:** 2026-11-23\
 **Family:** Faceted Track Map | **Subject:** portable circuit layout cutouts
 

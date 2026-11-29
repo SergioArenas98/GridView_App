@@ -1,5 +1,7 @@
 # GridView - Car Illustration Style Guide
 
+> **Superseded for production media** ([ADR 0032](../adr/0032-season-media-catalog.md), 2026-11-29). Production imagery comes from the season media catalog: real, rights-cleared driver portraits, season cars, constructor logos and circuit layouts. Faceted illustrations are not used in production and are never a fallback. The layout, placement and slot-geometry guidance in this document remains the reference.
+
 **Version:** 0.9 - preferred direction selected; production standard pending | **Date:** 2026-11-23\
 **Family:** Faceted Realism | **Subject:** full Formula 1 car cutout
 

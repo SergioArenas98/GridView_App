@@ -46,6 +46,36 @@ abstract final class MediaSlotPolicy {
     MediaCategory.thumbnail,
   ];
 
+  // --- Season media catalog slots (ADR 0032 D8) ------------------------------
+  //
+  // The catalog's association already fixes each asset's category; these
+  // closed lists restate it at the presentation boundary, so a slot can never
+  // render another category even from a malformed catalog.
+
+  /// Season- and team-matched driver portraits: Standings, Home, Explore and
+  /// Driver detail.
+  static const List<MediaCategory> seasonDriverPortrait = <MediaCategory>[
+    MediaCategory.portrait,
+  ];
+
+  /// A constructor's season car: Standings, Home and Team detail.
+  static const List<MediaCategory> seasonConstructorCar = <MediaCategory>[
+    MediaCategory.car,
+  ];
+
+  /// The Explore team row: the season car, then the same season's logo (the
+  /// one category substitution ADR 0032 D1 names).
+  static const List<MediaCategory> seasonTeamRow = <MediaCategory>[
+    MediaCategory.car,
+    MediaCategory.logo,
+  ];
+
+  /// An exact Grand Prix edition's circuit layout: Calendar, Home, Explore,
+  /// Circuit detail and Grand Prix detail.
+  static const List<MediaCategory> seasonCircuitLayout = <MediaCategory>[
+    MediaCategory.circuitLayout,
+  ];
+
   /// Event imagery owned by the Grand Prix itself.
   ///
   /// Kept separate from [circuitFallbackForEvent] so an event asset can never be

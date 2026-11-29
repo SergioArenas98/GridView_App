@@ -14,10 +14,12 @@ import '../../shared/domain/entities/entity_profile.dart';
 import '../../shared/domain/entities/enums.dart';
 import '../../shared/domain/entities/season_card.dart';
 import '../../shared/domain/entities/season_entry.dart';
+import '../../shared/domain/entities/season_media.dart';
 import '../../shared/domain/entities/standing.dart';
 import '../../shared/domain/media/media_variant_selector.dart';
 import '../../shared/presentation/entity_formatting.dart';
 import '../../shared/presentation/media_slot.dart';
+import '../../shared/presentation/season_media_art.dart';
 import '../../shared/presentation/widgets/primer_detail_app_bar.dart';
 import '../../shared/presentation/widgets/primer_detail_notices.dart';
 import '../../shared/presentation/widgets/primer_detail_parts.dart';
@@ -141,9 +143,32 @@ class _TeamBody extends ConsumerWidget {
     final String locale = Localizations.localeOf(context).toString();
     final EntityFormatter fmt = EntityFormatter(locale, l10n);
     final TeamProfile profile = ready.profile;
-    final MediaImageRequest? car = ref.watch(
-      constructorStandingsArtProvider,
-    )[(season: ready.season, constructorId: profile.constructorId)];
+    final SeasonMediaCatalog? catalog = watchSeasonMediaCatalog(
+      ref,
+      ready.season,
+    );
+    final MediaImageRequest? car =
+        ref.watch(constructorStandingsArtProvider)[(
+          season: ready.season,
+          constructorId: profile.constructorId,
+        )] ??
+        seasonArtRequest(
+          context,
+          catalogConstructorArt(catalog, constructorId: profile.constructorId),
+          role: MediaDisplayRole.detail,
+          logicalWidth: MediaQuery.sizeOf(context).width,
+        );
+    // The same season's catalog logo, before the stable owner logo.
+    final MediaImageRequest? catalogLogo = seasonArtRequest(
+      context,
+      catalogConstructorArt(
+        catalog,
+        constructorId: profile.constructorId,
+        preference: const <MediaCategory>[MediaCategory.logo],
+      ),
+      role: MediaDisplayRole.thumbnail,
+      logicalWidth: TeamBanner.logoWidth,
+    );
     return ListView(
       key: const ValueKey<String>('team-detail-list'),
       padding: EdgeInsets.only(
@@ -154,7 +179,7 @@ class _TeamBody extends ConsumerWidget {
           notices: detailNotices(ready, l10n),
           blockKey: const ValueKey<String>('team-detail-notices'),
         ),
-        _banner(context, l10n, profile, car),
+        _banner(context, l10n, profile, car, catalogLogo),
         ..._championship(context, l10n, fmt, locale, profile.standing),
         ..._lineup(context, l10n, fmt, profile),
         ..._seasonFacts(l10n, profile),
@@ -168,6 +193,7 @@ class _TeamBody extends ConsumerWidget {
     AppLocalizations l10n,
     TeamProfile profile,
     MediaImageRequest? car,
+    MediaImageRequest? catalogLogo,
   ) {
     final String stable = profile.constructor.name;
     final String official =
@@ -191,13 +217,15 @@ class _TeamBody extends ConsumerWidget {
       car: car,
       // The owner-scoped media contract has no car model or season metadata.
       // A stable logo is still valid as a separate identity mark.
-      logo: resolveMediaSlot(
-        context,
-        media: profile.media,
-        preference: const <MediaCategory>[MediaCategory.logo],
-        role: MediaDisplayRole.thumbnail,
-        logicalWidth: TeamBanner.logoWidth,
-      ),
+      logo:
+          catalogLogo ??
+          resolveMediaSlot(
+            context,
+            media: profile.media,
+            preference: const <MediaCategory>[MediaCategory.logo],
+            role: MediaDisplayRole.thumbnail,
+            logicalWidth: TeamBanner.logoWidth,
+          ),
     );
   }
 

@@ -1,5 +1,7 @@
 # GridView - Visual Asset Art Direction
 
+> **Superseded for production media** ([ADR 0032](../adr/0032-season-media-catalog.md), 2026-11-29). Production imagery comes from the season media catalog: real, rights-cleared driver portraits, season cars, constructor logos and circuit layouts. Faceted illustrations are not used in production and are never a fallback. The layout, placement and slot-geometry guidance in this document remains the reference.
+
 **Version:** 1.0 draft | **Date:** 2026-11-23 | **Scope:** future visual evolution, not the published Primer V2 baseline\
 **Owner:** GridView product/design | **Status:** driver portrait style approved; car direction selected; circuit direction provisional
 

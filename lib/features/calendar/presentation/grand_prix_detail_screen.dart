@@ -16,8 +16,10 @@ import '../../shared/domain/entities/enums.dart';
 import '../../shared/domain/entities/grand_prix.dart';
 import '../../shared/domain/entities/grand_prix_view.dart';
 import '../../shared/domain/entities/session.dart';
+import '../../shared/domain/media/media_variant_selector.dart';
 import '../../shared/presentation/domain_status.dart';
 import '../../shared/presentation/primer_status_kinds.dart';
+import '../../shared/presentation/season_media_art.dart';
 import '../../shared/presentation/widgets/mock_data_banner.dart';
 import '../../shared/presentation/widgets/primer_detail_app_bar.dart';
 import '../../shared/presentation/widgets/primer_detail_notices.dart';
@@ -201,9 +203,22 @@ class _GrandPrixBody extends ConsumerWidget {
     final bool remoteFreshness = ref.watch(remoteFreshnessNoticesProvider);
     final SessionTimePresenter presenter = sessionTimePresenterOf(context, ref);
     final circuit = view.circuit;
-    final MediaImageRequest? artwork = ref.watch(
-      calendarCircuitArtProvider,
-    )[(season: gp.season, round: gp.round, circuitId: gp.circuitId)];
+    final MediaImageRequest? artwork =
+        ref.watch(calendarCircuitArtProvider)[(
+          season: gp.season,
+          round: gp.round,
+          circuitId: gp.circuitId,
+        )] ??
+        seasonArtRequest(
+          context,
+          catalogGrandPrixLayout(
+            watchSeasonMediaCatalog(ref, gp.season),
+            round: gp.round,
+            circuitId: gp.circuitId,
+          ),
+          role: MediaDisplayRole.detail,
+          logicalWidth: MediaQuery.sizeOf(context).width,
+        );
     final List<DetailNoticeSpec> notices = grandPrixEventNotices(
       detail: state,
       results: results,

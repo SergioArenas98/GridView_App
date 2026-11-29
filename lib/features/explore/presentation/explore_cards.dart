@@ -15,6 +15,7 @@ import '../../shared/domain/media/media_slot_policy.dart';
 import '../../shared/domain/media/media_variant_selector.dart';
 import '../../shared/presentation/entity_formatting.dart';
 import '../../shared/presentation/media_slot.dart';
+import '../../shared/presentation/season_media_art.dart';
 import '../../standings/presentation/standings_screen.dart'
     show constructorStandingsArtProvider, driverStandingsPortraitsProvider;
 import 'widgets/explore_entity_row.dart';
@@ -79,10 +80,21 @@ class ExploreDriverCardRow extends ConsumerWidget {
     final MediaImageRequest? portrait = constructorId == null
         ? null
         : ref.watch(driverStandingsPortraitsProvider)[(
-            season: card.season,
-            driverId: card.driverId,
-            constructorId: constructorId,
-          )];
+                season: card.season,
+                driverId: card.driverId,
+                constructorId: constructorId,
+              )] ??
+              seasonArtRequest(
+                context,
+                catalogDriverPortrait(
+                  watchSeasonMediaCatalog(ref, card.season),
+                  driverId: card.driverId,
+                  constructorId: constructorId,
+                ),
+                role: MediaDisplayRole.thumbnail,
+                logicalWidth: ExploreCardKind.driver.artSize.width,
+                logicalHeight: ExploreCardKind.driver.artSize.height,
+              );
     return ExploreEntityRow(
       key: ValueKey<String>('explore-driver-${card.driverId}'),
       name: card.name,
@@ -139,9 +151,22 @@ class ExploreTeamCardRow extends ConsumerWidget {
     final String? powerUnit = EntityFormatter.joinDetails([card.powerUnit]);
     final String name =
         EntityFormatter.joinDetails([card.shortName]) ?? card.displayName;
-    final MediaImageRequest? car = ref.watch(
-      constructorStandingsArtProvider,
-    )[(season: card.season, constructorId: card.constructorId)];
+    final MediaImageRequest? car =
+        ref.watch(constructorStandingsArtProvider)[(
+          season: card.season,
+          constructorId: card.constructorId,
+        )] ??
+        seasonArtRequest(
+          context,
+          catalogConstructorArt(
+            watchSeasonMediaCatalog(ref, card.season),
+            constructorId: card.constructorId,
+            preference: MediaSlotPolicy.seasonTeamRow,
+          ),
+          role: MediaDisplayRole.thumbnail,
+          logicalWidth: ExploreCardKind.team.artSize.width,
+          logicalHeight: ExploreCardKind.team.artSize.height,
+        );
     return ExploreEntityRow(
       key: ValueKey<String>('explore-team-${card.constructorId}'),
       name: name,
@@ -202,10 +227,21 @@ class ExploreCircuitCardRow extends ConsumerWidget {
         event == null || event.season != card.season
         ? null
         : ref.watch(calendarCircuitArtProvider)[(
-            season: event.season,
-            round: event.round,
-            circuitId: card.circuitId,
-          )];
+                season: event.season,
+                round: event.round,
+                circuitId: card.circuitId,
+              )] ??
+              seasonArtRequest(
+                context,
+                catalogGrandPrixLayout(
+                  watchSeasonMediaCatalog(ref, event.season),
+                  round: event.round,
+                  circuitId: card.circuitId,
+                ),
+                role: MediaDisplayRole.thumbnail,
+                logicalWidth: ExploreCardKind.circuit.artSize.width,
+                logicalHeight: ExploreCardKind.circuit.artSize.height,
+              );
     final String? location = EntityFormatter.joinDetails(<String?>[
       card.locality,
       card.country,

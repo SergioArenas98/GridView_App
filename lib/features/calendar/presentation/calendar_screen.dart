@@ -10,8 +10,11 @@ import '../../../l10n/app_localizations.dart';
 import '../../shared/application/providers.dart';
 import '../../shared/domain/entities/calendar_entry.dart';
 import '../../shared/domain/entities/resource_key.dart';
+import '../../shared/domain/entities/season_media.dart';
+import '../../shared/domain/media/media_variant_selector.dart';
 import '../../shared/domain/relevant_event.dart';
 import '../../shared/presentation/domain_status.dart';
+import '../../shared/presentation/season_media_art.dart';
 import '../application/calendar_providers.dart';
 import '../application/calendar_state.dart';
 import 'widgets/calendar_event_row.dart';
@@ -148,8 +151,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 }
 
+/// The featured row's circuit map width (`CalendarEventRow`).
+const double _featuredMapWidth = 136;
+
 /// Optional, verified circuit artwork for an exact event edition. The
-/// review harness can supply it without bundling artwork with the app.
+/// review harness can supply it without bundling artwork with the app;
+/// production falls back to the persisted season media catalog (ADR 0032 D8).
 final calendarCircuitArtProvider =
     Provider<
       Map<({int season, int round, String circuitId}), MediaImageRequest>
@@ -188,6 +195,10 @@ class _CalendarList extends ConsumerWidget {
     final List<CalendarEntry> events = state.events;
     final RelevantEvent? relevant = state.relevant;
     final artwork = ref.watch(calendarCircuitArtProvider);
+    final SeasonMediaCatalog? catalog = watchSeasonMediaCatalog(
+      ref,
+      state.season,
+    );
     final int relevantIndex = relevant == null
         ? -1
         : events.indexWhere((CalendarEntry e) => e.id == relevant.event.id);
@@ -263,10 +274,22 @@ class _CalendarList extends ConsumerWidget {
                         : CalendarRowEmphasis.next),
               artwork: isRelevant && entry.circuit?.id == circuitId
                   ? artwork[(
-                      season: entry.season,
-                      round: entry.round,
-                      circuitId: circuitId,
-                    )]
+                          season: entry.season,
+                          round: entry.round,
+                          circuitId: circuitId,
+                        )] ??
+                        (entry.season == state.season
+                            ? seasonArtRequest(
+                                context,
+                                catalogGrandPrixLayout(
+                                  catalog,
+                                  round: entry.round,
+                                  circuitId: circuitId,
+                                ),
+                                role: MediaDisplayRole.thumbnail,
+                                logicalWidth: _featuredMapWidth,
+                              )
+                            : null)
                   : null,
               onOpen: () => context.openEntity(
                 RoutePaths.grandPrix(season: entry.season, round: entry.round),

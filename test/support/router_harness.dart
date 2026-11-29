@@ -39,6 +39,7 @@ import 'domain_fixtures.dart';
 import 'entity_fixtures.dart';
 import 'fake_entity_repository.dart';
 import 'fake_repository.dart';
+import 'fake_season_media_repository.dart';
 
 /// The default fake repository backing widget/navigation tests: a fresh Home
 /// aggregate, a realistic season calendar and a coherent Grand Prix detail for
@@ -216,6 +217,7 @@ Future<GoRouter> pumpApp(
 
   /// Additional overrides for feature-specific presentation dependencies.
   List<Override> providerOverrides = const <Override>[],
+  FakeSeasonMediaRepository? seasonMedia,
 
   /// The persisted preference snapshot the app starts from. Seeded through a
   /// real in-memory repository rather than stubbed, so a test exercises the same
@@ -320,6 +322,9 @@ Future<GoRouter> pumpApp(
         driverRepositoryProvider.overrideWithValue(driverRepo),
         constructorRepositoryProvider.overrideWithValue(constructorRepo),
         circuitRepositoryProvider.overrideWithValue(circuitRepo),
+        seasonMediaRepositoryProvider.overrideWithValue(
+          seasonMedia ?? FakeSeasonMediaRepository(),
+        ),
         clockProvider.overrideWithValue(() => now),
         // Pinned so rendering never depends on the host machine's time zone:
         // a developer machine and the Linux CI runner report different names

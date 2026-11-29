@@ -1,5 +1,7 @@
 # GridView - Driver Portrait Style Guide
 
+> **Superseded for production media** ([ADR 0032](../adr/0032-season-media-catalog.md), 2026-11-29). Production imagery comes from the season media catalog: real, rights-cleared driver portraits, season cars, constructor logos and circuit layouts. Faceted illustrations are not used in production and are never a fallback. The layout, placement and slot-geometry guidance in this document remains the reference.
+
 **Version:** 1.0 - approved visual language (production clearance pending) | **Date:** 2026-11-23\
 **Family:** Faceted Minimalism | **Subject:** Formula 1 driver bust portraits
 

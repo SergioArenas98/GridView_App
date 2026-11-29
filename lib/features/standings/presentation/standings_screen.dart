@@ -8,8 +8,11 @@ import '../../../core/media/media_image_loader.dart';
 import '../../../core/theme/theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/application/providers.dart';
+import '../../shared/domain/entities/season_media.dart';
 import '../../shared/domain/entities/standing_entry.dart';
+import '../../shared/domain/media/media_variant_selector.dart';
 import '../../shared/presentation/domain_status.dart';
+import '../../shared/presentation/season_media_art.dart';
 import '../../shared/presentation/widgets/primer_pinned_header_layout.dart';
 import '../application/standings_providers.dart';
 import '../application/standings_state.dart';
@@ -170,7 +173,15 @@ typedef DriverStandingPortraitKey = ({
   String constructorId,
 });
 
-/// The pilot supplies season- and team-matched driver portraits in review only.
+/// Upper bounds of the standings art boxes (the cards clamp to these), so a
+/// catalog request is never undersized; the selector applies the device ratio.
+const double _leaderPortraitMaxWidth = 185;
+const double _compactPortraitMaxWidth = 132;
+const double _leaderCarMaxWidth = 304;
+const double _compactCarMaxWidth = 152;
+
+/// Review overrides for season- and team-matched driver portraits. Production
+/// slots fall back to the persisted season media catalog (ADR 0032 D8).
 final driverStandingsPortraitsProvider =
     Provider<Map<DriverStandingPortraitKey, MediaImageRequest>>(
       (Ref ref) => const {},
@@ -195,6 +206,11 @@ class _DriversTable extends ConsumerWidget {
     final StandingsFormatter format = _formatter(context);
     final String pointsUnit = format.pointsUnit;
     final portraits = ref.watch(driverStandingsPortraitsProvider);
+    final SeasonMediaCatalog? catalog = switch (state) {
+      StandingsReady<DriverStandingEntry>(:final int season) =>
+        watchSeasonMediaCatalog(ref, season),
+      _ => null,
+    };
     return switch (state) {
       StandingsLoading<DriverStandingEntry>() => const StandingsSkeleton(),
       StandingsFirstLoadError<DriverStandingEntry>(
@@ -253,10 +269,24 @@ class _DriversTable extends ConsumerWidget {
             final MediaImageRequest? portrait = constructorId == null
                 ? null
                 : portraits[(
-                    season: season,
-                    driverId: entry.driverId,
-                    constructorId: constructorId,
-                  )];
+                        season: season,
+                        driverId: entry.driverId,
+                        constructorId: constructorId,
+                      )] ??
+                      seasonArtRequest(
+                        context,
+                        catalogDriverPortrait(
+                          catalog,
+                          driverId: entry.driverId,
+                          constructorId: constructorId,
+                        ),
+                        role: index == 0
+                            ? MediaDisplayRole.card
+                            : MediaDisplayRole.thumbnail,
+                        logicalWidth: index == 0
+                            ? _leaderPortraitMaxWidth
+                            : _compactPortraitMaxWidth,
+                      );
             return index == 0
                 ? DriverStandingsCard(
                     row: row,
@@ -284,8 +314,9 @@ class _DriversTable extends ConsumerWidget {
 }
 
 /// Artwork requests must match both the constructor and the standings season.
-/// The review harness supplies local art through an override. Until verified
-/// season-specific media is available, the app uses the livery surface alone.
+/// The review harness supplies local art through an override; production slots
+/// fall back to the persisted season media catalog (ADR 0032 D8), and to the
+/// livery surface alone when the season has no car.
 final constructorStandingsArtProvider =
     Provider<Map<({int season, String constructorId}), MediaImageRequest>>(
       (Ref ref) => const {},
@@ -308,6 +339,11 @@ class _ConstructorsTable extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final artwork = ref.watch(constructorStandingsArtProvider);
+    final SeasonMediaCatalog? catalog = switch (state) {
+      StandingsReady<ConstructorStandingEntry>(:final int season) =>
+        watchSeasonMediaCatalog(ref, season),
+      _ => null,
+    };
     final String pointsUnit = _formatter(context).pointsUnit;
     return switch (state) {
       StandingsLoading<ConstructorStandingEntry>() => const StandingsSkeleton(),
@@ -363,7 +399,17 @@ class _ConstructorsTable extends ConsumerWidget {
           rows: _constructorRowViews(context, rows, provisional),
           cardBuilder: (int index, StandingsRowView row, VoidCallback open) {
             final MediaImageRequest? car =
-                artwork[(season: season, constructorId: row.entityId)];
+                artwork[(season: season, constructorId: row.entityId)] ??
+                seasonArtRequest(
+                  context,
+                  catalogConstructorArt(catalog, constructorId: row.entityId),
+                  role: index == 0
+                      ? MediaDisplayRole.card
+                      : MediaDisplayRole.thumbnail,
+                  logicalWidth: index == 0
+                      ? _leaderCarMaxWidth
+                      : _compactCarMaxWidth,
+                );
             return index == 0
                 ? ConstructorStandingsCard(
                     row: row,

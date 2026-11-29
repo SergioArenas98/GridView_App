@@ -1,5 +1,7 @@
 # GridView visual implementation plan v1
 
+> **Superseded for production media** ([ADR 0032](../adr/0032-season-media-catalog.md), 2026-11-29). Production imagery comes from the season media catalog: real, rights-cleared driver portraits, season cars, constructor logos and circuit layouts. Faceted illustrations are not used in production and are never a fallback. The layout, placement and slot-geometry guidance in this document remains the reference.
+
 **Status** · Proposed sequence for a separately authorized Flutter pilot in `design/visual-evolution-v1`. The [component specification](GridView_UI_Component_Spec_v1.md) defines the visual direction and retained behavior. The existing [implementation plan](../technical/GridView_Implementation_Plan.md) remains the source for functional acceptance.
 
 ## Recommended sequence

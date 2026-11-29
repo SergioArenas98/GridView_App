@@ -1,5 +1,7 @@
 # GridView UI component specification v1
 
+> **Superseded for production media** ([ADR 0032](../adr/0032-season-media-catalog.md), 2026-11-29). Production imagery comes from the season media catalog: real, rights-cleared driver portraits, season cars, constructor logos and circuit layouts. Faceted illustrations are not used in production and are never a fallback. The layout, placement and slot-geometry guidance in this document remains the reference.
+
 **Status** · The Flutter Standings direction is approved for this stage. The [Focal Glow comparison](../../design-exploration/ui-north-star/flutter-pilots/standings-polish/README.md) records the review before the final selector and fallback refinements. [Home V2](../../design-exploration/ui-north-star/concepts/home-v2/home-v2-390x844-dark.png) remains the starting reference for Home at 390 × 844dp on Android.
 
 ## Shared identity
