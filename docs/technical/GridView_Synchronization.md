@@ -847,6 +847,13 @@ mapping those values to repository calls.
 | Content manifest | `content:manifest` |
 | Current season media catalog (ADR 0032) | `media:<year>` |
 
+The media catalog is planned like any core resource (due rules, release
+convergence, manual forcing) but never runs inside a stage: the coordinator
+defers it until the run has published its completed state, refreshes it
+without emitting a running state, then publishes a final completed state. A
+slow or media-only refresh therefore never holds a screen in a refreshing
+state.
+
 **On demand** (never swept automatically; refreshed when their feature/detail is
 opened or explicitly requested): `grand-prix:<year>:<round>`,
 `grand-prix-results:<year>:<round>`, `driver:<id>:<year>`,

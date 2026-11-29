@@ -222,6 +222,38 @@ void main() {
     });
   });
 
+  test('in an ordinary run the catalog loads after the run settles, with no '
+      'running state', () async {
+    api.bootstrap = (_) => bootstrapModified(bootstrapEnvelope());
+    await h.coordinator.start();
+    api.calls.clear();
+
+    final Completer<RemoteResult<SeasonMediaCatalogDto>> pending =
+        Completer<RemoteResult<SeasonMediaCatalogDto>>();
+    api.seasonMedia = (_, _) => pending.future;
+    final List<AppSyncState> states = <AppSyncState>[];
+    h.coordinator.states.listen(states.add);
+
+    final Future<void> run = h.coordinator.onForeground();
+    await until(() => api.callsFor('seasonMedia') == 1);
+    final AppSyncState settled = h.coordinator.state;
+    expect(settled, isA<AppSyncCompleted>());
+    expect(
+      settled.outcomes.map((ResourceSyncOutcome o) => o.resourceKey),
+      isNot(contains(mediaKey)),
+    );
+    expect(api.callsFor('calendar'), 1, reason: 'sporting ran first');
+
+    pending.complete(seasonMediaModified());
+    await run;
+    expect(h.coordinator.state.outcomes.last.resourceKey, mediaKey);
+    final int firstDone = states.indexWhere(
+      (AppSyncState s) => s is AppSyncCompleted,
+    );
+    expect(states.skip(firstDone).whereType<AppSyncRunning>(), isEmpty);
+    expect(await stored(2026), isNotNull);
+  });
+
   group('the five catalog states and 304', () {
     test('404 (no media document) fails and preserves stored rows', () async {
       api.seasonMedia = (int season, _) => seasonMediaModified(season: season);

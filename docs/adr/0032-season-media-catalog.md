@@ -1107,10 +1107,12 @@ catalog (D8: they do).
 - **On demand:** `SeasonMediaRepository.refreshSeasonMediaIfDue` is the single
   historical-season entry point (M7 screens call it); the current season stays
   owned by the coordinator.
-- **Run settlement:** after a successful bootstrap the coordinator publishes
-  `AppSyncCompleted` before `_followSeasonMedia`, which emits no running
-  state, then publishes a final completed state with the media outcome. No
-  screen's refresh status waits on the catalog.
+- **Run settlement:** `media:<year>` never runs inside a stage. After a
+  successful bootstrap (`_followSeasonMedia`) and in ordinary runs (where it
+  is planned and evaluated like any core resource, then deferred), the
+  coordinator publishes `AppSyncCompleted` first, refreshes the catalog
+  without emitting a running state, then publishes a final completed state
+  with the media outcome. No screen's refresh status waits on the catalog.
 - **Observability:** `media:` keys report under their own bounded feature,
   `media`. A `404` is an ordinary state and is not reported.
 - **ADR 0012 recovery limit (pre-existing, shared by every resource):** after a

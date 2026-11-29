@@ -214,6 +214,7 @@ class AppSyncCoordinator {
     _emit(AppSyncRunning(trigger: trigger));
 
     bool bootstrapAttempted = false;
+    final Map<String, SyncResource> deferredMedia = <String, SyncResource>{};
     bool seasonRePlanned = false;
     SyncPlan plan = await _plan(
       trigger,
@@ -289,13 +290,16 @@ class AppSyncCoordinator {
       for (final SyncPlanStage stage in plan.stages) {
         if (stage.stage == SyncStage.seasonContext) continue;
         if (_cancelled) break;
-        await _executeStage(stage, outcomes, cancellation);
+        final SyncPlanStage sporting = _deferMedia(stage, deferredMedia);
+        if (sporting.isEmpty) continue;
+        await _executeStage(sporting, outcomes, cancellation);
       }
       await _followRelease(
         trigger,
         bootstrapAttempted: bootstrapAttempted,
         outcomes: outcomes,
         cancellation: cancellation,
+        deferredMedia: deferredMedia,
       );
       // Not after a failed bootstrap: its recovery plan is the minimum first
       // screen and nothing else.
@@ -308,7 +312,53 @@ class AppSyncCoordinator {
     // Season context is judged on the state the run actually left behind: a
     // successful bootstrap establishes the season even though the plan was
     // built before one existed.
-    _finish(trigger, outcomes, seasonResolved: await _localSeason() != null);
+    final bool seasonResolved = await _localSeason() != null;
+    _finish(trigger, outcomes, seasonResolved: seasonResolved);
+    // The season media catalog runs only after the sporting result is
+    // published, and emits no running state, so a media request never holds a
+    // screen in a refreshing state (ADR 0032 D3).
+    if (await _runDeferredMedia(deferredMedia, outcomes, cancellation)) {
+      _finish(trigger, outcomes, seasonResolved: seasonResolved);
+    }
+  }
+
+  /// [stage] without its season media resources, which are collected into
+  /// [deferred] to run after the run has settled.
+  SyncPlanStage _deferMedia(
+    SyncPlanStage stage,
+    Map<String, SyncResource> deferred,
+  ) {
+    final List<SyncResource> sporting = <SyncResource>[];
+    for (final SyncResource resource in stage.resources) {
+      if (resource is SeasonMediaSyncResource) {
+        deferred[resource.key] = resource;
+      } else {
+        sporting.add(resource);
+      }
+    }
+    return SyncPlanStage(stage.stage, sporting);
+  }
+
+  /// Refreshes the deferred season media resources one at a time, skipping any
+  /// key the run already attempted. Emits no running state. Returns whether a
+  /// request ran.
+  Future<bool> _runDeferredMedia(
+    Map<String, SyncResource> deferred,
+    List<ResourceSyncOutcome> outcomes,
+    RemoteCancellation cancellation,
+  ) async {
+    bool ran = false;
+    for (final SyncResource resource in deferred.values) {
+      if (_cancelled) break;
+      if (outcomes.any(
+        (ResourceSyncOutcome o) => o.resourceKey == resource.key,
+      )) {
+        continue;
+      }
+      outcomes.add(await _refresh(resource, cancellation));
+      ran = true;
+    }
+    return ran;
   }
 
   /// The release check's follow-up (Synchronization §11.7).
@@ -329,6 +379,7 @@ class AppSyncCoordinator {
     required bool bootstrapAttempted,
     required List<ResourceSyncOutcome> outcomes,
     required RemoteCancellation cancellation,
+    required Map<String, SyncResource> deferredMedia,
   }) async {
     if (_cancelled || !_checkedRelease(outcomes)) return;
     final SyncPlan followUp = await _plan(
@@ -346,8 +397,9 @@ class AppSyncCoordinator {
         for (final SyncResource resource in stage.resources)
           if (!attempted.contains(resource.key)) resource,
       ]);
-      if (remaining.isEmpty) continue;
-      await _executeStage(remaining, outcomes, cancellation);
+      final SyncPlanStage sporting = _deferMedia(remaining, deferredMedia);
+      if (sporting.isEmpty) continue;
+      await _executeStage(sporting, outcomes, cancellation);
     }
   }
 
