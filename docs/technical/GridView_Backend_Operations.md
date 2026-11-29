@@ -1,9 +1,143 @@
 # GridView Backend Operations
 
-Status: Phase 5B — local development and Cloudflare **staging** operations. The
-step-by-step staging deployment, seeding, verification and rollback procedure
-lives in `../operations/GridView_Staging_Edge_Runbook.md`; this document covers
-the operational model behind it.
+## Current production operation (consolidated 2026-11-25)
+
+Production automatic updates are active. This section supersedes the dated
+Phase 5B provisioning/status statements below. It describes committed behavior
+and the retained execution records, not a new live inspection or permission to
+deploy. Detailed cadence and acceptance decisions remain in
+[automatic updates](../release/automatic-updates.md); identity provenance and
+cutover history remain in [U11](../operations/GridView_Identity_Catalog_U11.md).
+
+### Environment and data path
+
+| Environment | Committed operation |
+|---|---|
+| Production, `gridview-api-production` | `coordinated`, Jolpica `proxy`, cron `17 * * * *` UTC |
+| Staging, `gridview-api-staging` | `coordinated`, same proxy, deliberately unscheduled (`[]`) |
+| Demonstration, `gridview-api-e2e` | Isolated controlled KV source, unscheduled; no live provider |
+
+Production and staging each retain their own KV and four SQLite Durable Object
+classes: `ProviderRateLimiter`, `SeasonPublicationSequencer`,
+`ReconciliationLedger`, `IdentityCatalog`. Their namespaces, installation IDs
+and identity credentials must remain distinct. Both use runtime catalog
+authority, discovery `off`, identity administration `read-only` and
+`optional-drivers` inventory. An unmapped inventory-only driver may be omitted;
+every driver required by a classification or standings must resolve. Unknown
+required identities withhold the season. Never infer identities from slugs.
+
+An hourly tick plans due observations from the ledger. Before provider traffic,
+it acquires the season lease and pins the reviewed catalog context for that
+run. The current pin deadline is **10 seconds per attempt**, with at most one
+identical retry, within the existing 240-second coordination budget
+([ADR 0031 amendment](../adr/0031-identity-review-authority-and-catalog-cutover.md#amendment-2026-11-23-pin-deadline)).
+Catalog failure stops admission; it does not select bundled fallback.
+
+The hardened HTTP client owns request reservations, pacing (3.5 seconds by
+default), decoding, size limits and refusal handling. Its Jolpica transport
+forwards authenticated GETs to the configured HTTPS proxy. Caddy terminates
+TLS; the Node service listens only on loopback and sends allowed paths to the
+fixed Jolpica origin over IPv4. It adds no scheduler, data cache, normalization,
+retry or fallback. See the [proxy contract](../../services/jolpica-proxy/README.md).
+The VPS copy runs from `/opt/gridview-jolpica-proxy`; the Windows development
+worktree is not its runtime directory.
+
+Validated observations pass mapping, reconciliation/settling, whole-season
+publishability, no-change and intent gates, D14-D16 protections and sequencer
+prepare/finalize. The public API keeps the last committed release until
+finalize. The Flutter app renders Drift data immediately and revalidates expired
+data on launch/resume; the backend cron does not push results into a closed app.
+Only race results are supported in 2.0.0; the full weekend schedule does not
+imply qualifying, practice or sprint results.
+
+Polling begins on the first hourly tick at/after scheduled race start +90 min,
+continues hourly through +10 h 30 min, then backs off to +15 h, +24 h and daily
+to day 14. Inside the initial window a first result normally needs two matching
+observations; the last check and later checks can publish the first result
+immediately. This reduces transient short results but does not prove field
+completeness. Calendar, standings and inventory cadence and correction rules
+are specified in automatic updates §§2-3. A nothing-due tick sends no requests.
+
+### Failures, alerts and first response
+
+| Signal | Required response |
+|---|---|
+| Provider 429 | Preserve refusal facts and `Retry-After`. The limiter holds every Jolpica caller for 60 s to 6 h; later reservations defer without sending. Do not reset holds or repeatedly probe. |
+| Proxy 502/503/504, timeout, TLS/auth failure | Inspect Node/Caddy service health and sanitized failure events. `X-GridView-Proxy-Error` distinguishes proxy failures; only upstream produces 429. No automatic direct fallback. |
+| Incomplete/invalid payload, missing required identity | Keep the last release; inspect the observation and reviewed identity evidence. Follow the identity review/validation/activation procedure for a correction. |
+| Staged post-settlement correction or publication guard refusal | The whole season can remain withheld. Inspect reconciliation state; use operator verification/disposition under the runbook. Never clear a block to force publication. |
+| Uncertain publish/admin response | Inspect the original operation receipt, ledger publishing disposition and sequencer transition. Timeout is not proof of failure; do not invent a new mutation ID. |
+
+The public monitor in `.github/workflows/automation-monitor.yml` runs from the
+default branch hourly at **:47 UTC**, with production heartbeat checks on and
+simulation off. It reads status/calendar/the pending event without secrets or
+provider traffic; it flags a missing/older-than-3 h heartbeat, missing results
+after 12 h, or unavailable public resources. A passing public API alone does
+not establish that automatic updates are healthy. Intentionally stopped
+staging can have a stale heartbeat; never restart it to make a check green.
+
+The product owner handles GitHub failure-email alerts and staged corrections.
+The retained 2026-11-24 manual production drill records owner-confirmed email
+receipt; this does not establish scheduled-email delivery. GitHub delays and
+automatic disabling after inactivity remain limitations. Check the scheduled
+workflow is enabled during the monthly billing review. Diagnosis uses persisted
+`sync.coordinated.observation`, heartbeat failures, `reconciliation.attention`
+and `publication.*` events. Production invocation logs and traces are disabled;
+ordinary successful public requests are not logged. Retain necessary incident
+evidence privately before the recorded seven-day log retention expires.
+
+### Maintenance and recovery
+
+- Keep the proxy service, DNS/TLS renewal, Node/OS updates and restricted
+  SSH/firewall under the private operator procedure. Use loopback `/healthz`
+  for process health; public health is blocked and local health never calls
+  Jolpica or proves provider authentication. Preserve redaction and disabled
+  access logs. Provider diagnostics consume budget and need a bounded plan.
+- Staging and production share one outbound IP but separate limiter objects.
+  Production is the only scheduled user. Before any staging/manual provider
+  run, coordinate aggregate traffic and existing holds with production; an
+  offset alone is not a guarantee of non-overlap.
+- For an authorized stop, set the target environment's cron to `[]` and deploy
+  its triggers. Schedules are separate from Worker versions. To withhold
+  publication use the reconciliation hold and drain/inspect active work; a
+  hold alone does not stop every already admitted operation.
+- Manual batch fallback needs an authorized forward deployment with
+  `PROVIDER_MODE=none`, retaining all classes/bindings, plus a fresh reviewed
+  v2 batch from the verified export of that installation. In `coordinated`
+  mode ingest refuses with `provider-mode-coordinated`. Do not repeat genesis.
+- Bad publication recovery uses a hold, guarded rollback/republication and
+  explicit release of the hold. Code rollback does not restore DO data or
+  schedules. Never remove/rename a deployed class or deploy an old build that
+  lacks current exports. Runtime-only identity history requires a compatible
+  forward reader and preserved public identity references.
+- A catalog revision export is **not** an operational backup. The U11 G5
+  recovery drill reconciles catalog/ledger/sequencer PITR, KV and external
+  audit/checkpoints. Retain exports, hashes, DPAPI copies and separately verified
+  portable copies under `~/.gridview/custody/`. R1/R2/production P0 portable
+  encryption/removable-media custody is still pending in the inspected local
+  records. Never claim U8's synthetic cold copy substitutes for this recovery.
+  As recorded in U11 Addendum M, capture compatible checkpoints together,
+  then restore catalog, ledger, sequencer and KV in that order under containment;
+  this is not one atomic backup. Restore/restart requires an explicitly enabled
+  recovery gate, absent from committed environment configuration. The KV tool
+  refuses source/committed namespaces; its isolated drill is not permission or
+  a ready command for restoring production in place.
+- Season rollover and new datasets require reviewed calendar/identity content,
+  mappings, provenance and validation; cron does not curate the next season.
+  The 2027 work and history-independent catalog pin performance remain open.
+
+Tooling and CI use repository-relative paths, Flutter `.fvmrc`, Node 22 and
+npm 10.9.9. Identity corpus generation additionally requires full Git history:
+retain its pinned commits and merge ancestry; see the
+[closure audit](../operations/2026-11-25-jolpica-worktree-closure-audit.md).
+Neither deleting a Windows worktree nor deleting a merged branch decommissions
+the proxy, stops cloud schedules or changes an already uploaded Play artifact.
+
+## Historical Phase 5B operational baseline
+
+The sections below retain the original staging model and subsequent design
+records. For current mode, cron, secrets, catalog deadlines and production
+status use the consolidated section above and the dated U11/release records.
 
 ## Local Commands
 

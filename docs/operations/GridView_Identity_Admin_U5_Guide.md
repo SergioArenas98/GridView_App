@@ -13,7 +13,8 @@ not implemented or authorized.
 
 ## Local configuration and secure authentication
 
-From `Gridview-jolpica-proxy/services/edge-api`:
+From `services/edge-api` in a clean checkout of the reviewed commit (the
+historical `Gridview-jolpica-proxy` directory is not required):
 
 ```powershell
 npm run identity -- --help

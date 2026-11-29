@@ -1,5 +1,31 @@
 # Automatic updates: operating design, release gates and activation
 
+## Current operating status — consolidated 2026-11-25
+
+AU-7 is active and was accepted by the owner on 2026-11-24. Production runs
+`coordinated` through the Jolpica proxy, with `17 * * * *` UTC; its first
+complete automatic release was `pm1-0000000000002-7d45ceb6`. Staging completed
+its corrected scheduled-path verification on 2026-11-23 and is deliberately
+unscheduled again; E2E is unscheduled. Production monitoring runs hourly at
+`:47` from `master`. The production execution record identifies Worker
+`49fda736` (source `56de2ef`); this is dated provenance, not a claim that no
+later deployment exists.
+
+The current pin deadline is 10 seconds per attempt (one identical retry),
+shared with batch admission, within the existing coordination budget. This
+supersedes the original two-second limit; see ADR 0031's 2026-11-23 amendment.
+Production and staging share proxy egress but have independent rate limiters;
+coordinate any manual/staging traffic with production.
+
+The cadence, failures and accepted limitations in §§1-6 remain the operating
+design. Earlier dormant/not-deployed statements and §8's activation instructions
+are dated preparation history, not outstanding activation work. For routine
+maintenance and incident response use
+[current backend operations](../technical/GridView_Backend_Operations.md).
+The 2026-11-24 manual production email drill has owner-confirmed receipt in the
+private A0 record; scheduled delivery has not been established by this audit.
+No operational action is authorized by this documentation change.
+
 Prepared 2026-10-21 on `feat/automatic-updates` (stacked on PR #85). The
 decision record is [ADR 0028](../adr/0028-automatic-end-to-end-season-updates.md).
 
