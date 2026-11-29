@@ -27,7 +27,9 @@ export type SnapshotDocumentName =
   | `driver:${string}`
   | `constructor:${string}`
   | `circuit:${string}`
-  | 'content:manifest';
+  | 'content:manifest'
+  /** The season media catalog (ADR 0032). Absent from pre-M4 versions. */
+  | 'media';
 
 export interface StoredSnapshot<TData = unknown> {
   data: TData;

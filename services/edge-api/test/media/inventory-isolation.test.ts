@@ -68,6 +68,41 @@ describe('test and production media isolation', () => {
     );
   });
 
+  it('ships an authoritative descriptor source that is empty', async () => {
+    // ADR 0032 D4: the single descriptor source season catalogs resolve
+    // against. Empty for the same reason the register is.
+    const source = JSON.parse(
+      await readFile(
+        join(repoRoot, 'content', 'media', 'media-assets.json'),
+        'utf8',
+      ),
+    ) as { kind: string; status: string; assets: unknown[] };
+    expect(source.kind).toBe('media-assets');
+    expect(source.status).toBe('authoritative');
+    expect(source.assets).toEqual([]);
+  });
+
+  it('ships no curated season media catalog yet', async () => {
+    // No season has a curated catalog, so every season would publish the
+    // null-version empty catalog (ADR 0032 D3, state 2).
+    const catalogs = await filesUnder(
+      join(repoRoot, 'content', 'media', 'catalogs'),
+    );
+    expect(catalogs.map((f) => relative(repoRoot, f))).toEqual([]);
+  });
+
+  it('keeps synthetic media hosts and catalog fixtures out of content/', async () => {
+    const contentFiles = await filesUnder(join(repoRoot, 'content'));
+    for (const file of contentFiles) {
+      if (!file.endsWith('.json')) continue;
+      const raw = await readFile(file, 'utf8');
+      expect(
+        raw.includes('gridview.invalid') || raw.includes('synthetic-test-only'),
+        `${relative(repoRoot, file)} contains synthetic media test data`,
+      ).toBe(false);
+    }
+  });
+
   it('keeps every test rights record out of content/', async () => {
     const contentFiles = await filesUnder(join(repoRoot, 'content'));
     for (const file of contentFiles) {

@@ -48,6 +48,7 @@ import 'package:gridview/features/shared/data/repositories/driver_repository_imp
 import 'package:gridview/features/shared/data/repositories/grand_prix_repository_impl.dart';
 import 'package:gridview/features/shared/data/repositories/home_repository_impl.dart';
 import 'package:gridview/features/shared/data/repositories/result_repository_impl.dart';
+import 'package:gridview/features/shared/data/repositories/season_media_repository_impl.dart';
 import 'package:gridview/features/shared/data/repositories/season_repository_impl.dart';
 import 'package:gridview/features/shared/data/repositories/standings_repository_impl.dart';
 import 'package:gridview/features/shared/data/sync/refresh_coordinator.dart';
@@ -315,6 +316,13 @@ void main() {
               coordinator: perResource,
               now: DateTime.now,
               local: db.resultsDao,
+            ),
+            seasonMedia: SeasonMediaRepositoryImpl(
+              remote: remote,
+              sync: sync,
+              coordinator: perResource,
+              now: DateTime.now,
+              local: db.seasonMediaDao,
             ),
           ),
           seasons: seasons,

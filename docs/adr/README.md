@@ -28,7 +28,7 @@ GridView reconstruction.
 | [0012](0012-304-with-missing-local-data-recovery.md) | Recovering from a 304 with missing local data | Accepted |
 | [0013](0013-per-resource-refresh-deduplication.md) | Per-resource refresh deduplication | Accepted |
 | [0014](0014-bootstrap-atomic-persistence-and-metadata-isolation.md) | Bootstrap atomic persistence and metadata isolation | Accepted |
-| [0015](0015-application-synchronization-policy.md) | Application startup, foreground and manual synchronization policy | Accepted |
+| [0015](0015-application-synchronization-policy.md) | Application startup, foreground and manual synchronization policy | Accepted (amended 2026-11-29 by 0032) |
 | [0016](0016-production-only-firebase-observability.md) | Production-only Firebase observability behind an application boundary | Accepted |
 | [0017](0017-selected-non-fatal-reporting.md) | A narrow non-fatal allowlist with enum-only diagnostic context | Accepted |
 | [0018](0018-advertising-not-retained-for-v1.md) | Advertising is not retained for v1 | Accepted |
@@ -38,7 +38,7 @@ GridView reconstruction.
 | [0022](0022-curated-provider-identifier-mappings.md) | Curated provider-identifier mapping registry | Accepted |
 | [0023](0023-multi-source-provider-coordination.md) | Multi-source provider coordination | Accepted |
 | [0024](0024-deep-normalized-contract-validation.md) | Deep normalized-contract validation at the coordination boundary | Accepted |
-| [0025](0025-season-publication-authority-and-rollback-republication.md) | Season publication authority and rollback republication | Accepted |
+| [0025](0025-season-publication-authority-and-rollback-republication.md) | Season publication authority and rollback republication | Accepted (D8 amended 2026-11-29 by 0032) |
 | [0026](0026-season-participation-semantics-and-derivation.md) | Season participation semantics and derivation | Accepted |
 | [0027](0027-legacy-preference-migration-and-storage-removal.md) | Legacy preference migration and legacy storage removal | Accepted |
 | [0028](0028-automatic-end-to-end-season-updates.md) | Automatic end-to-end season updates | Accepted |
@@ -50,6 +50,24 @@ GridView reconstruction.
 | [0029](0029-persistent-identity-discovery-and-reviewed-runtime-catalog.md) | Persistent identity discovery and reviewed runtime catalog | Accepted |
 | [0030](0030-provider-driver-inventory-and-required-identity-closure.md)    | Provider driver inventory and required identity closure    | Accepted |
 | [0031](0031-identity-review-authority-and-catalog-cutover.md)              | Identity review authority and catalog cutover              | Accepted |
+
+### Media ADRs
+
+| ADR | Title | Status |
+| --- | --- | --- |
+| [0032](0032-season-media-catalog.md) | Season media catalog | Accepted |
+
+ADR 0032 was accepted on 2026-11-29 as **architecture only**. Nothing in it is
+implemented. M3-M11 each need separate approval, and the ADR authorizes no
+deployment, provisioning, acquisition or publication. It amends two ADRs, and
+each records its amendment as "Media amendment - 2026-11-29":
+
+- ADR 0025 D8, for one document: a rollback carries the active release's
+  `media` document forward (ADR 0032 D6; takes effect in M4);
+- ADR 0015's first-use and automatic-scope policies: a successful first-use
+  bootstrap is followed by one season media catalog refresh in the same run,
+  and the current season's catalog joins the automatic core set (ADR 0032 D3;
+  takes effect in M6).
 
 ## Identity architecture approval - 2026-11-13
 

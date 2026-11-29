@@ -112,6 +112,35 @@ import {
 } from '../guard/participation-guard';
 import { readPredecessorGuard } from '../guard/predecessor';
 import { isGenesisFingerprint } from '../sequencer/model';
+import {
+  bundledCatalogSeasons,
+  bundledMedia,
+  knownCatalogVersions,
+  seasonMediaCatalogFor,
+  type MediaBundle,
+} from '../../media/bundle';
+import { publicationRightsProblems } from '../../media/rights';
+import { seasonMediaDocument } from '../../snapshots/generator';
+import {
+  curatedSeasonMetadata,
+  curatedSeasons,
+  type CuratedSeasonMetadata,
+} from '../../sync/coordinated/outcome/metadata';
+import type { Season, SeasonMediaCatalog } from '../../contract/types';
+import {
+  heldMediaDocument,
+  mediaAdmission,
+  mediaDocumentOf,
+  readReleaseMedia,
+  sameCatalogContent,
+  withMediaDocument,
+  type MediaHoldCause,
+} from './media-policy';
+import type {
+  CuratedMediaCommands,
+  MediaDriftEntry,
+  MediaDriftReport,
+} from './curated-media';
 
 /** Season-level documents every generated set carries; also the manual-purge base. */
 const baseDocumentNames: readonly SnapshotDocumentName[] = [
@@ -190,6 +219,10 @@ export interface SequencedPublicationDeps {
    * republishes (`PROVIDER_MODE=none`).
    */
   readonly freshnessPolicy?: FreshnessPolicy;
+  /** The curated media content. Defaults to this Worker build's bundle. */
+  readonly mediaBundle?: MediaBundle;
+  /** The curated season labels. Defaults to the bundled season records. */
+  readonly curatedMetadata?: (season: number) => CuratedSeasonMetadata | null;
 }
 
 interface ActiveAuthority {
@@ -228,7 +261,10 @@ interface TwoPhaseInput {
 }
 
 export class SequencedPublicationService
-  implements PublicationCommands, GuardedPublicationCommands
+  implements
+    PublicationCommands,
+    GuardedPublicationCommands,
+    CuratedMediaCommands
 {
   private readonly port: SeasonPublicationSequencerPort;
   private readonly fallback: PublicationCommands;
@@ -239,6 +275,10 @@ export class SequencedPublicationService
   private readonly clock: Clock;
   private readonly purgeOrigin: string;
   private readonly freshnessPolicy: FreshnessPolicy;
+  private readonly mediaBundle: MediaBundle;
+  private readonly curatedMetadata: (
+    season: number,
+  ) => CuratedSeasonMetadata | null;
 
   constructor(deps: SequencedPublicationDeps) {
     this.port = deps.port;
@@ -250,6 +290,9 @@ export class SequencedPublicationService
     this.clock = deps.clock ?? systemClock;
     this.purgeOrigin = deps.purgeOrigin ?? 'https://api.gridview.local';
     this.freshnessPolicy = deps.freshnessPolicy ?? 'interval';
+    this.mediaBundle = deps.mediaBundle ?? bundledMedia;
+    this.curatedMetadata =
+      deps.curatedMetadata ?? ((season) => curatedSeasonMetadata(season));
   }
 
   async publish(set: GeneratedSnapshotSet): Promise<PublicationResult> {
@@ -337,11 +380,26 @@ export class SequencedPublicationService
       };
     }
 
+    const media = await this.admitOrdinaryMedia(
+      set.season,
+      authority.activeVersion,
+      set.documents,
+    );
+    if (media.kind === 'refused') {
+      const outcome = media.status === 'rejected' ? rejection : failed;
+      return outcome(
+        set.season,
+        set.version,
+        authority.activeVersion,
+        media.reason,
+      );
+    }
+
     return this.runTwoPhase({
       onPrepared,
       season: set.season,
       operationKind: 'ordinary-publication',
-      documents: set.documents,
+      documents: media.documents,
       // The candidate's own generation reading: its chronology was resolved
       // at this instant, so it is kept whenever it already clears the floor.
       clockReading: candidateGenerationInstant(set.documents),
@@ -472,8 +530,27 @@ export class SequencedPublicationService
 
     // Copy the stable historical data verbatim. Only the volatile fields are
     // regenerated - stamped in the two-phase core with an instant strictly
-    // later than the release being replaced.
-    const historical = [...documents.values()];
+    // later than the release being replaced. The one exception (ADR 0032 D6,
+    // amending ADR 0025 D8): `media` is the active release's, never the
+    // target's, so a rollback can neither resurrect a withdrawn catalog nor
+    // drop a published one. The `mediaVersion` echo follows it.
+    const activeMedia = await readReleaseMedia(
+      this.storage,
+      season,
+      authority.activeVersion,
+    );
+    if (activeMedia.kind === 'unavailable') {
+      return failed(
+        season,
+        target,
+        authority.activeVersion,
+        'guard-predecessor-unavailable',
+      );
+    }
+    const historical = withMediaDocument(
+      [...documents.values()],
+      activeMedia.kind === 'document' ? activeMedia.document : null,
+    );
     const validation = await this.validateDocuments(season, historical);
     if (validation !== null) {
       return rejection(
@@ -549,6 +626,336 @@ export class SequencedPublicationService
       reason: purge.ok ? null : 'cache-purge-failed',
       urls: purge.urls,
     };
+  }
+
+  // --- season media (ADR 0032 D5, D6, D12) ----------------------------------
+
+  /**
+   * The ordinary-publication media step: the continuity refusal, then either
+   * the bundle's catalog or the held active one (`media-policy.ts`).
+   */
+  private async admitOrdinaryMedia(
+    season: number,
+    activeVersion: string | null,
+    documents: readonly StoredSnapshot[],
+  ): Promise<
+    | { readonly kind: 'documents'; readonly documents: StoredSnapshot[] }
+    | {
+        readonly kind: 'refused';
+        readonly status: 'failed' | 'rejected';
+        readonly reason: PublicationReason;
+      }
+  > {
+    const refuse = (
+      status: 'failed' | 'rejected',
+      reason: PublicationReason,
+    ) => {
+      this.logger.warn({
+        operation: 'publication.media.rejected',
+        season,
+        failureCategory: reason,
+        publicationStatus: 'ordinary-publication',
+      });
+      return { kind: 'refused', status, reason } as const;
+    };
+    // The active release is the predecessor the guard reads next; a release
+    // whose inventory or `media` document cannot be read is never treated as
+    // one without media.
+    const active = await readReleaseMedia(this.storage, season, activeVersion);
+    if (active.kind === 'unavailable') {
+      return refuse('failed', 'guard-predecessor-unavailable');
+    }
+    const candidate = mediaDocumentOf(documents);
+    if (candidate === null) {
+      return active.kind === 'none'
+        ? { kind: 'documents', documents: [...documents] }
+        : refuse('rejected', 'media-document-required');
+    }
+    const admission = await mediaAdmission({
+      candidate: candidate.data,
+      active: active.kind === 'document' ? active.document.data : null,
+      known: knownCatalogVersions(season, this.mediaBundle),
+      register: this.mediaBundle.register,
+      at: this.clock.now(),
+    });
+    if (admission.kind === 'publish') {
+      return {
+        kind: 'documents',
+        documents: withMediaDocument(documents, candidate),
+      };
+    }
+    this.logger.warn({
+      operation: 'publication.media.held',
+      season,
+      failureCategory: admission.cause,
+      publicationStatus: 'ordinary-publication',
+    });
+    return {
+      kind: 'documents',
+      documents: withMediaDocument(
+        documents,
+        heldMediaDocument(candidate, active),
+      ),
+    };
+  }
+
+  /**
+   * `republish-curated-media` (ADR 0032 D12): the active release's sporting
+   * documents, verbatim, with the bundle's `media` document and the matching
+   * `mediaVersion` echo, published as an ordinary publication at the active
+   * release's own ordering input. No provider is contacted.
+   */
+  async republishCuratedMedia(season: number): Promise<PublicationResult> {
+    const refuse = (
+      status: 'failed' | 'rejected',
+      reason: PublicationReason,
+      activeVersion: string | null,
+    ): PublicationResult => {
+      this.logger.warn({
+        operation: 'publication.curated-media',
+        season,
+        failureCategory: reason,
+        publicationOutcome: status,
+      });
+      return (status === 'rejected' ? rejection : failed)(
+        season,
+        '',
+        activeVersion,
+        reason,
+      );
+    };
+
+    // Only a season the sequencer serves an active release for: a legacy
+    // season, or a genesis season with no release, has nothing to copy.
+    const authority = await this.activeAuthority(season);
+    if (authority === 'unavailable') {
+      return refuse('failed', 'sequencer-authority-unavailable', null);
+    }
+    const activeVersion = authority?.activeVersion ?? null;
+    if (authority === null || activeVersion === null) {
+      return refuse('rejected', 'no-active-version', null);
+    }
+
+    const read = await this.readCompleteRelease(season, activeVersion);
+    if (read.kind === 'refused') {
+      return refuse(read.status, read.reason, activeVersion);
+    }
+    const documents = read.documents;
+    const metadata = this.curatedMetadata(season);
+    if (metadata === null || !curatedLabelsMatch(documents, metadata)) {
+      return refuse('rejected', 'curated-metadata-mismatch', activeVersion);
+    }
+
+    const catalog = seasonMediaCatalogFor(season, this.mediaBundle);
+    const active = documents.get('media') as
+      StoredSnapshot<SeasonMediaCatalog> | undefined;
+    // Idempotency on presence and canonical content, never on versions: a
+    // release with no `media` document always gets its first one.
+    if (active !== undefined && sameCatalogContent(active.data, catalog)) {
+      this.logger.info({
+        operation: 'publication.curated-media',
+        season,
+        releaseVersion: activeVersion,
+        publicationOutcome: 'skipped',
+        publicationReason: 'idempotent',
+      });
+      return {
+        status: 'skipped',
+        season,
+        version: activeVersion,
+        previousVersion: activeVersion,
+        reason: 'idempotent',
+        cachePurgeOk: true,
+        cachePurge: 'not-required',
+        pointerMaintenance: 'not-required',
+        purgedUrls: [],
+      };
+    }
+
+    const now = this.clock.now();
+    const clockReading = boundedInstant(now);
+    const admission = await mediaAdmission({
+      candidate: catalog,
+      active: active?.data ?? null,
+      known: knownCatalogVersions(season, this.mediaBundle),
+      register: this.mediaBundle.register,
+      at: now,
+    });
+    if (admission.kind === 'hold') {
+      return refuse('rejected', holdReason(admission.cause), activeVersion);
+    }
+
+    const manifest = documents.get('content:manifest')!.data as ContentManifest;
+    const composed = withMediaDocument(
+      [...documents.values()],
+      seasonMediaDocument(
+        catalog,
+        manifest.contentVersion,
+        clockReading ?? now.toISOString(),
+      ),
+    );
+    if ((await this.validateDocuments(season, composed)) !== null) {
+      return refuse('rejected', 'contract-validation', activeVersion);
+    }
+    const provenance = await resolveRollbackSourceOrdering(
+      this.storage,
+      season,
+      activeVersion,
+      documents,
+    );
+    if (provenance.kind === 'rejected') {
+      return refuse(
+        'rejected',
+        'rollback-source-ordering-unavailable',
+        activeVersion,
+      );
+    }
+
+    const result = await this.runTwoPhase({
+      season,
+      operationKind: 'ordinary-publication',
+      documents: composed,
+      clockReading,
+      clockRefusal: 'clock-invalid',
+      // No new source observation exists, so the ordering input does not
+      // move; ordinary admission accepts an equal one.
+      sourceOrderingInput: provenance.sourceOrderingInput,
+      authority,
+      // The season pointer and global content metadata belong to provider
+      // publication; republishing a historical season must not make it current.
+      publishesSeasonPointer: false,
+    });
+    this.logger.info({
+      operation: 'publication.curated-media',
+      season,
+      ...(result.version === '' ? {} : { releaseVersion: result.version }),
+      publicationOutcome: result.status,
+      ...(result.reason === null ? {} : { publicationReason: result.reason }),
+    });
+    return result;
+  }
+
+  /**
+   * The read-only drift report (ADR 0032 D12): per season, whether the active
+   * release's `media` document equals the bundle's. Writes nothing. Without
+   * `seasons`, every season the Worker bundles a curated record or catalog
+   * for.
+   */
+  async mediaDrift(seasons?: readonly number[]): Promise<MediaDriftReport> {
+    const requested = seasons ?? [
+      ...curatedSeasons(),
+      ...bundledCatalogSeasons(this.mediaBundle),
+    ];
+    const entries: MediaDriftEntry[] = [];
+    for (const season of [...new Set(requested)].sort((a, b) => a - b)) {
+      entries.push(await this.mediaDriftFor(season));
+    }
+    return { entries };
+  }
+
+  private async mediaDriftFor(season: number): Promise<MediaDriftEntry> {
+    const catalog = seasonMediaCatalogFor(season, this.mediaBundle);
+    const known = knownCatalogVersions(season, this.mediaBundle);
+    const entry: MediaDriftEntry = {
+      season,
+      authority: 'unavailable',
+      activeVersion: null,
+      activeHasMedia: null,
+      activeCatalogVersion: null,
+      bundledCatalogVersion: catalog.catalogVersion,
+      bundleRightsCurrent:
+        publicationRightsProblems(
+          catalog,
+          this.mediaBundle.register,
+          this.clock.now(),
+        ).length === 0,
+      activeRightsCurrent: null,
+      contentEqual: null,
+      bundleBehind: null,
+      needsRepublication: null,
+    };
+    const authority = await this.activeAuthority(season);
+    if (authority === null) return { ...entry, authority: 'not-sequenced' };
+    if (authority === 'unavailable') return entry;
+    if (authority.activeVersion === null) {
+      return { ...entry, authority: 'genesis' };
+    }
+    const activeVersion = authority.activeVersion;
+    const media = await readReleaseMedia(this.storage, season, activeVersion);
+    if (media.kind === 'unavailable') {
+      return { ...entry, authority: 'unreadable', activeVersion };
+    }
+    const active = media.kind === 'document' ? media.document.data : null;
+    const contentEqual = active !== null && sameCatalogContent(active, catalog);
+    return {
+      ...entry,
+      authority: 'active',
+      activeVersion,
+      activeHasMedia: active !== null,
+      activeCatalogVersion: active?.catalogVersion ?? null,
+      activeRightsCurrent:
+        active === null ||
+        publicationRightsProblems(
+          active,
+          this.mediaBundle.register,
+          this.clock.now(),
+        ).length === 0,
+      contentEqual,
+      bundleBehind:
+        active !== null &&
+        active.catalogVersion !== null &&
+        active.catalogVersion !== catalog.catalogVersion &&
+        !known.has(active.catalogVersion),
+      needsRepublication: !contentEqual,
+    };
+  }
+
+  /**
+   * One release's exact inventory and every document it names, read and
+   * contract-validated: the rollback-completeness reads, for the release a
+   * curated republication copies.
+   */
+  private async readCompleteRelease(
+    season: number,
+    version: string,
+  ): Promise<
+    | {
+        readonly kind: 'documents';
+        readonly documents: Map<SnapshotDocumentName, StoredSnapshot>;
+      }
+    | {
+        readonly kind: 'refused';
+        readonly status: 'failed' | 'rejected';
+        readonly reason: PublicationReason;
+      }
+  > {
+    const refuse = (status: 'failed' | 'rejected', reason: PublicationReason) =>
+      ({ kind: 'refused', status, reason }) as const;
+    const inventory = await readStoredInventory(this.storage, season, version);
+    if (inventory.kind === 'unreadable')
+      return refuse('failed', 'storage-read');
+    if (inventory.kind !== 'documents') {
+      return refuse('rejected', 'missing-version-inventory');
+    }
+    const documents = new Map<SnapshotDocumentName, StoredSnapshot>();
+    for (const name of inventory.documents) {
+      const read = await attempt(() =>
+        this.storage.readVersionedDocument(season, version, name),
+      );
+      if (!read.ok) return refuse('failed', 'storage-read');
+      if (read.value === null) {
+        return refuse('rejected', 'active-version-incomplete');
+      }
+      documents.set(name, read.value);
+    }
+    if (baseDocumentNames.some((name) => !documents.has(name))) {
+      return refuse('rejected', 'active-version-incomplete');
+    }
+    const invalid = await this.validateDocuments(season, [
+      ...documents.values(),
+    ]);
+    if (invalid !== null) return refuse('rejected', 'contract-validation');
+    return { kind: 'documents', documents };
   }
 
   // --- the publication instant ----------------------------------------------
@@ -1593,4 +2000,36 @@ function rejection(
     pointerMaintenance: 'not-required',
     purgedUrls: [],
   };
+}
+
+/**
+ * Whether the release's curated labels other than `mediaVersion` equal the
+ * bundled curated metadata (ADR 0032 D12 precondition 3). A curated content
+ * change needs a regenerated publication, not a media republication.
+ */
+function curatedLabelsMatch(
+  documents: ReadonlyMap<SnapshotDocumentName, StoredSnapshot>,
+  metadata: CuratedSeasonMetadata,
+): boolean {
+  const manifest = documents.get('content:manifest')?.data as
+    ContentManifest | undefined;
+  const season = documents.get('season')?.data as Season | undefined;
+  return (
+    manifest !== undefined &&
+    season !== undefined &&
+    manifest.contentVersion === metadata.contentVersion &&
+    manifest.attributionVersion === metadata.attributionVersion &&
+    season.label === metadata.seasonLabel
+  );
+}
+
+function holdReason(cause: MediaHoldCause): PublicationReason {
+  switch (cause) {
+    case 'bundle-behind':
+      return 'media-bundle-behind';
+    case 'rights-not-current':
+      return 'media-rights-not-current';
+    case 'catalog-version-stale':
+      return 'contract-validation';
+  }
 }

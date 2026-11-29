@@ -255,6 +255,8 @@ Authorization: Bearer <ADMIN_TOKEN>
 - `POST /internal/admin/cache/purge`
 - `GET /internal/admin/quota`
 - `GET /internal/admin/sync/status`
+- `POST /internal/admin/media/republish?season=YYYY` (sequencer authority only)
+- `GET /internal/admin/media/drift[?season=YYYY]` (sequencer authority only)
 
 State-changing operations reject `GET`.
 

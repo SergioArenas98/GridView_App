@@ -164,7 +164,9 @@ describe('media publication', () => {
 
   it('refuses to overwrite an immutable key holding different content', async () => {
     const store = new FakeObjectStore();
-    store.seedConflicting('media/drivers/test-shape/v1/thumbnail.webp');
+    store.seedConflicting(
+      'media/drivers/test-shape/test-shape-portrait-v1/v1/thumbnail.webp',
+    );
     const result = await publishMedia(request({ upload: true, store }));
     expect(result.outcome).toBe('blocked');
     expect(result.reason).toContain('bump the asset version');
@@ -173,7 +175,9 @@ describe('media publication', () => {
   it('checks every key for conflicts before writing any of them', async () => {
     // A conflict discovered mid-upload would leave half a version published.
     const store = new FakeObjectStore();
-    store.seedConflicting('media/drivers/test-shape/v1/hero.webp');
+    store.seedConflicting(
+      'media/drivers/test-shape/test-shape-portrait-v1/v1/hero.webp',
+    );
     const result = await publishMedia(request({ upload: true, store }));
     expect(result.outcome).toBe('blocked');
     expect(store.puts).toEqual([]);
@@ -200,12 +204,87 @@ describe('media publication', () => {
       }),
     );
     expect(v2.outcome).toBe('uploaded');
-    expect(store.objects.has('media/drivers/test-shape/v1/hero.webp')).toBe(
-      true,
+    expect(
+      store.objects.has(
+        'media/drivers/test-shape/test-shape-portrait-v1/v1/hero.webp',
+      ),
+    ).toBe(true);
+    expect(
+      store.objects.has(
+        'media/drivers/test-shape/test-shape-portrait-v1/v2/hero.webp',
+      ),
+    ).toBe(true);
+  });
+
+  it('publishes distinct assets of one owner and version to distinct keys', async () => {
+    // M-G01. Two cars of one constructor, same version, same format. Before the
+    // fix they shared every key: the second asset's bytes were never written
+    // and its manifest entry pointed at the first asset's image.
+    const masters: Record<string, Buffer> = {
+      'masters/car-a.png': await syntheticMaster(1600, 900),
+      'masters/car-b.png': await syntheticMaster(1600, 901),
+    };
+    const car = (id: string) =>
+      rightsRecord({
+        assetId: `test-team-car-${id}`,
+        entityType: 'constructor',
+        entityId: 'test-team',
+        category: 'car',
+        sourceFile: `masters/car-${id}.png`,
+      });
+    const store = new FakeObjectStore();
+    const result = await publishMedia(
+      request({
+        register: register(car('a'), car('b')),
+        readMaster: async (file: string) => masters[file]!,
+        upload: true,
+        store,
+      }),
     );
-    expect(store.objects.has('media/drivers/test-shape/v2/hero.webp')).toBe(
-      true,
+
+    expect(result.outcome).toBe('uploaded');
+    const keys = result.objects.map((o) => o.objectKey);
+    expect(keys).toHaveLength(8);
+    expect(new Set(keys).size).toBe(8);
+    expect([...store.puts].sort()).toEqual([...keys].sort());
+    const [a, b] = result.assets;
+    expect(a!.variants.card!.url).toBe(
+      `${BASE_URL}/media/constructors/test-team/test-team-car-a/v1/card.webp`,
     );
+    expect(b!.variants.card!.url).toBe(
+      `${BASE_URL}/media/constructors/test-team/test-team-car-b/v1/card.webp`,
+    );
+    // Each asset's stored bytes are its own, not the other asset's.
+    const hashOf = (key: string) =>
+      result.objects.find((o) => o.objectKey === key)!.contentHash;
+    for (const object of result.objects) {
+      expect(store.objects.get(object.objectKey)!.contentHash).toBe(
+        hashOf(object.objectKey),
+      );
+    }
+  });
+
+  it('references in the manifest exactly the object keys it plans, one to one', async () => {
+    const result = await publishMedia(
+      request({
+        register: register(
+          rightsRecord(),
+          rightsRecord({ assetId: 'test-shape-hero-v1', category: 'hero' }),
+        ),
+      }),
+    );
+    expect(result.outcome).toBe('dry-run');
+    const urls = result.assets.flatMap((asset) =>
+      Object.values(asset.variants).map((variant) => variant!.url),
+    );
+    expect(urls.sort()).toEqual(
+      result.objects.map((o) => `${BASE_URL}/${o.objectKey}`).sort(),
+    );
+    for (const asset of result.assets) {
+      for (const variant of Object.values(asset.variants)) {
+        expect(variant!.url).toContain(`/test-shape/${asset.id}/v1/`);
+      }
+    }
   });
 
   it('reports an object inventory with hashes, sorted and stable', async () => {
@@ -219,6 +298,56 @@ describe('media publication', () => {
       expect(object.contentHash).toMatch(/^[0-9a-f]{64}$/);
     }
   });
+});
+
+describe('invalid masters never reach the object store', () => {
+  it.each([
+    ['an SVG', async () => (await import('./support.ts')).SVG_MASTER],
+    [
+      'a truncated PNG',
+      async () => {
+        const png = await syntheticMaster(600, 400);
+        return png.subarray(0, Math.floor(png.length * 0.6));
+      },
+    ],
+  ])(
+    'refuses %s during processing with no store read or write, even when a second asset is valid',
+    async (_label, bad) => {
+      // The probe reports both masters valid, so only processing can catch the
+      // bad one; it must stop the publication before the store is touched.
+      const store = new FakeObjectStore();
+      const heads: string[] = [];
+      const watched = {
+        head: (key: string) => {
+          heads.push(key);
+          return store.head(key);
+        },
+        put: store.put.bind(store),
+      };
+      const badBytes = await bad();
+      const { MediaProcessingError } =
+        await import('../../scripts/media/errors.ts');
+      await expect(
+        publishMedia(
+          request({
+            register: register(
+              rightsRecord({ assetId: 'test-shape-a-portrait-v1' }),
+              rightsRecord({
+                assetId: 'test-shape-b-portrait-v1',
+                sourceFile: 'masters/bad.png',
+              }),
+            ),
+            readMaster: async (file: string) =>
+              file === 'masters/bad.png' ? badBytes : master(),
+            upload: true,
+            store: watched,
+          }),
+        ),
+      ).rejects.toBeInstanceOf(MediaProcessingError);
+      expect(heads).toEqual([]);
+      expect(store.puts).toEqual([]);
+    },
+  );
 });
 
 describe('public media URL policy', () => {

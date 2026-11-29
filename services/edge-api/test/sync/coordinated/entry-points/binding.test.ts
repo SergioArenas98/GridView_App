@@ -38,6 +38,7 @@ import {
 import { SynchronizationService } from '../../../../src/sync/sync-service';
 import {
   asAmendedByAdr0028,
+  asAmendedByAdr0032,
   wholeSeasonTrace,
   withoutInspectionReasons,
   type StepTrace,
@@ -425,7 +426,9 @@ describe('mock and none with a RECONCILIATION_LEDGER binding', () => {
     // `ledger-unbound`; that reason is the one expected difference. Every
     // sync, admin and public step is the baseline, byte for byte.
     expect(withoutInspectionReasons(trace)).toEqual(
-      withoutInspectionReasons(asAmendedByAdr0028(recorded)),
+      withoutInspectionReasons(
+        asAmendedByAdr0032(asAmendedByAdr0028(recorded)),
+      ),
     );
     expect(touched).toBe(0);
   });

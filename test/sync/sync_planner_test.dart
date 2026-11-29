@@ -237,6 +237,7 @@ void main() {
         ResourceKey.constructors(2026),
         ResourceKey.circuits(2026),
         ResourceKey.contentManifest(),
+        ResourceKey.seasonMedia(2026),
       ]);
     });
   });
@@ -257,6 +258,7 @@ void main() {
         ResourceKey.constructors(2026),
         ResourceKey.circuits(2026),
         ResourceKey.contentManifest(),
+        ResourceKey.seasonMedia(2026),
       });
     });
 

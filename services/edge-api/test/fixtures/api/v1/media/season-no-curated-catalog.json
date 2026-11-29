@@ -1,0 +1,21 @@
+{
+  "data": {
+    "season": 2026,
+    "catalogVersion": null,
+    "assets": [],
+    "driverPortraits": [],
+    "constructorCars": [],
+    "constructorLogos": [],
+    "grandPrixLayouts": []
+  },
+  "meta": {
+    "apiVersion": "1",
+    "generatedAt": "2026-05-01T12:00:00.000Z",
+    "requestId": "test-media-no-curated-catalog",
+    "schemaVersion": 1,
+    "sourceUpdatedAt": "2026-05-01T12:00:00.000Z",
+    "staleAfter": "2026-05-02T12:00:00.000Z",
+    "contentVersion": "mock-2026.1",
+    "season": 2026
+  }
+}

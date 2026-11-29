@@ -10,7 +10,9 @@ export const MEDIA_VARIANT_SLOTS = [
 
 export type MediaVariantSlot = (typeof MEDIA_VARIANT_SLOTS)[number];
 
-/// Maximum long-edge sizes, in pixels.
+/// Maximum output **widths**, in pixels. Variants are resized by width alone
+/// (`fit: 'inside'`, height following the aspect ratio), so a tall image's
+/// variant can be taller than this number: these are not long-edge bounds.
 ///
 /// **Maximum targets, not forced output sizes.** A master smaller than a target
 /// simply does not produce that variant: upscaling invents detail that was never
@@ -37,29 +39,47 @@ export function ownerSegment(type: MediaOwnerType): string {
   return OWNER_SEGMENT[type];
 }
 
+/// The longest asset id a key accepts: the contract's `GridViewId` maximum
+/// (`docs/api/gridview-api-v1.yaml`, `content/schemas/common.schema.json`).
+export const MEDIA_ASSET_ID_MAX_LENGTH = 96;
+
 /// The immutable object key for one variant.
 ///
-///     media/<owner>/<stable-id>/<version>/<variant>.<ext>
+///     media/<owner>/<entity-id>/<asset-id>/<version>/<variant>.<ext>
 ///
 /// Every component is stable GridView identity: the owner type, the stable entity
-/// id, an explicit version and an explicit variant. No localized name, no display
-/// name, no provider id, no secret, and no timestamp acting as the only version
-/// boundary — a timestamp would make two runs of the same input produce two
-/// different keys, which is exactly what immutability has to rule out.
+/// id, the media asset id, an explicit version and an explicit variant. No
+/// localized name, no display name, no provider id, no secret, and no timestamp
+/// acting as the only version boundary — a timestamp would make two runs of the
+/// same input produce two different keys, which is exactly what immutability has
+/// to rule out.
+///
+/// The asset id is what keeps two different assets of one owner apart (two
+/// cars, or a portrait and a hero, of one entity at `v1`). The version is a
+/// revision *of one asset*: it changes when that asset's content changes, and
+/// never distinguishes one asset from another.
 export function mediaObjectKey(options: {
   readonly entityType: MediaOwnerType;
   readonly entityId: string;
+  readonly assetId: string;
   readonly version: string;
   readonly variant: MediaVariantSlot;
   readonly format: MediaOutputFormat;
 }): string {
-  const { entityType, entityId, version, variant, format } = options;
+  const { entityType, entityId, assetId, version, variant, format } = options;
   assertKeySegment(entityId, 'entityId');
+  assertKeySegment(assetId, 'assetId');
+  if (assetId.length > MEDIA_ASSET_ID_MAX_LENGTH) {
+    throw new Error(
+      `Invalid assetId: ${assetId.length} characters exceeds the GridViewId maximum of ${MEDIA_ASSET_ID_MAX_LENGTH}.`,
+    );
+  }
   assertKeySegment(version, 'version');
   return [
     'media',
     ownerSegment(entityType),
     entityId,
+    assetId,
     version,
     `${variant}.${format}`,
   ].join('/');

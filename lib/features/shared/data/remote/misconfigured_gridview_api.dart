@@ -3,6 +3,7 @@ import '../../../../core/api/dto/detail_dto.dart';
 import '../../../../core/api/dto/event_dto.dart';
 import '../../../../core/api/dto/result_dto.dart';
 import '../../../../core/api/dto/season_dto.dart';
+import '../../../../core/api/dto/season_media_dto.dart';
 import '../../../../core/api/dto/standing_dto.dart';
 import '../../../../core/api/dto/summary_dto.dart';
 import '../../../../core/api/dto/view_dto.dart';
@@ -160,4 +161,11 @@ class MisconfiguredGridViewApi implements GridViewApi {
     String? etag,
     RemoteCancellation? cancellation,
   }) async => _fail<ContentManifestDto>();
+
+  @override
+  Future<RemoteResult<SeasonMediaCatalogDto>> fetchSeasonMedia({
+    required int season,
+    String? etag,
+    RemoteCancellation? cancellation,
+  }) async => _fail<SeasonMediaCatalogDto>();
 }

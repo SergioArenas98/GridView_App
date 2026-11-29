@@ -133,6 +133,9 @@ function resolveSeasonRoute(
       season,
     );
   }
+  if (parts.length === 4 && parts[3] === 'media') {
+    return match('/v1/seasons/{season}/media', 'media', 'profile', season);
+  }
   if (parts.length === 4 && parts[3] === 'circuits') {
     return match(
       '/v1/seasons/{season}/circuits',

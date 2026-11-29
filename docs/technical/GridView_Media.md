@@ -8,6 +8,19 @@ gaps are external operator prerequisites for *publication*, not missing
 architecture, and they do not block Phase 8 engineering closure — see
 `GridView_Implementation_Plan.md` §13.9.
 
+**Season-aware direction (accepted; backend implemented through M4).**
+[ADR 0032](../adr/0032-season-media-catalog.md), accepted on 2026-11-29,
+establishes a season media catalog: a separate season resource that associates
+existing `MediaAsset`s with season, driver, team and Grand Prix context. It also
+sets out the M3-M11 roadmap that builds it. M3 defined the contract, curated
+schemas, validation and DTOs. M4 generates, publishes and serves the season
+`media` document (`GET /v1/seasons/{season}/media`), with rollback
+carry-forward, curated republication and the drift report; the curated
+inventories are still empty, so every season publishes the empty catalog. The
+app does not persist or synchronize the catalog yet (M5-M6).
+This document describes the system as it exists. Statements that the ADR will
+change are marked where they appear (§2, §5, §19, §21).
+
 ## 1. The rule everything else follows
 
 > **Domain data availability is not media availability.**
@@ -53,6 +66,12 @@ Three consequences follow, and they shape the whole feature:
    a stable constructor asset is never presented as this season's livery, and a
    portrait is never attached to a `DriverSeasonEntry`. No seasonal media table
    was added and no field was overloaded to fake one.
+
+   *Consequences 1 and 2 describe the current contract. ADR 0032 (accepted,
+   not implemented) adds seasonal media through a separate season catalog,
+   leaving these schemas unchanged; for the slots it serves, neither
+   consequence will then hold. Nothing here overloads an existing field in the
+   meantime.*
 3. **There is no `MediaVariantName` enum on the wire.** `MediaAsset.variants` is an
    *object* keyed by `thumbnail` / `card` / `detail` / `hero`; the key is the
    name. `MediaVariantSlot` (Dart) and `MEDIA_VARIANT_SLOTS` (tooling) are the
@@ -143,6 +162,15 @@ decision. The DAO deliberately returns *everything* an owner has.
 Calendar, Standings and Results get nothing. Metadata existing is not a reason to
 redesign a dense row.
 
+*This table records the Phase 8B design and is out of date. Since Primer V2,
+`EventHeroImage` is no longer referenced, so the Home and Grand Prix rows above
+no longer describe live behaviour. The unmerged visual redesign
+(`design/visual-evolution-v1`) adds portrait, car and layout slots to Home,
+Standings, Calendar and Explore, fed only by review-only providers.
+ADR 0032 D8 (accepted, implemented in M7) fills those providers, and later the
+detail screens, from the season catalog. The table will be rewritten when that
+work lands, not before.*
+
 ### The Grand Prix hero draws on two owners
 
 This is the only slot allowed to. `docs/product/GridView_UI_UX_Design.md` §12.3
@@ -202,10 +230,14 @@ from a missing field.
 ### Aspect-ratio tolerance
 
 `kAspectRatioRoundingTolerance = 2%`, **derived rather than picked**. Stored
-dimensions are integers, so a stored ratio is already rounded; at the smallest
-size the pipeline emits (160px long edge) worst-case rounding is about 1.6% for
-an extreme crop. 2% therefore covers rounding for every variant the pipeline can
-produce, while anything beyond it is a genuinely different framing. When every
+dimensions are integers, so a stored ratio is already rounded. Variants are
+bounded by **width**, not by long edge (§16), so the smallest the pipeline emits
+is exactly 160px wide and only its height is rounded, by at most half a pixel:
+that stays within 2% for any height of 25px or more — every framing up to about
+6.4:1, well beyond the widest product slot — and is far smaller for portrait
+masters, whose height exceeds their width. 2% therefore covers rounding for the
+framings the product uses, while anything beyond it is a genuinely different
+framing. When every
 candidate fails the check the selector falls back to ratio-agnostic matching,
 since a slightly wrong crop beats a placeholder over a valid image.
 
@@ -463,6 +495,27 @@ is simply not publishable until adjacent attribution is explicitly implemented.
 A list of individual countries is not a worldwide grant: a `WORLDWIDE` release
 requires an explicit worldwide permission.
 
+### Register validation
+
+The CLI loads the register through its canonical schema
+(`scripts/media/register.ts`): Ajv (JSON Schema 2020-12) with every schema under
+`content/schemas`, exactly as `npm run validate:content` checks it, with
+`$schema` treated as an editor hint. On top of the schema it requires every
+`sourceFile` to be a safe register-relative path (§16, *Source masters*). A
+malformed register is refused before anything is read, processed or written,
+and the error lists every problem in a stable order.
+
+This decides only whether the register is **well formed**. Whether a record may
+be published remains the gate's decision above, with its own refusal reasons: a
+structurally valid `pending` record loads, and the gate refuses it as
+`not-approved`. No approval path was added.
+
+The gate's `source-master-missing` / `source-master-invalid` input comes from a
+deliberately light probe: the master must exist as a regular file within the
+byte limit, and its signature bytes must match its declared extension. That lets
+the gate refuse an obviously unusable master for every asset before any master
+is processed. Full validation, including a decode, happens in processing.
+
 ## 16. Processing
 
 `services/edge-api/scripts/media/`, TypeScript on the existing Node toolchain,
@@ -470,9 +523,11 @@ using `sharp` — now pinned as a direct dev dependency (previously only a
 transitive optional of `miniflare`). It is imported by tooling only, never by
 Worker runtime code, so the Worker bundle is unaffected.
 
-Steps: validate rights → validate source → normalise orientation → strip metadata
-→ inspect dimensions → emit only non-upscaling variants → compute dimensions and
-aspect ratio → hash → build immutable keys → emit the manifest fragment.
+Steps: validate the register → validate rights (with the light source probe) →
+validate the input (bytes, format, animation, dimensions) → decode and normalise
+orientation → strip metadata → emit only non-upscaling variants → compute
+dimensions and aspect ratio → hash → build asset-scoped immutable keys → emit the
+manifest fragment.
 
 | Variant | Max width |
 | --- | --- |
@@ -480,6 +535,10 @@ aspect ratio → hash → build immutable keys → emit the manifest fragment.
 | card | 480 |
 | detail | 960 |
 | hero | 1440 |
+
+These are **widths**. Each variant is resized to at most that width with its
+aspect ratio kept (`fit: 'inside'`), so a tall master's variant can be taller
+than the number: they are not long-edge bounds.
 
 **Maximum targets, not forced outputs.** A 700px master yields a thumbnail and a
 card and simply has no detail or hero; a master too small for any variant is an
@@ -505,16 +564,117 @@ metadata, object keys, content hashes and **bytes**.
 Native image tooling can differ between platforms, so **Linux CI is the canonical
 processing environment**, exactly as it is for goldens.
 
+### Input policy
+
+`scripts/media/input-policy.ts` is the single statement of what a master may be.
+These are **provisional engineering limits** for operator-supplied masters, not
+values tuned against representative media.
+
+| Rule | Current value / behaviour |
+| --- | --- |
+| Formats | JPEG, PNG and WebP only. SVG, GIF, AVIF/HEIF, TIFF and everything else are refused. |
+| Identification | From the content's signature bytes, never from a name or a MIME type. The `sourceFile` extension is the declaration: it must name an accepted format (`.png`, `.jpg`/`.jpeg`, `.webp`, any case) and agree with the content, and the decoder's own reading must agree too. |
+| Encoded size | At most 20 MiB (20,971,520 bytes), checked before the content is parsed. |
+| Decoded size | At most 40,000,000 pixels (width × height), checked from the header before any pixel is decoded, and enforced again by libvips (`limitInputPixels`). |
+| Static images only | An animated WebP (more than one frame or page) and an animated PNG (an `acTL` chunk) are refused. |
+| Integrity | Empty, unparseable, truncated and corrupt masters are refused. A truncated PNG or JPEG keeps a readable header, so the decisive check is the full decode processing already performs to orient the master; `failOn: 'warning'` (sharp's default) is pinned, because with `failOn: 'none'` a truncated JPEG decodes "successfully". No extra decode pass was added. |
+
+A refusal is a `MediaProcessingError` with a stable `code` (`input-empty`,
+`input-too-large`, `input-unsupported-format`, `input-format-mismatch`,
+`input-animated`, `input-unreadable`, `input-too-many-pixels`,
+`input-decode-failed`, and so on), raised before any variant exists. Publication
+processes every master before it consults the object store, so an invalid master
+stops the whole publication with no store read or write — including when other
+assets in the batch are valid.
+
+Strictness has a cost to state: a master that is otherwise valid but makes the
+decoder emit a warning is refused, as it already was under sharp's default.
+
+### Source masters
+
+`sourceFile` is resolved **relative to the register file**, as the schema has
+always stated (`scripts/media/source-files.ts`). The CLI previously resolved it
+against the process working directory, so the same register meant different
+files depending on where the command ran. Paths must be forward-slash relative
+paths below the register's directory: no absolute or drive paths, no `.`/`..`
+or empty segments, no backslashes, colons or control characters. Masters are
+read only as regular files — a directory, or a symbolic link as the file itself,
+is refused — and a master whose **real** path leaves the register directory
+(through a linked or junctioned intermediate directory) is refused too. Reads
+never go beyond the byte limit: the size is checked first, and at most one byte
+over the limit is ever read. Any of these, or a file that cannot be opened, is a
+typed refusal; the probe reports such a master invalid instead of failing.
+
+Threat model: masters are local files under the operator's control. These checks
+stop mistakes and accidental escapes — a wrong path, a link left in a working
+directory, an oversized or swapped file — not a concurrent local attacker. Small
+check-to-use windows remain and are accepted: between the real-path check and
+the open, and on Windows, which has no `O_NOFOLLOW`. A file replaced between the
+probe and the read is still fully validated, because processing validates and
+hashes the bytes it actually read; and a different file at an already-published
+key is caught by the immutable-key check.
+
+Compatibility: the authoritative register has no records and the CI dry-run uses
+it unchanged, so no existing workflow changes. An operator can keep a working
+register outside the repository with its masters beside it and pass it with
+`--register`. Real masters must not be placed beside the production register:
+`content/` may not hold image files (`inventory-isolation.test.ts`), which
+conflicts with the schema's note that a master may be committed when GridView
+owns it outright. Where approved masters live is an open decision for the
+acquisition phase; nothing here resolves it.
+
+### Transparency
+
+Transparency survives processing. Tests decode actual pixel alpha from every
+variant — not only the `hasAlpha` flag — for transparent PNG and WebP masters
+into both WebP and PNG outputs: fully transparent regions stay at alpha 0, opaque
+regions at 255, a 50% region within ±2 of 128, and a soft edge stays a monotonic
+ramp with genuine intermediate values. Semi-transparent pixels keep their colour
+rather than being darkened (premultiplication without un-premultiplication would
+halve it). Lossy WebP at quality 82 does shift colour slightly (up to 14 levels
+was observed at thumbnail size); alpha itself is unaffected, so the encoder
+settings are unchanged. Not covered: colour bleeding from hidden transparent
+pixels into an edge. Measured on a synthetic master, a non-premultiplied resize
+shifts the edge pixel by about 11 levels, which is within lossy WebP's own noise,
+so a sampling test cannot separate the two for WebP variants.
+
+### Current implementation vs a future importer
+
+Everything above applies to masters an operator supplies on disk. There is no
+network acquisition: no downloader, URL handling, redirect policy, host allowlist
+or SSRF protection exists, and none is implied. Those belong to a separately
+authorised acquisition phase.
+
 ## 17. Immutable object keys
 
 ```
-media/<owner>/<stable-id>/<version>/<variant>.<ext>
+media/<owner>/<entity-id>/<asset-id>/<version>/<variant>.<ext>
 
-media/drivers/max-verstappen/v1/card.webp
-media/constructors/ferrari/v1/thumbnail.png
-media/circuits/monza/v1/detail.png
-media/grand-prix/2026-belgian-grand-prix/v1/hero.webp
+media/drivers/max-verstappen/max-verstappen-portrait-v1/v1/card.webp
+media/constructors/ferrari/ferrari-logo-v1/v1/thumbnail.png
+media/circuits/monza/monza-circuit-layout-v1/v1/detail.png
+media/grand-prix/2026-belgian-grand-prix/2026-belgian-grand-prix-hero-v1/v1/hero.webp
 ```
+
+These are layout examples, not inventory: the rights register is empty.
+
+**Why the asset id is in the key.** The original layout,
+`media/<owner>/<stable-id>/<version>/<variant>.<ext>`, named the owner but not
+the asset. Two different assets of one owner at the same version and format —
+two cars of one constructor, or a driver's portrait and hero, both `v1` and both
+WebP — produced the *same* keys. The pipeline accepted that plan: the store
+check only compared against objects already uploaded, so the second asset's
+variants were skipped as "already present" and its manifest entry pointed at the
+first asset's image. Phase M2a (audit finding M-G01) added the asset segment;
+nothing had been published under the old layout at that point, as far as the
+repository records (§19).
+
+**Asset identity vs version.** The asset id (`MediaAsset.id`, the rights
+record's `assetId`) says *which image* this is; the version says *which revision
+of that image*. Different assets always differ by asset id. The version changes
+only when one asset's content changes, and is never used to tell two assets
+apart. An asset id may itself end in `-v1` by convention; that is part of its
+identity and does not replace the version segment.
 
 A Grand Prix is keyed by its stable edition id, which is what
 `grand_prix_media.grandPrixId` holds. The wire token is `grand_prix`; the path
@@ -523,20 +683,43 @@ segment is `grand-prix`.
 Stable GridView identity only: no localized name, no display name, no provider
 id, no secret, and **no timestamp acting as the version boundary** — a timestamp
 would make two runs of one input produce two different keys, which is exactly
-what immutability has to rule out. Segments are validated as lowercase kebab-case,
-so nothing can escape the prefix.
+what immutability has to rule out. Entity id, asset id and version are validated
+as lowercase ASCII kebab-case, so no segment can be empty, contain `/`, `\`, `.`
+or `%`, or escape the prefix; the asset id is also bounded by the contract's
+`GridViewId` maximum of 96 characters.
+
+**Every planned key exactly once.** Before the store is consulted — in a dry-run
+and in an upload alike — the plan is checked for any key that more than one
+variant would write. Any such key blocks the publication in full, and the report
+lists each key with its claiming asset ids (`keyCollisions`, sorted, so the
+refusal is identical on every run). Identical bytes are no exception: two assets
+claiming one key is a planning error, not something to deduplicate. With asset
+ids in the key and the rights gate already refusing a duplicated asset id, this
+cannot trigger for a valid register; it is a defence that does not depend on the
+key format staying correct, and a test proves it is not vacuous.
 
 An existing key whose content hash differs is a **conflict**: publication is
 blocked and a version bump is required. Identical content at an existing key is a
-no-op, so a re-run is idempotent, and a version bump publishes alongside the old
-objects rather than over them.
+no-op, so a re-run of the same plan is idempotent, and a version bump publishes
+alongside the old objects rather than over them. The intra-batch check does not
+change this: it compares a plan with itself, never with an earlier run.
+
+**Compatibility.** The key format changed only inside the offline tooling.
+`content/media/media-rights.json` is empty, the CLI offers only `dry-run`, no
+media bucket is declared in `wrangler.toml`, and no Worker, contract or app code
+reads the generated manifest, so the repository holds no object or manifest in
+the old layout. The development mock (`content/media/media-assets.mock.json`)
+uses hand-written placeholder URLs on a non-routable host that never followed
+either layout, and is unchanged. Any real upload made outside this repository
+under the old layout would not be migrated by this change; none is recorded.
 
 ## 18. Publication
 
 Order is the design. Rights are decided for **every** asset first; then masters
-are processed; then every object key is checked for a conflict; and only then is
-anything written. A conflict discovered mid-upload would leave half a version
-published, so it cannot be discovered mid-upload.
+are processed; then the plan is checked for keys claimed more than once (§17);
+then every object key is checked against the store for an immutable conflict;
+and only then is anything written. A conflict discovered mid-upload would leave
+half a version published, so it cannot be discovered mid-upload.
 
 **One unapproved asset blocks the publication in full** rather than being skipped:
 a partial publication against an inventory an operator believed was approved is
@@ -603,6 +786,11 @@ Consequently **no live R2 publication has been executed, and none is claimed.**
    owning entity is unaffected.
 8. Test immutable overwrite refusal: republish different content at an existing
    key and confirm it is blocked.
+
+ADR 0032 (accepted, not implemented) replaces this sequence with its roadmap:
+curated season catalogs bundled with the Worker and published as a season
+document (M3-M4), with delivery, upload verification and a staging vertical
+slice (M9-M10) preceding any real publication.
 
 ## 20. Performance
 
@@ -678,3 +866,7 @@ Phase 8C must **not**: replace the media cache; move media bytes into Drift; mov
 media selection into widgets; alter entity/media ownership; introduce seasonal
 media ownership; make media required for text usability; expand OpenAPI casually;
 add provider integration; or publish unapproved media.
+
+These boundaries bound Phase 8C. Seasonal media is now accepted deliberately,
+as separate reviewed work, in ADR 0032; the other boundaries are unchanged by
+it.

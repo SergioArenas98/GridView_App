@@ -215,6 +215,11 @@
   { "file": "errors/season-not-found.json", "type": "error" },
   { "file": "errors/invalid-parameter.json", "type": "error" },
   {
+    "file": "errors/resource-not-available.json",
+    "type": "error",
+    "note": "e.g. a season media request against a release with no media document"
+  },
+  {
     "file": "entities/constructor-rebranding.json",
     "type": "entity",
     "data": "ConstructorSeasonEntry",
@@ -227,5 +232,29 @@
     "data": "DriverSeasonEntry",
     "dataKind": "array",
     "note": "mid-season round spans"
+  },
+  {
+    "file": "media/season-populated.json",
+    "type": "envelope",
+    "data": "SeasonMediaCatalog",
+    "dataKind": "single",
+    "meta": "SeasonSnapshotMeta",
+    "note": "synthetic populated catalog: transfer, shared layout, car and logo"
+  },
+  {
+    "file": "media/season-no-curated-catalog.json",
+    "type": "envelope",
+    "data": "SeasonMediaCatalog",
+    "dataKind": "single",
+    "meta": "SeasonSnapshotMeta",
+    "note": "season with no curated catalog: null catalogVersion, empty lists"
+  },
+  {
+    "file": "media/season-curated-empty.json",
+    "type": "envelope",
+    "data": "SeasonMediaCatalog",
+    "dataKind": "single",
+    "meta": "SeasonSnapshotMeta",
+    "note": "explicitly curated empty catalog: derived catalogVersion"
   }
 ]

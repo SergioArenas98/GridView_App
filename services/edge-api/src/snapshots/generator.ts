@@ -17,7 +17,9 @@ import type {
   Season,
   SeasonConstructorSummary,
   SeasonDriverSummary,
+  SeasonMediaCatalog,
 } from '../contract/types';
+import { seasonMediaCatalogFor } from '../media/bundle';
 import {
   orderSeasonDriverEntries,
   selectCurrentDriverEntry,
@@ -44,6 +46,15 @@ export const SNAPSHOT_STALE_SECONDS = 15 * 60;
 /** The content manifest's fixed `staleAfter` interval, under every policy. */
 export const MANIFEST_STALE_SECONDS = 60 * 60;
 
+/**
+ * The `media` document's fixed `staleAfter` interval under every policy
+ * (ADR 0032 D3, decided in M4). Curated media changes only through a deployed
+ * catalog and a publication, and every release already makes the document
+ * "behind the release" once, so a daily revalidation is a backstop, not the
+ * convergence path. It never derives from the sporting calendar.
+ */
+export const MEDIA_STALE_SECONDS = 24 * 60 * 60;
+
 export interface GeneratedSnapshotSet {
   season: number;
   version: string;
@@ -52,10 +63,19 @@ export interface GeneratedSnapshotSet {
   documents: StoredSnapshot[];
 }
 
+/**
+ * Generates one season's complete document set.
+ *
+ * `media` is the season's bundled catalog (ADR 0032 D5) unless a caller
+ * supplies one; it is never filtered against the sporting data. Bootstrap and
+ * the content manifest echo its `catalogVersion` as `mediaVersion`, so the
+ * echo can never contradict the document it describes.
+ */
 export function generateSnapshotSet(
   source: ProviderSeasonSource,
   generatedAt: string,
   version: string,
+  media: SeasonMediaCatalog = seasonMediaCatalogFor(source.season),
 ): GeneratedSnapshotSet {
   const staleAfter = addSeconds(generatedAt, SNAPSHOT_STALE_SECONDS);
   // One reading of the season's chronology at the generation instant, shared
@@ -118,7 +138,7 @@ export function generateSnapshotSet(
   );
   const manifest: ContentManifest = {
     contentVersion: source.contentVersion,
-    mediaVersion: source.mediaVersion,
+    mediaVersion: media.catalogVersion,
     supportedSeasons: [source.season],
     attributionVersion: source.attributionVersion,
     minimumApiSchemaVersion: 1,
@@ -133,7 +153,7 @@ export function generateSnapshotSet(
     constructorStandings,
     home,
     contentVersion: source.contentVersion,
-    mediaVersion: source.mediaVersion,
+    mediaVersion: media.catalogVersion,
   };
 
   const documents: StoredSnapshot[] = [
@@ -164,6 +184,12 @@ export function generateSnapshotSet(
       source,
       generatedAt,
       addSeconds(generatedAt, MANIFEST_STALE_SECONDS),
+    ),
+    seasonMediaDocument(
+      media,
+      source.contentVersion,
+      generatedAt,
+      source.sourceUpdatedAt,
     ),
   ];
 
@@ -231,6 +257,33 @@ export function generateSnapshotSet(
     sourceUpdatedAt: source.sourceUpdatedAt,
     contentVersion: source.contentVersion,
     documents,
+  };
+}
+
+/**
+ * The `media` document for one catalog: the one function generation, curated
+ * republication and the tests share (ADR 0032 D12), so all of them produce
+ * byte-identical `data` for the same catalog.
+ */
+export function seasonMediaDocument(
+  catalog: SeasonMediaCatalog,
+  contentVersion: string,
+  generatedAt: string,
+  sourceUpdatedAt: string = generatedAt,
+): StoredSnapshot<SeasonMediaCatalog> {
+  return {
+    data: catalog,
+    meta: {
+      apiVersion: '1',
+      schemaVersion: 1,
+      generatedAt,
+      sourceUpdatedAt,
+      staleAfter: addSeconds(generatedAt, MEDIA_STALE_SECONDS),
+      contentVersion,
+      season: catalog.season,
+    },
+    documentName: 'media',
+    resourceIdentity: `v1:${catalog.season}:media`,
   };
 }
 

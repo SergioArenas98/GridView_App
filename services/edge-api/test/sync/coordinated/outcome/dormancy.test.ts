@@ -34,18 +34,21 @@ describe('the publication half is wired through one entry, unbound', () => {
       'sync/coordinated/outcome/publish.ts',
       'sync/coordinated/outcome/recovery.ts',
     ]);
-    // The one other importer is the guarded staging ingest, which reads the
+    // The other importers - the guarded staging ingest, and the sequenced
+    // service for curated media republication (ADR 0032 D12) - read the
     // curated season metadata (`metadata.ts`) and nothing else.
     expect(importersOf(outcomeDir)).toEqual([
       'identity/catalog/run-context.ts',
       'ingest/batch-verification.ts',
       'ingest/service.ts',
+      'publication/sequenced/service.ts',
       'sync/coordinated/observation/observe.ts',
     ]);
     for (const file of [
       'identity/catalog/run-context.ts',
       'ingest/batch-verification.ts',
       'ingest/service.ts',
+      'publication/sequenced/service.ts',
     ]) {
       expect(
         importsOf(file).filter((imported) => imported.startsWith(outcomeDir)),
@@ -83,10 +86,12 @@ describe('the publication half is wired through one entry, unbound', () => {
       }
     }
     // No provider module: the bridge is reached through the composed runtime.
-    // The only content read is the two curated records O-14 names.
+    // The only content read is the two curated records O-14 names, plus the
+    // bundled media catalog whose version `mediaVersion` echoes (ADR 0032 D5).
     expect([...outside].sort()).toEqual([
       '../../../content/attribution/data-sources.json',
       '../../../content/seasons/2026/season-metadata.development.json',
+      'media/bundle.ts',
       'publication/canonical/ordering.ts',
       'publication/publication-metadata.ts',
       'publication/publisher.ts',

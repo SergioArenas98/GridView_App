@@ -172,6 +172,28 @@ export const publicationReasons = [
    * would leave the four-digit RFC 3339 year range. Refused before `prepare`.
    */
   'publication-instant-exhausted',
+  /**
+   * ADR 0032 D5 continuity. The active release carries a `media` document
+   * and the candidate does not. Rejected before `prepare`.
+   */
+  'media-document-required',
+  /**
+   * Curated republication only (ADR 0032 D6). The active catalog is newer
+   * than anything the Worker's bundle knows: the bundle is stale.
+   */
+  'media-bundle-behind',
+  /**
+   * Curated republication only. An asset of the bundled catalog lacks a
+   * current permission (expired, withdrawn or unbound) at the publication
+   * instant.
+   */
+  'media-rights-not-current',
+  /**
+   * Curated republication only (ADR 0032 D12 precondition 3). The active
+   * release's curated labels differ from the Worker's: a curated content
+   * change needs a regenerated publication.
+   */
+  'curated-metadata-mismatch',
 ] as const;
 
 export type PublicationReason = (typeof publicationReasons)[number];

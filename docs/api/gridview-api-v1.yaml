@@ -125,6 +125,8 @@ tags:
     description: Circuit identity and season association.
   - name: Content
     description: Curated content and media manifest.
+  - name: Media
+    description: Season media catalog (contract defined; not yet served).
 
 paths:
   /v1/status:
@@ -580,6 +582,82 @@ paths:
         "304": { $ref: '#/components/responses/NotModified' }
         "400": { $ref: '#/components/responses/BadRequest' }
         "404": { $ref: '#/components/responses/SeasonNotFound' }
+        default: { $ref: '#/components/responses/InternalError' }
+
+  /v1/seasons/{season}/media:
+    get:
+      operationId: getSeasonMedia
+      tags: [Media]
+      summary: Season media catalog
+      description: |
+        The season's media catalog (ADR 0032): the media assets the season uses,
+        reusing `MediaAsset` unchanged, and their contextual associations to
+        GridView identities: driver portraits per driver and constructor,
+        constructor cars and logos, and Grand Prix layouts per round. One
+        request covers the whole season; no per-entity media requests exist.
+
+        A client shows an asset only for the association's exact key and never
+        substitutes another season's, team's or round's media. An association
+        whose subject is absent from the season's sporting data is inert.
+
+        Outcomes a client must keep distinct:
+
+        - `200` with `catalogVersion: null` and empty lists: the season has
+          no curated catalog.
+        - `200` with a derived `catalogVersion` and empty lists: an explicitly
+          curated empty catalog (for example, everything withdrawn).
+        - `200` with assets and associations: a populated catalog.
+        - `404` `RESOURCE_NOT_AVAILABLE`: the active release carries no media
+          document (a release from before the catalog existed). Not a
+          withdrawal: cached media is kept.
+        - `404` `SEASON_NOT_FOUND`: the season is not available.
+
+        **Not yet served.** The contract is defined ahead of the route (M3);
+        serving and publication arrive in M4.
+      parameters:
+        - $ref: '#/components/parameters/SeasonPath'
+      responses:
+        "200":
+          description: The season media catalog.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control: { $ref: '#/components/headers/CacheControl' }
+            X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/SeasonMediaCatalog' }
+                  meta: { $ref: '#/components/schemas/SeasonSnapshotMeta' }
+        "304": { $ref: '#/components/responses/NotModified' }
+        "400": { $ref: '#/components/responses/BadRequest' }
+        "404":
+          description: >
+            `SEASON_NOT_FOUND` when the season is not available, or
+            `RESOURCE_NOT_AVAILABLE` when the season's active release carries
+            no media document.
+          headers:
+            X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+              examples:
+                seasonNotFound:
+                  value:
+                    error:
+                      code: SEASON_NOT_FOUND
+                      message: The requested season is not available.
+                      retryable: false
+                      requestId: 01J8Z9K7M4Q0X2R6C1V3B5N7T9
+                noMediaDocument:
+                  value:
+                    error:
+                      code: RESOURCE_NOT_AVAILABLE
+                      message: The requested resource is not available.
+                      retryable: false
+                      requestId: 01J8Z9K7M4Q0X2R6C1V3B5N7T9
         default: { $ref: '#/components/responses/InternalError' }
 
   /v1/circuits/{circuitId}:
@@ -1830,3 +1908,119 @@ components:
           type: [string, "null"]
         minimumApiSchemaVersion:
           type: integer
+
+    # ---- Season media catalog (ADR 0032) ----------------------------------
+
+    SeasonMediaCatalog:
+      type: object
+      description: >
+        One season's media assets and their contextual associations (ADR 0032
+        D1). Asset ids are unique; every association names an asset in
+        `assets` whose `entityType`, `entityId` and `category` match the
+        association; every asset is referenced. A catalog asset additionally
+        has a real owner (`driver`, `constructor` or `circuit`), a catalog
+        category, a `v<N>` version, a `webp` or `png` format, at least one
+        measured `https` variant, a positive aspect ratio and a licence.
+      required:
+        - season
+        - catalogVersion
+        - assets
+        - driverPortraits
+        - constructorCars
+        - constructorLogos
+        - grandPrixLayouts
+      properties:
+        season:
+          type: integer
+          minimum: 1950
+          maximum: 2100
+          description: The season this catalog covers; equals the requested season.
+        catalogVersion:
+          type: [string, "null"]
+          pattern: '^sha256:[0-9a-f]{64}$'
+          description: >
+            Derived digest of the catalog's content (ADR 0032 D4), excluding
+            this field: `sha256:` and the lower-case hexadecimal SHA-256 of the
+            `gv-media-catalog/1` canonical form. Order-independent; changes
+            whenever an association or a referenced descriptor changes. `null`
+            only for a season with no curated catalog, whose lists are then all
+            empty. An explicitly curated empty catalog carries a digest.
+        assets:
+          type: array
+          maxItems: 1000
+          items:
+            allOf:
+              - $ref: '#/components/schemas/MediaAsset'
+              - type: object
+                required: [entityId, aspectRatio, license]
+                properties:
+                  entityType:
+                    enum: [driver, constructor, circuit]
+                  entityId:
+                    $ref: '#/components/schemas/Slug'
+                  category:
+                    enum: [portrait, car, logo, circuit_layout]
+                  format:
+                    enum: [webp, png]
+                  version:
+                    type: string
+                    pattern: '^v[0-9]+$'
+                  aspectRatio:
+                    type: number
+                    exclusiveMinimum: 0
+                  license:
+                    type: string
+                    minLength: 1
+        driverPortraits:
+          type: array
+          maxItems: 1000
+          description: Unique per `(driverId, constructorId)`.
+          items: { $ref: '#/components/schemas/SeasonMediaDriverPortrait' }
+        constructorCars:
+          type: array
+          maxItems: 1000
+          description: Unique per `constructorId`; the asset is that constructor's `car`.
+          items: { $ref: '#/components/schemas/SeasonMediaConstructorLink' }
+        constructorLogos:
+          type: array
+          maxItems: 1000
+          description: Unique per `constructorId`; the asset is that constructor's `logo`.
+          items: { $ref: '#/components/schemas/SeasonMediaConstructorLink' }
+        grandPrixLayouts:
+          type: array
+          maxItems: 1000
+          description: Unique per `round`; the asset is the circuit's `circuit_layout`.
+          items: { $ref: '#/components/schemas/SeasonMediaGrandPrixLayout' }
+
+    SeasonMediaDriverPortrait:
+      type: object
+      description: >
+        The portrait shown for a driver while driving for a constructor in the
+        catalog's season. Keyed by driver and team, not by a participation span
+        (ADR 0026), so a mid-season transfer has two associations.
+      required: [driverId, constructorId, mediaId]
+      properties:
+        driverId: { $ref: '#/components/schemas/Slug' }
+        constructorId: { $ref: '#/components/schemas/Slug' }
+        mediaId: { $ref: '#/components/schemas/GridViewId' }
+
+    SeasonMediaConstructorLink:
+      type: object
+      description: A constructor's car or logo in the catalog's season.
+      required: [constructorId, mediaId]
+      properties:
+        constructorId: { $ref: '#/components/schemas/Slug' }
+        mediaId: { $ref: '#/components/schemas/GridViewId' }
+
+    SeasonMediaGrandPrixLayout:
+      type: object
+      description: >
+        The circuit layout for one round. `circuitId` is asserted: a client
+        shows the layout only when it also equals the round's circuit.
+      required: [round, circuitId, mediaId]
+      properties:
+        round:
+          type: integer
+          minimum: 1
+        circuitId: { $ref: '#/components/schemas/Slug' }
+        mediaId: { $ref: '#/components/schemas/GridViewId' }

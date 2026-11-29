@@ -21,6 +21,39 @@ class InvalidMediaOwnershipException implements Exception {
   String toString() => 'InvalidMediaOwnershipException: $message';
 }
 
+/// Thrown when an incoming descriptor has the **same version** as the stored
+/// row for its id but a different descriptor (ADR 0032 D2). A version is an
+/// immutable descriptor, so this is a server consistency failure: the writer's
+/// whole transaction rolls back and nothing is applied.
+class MediaVersionConflictException implements Exception {
+  const MediaVersionConflictException(this.mediaId, this.version);
+
+  final String mediaId;
+  final String version;
+
+  @override
+  String toString() =>
+      'MediaVersionConflictException: "$mediaId" $version differs from the '
+      'stored descriptor at the same version.';
+}
+
+/// The media version grammar of the rights register: `v` and digits.
+final RegExp _versionGrammar = RegExp(r'^v([0-9]{1,15})$');
+
+/// The numeric value of a `v<N>` version token (`v10` > `v9`).
+///
+/// Throws [InvalidEntityException] for a malformed token, so no write ever
+/// stores a version it cannot order.
+int mediaVersionNumber(String version) {
+  final RegExpMatch? match = _versionGrammar.firstMatch(version);
+  if (match == null) {
+    throw InvalidEntityException(
+      'media version "$version" is not a valid v<N> token.',
+    );
+  }
+  return int.parse(match.group(1)!);
+}
+
 /// Local data source for media assets and their FK-backed ownership.
 ///
 /// A [MediaAsset] is persisted as one `media_assets` row, one `media_variants`
@@ -56,9 +89,12 @@ class MediaDao extends DatabaseAccessor<GridViewDatabase> with _$MediaDaoMixin {
   // ---------------------------------------------------------------------------
 
   /// Replaces all media owned by [ownerId] of [ownerType] with [assets], in one
-  /// transaction. Existing assets for the owner (and their variants and
-  /// association rows, via cascade) are removed first, so obsolete media never
-  /// lingers and no duplicates are produced.
+  /// transaction. The owner's previous association rows are removed first, the
+  /// incoming descriptors go through the shared version-monotonic upsert
+  /// ([upsertAssetsMonotonic]), and the orphan sweep ([sweepOrphanAssets]) then
+  /// removes every asset nothing references any more. It never deletes an
+  /// asset directly, so a legacy write can neither remove nor downgrade an
+  /// asset a season catalog references (ADR 0032 D7).
   ///
   /// Single-owner integrity is enforced: [ownerType] must be one of the four
   /// real entity types (`driver`/`constructor`/`circuit`/`grand_prix`), each
@@ -80,6 +116,7 @@ class MediaDao extends DatabaseAccessor<GridViewDatabase> with _$MediaDaoMixin {
     validateSlug(ownerId, field: 'media owner id');
     for (final MediaAsset a in assets) {
       validateSlug(a.id, field: 'media id');
+      mediaVersionNumber(a.version);
       if (a.entityType != ownerType) {
         throw InvalidMediaOwnershipException(
           'Media "${a.id}" has entityType "${a.entityType.wire}" but is being '
@@ -88,19 +125,148 @@ class MediaDao extends DatabaseAccessor<GridViewDatabase> with _$MediaDaoMixin {
       }
     }
     await transaction(() async {
-      final List<String> existing = await _ownedMediaIds(ownerType, ownerId);
-      if (existing.isNotEmpty) {
-        await (delete(
-          mediaAssets,
-        )..where((MediaAssets m) => m.id.isIn(existing))).go();
-      }
+      await _deleteOwnerAssociations(ownerType, ownerId);
+      await upsertAssetsMonotonic(assets);
       for (int i = 0; i < assets.length; i++) {
-        // Clear any prior association of this asset (under any owner) so it ends
-        // up owned by exactly one owner.
+        // Clear any prior legacy association of this asset (under any owner) so
+        // it ends up owned by exactly one legacy owner. Season links are never
+        // touched: they belong to their catalogs.
         await _clearAllAssociations(assets[i].id);
-        await _insertAsset(assets[i], ownerType, ownerId, i);
+        await _insertAssociation(ownerType, assets[i].id, ownerId, i);
       }
+      await sweepOrphanAssets();
     });
+  }
+
+  /// Writes [assets] under the ADR 0032 D2 descriptor rule, compared with the
+  /// stored row for the same id:
+  ///
+  /// - no stored row → insert the descriptor and its variants;
+  /// - a lower version → keep the stored, newer descriptor; write nothing;
+  /// - an equal version with an identical descriptor → no-op;
+  /// - an equal version with a **conflicting** descriptor → throw
+  ///   [MediaVersionConflictException] before anything is written;
+  /// - a higher version → replace the descriptor and all its variants.
+  ///
+  /// Shared by both writers (catalog replacement and the legacy per-owner
+  /// writer). Versions compare numerically. Monotonicity holds only while the
+  /// row exists: a swept asset's version is forgotten. Must run inside the
+  /// caller's transaction, so a conflict rolls the whole write back. Reads the
+  /// stored descriptors in two batched queries.
+  Future<void> upsertAssetsMonotonic(List<MediaAsset> assets) async {
+    if (assets.isEmpty) return;
+    final Map<String, MediaAsset> stored = await readAssetsById(<String>{
+      for (final MediaAsset a in assets) a.id,
+    });
+    final List<MediaAsset> writes = <MediaAsset>[];
+    // Decide everything first: a conflict must leave nothing written.
+    for (final MediaAsset incoming in assets) {
+      final MediaAsset? current = stored[incoming.id];
+      if (current == null) {
+        writes.add(incoming);
+        continue;
+      }
+      final int next = mediaVersionNumber(incoming.version);
+      final int have = mediaVersionNumber(current.version);
+      if (next > have) {
+        writes.add(incoming);
+      } else if (next == have && !sameMediaDescriptor(incoming, current)) {
+        throw MediaVersionConflictException(incoming.id, incoming.version);
+      }
+    }
+    for (final MediaAsset asset in writes) {
+      await _writeDescriptor(asset);
+    }
+  }
+
+  /// Deletes every `media_assets` row referenced by none of the four legacy
+  /// owner tables and none of the three season link tables. Variants cascade.
+  ///
+  /// Runs in the same transaction as every media write, so attribution never
+  /// shows an orphan. Returns the number of assets removed.
+  Future<int> sweepOrphanAssets() => customUpdate(
+    'DELETE FROM media_assets WHERE '
+    'id NOT IN (SELECT media_id FROM driver_media) AND '
+    'id NOT IN (SELECT media_id FROM constructor_media) AND '
+    'id NOT IN (SELECT media_id FROM circuit_media) AND '
+    'id NOT IN (SELECT media_id FROM grand_prix_media) AND '
+    'id NOT IN (SELECT media_id FROM season_driver_portraits) AND '
+    'id NOT IN (SELECT media_id FROM season_constructor_media) AND '
+    'id NOT IN (SELECT media_id FROM season_grand_prix_layouts)',
+    updates: <TableInfo<Table, Object?>>{mediaAssets, mediaAssetVariants},
+    updateKind: UpdateKind.delete,
+  );
+
+  /// Whether [a] and [b] are the same descriptor: every field, including every
+  /// variant's URL and dimensions (ADR 0032 D2 "identical").
+  static bool sameMediaDescriptor(MediaAsset a, MediaAsset b) {
+    bool sameVariant(MediaVariant? x, MediaVariant? y) {
+      if (x == null || y == null) return x == null && y == null;
+      return x.url == y.url && x.width == y.width && x.height == y.height;
+    }
+
+    return a.id == b.id &&
+        a.entityType == b.entityType &&
+        a.entityId == b.entityId &&
+        a.category == b.category &&
+        a.format == b.format &&
+        a.aspectRatio == b.aspectRatio &&
+        a.version == b.version &&
+        a.attribution == b.attribution &&
+        a.license == b.license &&
+        a.fallbackCategory == b.fallbackCategory &&
+        sameVariant(a.variants.thumbnail, b.variants.thumbnail) &&
+        sameVariant(a.variants.card, b.variants.card) &&
+        sameVariant(a.variants.detail, b.variants.detail) &&
+        sameVariant(a.variants.hero, b.variants.hero);
+  }
+
+  /// The stored descriptors for [ids], keyed by id: one asset query and one
+  /// variant query, whatever the number of ids.
+  Future<Map<String, MediaAsset>> readAssetsById(Set<String> ids) async {
+    if (ids.isEmpty) return const <String, MediaAsset>{};
+    final List<MediaAssetRow> rows = await (select(
+      mediaAssets,
+    )..where((MediaAssets m) => m.id.isIn(ids))).get();
+    final List<MediaVariantRow> variantRows = await (select(
+      mediaAssetVariants,
+    )..where((MediaAssetVariants v) => v.mediaId.isIn(ids))).get();
+    final Map<String, List<MediaVariantRow>> variantsByMedia =
+        <String, List<MediaVariantRow>>{};
+    for (final MediaVariantRow v in variantRows) {
+      (variantsByMedia[v.mediaId] ??= <MediaVariantRow>[]).add(v);
+    }
+    return <String, MediaAsset>{
+      for (final MediaAssetRow r in rows)
+        r.id: _assetFrom(r, variantsByMedia[r.id] ?? const <MediaVariantRow>[]),
+    };
+  }
+
+  Future<void> _deleteOwnerAssociations(
+    MediaEntityType ownerType,
+    String ownerId,
+  ) async {
+    switch (ownerType) {
+      case MediaEntityType.driver:
+        await (delete(
+          driverMedia,
+        )..where((DriverMedia t) => t.driverId.equals(ownerId))).go();
+      case MediaEntityType.constructor:
+        await (delete(
+          constructorMedia,
+        )..where((ConstructorMedia t) => t.constructorId.equals(ownerId))).go();
+      case MediaEntityType.circuit:
+        await (delete(
+          circuitMedia,
+        )..where((CircuitMedia t) => t.circuitId.equals(ownerId))).go();
+      case MediaEntityType.grandPrix:
+        await (delete(
+          grandPrixMedia,
+        )..where((GrandPrixMedia t) => t.grandPrixId.equals(ownerId))).go();
+      case MediaEntityType.placeholder:
+      case MediaEntityType.unknown:
+        break;
+    }
   }
 
   bool _isRealOwner(MediaEntityType t) =>
@@ -124,12 +290,8 @@ class MediaDao extends DatabaseAccessor<GridViewDatabase> with _$MediaDaoMixin {
     )..where((GrandPrixMedia t) => t.mediaId.equals(mediaId))).go();
   }
 
-  Future<void> _insertAsset(
-    MediaAsset asset,
-    MediaEntityType ownerType,
-    String ownerId,
-    int order,
-  ) async {
+  /// Inserts or replaces one descriptor row and all its variants.
+  Future<void> _writeDescriptor(MediaAsset asset) async {
     await into(mediaAssets).insertOnConflictUpdate(_assetCompanion(asset));
 
     await (delete(
@@ -148,8 +310,6 @@ class MediaDao extends DatabaseAccessor<GridViewDatabase> with _$MediaDaoMixin {
         ),
       );
     }
-
-    await _insertAssociation(ownerType, asset.id, ownerId, order);
   }
 
   Future<void> _insertAssociation(
@@ -195,39 +355,6 @@ class MediaDao extends DatabaseAccessor<GridViewDatabase> with _$MediaDaoMixin {
       case MediaEntityType.unknown:
         // Not a real owner: never fabricate a foreign-key association.
         break;
-    }
-  }
-
-  Future<List<String>> _ownedMediaIds(
-    MediaEntityType ownerType,
-    String ownerId,
-  ) async {
-    switch (ownerType) {
-      case MediaEntityType.driver:
-        final List<DriverMediaRow> rows = await (select(
-          driverMedia,
-        )..where((DriverMedia t) => t.driverId.equals(ownerId))).get();
-        return rows.map((DriverMediaRow r) => r.mediaId).toList();
-      case MediaEntityType.constructor:
-        final List<ConstructorMediaRow> rows =
-            await (select(constructorMedia)..where(
-                  (ConstructorMedia t) => t.constructorId.equals(ownerId),
-                ))
-                .get();
-        return rows.map((ConstructorMediaRow r) => r.mediaId).toList();
-      case MediaEntityType.circuit:
-        final List<CircuitMediaRow> rows = await (select(
-          circuitMedia,
-        )..where((CircuitMedia t) => t.circuitId.equals(ownerId))).get();
-        return rows.map((CircuitMediaRow r) => r.mediaId).toList();
-      case MediaEntityType.grandPrix:
-        final List<GrandPrixMediaRow> rows = await (select(
-          grandPrixMedia,
-        )..where((GrandPrixMedia t) => t.grandPrixId.equals(ownerId))).get();
-        return rows.map((GrandPrixMediaRow r) => r.mediaId).toList();
-      case MediaEntityType.placeholder:
-      case MediaEntityType.unknown:
-        return const <String>[];
     }
   }
 

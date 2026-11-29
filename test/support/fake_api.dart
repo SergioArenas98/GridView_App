@@ -3,6 +3,7 @@ import 'package:gridview/core/api/dto/detail_dto.dart';
 import 'package:gridview/core/api/dto/event_dto.dart';
 import 'package:gridview/core/api/dto/result_dto.dart';
 import 'package:gridview/core/api/dto/season_dto.dart';
+import 'package:gridview/core/api/dto/season_media_dto.dart';
 import 'package:gridview/core/api/dto/standing_dto.dart';
 import 'package:gridview/core/api/dto/summary_dto.dart';
 import 'package:gridview/core/api/dto/view_dto.dart';
@@ -145,6 +146,13 @@ abstract class BaseFakeGridViewApi implements GridViewApi {
     String? etag,
     RemoteCancellation? cancellation,
   }) async => notFound<ContentManifestDto>();
+
+  @override
+  Future<RemoteResult<SeasonMediaCatalogDto>> fetchSeasonMedia({
+    required int season,
+    String? etag,
+    RemoteCancellation? cancellation,
+  }) async => notFound<SeasonMediaCatalogDto>();
 }
 
 /// A programmable Home/Grand Prix [GridViewApi] fake for

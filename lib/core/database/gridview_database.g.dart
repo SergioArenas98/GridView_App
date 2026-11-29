@@ -11363,6 +11363,1207 @@ class ResourceSyncMetadataCompanion
   }
 }
 
+class $SeasonDriverPortraitsTable extends SeasonDriverPortraits
+    with TableInfo<$SeasonDriverPortraitsTable, SeasonDriverPortraitRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SeasonDriverPortraitsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _seasonMeta = const VerificationMeta('season');
+  @override
+  late final GeneratedColumn<int> season = GeneratedColumn<int>(
+    'season',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(season).isBetweenValues(1950, 2100),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _driverIdMeta = const VerificationMeta(
+    'driverId',
+  );
+  @override
+  late final GeneratedColumn<String> driverId = GeneratedColumn<String>(
+    'driver_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _constructorIdMeta = const VerificationMeta(
+    'constructorId',
+  );
+  @override
+  late final GeneratedColumn<String> constructorId = GeneratedColumn<String>(
+    'constructor_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mediaIdMeta = const VerificationMeta(
+    'mediaId',
+  );
+  @override
+  late final GeneratedColumn<String> mediaId = GeneratedColumn<String>(
+    'media_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES media_assets (id) ON DELETE RESTRICT',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    season,
+    driverId,
+    constructorId,
+    mediaId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'season_driver_portraits';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SeasonDriverPortraitRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('season')) {
+      context.handle(
+        _seasonMeta,
+        season.isAcceptableOrUnknown(data['season']!, _seasonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_seasonMeta);
+    }
+    if (data.containsKey('driver_id')) {
+      context.handle(
+        _driverIdMeta,
+        driverId.isAcceptableOrUnknown(data['driver_id']!, _driverIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_driverIdMeta);
+    }
+    if (data.containsKey('constructor_id')) {
+      context.handle(
+        _constructorIdMeta,
+        constructorId.isAcceptableOrUnknown(
+          data['constructor_id']!,
+          _constructorIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_constructorIdMeta);
+    }
+    if (data.containsKey('media_id')) {
+      context.handle(
+        _mediaIdMeta,
+        mediaId.isAcceptableOrUnknown(data['media_id']!, _mediaIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mediaIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {season, driverId, constructorId};
+  @override
+  SeasonDriverPortraitRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SeasonDriverPortraitRow(
+      season: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}season'],
+      )!,
+      driverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}driver_id'],
+      )!,
+      constructorId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}constructor_id'],
+      )!,
+      mediaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}media_id'],
+      )!,
+    );
+  }
+
+  @override
+  $SeasonDriverPortraitsTable createAlias(String alias) {
+    return $SeasonDriverPortraitsTable(attachedDatabase, alias);
+  }
+}
+
+class SeasonDriverPortraitRow extends DataClass
+    implements Insertable<SeasonDriverPortraitRow> {
+  final int season;
+  final String driverId;
+  final String constructorId;
+  final String mediaId;
+  const SeasonDriverPortraitRow({
+    required this.season,
+    required this.driverId,
+    required this.constructorId,
+    required this.mediaId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['season'] = Variable<int>(season);
+    map['driver_id'] = Variable<String>(driverId);
+    map['constructor_id'] = Variable<String>(constructorId);
+    map['media_id'] = Variable<String>(mediaId);
+    return map;
+  }
+
+  SeasonDriverPortraitsCompanion toCompanion(bool nullToAbsent) {
+    return SeasonDriverPortraitsCompanion(
+      season: Value(season),
+      driverId: Value(driverId),
+      constructorId: Value(constructorId),
+      mediaId: Value(mediaId),
+    );
+  }
+
+  factory SeasonDriverPortraitRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SeasonDriverPortraitRow(
+      season: serializer.fromJson<int>(json['season']),
+      driverId: serializer.fromJson<String>(json['driverId']),
+      constructorId: serializer.fromJson<String>(json['constructorId']),
+      mediaId: serializer.fromJson<String>(json['mediaId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'season': serializer.toJson<int>(season),
+      'driverId': serializer.toJson<String>(driverId),
+      'constructorId': serializer.toJson<String>(constructorId),
+      'mediaId': serializer.toJson<String>(mediaId),
+    };
+  }
+
+  SeasonDriverPortraitRow copyWith({
+    int? season,
+    String? driverId,
+    String? constructorId,
+    String? mediaId,
+  }) => SeasonDriverPortraitRow(
+    season: season ?? this.season,
+    driverId: driverId ?? this.driverId,
+    constructorId: constructorId ?? this.constructorId,
+    mediaId: mediaId ?? this.mediaId,
+  );
+  SeasonDriverPortraitRow copyWithCompanion(
+    SeasonDriverPortraitsCompanion data,
+  ) {
+    return SeasonDriverPortraitRow(
+      season: data.season.present ? data.season.value : this.season,
+      driverId: data.driverId.present ? data.driverId.value : this.driverId,
+      constructorId: data.constructorId.present
+          ? data.constructorId.value
+          : this.constructorId,
+      mediaId: data.mediaId.present ? data.mediaId.value : this.mediaId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SeasonDriverPortraitRow(')
+          ..write('season: $season, ')
+          ..write('driverId: $driverId, ')
+          ..write('constructorId: $constructorId, ')
+          ..write('mediaId: $mediaId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(season, driverId, constructorId, mediaId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SeasonDriverPortraitRow &&
+          other.season == this.season &&
+          other.driverId == this.driverId &&
+          other.constructorId == this.constructorId &&
+          other.mediaId == this.mediaId);
+}
+
+class SeasonDriverPortraitsCompanion
+    extends UpdateCompanion<SeasonDriverPortraitRow> {
+  final Value<int> season;
+  final Value<String> driverId;
+  final Value<String> constructorId;
+  final Value<String> mediaId;
+  final Value<int> rowid;
+  const SeasonDriverPortraitsCompanion({
+    this.season = const Value.absent(),
+    this.driverId = const Value.absent(),
+    this.constructorId = const Value.absent(),
+    this.mediaId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SeasonDriverPortraitsCompanion.insert({
+    required int season,
+    required String driverId,
+    required String constructorId,
+    required String mediaId,
+    this.rowid = const Value.absent(),
+  }) : season = Value(season),
+       driverId = Value(driverId),
+       constructorId = Value(constructorId),
+       mediaId = Value(mediaId);
+  static Insertable<SeasonDriverPortraitRow> custom({
+    Expression<int>? season,
+    Expression<String>? driverId,
+    Expression<String>? constructorId,
+    Expression<String>? mediaId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (season != null) 'season': season,
+      if (driverId != null) 'driver_id': driverId,
+      if (constructorId != null) 'constructor_id': constructorId,
+      if (mediaId != null) 'media_id': mediaId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SeasonDriverPortraitsCompanion copyWith({
+    Value<int>? season,
+    Value<String>? driverId,
+    Value<String>? constructorId,
+    Value<String>? mediaId,
+    Value<int>? rowid,
+  }) {
+    return SeasonDriverPortraitsCompanion(
+      season: season ?? this.season,
+      driverId: driverId ?? this.driverId,
+      constructorId: constructorId ?? this.constructorId,
+      mediaId: mediaId ?? this.mediaId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (season.present) {
+      map['season'] = Variable<int>(season.value);
+    }
+    if (driverId.present) {
+      map['driver_id'] = Variable<String>(driverId.value);
+    }
+    if (constructorId.present) {
+      map['constructor_id'] = Variable<String>(constructorId.value);
+    }
+    if (mediaId.present) {
+      map['media_id'] = Variable<String>(mediaId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SeasonDriverPortraitsCompanion(')
+          ..write('season: $season, ')
+          ..write('driverId: $driverId, ')
+          ..write('constructorId: $constructorId, ')
+          ..write('mediaId: $mediaId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SeasonConstructorMediaTable extends SeasonConstructorMedia
+    with TableInfo<$SeasonConstructorMediaTable, SeasonConstructorMediaRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SeasonConstructorMediaTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _seasonMeta = const VerificationMeta('season');
+  @override
+  late final GeneratedColumn<int> season = GeneratedColumn<int>(
+    'season',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(season).isBetweenValues(1950, 2100),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _constructorIdMeta = const VerificationMeta(
+    'constructorId',
+  );
+  @override
+  late final GeneratedColumn<String> constructorId = GeneratedColumn<String>(
+    'constructor_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    check: () => kind.isIn(<String>['car', 'logo']),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mediaIdMeta = const VerificationMeta(
+    'mediaId',
+  );
+  @override
+  late final GeneratedColumn<String> mediaId = GeneratedColumn<String>(
+    'media_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES media_assets (id) ON DELETE RESTRICT',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [season, constructorId, kind, mediaId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'season_constructor_media';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SeasonConstructorMediaRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('season')) {
+      context.handle(
+        _seasonMeta,
+        season.isAcceptableOrUnknown(data['season']!, _seasonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_seasonMeta);
+    }
+    if (data.containsKey('constructor_id')) {
+      context.handle(
+        _constructorIdMeta,
+        constructorId.isAcceptableOrUnknown(
+          data['constructor_id']!,
+          _constructorIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_constructorIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('media_id')) {
+      context.handle(
+        _mediaIdMeta,
+        mediaId.isAcceptableOrUnknown(data['media_id']!, _mediaIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mediaIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {season, constructorId, kind};
+  @override
+  SeasonConstructorMediaRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SeasonConstructorMediaRow(
+      season: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}season'],
+      )!,
+      constructorId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}constructor_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      mediaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}media_id'],
+      )!,
+    );
+  }
+
+  @override
+  $SeasonConstructorMediaTable createAlias(String alias) {
+    return $SeasonConstructorMediaTable(attachedDatabase, alias);
+  }
+}
+
+class SeasonConstructorMediaRow extends DataClass
+    implements Insertable<SeasonConstructorMediaRow> {
+  final int season;
+  final String constructorId;
+  final String kind;
+  final String mediaId;
+  const SeasonConstructorMediaRow({
+    required this.season,
+    required this.constructorId,
+    required this.kind,
+    required this.mediaId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['season'] = Variable<int>(season);
+    map['constructor_id'] = Variable<String>(constructorId);
+    map['kind'] = Variable<String>(kind);
+    map['media_id'] = Variable<String>(mediaId);
+    return map;
+  }
+
+  SeasonConstructorMediaCompanion toCompanion(bool nullToAbsent) {
+    return SeasonConstructorMediaCompanion(
+      season: Value(season),
+      constructorId: Value(constructorId),
+      kind: Value(kind),
+      mediaId: Value(mediaId),
+    );
+  }
+
+  factory SeasonConstructorMediaRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SeasonConstructorMediaRow(
+      season: serializer.fromJson<int>(json['season']),
+      constructorId: serializer.fromJson<String>(json['constructorId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      mediaId: serializer.fromJson<String>(json['mediaId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'season': serializer.toJson<int>(season),
+      'constructorId': serializer.toJson<String>(constructorId),
+      'kind': serializer.toJson<String>(kind),
+      'mediaId': serializer.toJson<String>(mediaId),
+    };
+  }
+
+  SeasonConstructorMediaRow copyWith({
+    int? season,
+    String? constructorId,
+    String? kind,
+    String? mediaId,
+  }) => SeasonConstructorMediaRow(
+    season: season ?? this.season,
+    constructorId: constructorId ?? this.constructorId,
+    kind: kind ?? this.kind,
+    mediaId: mediaId ?? this.mediaId,
+  );
+  SeasonConstructorMediaRow copyWithCompanion(
+    SeasonConstructorMediaCompanion data,
+  ) {
+    return SeasonConstructorMediaRow(
+      season: data.season.present ? data.season.value : this.season,
+      constructorId: data.constructorId.present
+          ? data.constructorId.value
+          : this.constructorId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      mediaId: data.mediaId.present ? data.mediaId.value : this.mediaId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SeasonConstructorMediaRow(')
+          ..write('season: $season, ')
+          ..write('constructorId: $constructorId, ')
+          ..write('kind: $kind, ')
+          ..write('mediaId: $mediaId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(season, constructorId, kind, mediaId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SeasonConstructorMediaRow &&
+          other.season == this.season &&
+          other.constructorId == this.constructorId &&
+          other.kind == this.kind &&
+          other.mediaId == this.mediaId);
+}
+
+class SeasonConstructorMediaCompanion
+    extends UpdateCompanion<SeasonConstructorMediaRow> {
+  final Value<int> season;
+  final Value<String> constructorId;
+  final Value<String> kind;
+  final Value<String> mediaId;
+  final Value<int> rowid;
+  const SeasonConstructorMediaCompanion({
+    this.season = const Value.absent(),
+    this.constructorId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.mediaId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SeasonConstructorMediaCompanion.insert({
+    required int season,
+    required String constructorId,
+    required String kind,
+    required String mediaId,
+    this.rowid = const Value.absent(),
+  }) : season = Value(season),
+       constructorId = Value(constructorId),
+       kind = Value(kind),
+       mediaId = Value(mediaId);
+  static Insertable<SeasonConstructorMediaRow> custom({
+    Expression<int>? season,
+    Expression<String>? constructorId,
+    Expression<String>? kind,
+    Expression<String>? mediaId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (season != null) 'season': season,
+      if (constructorId != null) 'constructor_id': constructorId,
+      if (kind != null) 'kind': kind,
+      if (mediaId != null) 'media_id': mediaId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SeasonConstructorMediaCompanion copyWith({
+    Value<int>? season,
+    Value<String>? constructorId,
+    Value<String>? kind,
+    Value<String>? mediaId,
+    Value<int>? rowid,
+  }) {
+    return SeasonConstructorMediaCompanion(
+      season: season ?? this.season,
+      constructorId: constructorId ?? this.constructorId,
+      kind: kind ?? this.kind,
+      mediaId: mediaId ?? this.mediaId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (season.present) {
+      map['season'] = Variable<int>(season.value);
+    }
+    if (constructorId.present) {
+      map['constructor_id'] = Variable<String>(constructorId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (mediaId.present) {
+      map['media_id'] = Variable<String>(mediaId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SeasonConstructorMediaCompanion(')
+          ..write('season: $season, ')
+          ..write('constructorId: $constructorId, ')
+          ..write('kind: $kind, ')
+          ..write('mediaId: $mediaId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SeasonGrandPrixLayoutsTable extends SeasonGrandPrixLayouts
+    with TableInfo<$SeasonGrandPrixLayoutsTable, SeasonGrandPrixLayoutRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SeasonGrandPrixLayoutsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _seasonMeta = const VerificationMeta('season');
+  @override
+  late final GeneratedColumn<int> season = GeneratedColumn<int>(
+    'season',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(season).isBetweenValues(1950, 2100),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _roundMeta = const VerificationMeta('round');
+  @override
+  late final GeneratedColumn<int> round = GeneratedColumn<int>(
+    'round',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(round).isBetweenValues(1, 30),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _circuitIdMeta = const VerificationMeta(
+    'circuitId',
+  );
+  @override
+  late final GeneratedColumn<String> circuitId = GeneratedColumn<String>(
+    'circuit_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mediaIdMeta = const VerificationMeta(
+    'mediaId',
+  );
+  @override
+  late final GeneratedColumn<String> mediaId = GeneratedColumn<String>(
+    'media_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES media_assets (id) ON DELETE RESTRICT',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [season, round, circuitId, mediaId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'season_grand_prix_layouts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SeasonGrandPrixLayoutRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('season')) {
+      context.handle(
+        _seasonMeta,
+        season.isAcceptableOrUnknown(data['season']!, _seasonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_seasonMeta);
+    }
+    if (data.containsKey('round')) {
+      context.handle(
+        _roundMeta,
+        round.isAcceptableOrUnknown(data['round']!, _roundMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_roundMeta);
+    }
+    if (data.containsKey('circuit_id')) {
+      context.handle(
+        _circuitIdMeta,
+        circuitId.isAcceptableOrUnknown(data['circuit_id']!, _circuitIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_circuitIdMeta);
+    }
+    if (data.containsKey('media_id')) {
+      context.handle(
+        _mediaIdMeta,
+        mediaId.isAcceptableOrUnknown(data['media_id']!, _mediaIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mediaIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {season, round};
+  @override
+  SeasonGrandPrixLayoutRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SeasonGrandPrixLayoutRow(
+      season: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}season'],
+      )!,
+      round: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}round'],
+      )!,
+      circuitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}circuit_id'],
+      )!,
+      mediaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}media_id'],
+      )!,
+    );
+  }
+
+  @override
+  $SeasonGrandPrixLayoutsTable createAlias(String alias) {
+    return $SeasonGrandPrixLayoutsTable(attachedDatabase, alias);
+  }
+}
+
+class SeasonGrandPrixLayoutRow extends DataClass
+    implements Insertable<SeasonGrandPrixLayoutRow> {
+  final int season;
+  final int round;
+  final String circuitId;
+  final String mediaId;
+  const SeasonGrandPrixLayoutRow({
+    required this.season,
+    required this.round,
+    required this.circuitId,
+    required this.mediaId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['season'] = Variable<int>(season);
+    map['round'] = Variable<int>(round);
+    map['circuit_id'] = Variable<String>(circuitId);
+    map['media_id'] = Variable<String>(mediaId);
+    return map;
+  }
+
+  SeasonGrandPrixLayoutsCompanion toCompanion(bool nullToAbsent) {
+    return SeasonGrandPrixLayoutsCompanion(
+      season: Value(season),
+      round: Value(round),
+      circuitId: Value(circuitId),
+      mediaId: Value(mediaId),
+    );
+  }
+
+  factory SeasonGrandPrixLayoutRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SeasonGrandPrixLayoutRow(
+      season: serializer.fromJson<int>(json['season']),
+      round: serializer.fromJson<int>(json['round']),
+      circuitId: serializer.fromJson<String>(json['circuitId']),
+      mediaId: serializer.fromJson<String>(json['mediaId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'season': serializer.toJson<int>(season),
+      'round': serializer.toJson<int>(round),
+      'circuitId': serializer.toJson<String>(circuitId),
+      'mediaId': serializer.toJson<String>(mediaId),
+    };
+  }
+
+  SeasonGrandPrixLayoutRow copyWith({
+    int? season,
+    int? round,
+    String? circuitId,
+    String? mediaId,
+  }) => SeasonGrandPrixLayoutRow(
+    season: season ?? this.season,
+    round: round ?? this.round,
+    circuitId: circuitId ?? this.circuitId,
+    mediaId: mediaId ?? this.mediaId,
+  );
+  SeasonGrandPrixLayoutRow copyWithCompanion(
+    SeasonGrandPrixLayoutsCompanion data,
+  ) {
+    return SeasonGrandPrixLayoutRow(
+      season: data.season.present ? data.season.value : this.season,
+      round: data.round.present ? data.round.value : this.round,
+      circuitId: data.circuitId.present ? data.circuitId.value : this.circuitId,
+      mediaId: data.mediaId.present ? data.mediaId.value : this.mediaId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SeasonGrandPrixLayoutRow(')
+          ..write('season: $season, ')
+          ..write('round: $round, ')
+          ..write('circuitId: $circuitId, ')
+          ..write('mediaId: $mediaId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(season, round, circuitId, mediaId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SeasonGrandPrixLayoutRow &&
+          other.season == this.season &&
+          other.round == this.round &&
+          other.circuitId == this.circuitId &&
+          other.mediaId == this.mediaId);
+}
+
+class SeasonGrandPrixLayoutsCompanion
+    extends UpdateCompanion<SeasonGrandPrixLayoutRow> {
+  final Value<int> season;
+  final Value<int> round;
+  final Value<String> circuitId;
+  final Value<String> mediaId;
+  final Value<int> rowid;
+  const SeasonGrandPrixLayoutsCompanion({
+    this.season = const Value.absent(),
+    this.round = const Value.absent(),
+    this.circuitId = const Value.absent(),
+    this.mediaId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SeasonGrandPrixLayoutsCompanion.insert({
+    required int season,
+    required int round,
+    required String circuitId,
+    required String mediaId,
+    this.rowid = const Value.absent(),
+  }) : season = Value(season),
+       round = Value(round),
+       circuitId = Value(circuitId),
+       mediaId = Value(mediaId);
+  static Insertable<SeasonGrandPrixLayoutRow> custom({
+    Expression<int>? season,
+    Expression<int>? round,
+    Expression<String>? circuitId,
+    Expression<String>? mediaId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (season != null) 'season': season,
+      if (round != null) 'round': round,
+      if (circuitId != null) 'circuit_id': circuitId,
+      if (mediaId != null) 'media_id': mediaId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SeasonGrandPrixLayoutsCompanion copyWith({
+    Value<int>? season,
+    Value<int>? round,
+    Value<String>? circuitId,
+    Value<String>? mediaId,
+    Value<int>? rowid,
+  }) {
+    return SeasonGrandPrixLayoutsCompanion(
+      season: season ?? this.season,
+      round: round ?? this.round,
+      circuitId: circuitId ?? this.circuitId,
+      mediaId: mediaId ?? this.mediaId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (season.present) {
+      map['season'] = Variable<int>(season.value);
+    }
+    if (round.present) {
+      map['round'] = Variable<int>(round.value);
+    }
+    if (circuitId.present) {
+      map['circuit_id'] = Variable<String>(circuitId.value);
+    }
+    if (mediaId.present) {
+      map['media_id'] = Variable<String>(mediaId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SeasonGrandPrixLayoutsCompanion(')
+          ..write('season: $season, ')
+          ..write('round: $round, ')
+          ..write('circuitId: $circuitId, ')
+          ..write('mediaId: $mediaId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SeasonMediaCatalogsTable extends SeasonMediaCatalogs
+    with TableInfo<$SeasonMediaCatalogsTable, SeasonMediaCatalogRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SeasonMediaCatalogsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _seasonMeta = const VerificationMeta('season');
+  @override
+  late final GeneratedColumn<int> season = GeneratedColumn<int>(
+    'season',
+    aliasedName,
+    false,
+    check: () => ComparableExpr(season).isBetweenValues(1950, 2100),
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _catalogVersionMeta = const VerificationMeta(
+    'catalogVersion',
+  );
+  @override
+  late final GeneratedColumn<String> catalogVersion = GeneratedColumn<String>(
+    'catalog_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [season, catalogVersion];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'season_media_catalogs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SeasonMediaCatalogRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('season')) {
+      context.handle(
+        _seasonMeta,
+        season.isAcceptableOrUnknown(data['season']!, _seasonMeta),
+      );
+    }
+    if (data.containsKey('catalog_version')) {
+      context.handle(
+        _catalogVersionMeta,
+        catalogVersion.isAcceptableOrUnknown(
+          data['catalog_version']!,
+          _catalogVersionMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {season};
+  @override
+  SeasonMediaCatalogRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SeasonMediaCatalogRow(
+      season: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}season'],
+      )!,
+      catalogVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}catalog_version'],
+      ),
+    );
+  }
+
+  @override
+  $SeasonMediaCatalogsTable createAlias(String alias) {
+    return $SeasonMediaCatalogsTable(attachedDatabase, alias);
+  }
+}
+
+class SeasonMediaCatalogRow extends DataClass
+    implements Insertable<SeasonMediaCatalogRow> {
+  final int season;
+  final String? catalogVersion;
+  const SeasonMediaCatalogRow({required this.season, this.catalogVersion});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['season'] = Variable<int>(season);
+    if (!nullToAbsent || catalogVersion != null) {
+      map['catalog_version'] = Variable<String>(catalogVersion);
+    }
+    return map;
+  }
+
+  SeasonMediaCatalogsCompanion toCompanion(bool nullToAbsent) {
+    return SeasonMediaCatalogsCompanion(
+      season: Value(season),
+      catalogVersion: catalogVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(catalogVersion),
+    );
+  }
+
+  factory SeasonMediaCatalogRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SeasonMediaCatalogRow(
+      season: serializer.fromJson<int>(json['season']),
+      catalogVersion: serializer.fromJson<String?>(json['catalogVersion']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'season': serializer.toJson<int>(season),
+      'catalogVersion': serializer.toJson<String?>(catalogVersion),
+    };
+  }
+
+  SeasonMediaCatalogRow copyWith({
+    int? season,
+    Value<String?> catalogVersion = const Value.absent(),
+  }) => SeasonMediaCatalogRow(
+    season: season ?? this.season,
+    catalogVersion: catalogVersion.present
+        ? catalogVersion.value
+        : this.catalogVersion,
+  );
+  SeasonMediaCatalogRow copyWithCompanion(SeasonMediaCatalogsCompanion data) {
+    return SeasonMediaCatalogRow(
+      season: data.season.present ? data.season.value : this.season,
+      catalogVersion: data.catalogVersion.present
+          ? data.catalogVersion.value
+          : this.catalogVersion,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SeasonMediaCatalogRow(')
+          ..write('season: $season, ')
+          ..write('catalogVersion: $catalogVersion')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(season, catalogVersion);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SeasonMediaCatalogRow &&
+          other.season == this.season &&
+          other.catalogVersion == this.catalogVersion);
+}
+
+class SeasonMediaCatalogsCompanion
+    extends UpdateCompanion<SeasonMediaCatalogRow> {
+  final Value<int> season;
+  final Value<String?> catalogVersion;
+  const SeasonMediaCatalogsCompanion({
+    this.season = const Value.absent(),
+    this.catalogVersion = const Value.absent(),
+  });
+  SeasonMediaCatalogsCompanion.insert({
+    this.season = const Value.absent(),
+    this.catalogVersion = const Value.absent(),
+  });
+  static Insertable<SeasonMediaCatalogRow> custom({
+    Expression<int>? season,
+    Expression<String>? catalogVersion,
+  }) {
+    return RawValuesInsertable({
+      if (season != null) 'season': season,
+      if (catalogVersion != null) 'catalog_version': catalogVersion,
+    });
+  }
+
+  SeasonMediaCatalogsCompanion copyWith({
+    Value<int>? season,
+    Value<String?>? catalogVersion,
+  }) {
+    return SeasonMediaCatalogsCompanion(
+      season: season ?? this.season,
+      catalogVersion: catalogVersion ?? this.catalogVersion,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (season.present) {
+      map['season'] = Variable<int>(season.value);
+    }
+    if (catalogVersion.present) {
+      map['catalog_version'] = Variable<String>(catalogVersion.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SeasonMediaCatalogsCompanion(')
+          ..write('season: $season, ')
+          ..write('catalogVersion: $catalogVersion')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$GridViewDatabase extends GeneratedDatabase {
   _$GridViewDatabase(QueryExecutor e) : super(e);
   $GridViewDatabaseManager get managers => $GridViewDatabaseManager(this);
@@ -11398,6 +12599,14 @@ abstract class _$GridViewDatabase extends GeneratedDatabase {
   late final $GrandPrixMediaTable grandPrixMedia = $GrandPrixMediaTable(this);
   late final $ResourceSyncMetadataTable resourceSyncMetadata =
       $ResourceSyncMetadataTable(this);
+  late final $SeasonDriverPortraitsTable seasonDriverPortraits =
+      $SeasonDriverPortraitsTable(this);
+  late final $SeasonConstructorMediaTable seasonConstructorMedia =
+      $SeasonConstructorMediaTable(this);
+  late final $SeasonGrandPrixLayoutsTable seasonGrandPrixLayouts =
+      $SeasonGrandPrixLayoutsTable(this);
+  late final $SeasonMediaCatalogsTable seasonMediaCatalogs =
+      $SeasonMediaCatalogsTable(this);
   late final Index idxGrandPrixSeasonStart = Index(
     'idx_grand_prix_season_start',
     'CREATE INDEX idx_grand_prix_season_start ON grand_prix (season, start_date)',
@@ -11454,6 +12663,18 @@ abstract class _$GridViewDatabase extends GeneratedDatabase {
     'idx_resource_sync_season_stale',
     'CREATE INDEX idx_resource_sync_season_stale ON resource_sync_metadata (season, stale_after)',
   );
+  late final Index idxSeasonDriverPortraitsMedia = Index(
+    'idx_season_driver_portraits_media',
+    'CREATE INDEX idx_season_driver_portraits_media ON season_driver_portraits (media_id)',
+  );
+  late final Index idxSeasonConstructorMediaMedia = Index(
+    'idx_season_constructor_media_media',
+    'CREATE INDEX idx_season_constructor_media_media ON season_constructor_media (media_id)',
+  );
+  late final Index idxSeasonGrandPrixLayoutsMedia = Index(
+    'idx_season_grand_prix_layouts_media',
+    'CREATE INDEX idx_season_grand_prix_layouts_media ON season_grand_prix_layouts (media_id)',
+  );
   late final VerticalSliceDao verticalSliceDao = VerticalSliceDao(
     this as GridViewDatabase,
   );
@@ -11469,6 +12690,9 @@ abstract class _$GridViewDatabase extends GeneratedDatabase {
   late final CalendarDao calendarDao = CalendarDao(this as GridViewDatabase);
   late final SeasonDao seasonDao = SeasonDao(this as GridViewDatabase);
   late final SyncMetadataDao syncMetadataDao = SyncMetadataDao(
+    this as GridViewDatabase,
+  );
+  late final SeasonMediaDao seasonMediaDao = SeasonMediaDao(
     this as GridViewDatabase,
   );
   @override
@@ -11496,6 +12720,10 @@ abstract class _$GridViewDatabase extends GeneratedDatabase {
     circuitMedia,
     grandPrixMedia,
     resourceSyncMetadata,
+    seasonDriverPortraits,
+    seasonConstructorMedia,
+    seasonGrandPrixLayouts,
+    seasonMediaCatalogs,
     idxGrandPrixSeasonStart,
     idxGrandPrixCircuitSeason,
     idxSessionsGpOrder,
@@ -11510,6 +12738,9 @@ abstract class _$GridViewDatabase extends GeneratedDatabase {
     idxGrandPrixMediaGp,
     idxResourceSyncStaleAfter,
     idxResourceSyncSeasonStale,
+    idxSeasonDriverPortraitsMedia,
+    idxSeasonConstructorMediaMedia,
+    idxSeasonGrandPrixLayoutsMedia,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -19641,6 +20872,81 @@ final class $$MediaAssetsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<
+    $SeasonDriverPortraitsTable,
+    List<SeasonDriverPortraitRow>
+  >
+  _seasonDriverPortraitsRefsTable(_$GridViewDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.seasonDriverPortraits,
+        aliasName: 'media_assets__id__season_driver_portraits__media_id',
+      );
+
+  $$SeasonDriverPortraitsTableProcessedTableManager
+  get seasonDriverPortraitsRefs {
+    final manager = $$SeasonDriverPortraitsTableTableManager(
+      $_db,
+      $_db.seasonDriverPortraits,
+    ).filter((f) => f.mediaId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _seasonDriverPortraitsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $SeasonConstructorMediaTable,
+    List<SeasonConstructorMediaRow>
+  >
+  _seasonConstructorMediaRefsTable(_$GridViewDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.seasonConstructorMedia,
+        aliasName: 'media_assets__id__season_constructor_media__media_id',
+      );
+
+  $$SeasonConstructorMediaTableProcessedTableManager
+  get seasonConstructorMediaRefs {
+    final manager = $$SeasonConstructorMediaTableTableManager(
+      $_db,
+      $_db.seasonConstructorMedia,
+    ).filter((f) => f.mediaId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _seasonConstructorMediaRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $SeasonGrandPrixLayoutsTable,
+    List<SeasonGrandPrixLayoutRow>
+  >
+  _seasonGrandPrixLayoutsRefsTable(_$GridViewDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.seasonGrandPrixLayouts,
+        aliasName: 'media_assets__id__season_grand_prix_layouts__media_id',
+      );
+
+  $$SeasonGrandPrixLayoutsTableProcessedTableManager
+  get seasonGrandPrixLayoutsRefs {
+    final manager = $$SeasonGrandPrixLayoutsTableTableManager(
+      $_db,
+      $_db.seasonGrandPrixLayouts,
+    ).filter((f) => f.mediaId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _seasonGrandPrixLayoutsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$MediaAssetsTableFilterComposer
@@ -19824,6 +21130,84 @@ class $$MediaAssetsTableFilterComposer
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return f(composer);
+  }
+
+  Expression<bool> seasonDriverPortraitsRefs(
+    Expression<bool> Function($$SeasonDriverPortraitsTableFilterComposer f) f,
+  ) {
+    final $$SeasonDriverPortraitsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.seasonDriverPortraits,
+          getReferencedColumn: (t) => t.mediaId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$SeasonDriverPortraitsTableFilterComposer(
+                $db: $db,
+                $table: $db.seasonDriverPortraits,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> seasonConstructorMediaRefs(
+    Expression<bool> Function($$SeasonConstructorMediaTableFilterComposer f) f,
+  ) {
+    final $$SeasonConstructorMediaTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.seasonConstructorMedia,
+          getReferencedColumn: (t) => t.mediaId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$SeasonConstructorMediaTableFilterComposer(
+                $db: $db,
+                $table: $db.seasonConstructorMedia,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<bool> seasonGrandPrixLayoutsRefs(
+    Expression<bool> Function($$SeasonGrandPrixLayoutsTableFilterComposer f) f,
+  ) {
+    final $$SeasonGrandPrixLayoutsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.seasonGrandPrixLayouts,
+          getReferencedColumn: (t) => t.mediaId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$SeasonGrandPrixLayoutsTableFilterComposer(
+                $db: $db,
+                $table: $db.seasonGrandPrixLayouts,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return f(composer);
   }
 }
@@ -20060,6 +21444,84 @@ class $$MediaAssetsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> seasonDriverPortraitsRefs<T extends Object>(
+    Expression<T> Function($$SeasonDriverPortraitsTableAnnotationComposer a) f,
+  ) {
+    final $$SeasonDriverPortraitsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.seasonDriverPortraits,
+          getReferencedColumn: (t) => t.mediaId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$SeasonDriverPortraitsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.seasonDriverPortraits,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> seasonConstructorMediaRefs<T extends Object>(
+    Expression<T> Function($$SeasonConstructorMediaTableAnnotationComposer a) f,
+  ) {
+    final $$SeasonConstructorMediaTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.seasonConstructorMedia,
+          getReferencedColumn: (t) => t.mediaId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$SeasonConstructorMediaTableAnnotationComposer(
+                $db: $db,
+                $table: $db.seasonConstructorMedia,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> seasonGrandPrixLayoutsRefs<T extends Object>(
+    Expression<T> Function($$SeasonGrandPrixLayoutsTableAnnotationComposer a) f,
+  ) {
+    final $$SeasonGrandPrixLayoutsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.seasonGrandPrixLayouts,
+          getReferencedColumn: (t) => t.mediaId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$SeasonGrandPrixLayoutsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.seasonGrandPrixLayouts,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$MediaAssetsTableTableManager
@@ -20081,6 +21543,9 @@ class $$MediaAssetsTableTableManager
             bool constructorMediaRefs,
             bool circuitMediaRefs,
             bool grandPrixMediaRefs,
+            bool seasonDriverPortraitsRefs,
+            bool seasonConstructorMediaRefs,
+            bool seasonGrandPrixLayoutsRefs,
           })
         > {
   $$MediaAssetsTableTableManager(_$GridViewDatabase db, $MediaAssetsTable table)
@@ -20161,6 +21626,9 @@ class $$MediaAssetsTableTableManager
                 constructorMediaRefs = false,
                 circuitMediaRefs = false,
                 grandPrixMediaRefs = false,
+                seasonDriverPortraitsRefs = false,
+                seasonConstructorMediaRefs = false,
+                seasonGrandPrixLayoutsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -20170,6 +21638,9 @@ class $$MediaAssetsTableTableManager
                     if (constructorMediaRefs) db.constructorMedia,
                     if (circuitMediaRefs) db.circuitMedia,
                     if (grandPrixMediaRefs) db.grandPrixMedia,
+                    if (seasonDriverPortraitsRefs) db.seasonDriverPortraits,
+                    if (seasonConstructorMediaRefs) db.seasonConstructorMedia,
+                    if (seasonGrandPrixLayoutsRefs) db.seasonGrandPrixLayouts,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -20279,6 +21750,69 @@ class $$MediaAssetsTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (seasonDriverPortraitsRefs)
+                        await $_getPrefetchedData<
+                          MediaAssetRow,
+                          $MediaAssetsTable,
+                          SeasonDriverPortraitRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MediaAssetsTableReferences
+                              ._seasonDriverPortraitsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MediaAssetsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).seasonDriverPortraitsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.mediaId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (seasonConstructorMediaRefs)
+                        await $_getPrefetchedData<
+                          MediaAssetRow,
+                          $MediaAssetsTable,
+                          SeasonConstructorMediaRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MediaAssetsTableReferences
+                              ._seasonConstructorMediaRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MediaAssetsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).seasonConstructorMediaRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.mediaId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (seasonGrandPrixLayoutsRefs)
+                        await $_getPrefetchedData<
+                          MediaAssetRow,
+                          $MediaAssetsTable,
+                          SeasonGrandPrixLayoutRow
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MediaAssetsTableReferences
+                              ._seasonGrandPrixLayoutsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MediaAssetsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).seasonGrandPrixLayoutsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.mediaId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -20305,6 +21839,9 @@ typedef $$MediaAssetsTableProcessedTableManager =
         bool constructorMediaRefs,
         bool circuitMediaRefs,
         bool grandPrixMediaRefs,
+        bool seasonDriverPortraitsRefs,
+        bool seasonConstructorMediaRefs,
+        bool seasonGrandPrixLayoutsRefs,
       })
     >;
 typedef $$MediaAssetVariantsTableCreateCompanionBuilder =
@@ -22536,6 +24073,1128 @@ typedef $$ResourceSyncMetadataTableProcessedTableManager =
       ResourceSyncMetadataRow,
       PrefetchHooks Function()
     >;
+typedef $$SeasonDriverPortraitsTableCreateCompanionBuilder =
+    SeasonDriverPortraitsCompanion Function({
+      required int season,
+      required String driverId,
+      required String constructorId,
+      required String mediaId,
+      Value<int> rowid,
+    });
+typedef $$SeasonDriverPortraitsTableUpdateCompanionBuilder =
+    SeasonDriverPortraitsCompanion Function({
+      Value<int> season,
+      Value<String> driverId,
+      Value<String> constructorId,
+      Value<String> mediaId,
+      Value<int> rowid,
+    });
+
+final class $$SeasonDriverPortraitsTableReferences
+    extends
+        BaseReferences<
+          _$GridViewDatabase,
+          $SeasonDriverPortraitsTable,
+          SeasonDriverPortraitRow
+        > {
+  $$SeasonDriverPortraitsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $MediaAssetsTable _mediaIdTable(_$GridViewDatabase db) => db
+      .mediaAssets
+      .createAlias('season_driver_portraits__media_id__media_assets__id');
+
+  $$MediaAssetsTableProcessedTableManager get mediaId {
+    final $_column = $_itemColumn<String>('media_id')!;
+
+    final manager = $$MediaAssetsTableTableManager(
+      $_db,
+      $_db.mediaAssets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_mediaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SeasonDriverPortraitsTableFilterComposer
+    extends Composer<_$GridViewDatabase, $SeasonDriverPortraitsTable> {
+  $$SeasonDriverPortraitsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get season => $composableBuilder(
+    column: $table.season,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get driverId => $composableBuilder(
+    column: $table.driverId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get constructorId => $composableBuilder(
+    column: $table.constructorId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$MediaAssetsTableFilterComposer get mediaId {
+    final $$MediaAssetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaAssets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaAssetsTableFilterComposer(
+            $db: $db,
+            $table: $db.mediaAssets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SeasonDriverPortraitsTableOrderingComposer
+    extends Composer<_$GridViewDatabase, $SeasonDriverPortraitsTable> {
+  $$SeasonDriverPortraitsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get season => $composableBuilder(
+    column: $table.season,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get driverId => $composableBuilder(
+    column: $table.driverId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get constructorId => $composableBuilder(
+    column: $table.constructorId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$MediaAssetsTableOrderingComposer get mediaId {
+    final $$MediaAssetsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaAssets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaAssetsTableOrderingComposer(
+            $db: $db,
+            $table: $db.mediaAssets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SeasonDriverPortraitsTableAnnotationComposer
+    extends Composer<_$GridViewDatabase, $SeasonDriverPortraitsTable> {
+  $$SeasonDriverPortraitsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get season =>
+      $composableBuilder(column: $table.season, builder: (column) => column);
+
+  GeneratedColumn<String> get driverId =>
+      $composableBuilder(column: $table.driverId, builder: (column) => column);
+
+  GeneratedColumn<String> get constructorId => $composableBuilder(
+    column: $table.constructorId,
+    builder: (column) => column,
+  );
+
+  $$MediaAssetsTableAnnotationComposer get mediaId {
+    final $$MediaAssetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaAssets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaAssetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.mediaAssets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SeasonDriverPortraitsTableTableManager
+    extends
+        RootTableManager<
+          _$GridViewDatabase,
+          $SeasonDriverPortraitsTable,
+          SeasonDriverPortraitRow,
+          $$SeasonDriverPortraitsTableFilterComposer,
+          $$SeasonDriverPortraitsTableOrderingComposer,
+          $$SeasonDriverPortraitsTableAnnotationComposer,
+          $$SeasonDriverPortraitsTableCreateCompanionBuilder,
+          $$SeasonDriverPortraitsTableUpdateCompanionBuilder,
+          (SeasonDriverPortraitRow, $$SeasonDriverPortraitsTableReferences),
+          SeasonDriverPortraitRow,
+          PrefetchHooks Function({bool mediaId})
+        > {
+  $$SeasonDriverPortraitsTableTableManager(
+    _$GridViewDatabase db,
+    $SeasonDriverPortraitsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SeasonDriverPortraitsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$SeasonDriverPortraitsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$SeasonDriverPortraitsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> season = const Value.absent(),
+                Value<String> driverId = const Value.absent(),
+                Value<String> constructorId = const Value.absent(),
+                Value<String> mediaId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SeasonDriverPortraitsCompanion(
+                season: season,
+                driverId: driverId,
+                constructorId: constructorId,
+                mediaId: mediaId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int season,
+                required String driverId,
+                required String constructorId,
+                required String mediaId,
+                Value<int> rowid = const Value.absent(),
+              }) => SeasonDriverPortraitsCompanion.insert(
+                season: season,
+                driverId: driverId,
+                constructorId: constructorId,
+                mediaId: mediaId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$SeasonDriverPortraitsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({mediaId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (mediaId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.mediaId,
+                                referencedTable:
+                                    $$SeasonDriverPortraitsTableReferences
+                                        ._mediaIdTable(db),
+                                referencedColumn:
+                                    $$SeasonDriverPortraitsTableReferences
+                                        ._mediaIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SeasonDriverPortraitsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$GridViewDatabase,
+      $SeasonDriverPortraitsTable,
+      SeasonDriverPortraitRow,
+      $$SeasonDriverPortraitsTableFilterComposer,
+      $$SeasonDriverPortraitsTableOrderingComposer,
+      $$SeasonDriverPortraitsTableAnnotationComposer,
+      $$SeasonDriverPortraitsTableCreateCompanionBuilder,
+      $$SeasonDriverPortraitsTableUpdateCompanionBuilder,
+      (SeasonDriverPortraitRow, $$SeasonDriverPortraitsTableReferences),
+      SeasonDriverPortraitRow,
+      PrefetchHooks Function({bool mediaId})
+    >;
+typedef $$SeasonConstructorMediaTableCreateCompanionBuilder =
+    SeasonConstructorMediaCompanion Function({
+      required int season,
+      required String constructorId,
+      required String kind,
+      required String mediaId,
+      Value<int> rowid,
+    });
+typedef $$SeasonConstructorMediaTableUpdateCompanionBuilder =
+    SeasonConstructorMediaCompanion Function({
+      Value<int> season,
+      Value<String> constructorId,
+      Value<String> kind,
+      Value<String> mediaId,
+      Value<int> rowid,
+    });
+
+final class $$SeasonConstructorMediaTableReferences
+    extends
+        BaseReferences<
+          _$GridViewDatabase,
+          $SeasonConstructorMediaTable,
+          SeasonConstructorMediaRow
+        > {
+  $$SeasonConstructorMediaTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $MediaAssetsTable _mediaIdTable(_$GridViewDatabase db) => db
+      .mediaAssets
+      .createAlias('season_constructor_media__media_id__media_assets__id');
+
+  $$MediaAssetsTableProcessedTableManager get mediaId {
+    final $_column = $_itemColumn<String>('media_id')!;
+
+    final manager = $$MediaAssetsTableTableManager(
+      $_db,
+      $_db.mediaAssets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_mediaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SeasonConstructorMediaTableFilterComposer
+    extends Composer<_$GridViewDatabase, $SeasonConstructorMediaTable> {
+  $$SeasonConstructorMediaTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get season => $composableBuilder(
+    column: $table.season,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get constructorId => $composableBuilder(
+    column: $table.constructorId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$MediaAssetsTableFilterComposer get mediaId {
+    final $$MediaAssetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaAssets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaAssetsTableFilterComposer(
+            $db: $db,
+            $table: $db.mediaAssets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SeasonConstructorMediaTableOrderingComposer
+    extends Composer<_$GridViewDatabase, $SeasonConstructorMediaTable> {
+  $$SeasonConstructorMediaTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get season => $composableBuilder(
+    column: $table.season,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get constructorId => $composableBuilder(
+    column: $table.constructorId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$MediaAssetsTableOrderingComposer get mediaId {
+    final $$MediaAssetsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaAssets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaAssetsTableOrderingComposer(
+            $db: $db,
+            $table: $db.mediaAssets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SeasonConstructorMediaTableAnnotationComposer
+    extends Composer<_$GridViewDatabase, $SeasonConstructorMediaTable> {
+  $$SeasonConstructorMediaTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get season =>
+      $composableBuilder(column: $table.season, builder: (column) => column);
+
+  GeneratedColumn<String> get constructorId => $composableBuilder(
+    column: $table.constructorId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  $$MediaAssetsTableAnnotationComposer get mediaId {
+    final $$MediaAssetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaAssets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaAssetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.mediaAssets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SeasonConstructorMediaTableTableManager
+    extends
+        RootTableManager<
+          _$GridViewDatabase,
+          $SeasonConstructorMediaTable,
+          SeasonConstructorMediaRow,
+          $$SeasonConstructorMediaTableFilterComposer,
+          $$SeasonConstructorMediaTableOrderingComposer,
+          $$SeasonConstructorMediaTableAnnotationComposer,
+          $$SeasonConstructorMediaTableCreateCompanionBuilder,
+          $$SeasonConstructorMediaTableUpdateCompanionBuilder,
+          (SeasonConstructorMediaRow, $$SeasonConstructorMediaTableReferences),
+          SeasonConstructorMediaRow,
+          PrefetchHooks Function({bool mediaId})
+        > {
+  $$SeasonConstructorMediaTableTableManager(
+    _$GridViewDatabase db,
+    $SeasonConstructorMediaTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SeasonConstructorMediaTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$SeasonConstructorMediaTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$SeasonConstructorMediaTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> season = const Value.absent(),
+                Value<String> constructorId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> mediaId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SeasonConstructorMediaCompanion(
+                season: season,
+                constructorId: constructorId,
+                kind: kind,
+                mediaId: mediaId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int season,
+                required String constructorId,
+                required String kind,
+                required String mediaId,
+                Value<int> rowid = const Value.absent(),
+              }) => SeasonConstructorMediaCompanion.insert(
+                season: season,
+                constructorId: constructorId,
+                kind: kind,
+                mediaId: mediaId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$SeasonConstructorMediaTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({mediaId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (mediaId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.mediaId,
+                                referencedTable:
+                                    $$SeasonConstructorMediaTableReferences
+                                        ._mediaIdTable(db),
+                                referencedColumn:
+                                    $$SeasonConstructorMediaTableReferences
+                                        ._mediaIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SeasonConstructorMediaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$GridViewDatabase,
+      $SeasonConstructorMediaTable,
+      SeasonConstructorMediaRow,
+      $$SeasonConstructorMediaTableFilterComposer,
+      $$SeasonConstructorMediaTableOrderingComposer,
+      $$SeasonConstructorMediaTableAnnotationComposer,
+      $$SeasonConstructorMediaTableCreateCompanionBuilder,
+      $$SeasonConstructorMediaTableUpdateCompanionBuilder,
+      (SeasonConstructorMediaRow, $$SeasonConstructorMediaTableReferences),
+      SeasonConstructorMediaRow,
+      PrefetchHooks Function({bool mediaId})
+    >;
+typedef $$SeasonGrandPrixLayoutsTableCreateCompanionBuilder =
+    SeasonGrandPrixLayoutsCompanion Function({
+      required int season,
+      required int round,
+      required String circuitId,
+      required String mediaId,
+      Value<int> rowid,
+    });
+typedef $$SeasonGrandPrixLayoutsTableUpdateCompanionBuilder =
+    SeasonGrandPrixLayoutsCompanion Function({
+      Value<int> season,
+      Value<int> round,
+      Value<String> circuitId,
+      Value<String> mediaId,
+      Value<int> rowid,
+    });
+
+final class $$SeasonGrandPrixLayoutsTableReferences
+    extends
+        BaseReferences<
+          _$GridViewDatabase,
+          $SeasonGrandPrixLayoutsTable,
+          SeasonGrandPrixLayoutRow
+        > {
+  $$SeasonGrandPrixLayoutsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $MediaAssetsTable _mediaIdTable(_$GridViewDatabase db) => db
+      .mediaAssets
+      .createAlias('season_grand_prix_layouts__media_id__media_assets__id');
+
+  $$MediaAssetsTableProcessedTableManager get mediaId {
+    final $_column = $_itemColumn<String>('media_id')!;
+
+    final manager = $$MediaAssetsTableTableManager(
+      $_db,
+      $_db.mediaAssets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_mediaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SeasonGrandPrixLayoutsTableFilterComposer
+    extends Composer<_$GridViewDatabase, $SeasonGrandPrixLayoutsTable> {
+  $$SeasonGrandPrixLayoutsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get season => $composableBuilder(
+    column: $table.season,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get round => $composableBuilder(
+    column: $table.round,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get circuitId => $composableBuilder(
+    column: $table.circuitId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$MediaAssetsTableFilterComposer get mediaId {
+    final $$MediaAssetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaAssets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaAssetsTableFilterComposer(
+            $db: $db,
+            $table: $db.mediaAssets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SeasonGrandPrixLayoutsTableOrderingComposer
+    extends Composer<_$GridViewDatabase, $SeasonGrandPrixLayoutsTable> {
+  $$SeasonGrandPrixLayoutsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get season => $composableBuilder(
+    column: $table.season,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get round => $composableBuilder(
+    column: $table.round,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get circuitId => $composableBuilder(
+    column: $table.circuitId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$MediaAssetsTableOrderingComposer get mediaId {
+    final $$MediaAssetsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaAssets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaAssetsTableOrderingComposer(
+            $db: $db,
+            $table: $db.mediaAssets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SeasonGrandPrixLayoutsTableAnnotationComposer
+    extends Composer<_$GridViewDatabase, $SeasonGrandPrixLayoutsTable> {
+  $$SeasonGrandPrixLayoutsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get season =>
+      $composableBuilder(column: $table.season, builder: (column) => column);
+
+  GeneratedColumn<int> get round =>
+      $composableBuilder(column: $table.round, builder: (column) => column);
+
+  GeneratedColumn<String> get circuitId =>
+      $composableBuilder(column: $table.circuitId, builder: (column) => column);
+
+  $$MediaAssetsTableAnnotationComposer get mediaId {
+    final $$MediaAssetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.mediaId,
+      referencedTable: $db.mediaAssets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MediaAssetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.mediaAssets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SeasonGrandPrixLayoutsTableTableManager
+    extends
+        RootTableManager<
+          _$GridViewDatabase,
+          $SeasonGrandPrixLayoutsTable,
+          SeasonGrandPrixLayoutRow,
+          $$SeasonGrandPrixLayoutsTableFilterComposer,
+          $$SeasonGrandPrixLayoutsTableOrderingComposer,
+          $$SeasonGrandPrixLayoutsTableAnnotationComposer,
+          $$SeasonGrandPrixLayoutsTableCreateCompanionBuilder,
+          $$SeasonGrandPrixLayoutsTableUpdateCompanionBuilder,
+          (SeasonGrandPrixLayoutRow, $$SeasonGrandPrixLayoutsTableReferences),
+          SeasonGrandPrixLayoutRow,
+          PrefetchHooks Function({bool mediaId})
+        > {
+  $$SeasonGrandPrixLayoutsTableTableManager(
+    _$GridViewDatabase db,
+    $SeasonGrandPrixLayoutsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SeasonGrandPrixLayoutsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$SeasonGrandPrixLayoutsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$SeasonGrandPrixLayoutsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> season = const Value.absent(),
+                Value<int> round = const Value.absent(),
+                Value<String> circuitId = const Value.absent(),
+                Value<String> mediaId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SeasonGrandPrixLayoutsCompanion(
+                season: season,
+                round: round,
+                circuitId: circuitId,
+                mediaId: mediaId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int season,
+                required int round,
+                required String circuitId,
+                required String mediaId,
+                Value<int> rowid = const Value.absent(),
+              }) => SeasonGrandPrixLayoutsCompanion.insert(
+                season: season,
+                round: round,
+                circuitId: circuitId,
+                mediaId: mediaId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$SeasonGrandPrixLayoutsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({mediaId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (mediaId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.mediaId,
+                                referencedTable:
+                                    $$SeasonGrandPrixLayoutsTableReferences
+                                        ._mediaIdTable(db),
+                                referencedColumn:
+                                    $$SeasonGrandPrixLayoutsTableReferences
+                                        ._mediaIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SeasonGrandPrixLayoutsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$GridViewDatabase,
+      $SeasonGrandPrixLayoutsTable,
+      SeasonGrandPrixLayoutRow,
+      $$SeasonGrandPrixLayoutsTableFilterComposer,
+      $$SeasonGrandPrixLayoutsTableOrderingComposer,
+      $$SeasonGrandPrixLayoutsTableAnnotationComposer,
+      $$SeasonGrandPrixLayoutsTableCreateCompanionBuilder,
+      $$SeasonGrandPrixLayoutsTableUpdateCompanionBuilder,
+      (SeasonGrandPrixLayoutRow, $$SeasonGrandPrixLayoutsTableReferences),
+      SeasonGrandPrixLayoutRow,
+      PrefetchHooks Function({bool mediaId})
+    >;
+typedef $$SeasonMediaCatalogsTableCreateCompanionBuilder =
+    SeasonMediaCatalogsCompanion Function({
+      Value<int> season,
+      Value<String?> catalogVersion,
+    });
+typedef $$SeasonMediaCatalogsTableUpdateCompanionBuilder =
+    SeasonMediaCatalogsCompanion Function({
+      Value<int> season,
+      Value<String?> catalogVersion,
+    });
+
+class $$SeasonMediaCatalogsTableFilterComposer
+    extends Composer<_$GridViewDatabase, $SeasonMediaCatalogsTable> {
+  $$SeasonMediaCatalogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get season => $composableBuilder(
+    column: $table.season,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get catalogVersion => $composableBuilder(
+    column: $table.catalogVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SeasonMediaCatalogsTableOrderingComposer
+    extends Composer<_$GridViewDatabase, $SeasonMediaCatalogsTable> {
+  $$SeasonMediaCatalogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get season => $composableBuilder(
+    column: $table.season,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get catalogVersion => $composableBuilder(
+    column: $table.catalogVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SeasonMediaCatalogsTableAnnotationComposer
+    extends Composer<_$GridViewDatabase, $SeasonMediaCatalogsTable> {
+  $$SeasonMediaCatalogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get season =>
+      $composableBuilder(column: $table.season, builder: (column) => column);
+
+  GeneratedColumn<String> get catalogVersion => $composableBuilder(
+    column: $table.catalogVersion,
+    builder: (column) => column,
+  );
+}
+
+class $$SeasonMediaCatalogsTableTableManager
+    extends
+        RootTableManager<
+          _$GridViewDatabase,
+          $SeasonMediaCatalogsTable,
+          SeasonMediaCatalogRow,
+          $$SeasonMediaCatalogsTableFilterComposer,
+          $$SeasonMediaCatalogsTableOrderingComposer,
+          $$SeasonMediaCatalogsTableAnnotationComposer,
+          $$SeasonMediaCatalogsTableCreateCompanionBuilder,
+          $$SeasonMediaCatalogsTableUpdateCompanionBuilder,
+          (
+            SeasonMediaCatalogRow,
+            BaseReferences<
+              _$GridViewDatabase,
+              $SeasonMediaCatalogsTable,
+              SeasonMediaCatalogRow
+            >,
+          ),
+          SeasonMediaCatalogRow,
+          PrefetchHooks Function()
+        > {
+  $$SeasonMediaCatalogsTableTableManager(
+    _$GridViewDatabase db,
+    $SeasonMediaCatalogsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SeasonMediaCatalogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SeasonMediaCatalogsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$SeasonMediaCatalogsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> season = const Value.absent(),
+                Value<String?> catalogVersion = const Value.absent(),
+              }) => SeasonMediaCatalogsCompanion(
+                season: season,
+                catalogVersion: catalogVersion,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> season = const Value.absent(),
+                Value<String?> catalogVersion = const Value.absent(),
+              }) => SeasonMediaCatalogsCompanion.insert(
+                season: season,
+                catalogVersion: catalogVersion,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SeasonMediaCatalogsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$GridViewDatabase,
+      $SeasonMediaCatalogsTable,
+      SeasonMediaCatalogRow,
+      $$SeasonMediaCatalogsTableFilterComposer,
+      $$SeasonMediaCatalogsTableOrderingComposer,
+      $$SeasonMediaCatalogsTableAnnotationComposer,
+      $$SeasonMediaCatalogsTableCreateCompanionBuilder,
+      $$SeasonMediaCatalogsTableUpdateCompanionBuilder,
+      (
+        SeasonMediaCatalogRow,
+        BaseReferences<
+          _$GridViewDatabase,
+          $SeasonMediaCatalogsTable,
+          SeasonMediaCatalogRow
+        >,
+      ),
+      SeasonMediaCatalogRow,
+      PrefetchHooks Function()
+    >;
 
 class $GridViewDatabaseManager {
   final _$GridViewDatabase _db;
@@ -22583,4 +25242,18 @@ class $GridViewDatabaseManager {
       $$GrandPrixMediaTableTableManager(_db, _db.grandPrixMedia);
   $$ResourceSyncMetadataTableTableManager get resourceSyncMetadata =>
       $$ResourceSyncMetadataTableTableManager(_db, _db.resourceSyncMetadata);
+  $$SeasonDriverPortraitsTableTableManager get seasonDriverPortraits =>
+      $$SeasonDriverPortraitsTableTableManager(_db, _db.seasonDriverPortraits);
+  $$SeasonConstructorMediaTableTableManager get seasonConstructorMedia =>
+      $$SeasonConstructorMediaTableTableManager(
+        _db,
+        _db.seasonConstructorMedia,
+      );
+  $$SeasonGrandPrixLayoutsTableTableManager get seasonGrandPrixLayouts =>
+      $$SeasonGrandPrixLayoutsTableTableManager(
+        _db,
+        _db.seasonGrandPrixLayouts,
+      );
+  $$SeasonMediaCatalogsTableTableManager get seasonMediaCatalogs =>
+      $$SeasonMediaCatalogsTableTableManager(_db, _db.seasonMediaCatalogs);
 }

@@ -43,6 +43,10 @@ import { CutoverPreparationService } from './publication/cutover/service';
 import { SnapshotPublisher } from './publication/publisher';
 import { freshnessPolicyFor } from './publication/sequenced/freshness-horizon';
 import { SequencedPublicationService } from './publication/sequenced/service';
+import {
+  CutoverPausedCuratedMediaCommands,
+  type CuratedMediaCommands,
+} from './publication/sequenced/curated-media';
 import { handlePublicRequest } from './public/router';
 import {
   controlledSourceTransport,
@@ -160,7 +164,11 @@ export default {
       const purger = resolveCachePurger(env, config);
       const authority = resolvePublicationAuthority(env, config);
       const validator = env.__SNAPSHOT_VALIDATOR ?? runtimeSnapshotValidator;
-      const { commands: publisher, guarded } = buildPublicationCommands(
+      const {
+        commands: publisher,
+        guarded,
+        media: curatedMedia,
+      } = buildPublicationCommands(
         authority,
         config,
         storage,
@@ -210,6 +218,7 @@ export default {
           logger,
           requestId,
           purgeOrigin: url.origin,
+          curatedMedia,
           // Always constructed, and disabled by its own gate: with no cutover
           // control set it refuses every operation before reading anything.
           cutover: new CutoverPreparationService({
@@ -662,6 +671,7 @@ function buildPublicationCommands(
         new UnavailableSequencerPublicationCommands(),
       ),
       guarded: null,
+      media: null,
     };
   }
   const legacy = new SnapshotPublisher(
@@ -672,7 +682,11 @@ function buildPublicationCommands(
     purgeOrigin,
   );
   if (authority.mode !== 'sequencer') {
-    return { commands: closedForCutover(control, legacy), guarded: null };
+    return {
+      commands: closedForCutover(control, legacy),
+      guarded: null,
+      media: null,
+    };
   }
   const sequenced = (fallback: PublicationCommands) =>
     new SequencedPublicationService({
@@ -690,15 +704,25 @@ function buildPublicationCommands(
     const service = sequenced(
       new CutoverPausedPublicationCommands(legacy, control.season),
     );
-    return { commands: service, guarded: service };
+    return { commands: service, guarded: service, media: service };
   }
   const service = sequenced(legacy);
-  return { commands: closedForCutover(control, service), guarded: service };
+  return {
+    commands: closedForCutover(control, service),
+    guarded: service,
+    // Paused for the named season exactly where ordinary publication is.
+    media:
+      control.kind === 'disabled'
+        ? service
+        : new CutoverPausedCuratedMediaCommands(service, control.season),
+  };
 }
 
 interface PublicationSurface {
   readonly commands: PublicationCommands;
   readonly guarded: GuardedPublicationCommands | null;
+  /** Season media operations (ADR 0032 D12); sequencer authority only. */
+  readonly media: CuratedMediaCommands | null;
 }
 
 /**

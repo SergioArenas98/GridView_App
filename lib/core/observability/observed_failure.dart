@@ -70,6 +70,7 @@ enum ObservedFeature {
   constructors,
   circuits,
   content,
+  media,
   settings,
   other;
 
@@ -95,6 +96,7 @@ enum ObservedFeature {
       'constructors' || 'constructor' => constructors,
       'circuits' || 'circuit' => circuits,
       'content' => content,
+      'media' => media,
       _ => other,
     };
   }
