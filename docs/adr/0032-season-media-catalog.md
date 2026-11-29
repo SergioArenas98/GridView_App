@@ -738,6 +738,14 @@ too.
      host, at the cost of Worker invocations and a binding.
 
   `r2.dev` URLs are not a production option. The domain is chosen in M9.
+
+  **M9 decision (2026-11-29):** option 2, a `/media/*` route on the existing
+  API Worker with an optional `MEDIA_BUCKET` binding. No zone exists, Workers
+  Paid already covers the requests, and with no edge cache on `workers.dev` an
+  urgent withdrawal is an object deletion. Descriptor objects live at
+  `media/descriptors/<asset-id>/<version>.json`, keyed by id alone so an earlier
+  version is found even when a later one names another entity. Provisioning
+  stays a separate, authorised step (GridView_Media.md §18).
 - **Upload and verification:**
   1. `publishMedia` gains a real store adapter for staging first (production
      stays refused by default);
@@ -766,6 +774,10 @@ too.
   2. extend the rights record with `sourceSha256`, so a master in an external
      workspace is pinned by content;
   3. reword the schema note that allows committed owned masters.
+
+  **M8 (2026-11-29):** implemented as recommended. `sourceSha256` is optional
+  in the schema and required by publication whenever `--masters` is given. The
+  workspace layout and importer commands are in GridView_Media.md §18.
 
   This keeps one register, one gate and reproducible processing, because the
   same master hash gives the same output on the canonical platform.

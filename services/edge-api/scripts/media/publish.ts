@@ -3,7 +3,13 @@ import {
   objectInventory,
   type MediaAssetFragment,
 } from './manifest.ts';
-import { processMaster, type ProcessedAsset } from './process.ts';
+import {
+  descriptorObject,
+  priorDescriptorKeys,
+  subjectChange,
+  type DescriptorObject,
+} from './descriptor.ts';
+import { processMaster, sha256, type ProcessedAsset } from './process.ts';
 import {
   decideRights,
   type IntendedUse,
@@ -25,6 +31,10 @@ export interface MediaObjectStore {
   head(objectKey: string): Promise<{ contentHash: string } | null>;
 
   put(objectKey: string, bytes: Buffer, contentType: string): Promise<void>;
+
+  /// The bytes at [objectKey], or `null` when the key is free. Used to read
+  /// earlier descriptors of the same asset id (ADR 0032 D2).
+  get(objectKey: string): Promise<Buffer | null>;
 }
 
 /// Reads a source master. Injected so a test needs no fixture on disk and a
@@ -47,6 +57,10 @@ export interface PublicationRequest {
   /// Explicit operator authorisation for a production write. Production is
   /// refused without it even when `upload` is true.
   readonly productionAuthorised?: boolean;
+  /// Every record must carry `sourceSha256`. Set when masters come from an
+  /// external `--masters` root (ADR 0032 D10). A record that carries the hash is
+  /// verified either way.
+  readonly requireSourceSha256?: boolean;
 }
 
 export type PublicationOutcome = 'dry-run' | 'uploaded' | 'refused' | 'blocked';
@@ -67,7 +81,14 @@ export interface PublicationReport {
   readonly refusals: readonly RightsRefusal[];
   /// Planned keys claimed more than once; non-empty only for that refusal.
   readonly keyCollisions: readonly ObjectKeyCollision[];
+  /// One immutable descriptor object per `id@version` (ADR 0032 D2, D9).
+  readonly descriptors: readonly DescriptorRecord[];
   readonly reason: string | null;
+}
+
+export interface DescriptorRecord {
+  readonly objectKey: string;
+  readonly contentHash: string;
 }
 
 const CONTENT_TYPE: Record<string, string> = {
@@ -101,6 +122,7 @@ export async function publishMedia(
     upload = false,
     store,
     productionAuthorised = false,
+    requireSourceSha256 = false,
   } = request;
 
   const empty = {
@@ -109,6 +131,7 @@ export async function publishMedia(
     assets: [] as MediaAssetFragment[],
     objects: [] as ReturnType<typeof objectInventory>,
     keyCollisions: [] as ObjectKeyCollision[],
+    descriptors: [] as DescriptorRecord[],
   };
 
   if (!isHttpsUrl(publicBaseUrl)) {
@@ -155,6 +178,14 @@ export async function publishMedia(
     } else {
       refusals.push(...decision.refusals);
     }
+    if (requireSourceSha256 && record.sourceSha256 === undefined) {
+      refusals.push({
+        assetId: record.assetId,
+        code: 'source-sha256-missing',
+        detail:
+          'Masters come from an external masters root, so the record must pin the master with sourceSha256.',
+      });
+    }
   }
   if (refusals.length > 0) {
     return {
@@ -165,12 +196,32 @@ export async function publishMedia(
     };
   }
 
-  // 2. Process every approved master.
-  const processed: ProcessedAsset[] = [];
+  // 2. Read every approved master and check its pinned hash before anything is
+  // processed, then process. A changed master refuses the whole run.
+  const masters: Buffer[] = [];
   for (const record of approved) {
-    processed.push(
-      await processMaster(await readMaster(record.sourceFile), record),
-    );
+    const bytes = await readMaster(record.sourceFile);
+    const actual = sha256(bytes);
+    if (record.sourceSha256 !== undefined && record.sourceSha256 !== actual) {
+      refusals.push({
+        assetId: record.assetId,
+        code: 'source-sha256-mismatch',
+        detail: `The master's SHA-256 is ${actual}, not the approved ${record.sourceSha256}.`,
+      });
+    }
+    masters.push(bytes);
+  }
+  if (refusals.length > 0) {
+    return {
+      ...empty,
+      outcome: 'refused',
+      refusals,
+      reason: `${refusals.length} master hash refusal(s); the publication is blocked in full.`,
+    };
+  }
+  const processed: ProcessedAsset[] = [];
+  for (const [index, record] of approved.entries()) {
+    processed.push(await processMaster(masters[index]!, record));
   }
 
   // 3. Every planned key exactly once. Checked for dry-run and upload alike and
@@ -194,65 +245,116 @@ export async function publishMedia(
     manifestFragment(asset, publicBaseUrl),
   );
   const objects = objectInventory(processed);
+  const descriptors = processed.map((asset, index) =>
+    descriptorObject(asset, assets[index]!),
+  );
+  const planned = {
+    target,
+    assets,
+    objects,
+    refusals: [] as RightsRefusal[],
+    keyCollisions: [] as ObjectKeyCollision[],
+    descriptors: descriptors.map(({ objectKey, contentHash }) => ({
+      objectKey,
+      contentHash,
+    })),
+  };
 
   if (!upload) {
-    return {
-      outcome: 'dry-run',
-      target,
-      uploaded: false,
-      assets,
-      objects,
-      refusals: [],
-      keyCollisions: [],
-      reason: null,
-    };
+    return { ...planned, outcome: 'dry-run', uploaded: false, reason: null };
   }
 
-  // 4. Immutability, checked across the whole set before the first write, so a
-  // conflict cannot leave half a version uploaded.
+  // 4. Immutability and subject identity, checked across the whole set before
+  // the first write, so a conflict cannot leave half a version uploaded.
   const objectStore = store!;
-  for (const asset of processed) {
-    for (const variant of asset.variants) {
-      const existing = await objectStore.head(variant.objectKey);
-      if (existing && existing.contentHash !== variant.contentHash) {
-        return {
-          outcome: 'blocked',
-          target,
-          uploaded: false,
-          assets,
-          objects,
-          refusals: [],
-          keyCollisions: [],
-          reason: `Object "${variant.objectKey}" already exists with different content. Immutable objects are never overwritten; bump the asset version instead.`,
-        };
-      }
-    }
+  const blocked = await firstConflict(objectStore, processed, descriptors);
+  if (blocked !== null) {
+    return { ...planned, outcome: 'blocked', uploaded: false, reason: blocked };
   }
 
-  // 5. Write. Identical content at an existing key is a no-op rather than a
-  // conflict, which keeps a re-run idempotent.
-  for (const asset of processed) {
+  // 5. Write each asset's variants, then its descriptor last, verifying every
+  // put by content hash. Identical content at an existing key is a no-op, which
+  // keeps a re-run idempotent. A descriptor exists only once all of its objects
+  // are verified.
+  for (const [index, asset] of processed.entries()) {
     for (const variant of asset.variants) {
-      const existing = await objectStore.head(variant.objectKey);
-      if (existing) continue;
-      await objectStore.put(
+      await putVerified(
+        objectStore,
         variant.objectKey,
         variant.bytes,
+        variant.contentHash,
         CONTENT_TYPE[variant.format] ?? 'application/octet-stream',
       );
     }
+    const descriptor = descriptors[index]!;
+    await putVerified(
+      objectStore,
+      descriptor.objectKey,
+      descriptor.bytes,
+      descriptor.contentHash,
+      'application/json',
+    );
   }
 
-  return {
-    outcome: 'uploaded',
-    target,
-    uploaded: true,
-    assets,
-    objects,
-    refusals: [],
-    keyCollisions: [],
-    reason: null,
-  };
+  return { ...planned, outcome: 'uploaded', uploaded: true, reason: null };
+}
+
+/// Why the upload must not start, or `null`: an existing variant or descriptor
+/// with different content, or an earlier version of the same id that names a
+/// different entity type, entity id or category.
+async function firstConflict(
+  store: MediaObjectStore,
+  processed: readonly ProcessedAsset[],
+  descriptors: readonly DescriptorObject[],
+): Promise<string | null> {
+  for (const [index, asset] of processed.entries()) {
+    const descriptor = descriptors[index]!;
+    const keys = [
+      ...asset.variants.map((v) => [v.objectKey, v.contentHash] as const),
+      [descriptor.objectKey, descriptor.contentHash] as const,
+    ];
+    for (const [objectKey, contentHash] of keys) {
+      const existing = await store.head(objectKey);
+      if (existing && existing.contentHash !== contentHash) {
+        return `Object "${objectKey}" already exists with different content. Immutable objects are never overwritten; bump the asset version instead.`;
+      }
+    }
+    for (const priorKey of priorDescriptorKeys(asset.record)) {
+      const prior = await store.get(priorKey);
+      if (prior === null) continue;
+      const change = subjectChange(prior, asset.record);
+      if (change !== null) {
+        return `Asset "${asset.assetId}" ${asset.record.version} changes its ${change} from the earlier descriptor "${priorKey}". A different subject needs a new asset id.`;
+      }
+    }
+  }
+  return null;
+}
+
+/// Puts [bytes] at [objectKey] unless identical content is already there, then
+/// confirms the stored content hash. A mismatch after a put is a hard error: the
+/// store did not keep what was sent.
+async function putVerified(
+  store: MediaObjectStore,
+  objectKey: string,
+  bytes: Buffer,
+  contentHash: string,
+  contentType: string,
+): Promise<void> {
+  const existing = await store.head(objectKey);
+  if (existing?.contentHash === contentHash) return;
+  if (existing) {
+    throw new Error(
+      `Object "${objectKey}" changed during the upload; refusing to overwrite it.`,
+    );
+  }
+  await store.put(objectKey, bytes, contentType);
+  const stored = await store.head(objectKey);
+  if (stored?.contentHash !== contentHash) {
+    throw new Error(
+      `Object "${objectKey}" failed verification after upload: expected ${contentHash}, found ${stored?.contentHash ?? 'nothing'}.`,
+    );
+  }
 }
 
 /// Every object key that more than one planned variant would write, sorted by

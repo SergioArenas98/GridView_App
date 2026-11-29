@@ -97,6 +97,48 @@ describe('media CLI dry-run', () => {
     );
   }, 90_000);
 
+  it('reads masters from an external --masters root and enforces sourceSha256', async () => {
+    const master = await syntheticMaster(600, 400);
+    const { createHash } = await import('node:crypto');
+    const sha = createHash('sha256').update(master).digest('hex');
+    const workspace = join(root, 'workspace', 'masters');
+    await mkdir(join(workspace, 'synthetic'), { recursive: true });
+    await writeFile(join(workspace, 'synthetic', 'shape.png'), master);
+    const record = { ...rightsRecord(), sourceFile: 'synthetic/shape.png' };
+
+    const pinned = await writeRegister(join(root, 'pinned'), [
+      { ...record, sourceSha256: sha },
+    ]);
+    const ok = await dryRun(
+      [
+        '--register',
+        pinned,
+        '--masters',
+        workspace,
+        '--out',
+        join(root, 'out'),
+      ],
+      root,
+    );
+    expect(ok.stderr).toBe('');
+    expect(ok.code).toBe(0);
+
+    const unpinned = await writeRegister(join(root, 'unpinned'), [record]);
+    const refused = await dryRun(
+      [
+        '--register',
+        unpinned,
+        '--masters',
+        workspace,
+        '--out',
+        join(root, 'out2'),
+      ],
+      root,
+    );
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain('source-sha256-missing');
+  }, 90_000);
+
   it('refuses a malformed register before processing or writing anything', async () => {
     const inventory = join(root, 'inventory');
     await mkdir(inventory, { recursive: true });

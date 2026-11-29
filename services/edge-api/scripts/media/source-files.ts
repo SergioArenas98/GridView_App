@@ -51,18 +51,24 @@ export function resolveSourceMaster(
   registerPath: string,
   sourceFile: string,
 ): string {
+  return resolveUnderRoot(dirname(resolve(registerPath)), sourceFile);
+}
+
+/// The absolute path of [sourceFile] under the masters root [root], refusing
+/// anything that is not a contained, register-style relative path.
+export function resolveUnderRoot(root: string, sourceFile: string): string {
   const problem = sourcePathProblem(sourceFile);
   if (problem !== null) {
     throw new Error(
       `Invalid sourceFile ${JSON.stringify(sourceFile)}: it ${problem}.`,
     );
   }
-  const base = dirname(resolve(registerPath));
+  const base = resolve(root);
   const full = resolve(base, ...sourceFile.split('/'));
   const inside = relative(base, full);
   if (inside === '' || inside.startsWith('..') || isAbsolute(inside)) {
     throw new Error(
-      `Invalid sourceFile ${JSON.stringify(sourceFile)}: it resolves outside the register directory.`,
+      `Invalid sourceFile ${JSON.stringify(sourceFile)}: it resolves outside the masters root.`,
     );
   }
   return full;
@@ -158,27 +164,28 @@ async function openNoFollow(path: string) {
   }
 }
 
-/// Whether the real path of [path] lies inside the real directory of the
-/// register at [registerPath].
+/// Whether the real path of [path] lies inside the real masters root [root].
 ///
-/// The lexical check in [resolveSourceMaster] and `lstat` on the final component
+/// The lexical check in [resolveUnderRoot] and `lstat` on the final component
 /// cannot see a symbolic link or Windows junction used as an *intermediate*
 /// directory; resolving both real paths can.
-async function realPathInsideRegister(
-  registerPath: string,
+async function realPathInsideRoot(
+  root: string,
   path: string,
 ): Promise<boolean> {
-  const base = await realpath(dirname(resolve(registerPath)));
+  const base = await realpath(resolve(root));
   const real = await realpath(path);
   const inside = relative(base, real);
   return inside !== '' && !inside.startsWith('..') && !isAbsolute(inside);
 }
 
 /// The rights-gate probe and the publication reader for a register on disk, both
-/// resolving `sourceFile` relative to [registerPath] under [policy].
+/// resolving `sourceFile` under the masters root and [policy]. The root is
+/// [mastersRoot] when given (the operator workspace, ADR 0032 D10) and the
+/// register's directory otherwise, which keeps the M2b behaviour unchanged.
 ///
-/// Both refuse a master whose real path leaves the register directory, so a
-/// linked or junctioned directory cannot redirect a read elsewhere.
+/// Both refuse a master whose real path leaves the masters root, so a linked or
+/// junctioned directory cannot redirect a read elsewhere.
 ///
 /// The probe is deliberately light - existence, regular file, size bound, real
 /// path inside the register directory and a signature that matches the declared
@@ -189,11 +196,13 @@ async function realPathInsideRegister(
 export function sourceMasterAccess(
   registerPath: string,
   policy: MediaInputPolicy = MEDIA_INPUT_POLICY,
+  mastersRoot?: string,
 ): { readonly probe: SourceMasterProbe; readonly read: SourceMasterReader } {
+  const root = resolve(mastersRoot ?? dirname(resolve(registerPath)));
   const probe: SourceMasterProbe = async (sourceFile) => {
     let path: string;
     try {
-      path = resolveSourceMaster(registerPath, sourceFile);
+      path = resolveUnderRoot(root, sourceFile);
     } catch {
       return { exists: false, valid: false };
     }
@@ -211,7 +220,7 @@ export function sourceMasterAccess(
       return { exists: true, valid: false };
     }
     try {
-      if (!(await realPathInsideRegister(registerPath, path))) {
+      if (!(await realPathInsideRoot(root, path))) {
         return { exists: true, valid: false };
       }
       const handle = await openNoFollow(path);
@@ -229,10 +238,10 @@ export function sourceMasterAccess(
     }
   };
   const read: SourceMasterReader = async (sourceFile) => {
-    const path = resolveSourceMaster(registerPath, sourceFile);
+    const path = resolveUnderRoot(root, sourceFile);
     let inside: boolean;
     try {
-      inside = await realPathInsideRegister(registerPath, path);
+      inside = await realPathInsideRoot(root, path);
     } catch (error: unknown) {
       throw new MediaProcessingError(
         'source-missing',
@@ -243,7 +252,7 @@ export function sourceMasterAccess(
     if (!inside) {
       throw new MediaProcessingError(
         'source-outside-register',
-        `The source master ${JSON.stringify(sourceFile)} resolves, through a link or junction, outside the register directory.`,
+        `The source master ${JSON.stringify(sourceFile)} resolves, through a link or junction, outside the masters root.`,
       );
     }
     return readSourceMaster(path, policy.maxEncodedBytes);
