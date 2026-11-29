@@ -8,6 +8,7 @@ import '../../../../core/api/dto/detail_dto.dart';
 import '../../../../core/api/dto/event_dto.dart';
 import '../../../../core/api/dto/result_dto.dart';
 import '../../../../core/api/dto/season_dto.dart';
+import '../../../../core/api/dto/season_media_dto.dart';
 import '../../../../core/api/dto/standing_dto.dart';
 import '../../../../core/api/dto/summary_dto.dart';
 import '../../../../core/api/dto/view_dto.dart';
@@ -279,6 +280,20 @@ class FixtureGridViewApi implements GridViewApi {
   }) => _load<ContentManifestDto>(
     'content-manifest.json',
     (Object? d) => ContentManifestDto.fromJson(_asMap(d)),
+    etag: etag,
+    cancellation: cancellation,
+  );
+
+  /// No media fixture is bundled, so dev mode models a release that carries
+  /// no `media` document (404), the safe pre-publication state.
+  @override
+  Future<RemoteResult<SeasonMediaCatalogDto>> fetchSeasonMedia({
+    required int season,
+    String? etag,
+    RemoteCancellation? cancellation,
+  }) => _load<SeasonMediaCatalogDto>(
+    'media-$season.json',
+    (Object? d) => SeasonMediaCatalogDto.fromJson(_asMap(d)),
     etag: etag,
     cancellation: cancellation,
   );

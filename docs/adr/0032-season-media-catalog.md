@@ -4,8 +4,9 @@
   targeted clarifications)
 - Date: 2026-11-29
 - Authorization: accepts the **architecture** only. M3 (contract) and M4
-  (backend generation and publication) are implemented; see "M4
-  implementation decisions" below. M5-M11 each require separate approval. No deployment,
+  (backend generation and publication), M5 (Drift v3) and M6 (client
+  synchronization) are implemented; see the "M4" and "M5 and M6
+  implementation decisions" below. M7-M11 each require separate approval. No deployment,
   provisioning, acquisition or publication is authorized by this ADR.
   Statements about runtime behaviour describe the accepted target design.
   "Today" and "current" describe the code as it is.
@@ -1086,6 +1087,37 @@ catalog (D8: they do).
 - **Scope limits:** the hold, continuity and carry-forward rules apply to the
   sequenced authority, which every deployed environment uses. The legacy
   publisher (local development) publishes the generated document as is.
+
+## M5 and M6 implementation decisions (2026-11-29)
+
+- **Drift v3** (`lib/core/database/season_media_tables.dart`) exactly as D7,
+  with a `mediaId` index per link table so the orphan sweep and `RESTRICT`
+  checks stay cheap. `SeasonMediaDao` owns the season tables; the shared
+  monotonic upsert and the orphan sweep live in `MediaDao`.
+- **Failure category** for an equal-version descriptor conflict:
+  `media_version_conflict` (reported once as an invalid remote contract).
+  Asset versions outside `v<N>` are refused as invalid entities.
+- **Contract check placement:** the repository runs
+  `seasonMediaCatalogProblems` on every `200` before `ResourceSync`, so a
+  contract-invalid catalog is an `invalidResponse` failure and never reaches
+  the database.
+- **Legacy writer:** an id reused by `replaceOwnerMedia` at the same version
+  with a different descriptor (for example another owner) is now a conflict,
+  as D2 requires; an ownership move must carry a higher version.
+- **On demand:** `SeasonMediaRepository.refreshSeasonMediaIfDue` is the single
+  historical-season entry point (M7 screens call it); the current season stays
+  owned by the coordinator.
+- **Run settlement:** after a successful bootstrap the coordinator publishes
+  `AppSyncCompleted` before `_followSeasonMedia`, which emits no running
+  state, then publishes a final completed state with the media outcome. No
+  screen's refresh status waits on the catalog.
+- **Observability:** `media:` keys report under their own bounded feature,
+  `media`. A `404` is an ordinary state and is not reported.
+- **ADR 0012 recovery limit (pre-existing, shared by every resource):** after a
+  `304` with the marker missing, the unconditional refetch goes through the
+  normal conflict rule, so if the stored record still holds the same
+  `sourceUpdatedAt` the domain write is skipped. The marker can only go missing
+  through external tampering, so this is recorded, not changed.
 
 ## Revised implementation roadmap
 

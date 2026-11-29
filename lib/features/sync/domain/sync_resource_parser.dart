@@ -74,6 +74,9 @@ abstract final class SyncResourceParser {
           _ => UnsupportedSyncResource(key),
         };
 
+      case 'media':
+        return _seasonScoped(key, parts, SeasonMediaSyncResource.new);
+
       case 'content':
         return parts.length == 2 && parts[1] == 'manifest'
             ? const ContentManifestSyncResource()

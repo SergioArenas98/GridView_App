@@ -34,6 +34,7 @@ class SyncHarness {
         content: repositories.content,
         grandPrix: repositories.grandPrix,
         results: repositories.results,
+        seasonMedia: repositories.seasonMedia,
       ),
       seasons: repositories.season,
       home: repositories.home,

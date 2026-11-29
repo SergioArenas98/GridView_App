@@ -62,4 +62,7 @@ class ResourceKey {
 
   /// The curated content/media manifest (`GET /v1/content/manifest`).
   static String contentManifest() => 'content:manifest';
+
+  /// One season's media catalog (`GET /v1/seasons/{season}/media`, ADR 0032).
+  static String seasonMedia(int season) => 'media:$season';
 }

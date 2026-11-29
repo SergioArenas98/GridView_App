@@ -700,12 +700,19 @@ Because Home is season-scoped (§11.8), that recovery has a strict order:
 
 All collections are never launched to compensate for a failed bootstrap.
 
-*Accepted, not implemented (M6):* [ADR 0032](../adr/0032-season-media-catalog.md)
-D3 follows a **successful** bootstrap with exactly one season media catalog
-refresh (`media:<year>`) in the same run, never blocking rendering, and adds the
-current season's catalog to the automatic core set (§11.8). This amends ADR 0015
-(see "Media amendment - 2026-11-29" there). This section describes the current
-behaviour.
+**Season media follow-up (M6, [ADR 0032](../adr/0032-season-media-catalog.md)
+D3).** A successful bootstrap (`200` or a valid `304`) is followed, in the same
+run, by one step, `_followSeasonMedia`: it builds `media:<year>` for the season
+bootstrap materialized and refreshes it only when it is due and not yet
+attempted. The UI already renders from bootstrap; nothing waits on media: the run
+publishes its completed state before the media request, emits no running state
+for it, and then publishes a second completed state that includes the media
+outcome. It never re-plans the run or adds another resource. A failed bootstrap runs no
+media step. A first launch is therefore two logical refreshes, the second never
+blocking. A failed catalog request is an outcome for `media:<year>` only: no
+in-run retry, no sporting screen error (statuses are resource-scoped), and the
+next run retries it once through the core-set plan. This amends ADR 0015 (see
+"Media amendment - 2026-11-29" there).
 
 **Usable cache.** Render it immediately, do not force bootstrap merely because
 the process restarted, resolve the season locally, and refresh only the eligible
@@ -838,12 +845,16 @@ mapping those values to repository calls.
 | Season constructors | `constructors:<year>` |
 | Season circuits | `circuits:<year>` |
 | Content manifest | `content:manifest` |
+| Current season media catalog (ADR 0032) | `media:<year>` |
 
 **On demand** (never swept automatically; refreshed when their feature/detail is
 opened or explicitly requested): `grand-prix:<year>:<round>`,
 `grand-prix-results:<year>:<round>`, `driver:<id>:<year>`,
 `constructor:<id>:<year>`, `circuit:<id>:<year>`, and any historical-season
-resource. Their metadata remains stored and queryable. One exception: the
+resource. A historical season's `media:<year>` is refreshed through
+`SeasonMediaRepository.refreshSeasonMediaIfDue` by the screen that shows that
+season, only when it is missing or due (one request per season, never per
+entity). Their metadata remains stored and queryable. One exception: the
 cached race result Home's latest-result module shows is refreshed by an
 automatic run when it is behind the stored release (§11.7).
 

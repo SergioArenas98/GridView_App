@@ -21,6 +21,7 @@ import 'package:gridview/features/sync/domain/sync_resource_parser.dart';
 
 import '../support/bootstrap_fixture.dart';
 import '../support/scripted_api.dart';
+import '../support/season_media_fixtures.dart';
 import '../support/sync_harness.dart';
 
 /// Scripts every core endpoint with a valid, newer-than-cache response.
@@ -66,6 +67,15 @@ void scriptCoreEndpoints(ScriptedGridViewApi api, {int season = 2026}) {
   api.contentManifest = (_) => modifiedFromFixture<ContentManifestDto>(
     'content/manifest.json',
     (Object? d) => ContentManifestDto.fromJson(d! as Map<String, dynamic>),
+  );
+  // The current season's media catalog, published with the manifest's
+  // release and the 24-hour media expiry (ADR 0032, M4).
+  api.seasonMedia = (int year, _) => seasonMediaModified(
+    fixture: kMediaNoCuratedCatalog,
+    season: year,
+    generatedAt: '2026-07-18T12:00:00Z',
+    sourceUpdatedAt: '2026-07-18T11:55:00Z',
+    staleAfter: '2026-07-19T12:00:00Z',
   );
 }
 

@@ -14,6 +14,7 @@ import '../../shared/domain/repositories/season_repository.dart';
 import '../data/resource_refresh_dispatcher.dart';
 import '../domain/app_sync_state.dart';
 import '../domain/first_screen_cache.dart';
+import '../domain/resource_due_rule.dart';
 import '../domain/sync_plan.dart';
 import '../domain/sync_planner.dart';
 import '../domain/sync_resource.dart';
@@ -232,7 +233,22 @@ class AppSyncCoordinator {
         // A successful bootstrap (200 or a valid 304) ends the run: the UI now
         // renders from that one transaction, and the individual endpoints keep
         // their own metadata for a later foreground, manual or feature refresh.
-        if (_cancelled || result == null || result.isSuccess) break;
+        // The one exception is the season media catalog, fetched once right
+        // after, so a fresh install has media in its first session without
+        // anything waiting on it (ADR 0032 D3, amending ADR 0015).
+        if (_cancelled || result == null) break;
+        if (result.isSuccess) {
+          // Settle the run on bootstrap's own result first, so no screen
+          // shows a refresh in progress while the catalog loads; the media
+          // step then reports a second, final completed state.
+          _finish(
+            trigger,
+            outcomes,
+            seasonResolved: await _localSeason() != null,
+          );
+          if (await _followSeasonMedia(outcomes, cancellation)) break;
+          return;
+        }
         // Bootstrap failed. The shell stays usable and every partial cache is
         // preserved; recover with the minimal first-screen plan, never a
         // compensating fan-out of all collections.
@@ -376,6 +392,38 @@ class AppSyncCoordinator {
     );
   }
 
+  /// Refreshes the season media catalog once after a successful bootstrap
+  /// (ADR 0032 D3).
+  ///
+  /// Bootstrap has committed and the UI already renders from it; this step
+  /// only adds media. It builds `media:<year>` for the season bootstrap just
+  /// materialized and runs that single resource when it is due and not yet
+  /// attempted in this run. It never re-plans the run, never adds another
+  /// resource and respects cancellation. A failure is an outcome for
+  /// `media:<year>` only, retried by the next run's ordinary core-set plan.
+  ///
+  /// The run has already published its completed state, and this step emits
+  /// no running state, so nothing a screen shows waits on media. Returns
+  /// whether a request ran (the caller then publishes the final state).
+  Future<bool> _followSeasonMedia(
+    List<ResourceSyncOutcome> outcomes,
+    RemoteCancellation cancellation,
+  ) async {
+    if (_cancelled) return false;
+    final int? season = await _localSeason();
+    if (season == null) return false;
+    final SeasonMediaSyncResource media = SeasonMediaSyncResource(season);
+    if (outcomes.any((ResourceSyncOutcome o) => o.resourceKey == media.key)) {
+      return false;
+    }
+    if (!isResourceDue(await _metadata.read(media.key), _now().toUtc())) {
+      return false;
+    }
+    if (_cancelled) return false;
+    outcomes.add(await _refresh(media, cancellation));
+    return true;
+  }
+
   bool _checkedRelease(List<ResourceSyncOutcome> outcomes) {
     final String manifest = const ContentManifestSyncResource().key;
     return outcomes.any(
@@ -386,9 +434,13 @@ class AppSyncCoordinator {
 
   void _finish(
     SyncTrigger trigger,
-    List<ResourceSyncOutcome> outcomes, {
+    List<ResourceSyncOutcome> runOutcomes, {
     required bool seasonResolved,
   }) {
+    // A snapshot: the run may append the media follow-up's outcome after a
+    // first completed state was published.
+    final List<ResourceSyncOutcome> outcomes =
+        List<ResourceSyncOutcome>.unmodifiable(runOutcomes);
     if (_cancelled) {
       _emit(AppSyncCancelled(trigger: trigger, outcomes: outcomes));
       return;

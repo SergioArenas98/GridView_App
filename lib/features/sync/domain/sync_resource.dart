@@ -224,6 +224,27 @@ class ContentManifestSyncResource extends SyncResource {
   bool get isAutomaticCore => true;
 }
 
+/// One season's media catalog (ADR 0032 D3).
+///
+/// It joins the automatic core set only for the current season, in the last
+/// stage, so it never delays sporting data. Any other season's catalog is
+/// refreshed on demand by the screen that shows it. Its failure is scoped to
+/// `media:<year>` and never becomes a sporting screen's error.
+class SeasonMediaSyncResource extends SyncResource {
+  const SeasonMediaSyncResource(this.year);
+
+  final int year;
+
+  @override
+  String get key => ResourceKey.seasonMedia(year);
+
+  @override
+  int? get season => year;
+
+  @override
+  bool get isAutomaticCore => true;
+}
+
 // --- On-demand resources ---------------------------------------------------
 // Never swept by an automatic run. Owned by the feature/detail controller that
 // opened them, or by an explicit user action.

@@ -2,7 +2,7 @@ import '../../../../core/api/errors/api_failure.dart';
 import '../../../../core/database/daos/competitor_dao.dart'
     show InvalidSeasonEntriesException;
 import '../../../../core/database/daos/media_dao.dart'
-    show InvalidMediaOwnershipException;
+    show InvalidMediaOwnershipException, MediaVersionConflictException;
 import '../../../../core/database/entity_validation.dart'
     show InvalidEntityException;
 import '../../domain/entities/sync_state.dart';
@@ -231,6 +231,12 @@ abstract class SyncedRepository {
       return _rejectInvalidPayload(key, scope);
     } on InvalidMediaOwnershipException {
       return _rejectInvalidPayload(key, scope);
+    } on MediaVersionConflictException {
+      return _rejectInvalidPayload(
+        key,
+        scope,
+        category: SyncFailureCategory.mediaVersionConflict,
+      );
     } on InvalidEntityException {
       return _rejectInvalidPayload(key, scope);
     }
@@ -255,14 +261,10 @@ abstract class SyncedRepository {
   /// cache is preserved. Record a safe category and report a typed failure.
   Future<RefreshResult> _rejectInvalidPayload(
     String key,
-    ResourceScope scope,
-  ) async {
-    await sync.recordFailure(
-      key,
-      scope,
-      SyncFailureCategory.invalidSnapshot,
-      now(),
-    );
+    ResourceScope scope, {
+    String category = SyncFailureCategory.invalidSnapshot,
+  }) async {
+    await sync.recordFailure(key, scope, category, now());
     return const RefreshFailure(
       ApiFailure(kind: ApiFailureKind.invalidResponse),
     );
