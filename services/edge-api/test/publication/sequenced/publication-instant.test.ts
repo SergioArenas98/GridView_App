@@ -102,7 +102,11 @@ function expectOneInstant(
     expect(document.meta.generatedAt, name).toBe(instant);
     const interval = Date.parse(document.meta.staleAfter) - millis;
     expect(interval, name).toBe(
-      name === 'content:manifest' ? 3600_000 : 900_000,
+      name === 'content:manifest'
+        ? 3600_000
+        : name === 'media'
+          ? 86_400_000
+          : 900_000,
     );
   }
   const freshness = (

@@ -494,6 +494,11 @@ export function fixtureNamesFor(
         names: [`standings-constructors-${season}.json`],
         contract: list('ConstructorStanding'),
       };
+    case 'media':
+      return {
+        names: [`media-${season}.json`],
+        contract: single('SeasonMediaCatalog'),
+      };
     case 'content:manifest':
       return {
         names: ['content-manifest.json'],

@@ -339,3 +339,64 @@ export function withoutInspectionReasons(
     ]),
   );
 }
+
+/**
+ * The recording as amended by ADR 0032 (M4): every publication also writes
+ * the season `media` document, so each publishing step makes exactly one more
+ * storage write per publication (a different call-order digest), and the
+ * operator purge's answer lists `/v1/seasons/{season}/media` among its URLs.
+ * Nothing else - no status, header, log line or provider call - moves.
+ *
+ * Exact substitutions, old value to new, so the amendment is auditable: a
+ * value that is not listed here is still compared against the recording.
+ */
+const adr0032Storage: ReadonlyMap<string, StepTrace['storage']> = new Map([
+  [
+    '193:e15635d20c66931e4e13fb24b1da45987951b7cce99662cf2f565246c7c5285a',
+    {
+      calls: 195,
+      sha256:
+        'c2872e143c575fd3ab1d55234ac4eeeaa9431b6372e88d8ce68daa0488d66aed',
+    },
+  ],
+  [
+    '99:523f30bcf3f7af88f9455e6c062eb3428b1b90718ab5814ac47c8504f5822119',
+    {
+      calls: 100,
+      sha256:
+        '552cd60382f87e8f2b8a36150c9db34ce259748f44cf85f395e7eeaee2ac49c1',
+    },
+  ],
+]);
+
+const adr0032PurgeBodies: ReadonlyMap<string, string> = new Map([
+  [
+    '52770ed18c4ad8a20e9fbe06f2a1ac0efc9ff7d2efaef3510f489fcb679e949a',
+    '40394029f569b782a2ff2eb96d6fc14e920a006e4b03403097658a6dcb7732ae',
+  ],
+]);
+
+export function asAmendedByAdr0032(
+  recorded: Record<string, StepTrace[]>,
+): Record<string, StepTrace[]> {
+  return Object.fromEntries(
+    Object.entries(recorded).map(([key, steps]) => [
+      key,
+      steps.map((step) => {
+        const storage = adr0032Storage.get(
+          `${step.storage.calls}:${step.storage.sha256}`,
+        );
+        const body =
+          step.step === 'POST /internal/admin/cache/purge' &&
+          step.bodySha256 !== null
+            ? adr0032PurgeBodies.get(step.bodySha256)
+            : undefined;
+        return {
+          ...step,
+          ...(storage === undefined ? {} : { storage }),
+          ...(body === undefined ? {} : { bodySha256: body }),
+        };
+      }),
+    ]),
+  );
+}

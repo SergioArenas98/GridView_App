@@ -309,6 +309,33 @@ describe('validateCatalogFiles', () => {
     );
   });
 
+  it('refuses a superseded-version list that names the current version', async () => {
+    const file = await withCurrentVersion(catalogFile());
+    const listed = await validateCatalogFiles(
+      [
+        {
+          label: 'content/media/catalogs/2026.json',
+          data: { ...file, previousCatalogVersions: [file.catalogVersion] },
+        },
+      ],
+      { descriptors, registryIds },
+    );
+    expect(listed.problems.map((p) => p.message)).toEqual([
+      '/previousCatalogVersions lists the current catalogVersion',
+    ]);
+    const older = `sha256:${'a'.repeat(64)}`;
+    const accepted = await validateCatalogFiles(
+      [
+        {
+          label: 'content/media/catalogs/2026.json',
+          data: { ...file, previousCatalogVersions: [older] },
+        },
+      ],
+      { descriptors, registryIds },
+    );
+    expect(accepted.problems).toEqual([]);
+  });
+
   it('refuses misplaced files and a second catalog for one season', async () => {
     const file = await withCurrentVersion(catalogFile());
     const result = await validateCatalogFiles(

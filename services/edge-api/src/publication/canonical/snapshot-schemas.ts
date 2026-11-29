@@ -415,6 +415,55 @@ function fieldsOf(spec: CanonicalSpec) {
   return spec.kind === 'object' ? spec.fields : [];
 }
 
+/**
+ * The season media catalog (ADR 0032). Its lists are declared ordered: the
+ * generator emits them in the catalog's canonical order (assets by id, links
+ * by natural key), so order here is fixed by construction.
+ */
+const seasonMedia = object([
+  { key: 'season', spec: numeric() },
+  { key: 'catalogVersion', spec: nullableText() },
+  { key: 'assets', spec: orderedList(mediaAsset) },
+  {
+    key: 'driverPortraits',
+    spec: orderedList(
+      object([
+        { key: 'driverId', spec: text() },
+        { key: 'constructorId', spec: text() },
+        { key: 'mediaId', spec: text() },
+      ]),
+    ),
+  },
+  {
+    key: 'constructorCars',
+    spec: orderedList(
+      object([
+        { key: 'constructorId', spec: text() },
+        { key: 'mediaId', spec: text() },
+      ]),
+    ),
+  },
+  {
+    key: 'constructorLogos',
+    spec: orderedList(
+      object([
+        { key: 'constructorId', spec: text() },
+        { key: 'mediaId', spec: text() },
+      ]),
+    ),
+  },
+  {
+    key: 'grandPrixLayouts',
+    spec: orderedList(
+      object([
+        { key: 'round', spec: numeric() },
+        { key: 'circuitId', spec: text() },
+        { key: 'mediaId', spec: text() },
+      ]),
+    ),
+  },
+]);
+
 const exact: Partial<Record<string, CanonicalSpec>> = {
   season,
   bootstrap,
@@ -426,6 +475,7 @@ const exact: Partial<Record<string, CanonicalSpec>> = {
   'standings:drivers': orderedList(driverStanding),
   'standings:constructors': orderedList(constructorStanding),
   'content:manifest': contentManifest,
+  media: seasonMedia,
 };
 
 const roundResultsPattern = /^grand-prix:\d+:results$/;

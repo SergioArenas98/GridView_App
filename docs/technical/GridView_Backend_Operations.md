@@ -245,8 +245,29 @@ Cloudflare Access remains a Phase 5B+ hardening option.
 - `POST /internal/admin/provider/jolpica/egress-identity`: staging and `coordinated` only. It sends one `GET https://api.jolpi.ca/test/` through the coordinated runtime's limiter and hold. It writes nothing, and answers closed facts about the address Jolpica F1 saw (2026-11-05 investigation).
 - `POST /internal/admin/provider/jolpica/calendar-once?season=YYYY`: staging and `coordinated` only. It sends one `GET https://api.jolpi.ca/ergast/f1/{season}/races/?limit=100` (the first request of every run) through the same limiter and hold, then stops: no other resource, and no change to the ledger, releases, KV or public data, so never a publication. Like any provider request it counts against the rate limiter, and a `429` persists the limiter's existing upstream hold as intended (at least 60 s, longer under `Retry-After`). It answers closed facts (status, cache status, colo, ray, race count; for a 429 the refusal layer and fingerprint) for comparison with the GitHub runner's `calendar-once` measurement (2026-11-05).
 
+- `POST /internal/admin/media/republish?season=YYYY`: curated media republication (ADR 0032 D12). Sequencer-active seasons only; the season is required. It republishes the active release's sporting documents verbatim with the Worker's bundled `media` document, at the active release's own ordering input, and contacts no provider. `skipped: idempotent` when the active `media` document already equals the bundle's. Refused with `media-bundle-behind`, `media-rights-not-current`, `curated-metadata-mismatch` or `no-active-version` before any write. 200 when applied or skipped, 409 otherwise.
+- `GET /internal/admin/media/drift[?season=YYYY]`: read-only. Per season, whether the active release's `media` document equals the bundle's (`needsRepublication`), both `catalogVersion`s, whether the bundle is behind the active catalog, and whether every bundled permission is current. A withdrawal or correction is complete only when no season needs republication.
+
 No state-changing route uses `GET`. None of these appears in the public
 OpenAPI document, and every response is `Cache-Control: no-store`.
+
+**Season media runbook prerequisites (ADR 0032 D6, M4).**
+
+- Changing media is a curated-content change: edit `content/media/`, append the
+  superseded `catalogVersion` to the catalog file's `previousCatalogVersions`,
+  merge, deploy the Worker, then run `media/republish` for every season the
+  drift report lists. Ordinary publications converge the same way, later.
+- A Worker built from an older bundle cannot replace a newer published catalog:
+  ordinary publication holds the active catalog (log
+  `publication.media.held`, cause `bundle-behind`) and republication refuses.
+  Recovery is redeploying current code. Do not roll the Worker code back across
+  M4 while a withdrawal or correction is in force: pre-M4 code serves no media
+  route and its publications carry no `media` document, so clients get 404 and
+  keep withdrawn rows, and the published catalog the safeguard compares against
+  is lost. Recovery is redeploying current code and republishing every season.
+- An expired or withdrawn permission is never newly published (cause
+  `rights-not-current`); an already-published catalog that contains it must be
+  withdrawn through the procedure above.
 
 The three `publication/cutover` routes are the staging cutover preparation
 surface (ADR 0025 D12). They are **disabled by default** and refuse every

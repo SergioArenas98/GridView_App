@@ -3,8 +3,9 @@
 - Status: Accepted (2026-11-29, product owner, M1 final acceptance with
   targeted clarifications)
 - Date: 2026-11-29
-- Authorization: accepts the **architecture** only. **Nothing here is
-  implemented.** M3-M11 each require separate approval. No deployment,
+- Authorization: accepts the **architecture** only. M3 (contract) and M4
+  (backend generation and publication) are implemented; see "M4
+  implementation decisions" below. M5-M11 each require separate approval. No deployment,
   provisioning, acquisition or publication is authorized by this ADR.
   Statements about runtime behaviour describe the accepted target design.
   "Today" and "current" describe the code as it is.
@@ -1036,8 +1037,8 @@ clean.
 | --- | --- | --- |
 | `catalogVersion` serialization, hash algorithm and representation (D4) | Engineering | M3 |
 | Detail-screen season and participation selection rules (D8) | Product owner + engineering | M7 |
-| Explicit freshness policy for the `media` document (D3) | Engineering + product owner | M4 |
-| Stale-bundle safeguard against undoing a withdrawal or correction (D6) | Engineering + product owner | M4 |
+| Explicit freshness policy for the `media` document (D3) | Engineering + product owner | M4 - **decided**, see below |
+| Stale-bundle safeguard against undoing a withdrawal or correction (D6) | Engineering + product owner | M4 - **decided**, see below |
 | Urgent-withdrawal procedure: edge purge, origin deletion, retention (D6) | Product owner + operator | M9 |
 | Delivery: custom domain (requires a zone) versus Worker route + R2 binding | Product owner (infrastructure, cost) | M9 |
 | Masters root and `sourceSha256` register extension; operator workspace location and structure | Product owner + operator | M8 |
@@ -1049,6 +1050,42 @@ clean.
 Closed at acceptance (2026-11-29): same-session fetching (D3), the media-only
 update path (D12), both amendments, and whether detail screens use the
 catalog (D8: they do).
+
+## M4 implementation decisions (2026-11-29)
+
+- **Media freshness (D3).** The `media` document's `staleAfter` is always
+  `generatedAt` + 24 hours (`MEDIA_STALE_SECONDS`), under both freshness
+  policies, including rollback and republication. Convergence is
+  release-driven (every release makes `media:<year>` behind the manifest once);
+  the daily expiry is a backstop costing at most one conditional request per
+  device per day. It is not sporting freshness and must not raise a sporting
+  staleness notice.
+- **Stale-bundle safeguard (D6).** Each curated catalog file carries an
+  append-only `previousCatalogVersions` list (not part of the digest). A Worker
+  may replace the active `media` document only when the active
+  `catalogVersion` is `null`, equals the bundle's, or is listed there. An
+  older bundle does not know a later version, so it cannot replace it. An
+  **ordinary publication holds** media instead of refusing (it carries the
+  active document forward, as rollback does, and logs
+  `publication.media.held`), so media never blocks sporting data;
+  **curated republication refuses** (`media-bundle-behind`). A forgotten list
+  entry fails closed. The Worker-code-rollback case stays an operational
+  prerequisite (`GridView_Backend_Operations.md`).
+- **Rights at the publication boundary.** The Worker bundles the rights
+  register and re-checks every asset of the catalog it would publish at the
+  publication instant: approved, bound to the same id/entity/category/version,
+  commercial use, derivatives, supported attribution, `WORLDWIDE`, and not
+  expired. A failing catalog is held (ordinary) or refused
+  (`media-rights-not-current`, republication), never newly published.
+- **Continuity** is refused as `media-document-required`. A release whose
+  inventory or `media` document cannot be read is never treated as having
+  none (`guard-predecessor-unavailable`).
+- **Operator surface:** `POST /internal/admin/media/republish?season=YYYY` and
+  `GET /internal/admin/media/drift`, sequencer authority only. Republication
+  does not move the current-season pointer.
+- **Scope limits:** the hold, continuity and carry-forward rules apply to the
+  sequenced authority, which every deployed environment uses. The legacy
+  publisher (local development) publishes the generated document as is.
 
 ## Revised implementation roadmap
 

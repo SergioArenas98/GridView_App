@@ -32,6 +32,8 @@ import {
 } from './egress-identity-route';
 import { handleCutoverRequest, isCutoverPath } from './cutover-routes';
 import { handleRecoveryRequest, recoveryPath } from './recovery-route';
+import { handleMediaRequest, isMediaPath } from './media-routes';
+import type { CuratedMediaCommands } from '../publication/sequenced/curated-media';
 import {
   handleCoordinatedRollback,
   handleReconciliationRequest,
@@ -107,6 +109,11 @@ interface AdminContext {
    */
   ingest: SeasonBatchIngest;
   clock: Clock;
+  /**
+   * Curated republication and the media drift report (ADR 0032 D12), or
+   * `null` where the sequencer authority is not configured.
+   */
+  curatedMedia: CuratedMediaCommands | null;
 }
 
 export async function handleAdminRequest(
@@ -162,6 +169,15 @@ export async function handleAdminRequest(
     return handleSeasonIngestRequest(
       request,
       context.ingest,
+      context.requestId,
+    );
+  }
+  // Names its season explicitly, never `meta:current-season`.
+  if (isMediaPath(url.pathname)) {
+    return handleMediaRequest(
+      request,
+      url,
+      context.curatedMedia,
       context.requestId,
     );
   }
