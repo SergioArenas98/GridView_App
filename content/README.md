@@ -93,6 +93,19 @@ non-routable `.local` host, and is never a publication source.
 - `catalogVersion` is **derived, never hand-edited**. `npm run validate:content`
   reports the expected value when the stored one is stale, including after a
   shared descriptor changes.
+- `previousCatalogVersions` is **append-only**: when a catalog changes, append
+  its old `catalogVersion`. A Worker may replace a published catalog only when
+  it knows that catalog's version, so a stale deployment can never restore
+  withdrawn or superseded media. A forgotten entry fails closed: publication
+  keeps the published catalog until the entry is added.
+- **Never delete a published catalog file.** To withdraw everything, empty its
+  lists (an explicitly curated empty catalog, with its own derived version and
+  the old one appended). A deleted file means "never curated" (`null`), which a
+  Worker cannot use to replace a published catalog, so it would be held.
+- The Worker bundles these files. A new catalog file must also be imported in
+  `services/edge-api/src/media/bundle.ts` (a test refuses an unimported one).
+  After deploying a media change, run the curated republication for every
+  season `GET /internal/admin/media/drift` lists.
 - `npm run media:catalog-review` lists every descriptor added, changed or removed
   since `origin/master` (or `--base <ref>`) and every season that references it.
   A new version of a shared descriptor changes the image for all of those

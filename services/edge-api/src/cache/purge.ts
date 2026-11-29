@@ -223,6 +223,7 @@ function publicPathForDocument(
     return `/v1/seasons/${season}/standings/constructors`;
   }
   if (document === 'content:manifest') return '/v1/content/manifest';
+  if (document === 'media') return `/v1/seasons/${season}/media`;
   if (document.startsWith('grand-prix:')) {
     const [, round, suffix] = document.split(':');
     return suffix === 'results'

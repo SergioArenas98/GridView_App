@@ -463,6 +463,49 @@ export async function resolveSeasonMediaCatalog(catalogFile, descriptors) {
   };
 }
 
+/**
+ * The synchronous twin of `resolveSeasonMediaCatalog`, for the Worker's
+ * bundled content (ADR 0032 D4, D5): the same association ordering and the
+ * same referenced descriptors, each reduced to its closed contract fields
+ * (`normalizeMediaAsset`, which leaves the digest unchanged), with the
+ * catalog file's own `catalogVersion`.
+ *
+ * It does not hash. `validate:content` refuses a file whose stored version is
+ * not the derived one, and a test pins every bundled catalog to its digest,
+ * so publication can read the version without awaiting a digest. An unknown
+ * `mediaId` throws rather than being dropped silently.
+ */
+export function assembleSeasonMediaCatalog(
+  catalogFile,
+  descriptors,
+  catalogVersion,
+) {
+  const used = new Set();
+  const lists = {};
+  for (const list of CATALOG_ASSOCIATION_LISTS) {
+    lists[list] = catalogFile[list]
+      .map((link) => normalizeLink(list, link))
+      .sort(compareKeys(list));
+    for (const link of lists[list]) used.add(link.mediaId);
+  }
+  const assets = [...used].sort(compareUtf8).map((id) => {
+    const descriptor = descriptors.get(id);
+    if (descriptor === undefined) {
+      throw new Error(`Unknown media asset ${JSON.stringify(id)}`);
+    }
+    return normalizeMediaAsset(descriptor);
+  });
+  return {
+    season: catalogFile.season,
+    catalogVersion,
+    assets,
+    driverPortraits: lists.driverPortraits,
+    constructorCars: lists.constructorCars,
+    constructorLogos: lists.constructorLogos,
+    grandPrixLayouts: lists.grandPrixLayouts,
+  };
+}
+
 /** The published catalog of a season with no curated catalog (state 2). */
 export function emptySeasonMediaCatalog(season) {
   return {

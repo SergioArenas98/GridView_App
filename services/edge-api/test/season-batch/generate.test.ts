@@ -72,7 +72,7 @@ describe('season-batch generator: a complete capture', () => {
       observedAt: OBSERVED_AT,
       version: '20260316120000000-batch',
       // 103 + the driver document for the reviewed rafael-camara (P0).
-      documentCount: 104,
+      documentCount: 105,
       calendarRounds: 23,
       classifiedRounds: [1, 2, 3],
       participationFacts: 24,

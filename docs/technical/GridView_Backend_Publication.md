@@ -1048,14 +1048,14 @@ trade-off are in
 [ADR 0025](../adr/0025-season-publication-authority-and-rollback-republication.md)
 D8.
 
-*Accepted, not implemented (M4):* [ADR 0032](../adr/0032-season-media-catalog.md)
-adds a season `media` document. A rollback will carry the **active** release's
-`media` document forward rather than the target's, and will set the
-`mediaVersion` echo in `bootstrap` and `content:manifest` to match it. It also
-adds an operator-triggered curated republication that copies the active
-sporting documents verbatim (ADR 0032 D6, D12). This amends ADR 0025 D8 (see
-"Media amendment - 2026-11-29" there). This section describes the current
-behaviour.
+**The `media` exception (ADR 0032 D6, implemented in M4).** A sequenced
+rollback carries the **active** release's `media` document forward verbatim
+instead of the target's (none when the active release has none), and sets the
+`mediaVersion` echo in `bootstrap` and `content:manifest` to match it. Every
+other document is the target's, as above. This amends ADR 0025 D8 (see "Media
+amendment - 2026-11-29" there). The operator-triggered curated republication
+(`POST /internal/admin/media/republish`, ADR 0032 D12) copies the active
+sporting documents verbatim the same way; see `GridView_Backend_Operations.md`.
 
 **Where the rollback's `sourceOrderingInput` comes from.** It is resolved from
 the **target version's own immutable record**, before `prepare` is called, and

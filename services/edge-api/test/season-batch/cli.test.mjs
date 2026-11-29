@@ -238,7 +238,7 @@ describe('season-batch CLI: end to end, offline', () => {
     expect(report.summary).toMatchObject({
       season: 2026,
       // 103 + the driver document for the reviewed rafael-camara (P0).
-      documentCount: 104,
+      documentCount: 105,
       classifiedRounds: [1, 2, 3],
     });
 

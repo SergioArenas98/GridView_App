@@ -57,6 +57,7 @@ describe('the reconciliation policy is wired through one entry, unbound', () => 
       'identity/catalog/run-context.ts',
       'ingest/batch-verification.ts',
       'ingest/service.ts',
+      'publication/sequenced/service.ts',
       'sync/coordinated/observation/observe.ts',
     ]);
     expect(resolveReconciliationLedger({})).toBeNull();

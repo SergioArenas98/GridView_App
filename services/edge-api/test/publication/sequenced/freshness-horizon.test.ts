@@ -123,7 +123,11 @@ function staleAftersOf(document: StoredSnapshot): unknown[] {
   ];
 }
 
-/** The release serves `seasonStaleAfter` everywhere but the manifest. */
+/**
+ * The release serves `seasonStaleAfter` everywhere but the manifest and the
+ * season media catalog, which keeps its fixed day under every policy
+ * (ADR 0032 D3, `MEDIA_STALE_SECONDS`).
+ */
 function expectStaleAfter(
   documents: readonly StoredSnapshot[],
   seasonStaleAfter: string,
@@ -133,7 +137,11 @@ function expectStaleAfter(
     const expected =
       document.documentName === 'content:manifest'
         ? manifestStaleAfter
-        : seasonStaleAfter;
+        : document.documentName === 'media'
+          ? new Date(
+              Date.parse(document.meta.generatedAt) + 86_400_000,
+            ).toISOString()
+          : seasonStaleAfter;
     for (const value of staleAftersOf(document)) {
       expect(value, document.documentName).toBe(expected);
     }

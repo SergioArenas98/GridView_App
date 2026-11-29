@@ -1,6 +1,7 @@
 import type { ValidationIssue } from '../contract/validation';
 import { validateMeta } from '../contract/validation';
 import type { StoredSnapshot } from '../storage/types';
+import { validateSeasonMediaCatalog } from '../contract/normalized/season-media';
 
 export interface SnapshotValidator {
   validate(document: StoredSnapshot): ValidationIssue[];
@@ -43,6 +44,23 @@ export class RuntimeSnapshotValidator implements SnapshotValidator {
       !Array.isArray(document.data)
     ) {
       issues.push({ path: 'data', message: 'must be an array' });
+    }
+    if (document.documentName === 'media') {
+      // The closed catalog contract and its semantic rules (ADR 0032 D1),
+      // for the season the document is published under. The derived digest
+      // is checked where publication can await it (`media-policy.ts`).
+      const season = 'season' in document.meta ? document.meta.season : null;
+      if (typeof season !== 'number') {
+        issues.push({ path: 'meta.season', message: 'is required' });
+      } else {
+        const checked = validateSeasonMediaCatalog(document.data, { season });
+        for (const issue of checked.issues) {
+          issues.push({ path: issue.path, message: issue.code });
+        }
+        for (const problem of checked.problems) {
+          issues.push({ path: problem.path, message: problem.code });
+        }
+      }
     }
     if (JSON.stringify(document.data).includes('providerId')) {
       issues.push({

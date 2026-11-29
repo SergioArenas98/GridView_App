@@ -162,7 +162,9 @@ export function validateDescriptorSource(data, register) {
  * - every subject id is in the reviewed identity registries;
  * - the stored `catalogVersion` is the derived digest of the resolved
  *   catalog (the expected value is reported, so a curator copies it rather
- *   than computing it).
+ *   than computing it);
+ * - `previousCatalogVersions`, the append-only list publication's
+ *   stale-bundle safeguard reads, never lists the current version.
  *
  * `descriptors` maps id to descriptor (the descriptor source's valid
  * entries); `registryIds` holds `driver`, `constructor` and `circuit` id sets.
@@ -226,6 +228,12 @@ export async function validateCatalogFiles(
       if (catalog.catalogVersion !== data.catalogVersion) {
         fileProblems.push(
           `/catalogVersion is stale: expected ${catalog.catalogVersion}`,
+        );
+      } else if (
+        (data.previousCatalogVersions ?? []).includes(data.catalogVersion)
+      ) {
+        fileProblems.push(
+          '/previousCatalogVersions lists the current catalogVersion',
         );
       } else {
         resolved.set(data.season, catalog);

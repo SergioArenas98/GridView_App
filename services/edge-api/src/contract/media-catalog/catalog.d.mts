@@ -83,4 +83,9 @@ export function resolveSeasonMediaCatalog(
   catalogFile: SeasonMediaCatalogFile,
   descriptors: ReadonlyMap<string, MediaAsset>,
 ): Promise<SeasonMediaCatalog>;
+export function assembleSeasonMediaCatalog(
+  catalogFile: SeasonMediaCatalogFile,
+  descriptors: ReadonlyMap<string, MediaAsset>,
+  catalogVersion: string,
+): SeasonMediaCatalog;
 export function emptySeasonMediaCatalog(season: number): SeasonMediaCatalog;

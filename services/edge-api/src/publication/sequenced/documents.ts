@@ -14,6 +14,7 @@
 import { boundedInstant } from '../canonical/instant';
 import {
   MANIFEST_STALE_SECONDS,
+  MEDIA_STALE_SECONDS,
   SNAPSHOT_STALE_SECONDS,
 } from '../../snapshots/generator';
 import {
@@ -110,7 +111,10 @@ export function stampPublicationInstant(
       stamped.push(document);
       continue;
     }
-    const staleAfter = reprojectStaleAfter(document.meta, generatedAt);
+    const staleAfter =
+      document.documentName === 'media'
+        ? intervalAfter(Date.parse(generatedAt), MEDIA_STALE_SECONDS)
+        : reprojectStaleAfter(document.meta, generatedAt);
     if (staleAfter === null) return null;
     stamped.push(restamped(document, generatedAt, staleAfter));
   }
@@ -127,7 +131,14 @@ function stampWithHorizon(
     instant,
   );
   const manifestStaleAfter = intervalAfter(instant, MANIFEST_STALE_SECONDS);
-  if (horizonStaleAfter === null || manifestStaleAfter === null) return null;
+  const mediaStaleAfter = intervalAfter(instant, MEDIA_STALE_SECONDS);
+  if (
+    horizonStaleAfter === null ||
+    manifestStaleAfter === null ||
+    mediaStaleAfter === null
+  ) {
+    return null;
+  }
 
   const stamped: StoredSnapshot[] = [];
   for (const document of documents) {
@@ -135,7 +146,9 @@ function stampWithHorizon(
     const staleAfter =
       document.documentName === 'content:manifest'
         ? manifestStaleAfter
-        : horizonStaleAfter;
+        : document.documentName === 'media'
+          ? mediaStaleAfter
+          : horizonStaleAfter;
     if (carriesStamp(document, generatedAt, staleAfter)) {
       stamped.push(document);
       continue;

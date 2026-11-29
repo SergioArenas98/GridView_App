@@ -6,7 +6,9 @@
  *   `season-metadata` record;
  * - `attributionVersion` is the `version` of the data-source attribution
  *   record (`data-sources-v…`);
- * - `mediaVersion` is `null`: provider-backed snapshots publish no media;
+ * - `mediaVersion` is the season's bundled media `catalogVersion` (ADR 0032
+ *   D5), `null` for a season with no curated catalog. Provider sources still
+ *   carry no media: the catalog is curated content, never provider data;
  * - `seasonLabel` is the season record's curated label.
  *
  * Nothing here reads, or could read, a provider response: neither adopted
@@ -20,11 +22,12 @@
  */
 
 import dataSources from '../../../../../../content/attribution/data-sources.json';
+import { seasonMediaCatalogFor } from '../../../media/bundle';
 import season2026 from '../../../../../../content/seasons/2026/season-metadata.development.json';
 
 export interface CuratedSeasonMetadata {
   readonly contentVersion: string;
-  readonly mediaVersion: null;
+  readonly mediaVersion: string | null;
   readonly attributionVersion: string;
   readonly seasonLabel: string | null;
 }
@@ -59,6 +62,17 @@ function isLabel(value: unknown): value is string | null {
   );
 }
 
+/** The seasons the Worker bundles a curated season record for, ascending. */
+export function curatedSeasons(
+  records: readonly unknown[] = curatedSeasonRecords,
+): number[] {
+  const seasons = records
+    .filter(isObject)
+    .map((record) => record.season)
+    .filter((season): season is number => typeof season === 'number');
+  return [...new Set(seasons)].sort((a, b) => a - b);
+}
+
 /**
  * The curated metadata for `season`, or `null` when either record is missing
  * or malformed. A season with no curated record is never published.
@@ -88,7 +102,7 @@ export function curatedSeasonMetadata(
   }
   return {
     contentVersion: record.datasetVersion,
-    mediaVersion: null,
+    mediaVersion: seasonMediaCatalogFor(season).catalogVersion,
     attributionVersion: version,
     seasonLabel: record.seasonLabel,
   };

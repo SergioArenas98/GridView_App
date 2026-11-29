@@ -313,6 +313,12 @@ function serveSnapshot(
 }
 
 function missingResponse(match: PublicRouteMatch, requestId: string): Response {
+  if (match.documentName === 'media') {
+    // ADR 0032 D3 state 1: a release published before season media catalogs
+    // carries no `media` document. Not retryable on the request; a client
+    // keeps its rows and tries again on a later run.
+    return publicError(404, 'RESOURCE_NOT_AVAILABLE', requestId);
+  }
   const code = detailDocument(match.documentName)
     ? 'RESOURCE_NOT_FOUND'
     : 'SNAPSHOT_NOT_READY';
