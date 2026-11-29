@@ -255,6 +255,13 @@ describe('season 2026 activation-phase configuration (ADR 0025 D12)', () => {
       /\[env\.staging\.observability\]\nenabled = true\nhead_sampling_rate = 1\n\n\[env\.staging\.observability\.logs\]\nenabled = true\npersist = true\ninvocation_logs = false/,
     );
   });
+
+  it('binds the media bucket in staging only (media M10)', () => {
+    expect(config).toMatch(
+      /\[\[env\.staging\.r2_buckets\]\]\nbinding = "MEDIA_BUCKET"\nbucket_name = "gridview-media-staging"\n/,
+    );
+    expect(config.match(/^\[\[[^\]]*r2_buckets\]\]$/gm)).toHaveLength(1);
+  });
 });
 
 /** A preparation service composed from one committed vars table. */

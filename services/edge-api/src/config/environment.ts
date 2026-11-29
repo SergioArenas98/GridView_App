@@ -124,9 +124,9 @@ interface TestOnlyBindings {
 /** Bindings and variables available to the Worker. */
 export interface Env extends TestOnlyBindings {
   /**
-   * Public media bucket served at `/media/*` (ADR 0032 D9, M9). Declared in no
-   * environment yet: absent, every media path answers 404. Provisioning the
-   * bucket and adding the `r2_buckets` binding is a separate operator step.
+   * Public media bucket served at `/media/*` (ADR 0032 D9, M9). Declared by
+   * staging only (`gridview-media-staging`, M10); wherever it is absent, every
+   * media path answers 404.
    */
   MEDIA_BUCKET?: R2Bucket;
   /** U6 explicit selection; absence keeps reviewed bundled authority. */
