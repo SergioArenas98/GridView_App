@@ -472,7 +472,8 @@ Worker runtime code, so the Worker bundle is unaffected.
 
 Steps: validate rights → validate source → normalise orientation → strip metadata
 → inspect dimensions → emit only non-upscaling variants → compute dimensions and
-aspect ratio → hash → build immutable keys → emit the manifest fragment.
+aspect ratio → hash → build asset-scoped immutable keys → emit the manifest
+fragment.
 
 | Variant | Max width |
 | --- | --- |
@@ -508,13 +509,33 @@ processing environment**, exactly as it is for goldens.
 ## 17. Immutable object keys
 
 ```
-media/<owner>/<stable-id>/<version>/<variant>.<ext>
+media/<owner>/<entity-id>/<asset-id>/<version>/<variant>.<ext>
 
-media/drivers/max-verstappen/v1/card.webp
-media/constructors/ferrari/v1/thumbnail.png
-media/circuits/monza/v1/detail.png
-media/grand-prix/2026-belgian-grand-prix/v1/hero.webp
+media/drivers/max-verstappen/max-verstappen-portrait-v1/v1/card.webp
+media/constructors/ferrari/ferrari-logo-v1/v1/thumbnail.png
+media/circuits/monza/monza-circuit-layout-v1/v1/detail.png
+media/grand-prix/2026-belgian-grand-prix/2026-belgian-grand-prix-hero-v1/v1/hero.webp
 ```
+
+These are layout examples, not inventory: the rights register is empty.
+
+**Why the asset id is in the key.** The original layout,
+`media/<owner>/<stable-id>/<version>/<variant>.<ext>`, named the owner but not
+the asset. Two different assets of one owner at the same version and format —
+two cars of one constructor, or a driver's portrait and hero, both `v1` and both
+WebP — produced the *same* keys. The pipeline accepted that plan: the store
+check only compared against objects already uploaded, so the second asset's
+variants were skipped as "already present" and its manifest entry pointed at the
+first asset's image. Phase M2a (audit finding M-G01) added the asset segment;
+nothing had been published under the old layout at that point, as far as the
+repository records (§19).
+
+**Asset identity vs version.** The asset id (`MediaAsset.id`, the rights
+record's `assetId`) says *which image* this is; the version says *which revision
+of that image*. Different assets always differ by asset id. The version changes
+only when one asset's content changes, and is never used to tell two assets
+apart. An asset id may itself end in `-v1` by convention; that is part of its
+identity and does not replace the version segment.
 
 A Grand Prix is keyed by its stable edition id, which is what
 `grand_prix_media.grandPrixId` holds. The wire token is `grand_prix`; the path
@@ -523,20 +544,43 @@ segment is `grand-prix`.
 Stable GridView identity only: no localized name, no display name, no provider
 id, no secret, and **no timestamp acting as the version boundary** — a timestamp
 would make two runs of one input produce two different keys, which is exactly
-what immutability has to rule out. Segments are validated as lowercase kebab-case,
-so nothing can escape the prefix.
+what immutability has to rule out. Entity id, asset id and version are validated
+as lowercase ASCII kebab-case, so no segment can be empty, contain `/`, `\`, `.`
+or `%`, or escape the prefix; the asset id is also bounded by the contract's
+`GridViewId` maximum of 96 characters.
+
+**Every planned key exactly once.** Before the store is consulted — in a dry-run
+and in an upload alike — the plan is checked for any key that more than one
+variant would write. Any such key blocks the publication in full, and the report
+lists each key with its claiming asset ids (`keyCollisions`, sorted, so the
+refusal is identical on every run). Identical bytes are no exception: two assets
+claiming one key is a planning error, not something to deduplicate. With asset
+ids in the key and the rights gate already refusing a duplicated asset id, this
+cannot trigger for a valid register; it is a defence that does not depend on the
+key format staying correct, and a test proves it is not vacuous.
 
 An existing key whose content hash differs is a **conflict**: publication is
 blocked and a version bump is required. Identical content at an existing key is a
-no-op, so a re-run is idempotent, and a version bump publishes alongside the old
-objects rather than over them.
+no-op, so a re-run of the same plan is idempotent, and a version bump publishes
+alongside the old objects rather than over them. The intra-batch check does not
+change this: it compares a plan with itself, never with an earlier run.
+
+**Compatibility.** The key format changed only inside the offline tooling.
+`content/media/media-rights.json` is empty, the CLI offers only `dry-run`, no
+media bucket is declared in `wrangler.toml`, and no Worker, contract or app code
+reads the generated manifest, so the repository holds no object or manifest in
+the old layout. The development mock (`content/media/media-assets.mock.json`)
+uses hand-written placeholder URLs on a non-routable host that never followed
+either layout, and is unchanged. Any real upload made outside this repository
+under the old layout would not be migrated by this change; none is recorded.
 
 ## 18. Publication
 
 Order is the design. Rights are decided for **every** asset first; then masters
-are processed; then every object key is checked for a conflict; and only then is
-anything written. A conflict discovered mid-upload would leave half a version
-published, so it cannot be discovered mid-upload.
+are processed; then the plan is checked for keys claimed more than once (§17);
+then every object key is checked against the store for an immutable conflict;
+and only then is anything written. A conflict discovered mid-upload would leave
+half a version published, so it cannot be discovered mid-upload.
 
 **One unapproved asset blocks the publication in full** rather than being skipped:
 a partial publication against an inventory an operator believed was approved is

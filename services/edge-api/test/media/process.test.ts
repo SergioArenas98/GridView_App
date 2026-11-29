@@ -21,16 +21,80 @@ import {
 } from './support.ts';
 
 describe('immutable object keys', () => {
-  it('uses the established owner-scoped versioned layout', () => {
+  it('uses the asset-scoped versioned layout', () => {
     expect(
       mediaObjectKey({
         entityType: 'driver',
         entityId: 'test-shape',
+        assetId: 'test-shape-portrait-v1',
         version: 'v1',
         variant: 'thumbnail',
         format: 'webp',
       }),
-    ).toBe('media/drivers/test-shape/v1/thumbnail.webp');
+    ).toBe('media/drivers/test-shape/test-shape-portrait-v1/v1/thumbnail.webp');
+  });
+
+  it('gives distinct assets of one owner, version, variant and format distinct keys', () => {
+    // M-G01: two cars of one constructor, both `v1`, both WebP, used to share
+    // `media/constructors/test-team/v1/card.webp`.
+    const key = (assetId: string) =>
+      mediaObjectKey({
+        entityType: 'constructor',
+        entityId: 'test-team',
+        assetId,
+        version: 'v1',
+        variant: 'card',
+        format: 'webp',
+      });
+    expect(key('test-team-car-a')).toBe(
+      'media/constructors/test-team/test-team-car-a/v1/card.webp',
+    );
+    expect(key('test-team-car-b')).toBe(
+      'media/constructors/test-team/test-team-car-b/v1/card.webp',
+    );
+    expect(key('test-team-car-a')).not.toBe(key('test-team-car-b'));
+  });
+
+  it.each([
+    ['empty', ''],
+    ['parent traversal', '../test-shape'],
+    ['a dot segment', '.'],
+    ['a slash', 'test/shape'],
+    ['a backslash', 'test\\shape'],
+    ['uppercase', 'Test-Shape'],
+    ['a doubled hyphen', 'test--shape'],
+    ['a leading hyphen', '-test-shape'],
+    ['a trailing hyphen', 'test-shape-'],
+    ['a dot', 'test.shape'],
+    ['whitespace', 'test shape'],
+    ['percent-encoding', '%2e%2e'],
+    ['a colon', 'driver:test-shape'],
+    ['more than the GridViewId maximum of 96 characters', 'a'.repeat(97)],
+  ])('rejects an asset id with %s', (_label, assetId) => {
+    expect(() =>
+      mediaObjectKey({
+        entityType: 'driver',
+        entityId: 'test-shape',
+        assetId,
+        version: 'v1',
+        variant: 'thumbnail',
+        format: 'webp',
+      }),
+    ).toThrow(/assetId/);
+  });
+
+  it('accepts an asset id at the GridViewId maximum length', () => {
+    const assetId = 'a'.repeat(96);
+    expect(
+      mediaObjectKey({
+        entityType: 'driver',
+        entityId: 'test-shape',
+        assetId,
+        version: 'v1',
+        variant: 'thumbnail',
+        format: 'webp',
+      }),
+    ).toBe(`media/drivers/test-shape/${assetId}/v1/thumbnail.webp`);
   });
 
   it('maps every owner type to its path segment', () => {
@@ -46,11 +110,14 @@ describe('immutable object keys', () => {
       mediaObjectKey({
         entityType: 'grand_prix',
         entityId: '2026-belgian-grand-prix',
+        assetId: '2026-belgian-grand-prix-hero',
         version: 'v2',
         variant: 'hero',
         format: 'webp',
       }),
-    ).toBe('media/grand-prix/2026-belgian-grand-prix/v2/hero.webp');
+    ).toBe(
+      'media/grand-prix/2026-belgian-grand-prix/2026-belgian-grand-prix-hero/v2/hero.webp',
+    );
   });
 
   it('gives every version and every variant a distinct key', () => {
@@ -60,6 +127,7 @@ describe('immutable object keys', () => {
           mediaObjectKey({
             entityType: 'driver',
             entityId: 'test-shape',
+            assetId: 'test-shape-portrait',
             version,
             variant,
             format: 'webp',
@@ -99,6 +167,27 @@ describe('media processing', () => {
       'hero',
     ]);
     expect(asset.skippedSlots).toEqual([]);
+  });
+
+  it('puts the asset identity in every variant key', async () => {
+    const record = rightsRecord();
+    const asset = await processMaster(await syntheticMaster(1600, 900), record);
+    expect(asset.variants).toHaveLength(4);
+    for (const variant of asset.variants) {
+      expect(variant.objectKey).toBe(
+        mediaObjectKey({
+          entityType: record.entityType,
+          entityId: record.entityId,
+          assetId: record.assetId,
+          version: record.version,
+          variant: variant.slot,
+          format: asset.format,
+        }),
+      );
+      expect(variant.objectKey).toBe(
+        `media/drivers/test-shape/test-shape-portrait-v1/v1/${variant.slot}.webp`,
+      );
+    }
   });
 
   it('never upscales: a small master yields only the slots it can fill', async () => {
