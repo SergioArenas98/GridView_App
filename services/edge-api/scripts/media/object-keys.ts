@@ -10,7 +10,9 @@ export const MEDIA_VARIANT_SLOTS = [
 
 export type MediaVariantSlot = (typeof MEDIA_VARIANT_SLOTS)[number];
 
-/// Maximum long-edge sizes, in pixels.
+/// Maximum output **widths**, in pixels. Variants are resized by width alone
+/// (`fit: 'inside'`, height following the aspect ratio), so a tall image's
+/// variant can be taller than this number: these are not long-edge bounds.
 ///
 /// **Maximum targets, not forced output sizes.** A master smaller than a target
 /// simply does not produce that variant: upscaling invents detail that was never

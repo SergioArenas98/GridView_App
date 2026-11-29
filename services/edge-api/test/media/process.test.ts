@@ -286,7 +286,8 @@ describe('media processing', () => {
     // dimensions rather than the stored ones.
     const asset = await processMaster(
       await rotatedSyntheticMaster(1200, 600),
-      rightsRecord(),
+      // The rotated master is a JPEG, so it is declared as one.
+      rightsRecord({ sourceFile: 'masters/test-shape.jpg' }),
     );
     expect(asset.sourceWidth).toBe(600);
     expect(asset.sourceHeight).toBe(1200);
@@ -299,7 +300,7 @@ describe('media processing', () => {
     // between runs.
     const asset = await processMaster(
       await rotatedSyntheticMaster(1600, 900),
-      rightsRecord(),
+      rightsRecord({ sourceFile: 'masters/test-shape.jpg' }),
     );
     for (const variant of asset.variants) {
       const meta = await sharp(variant.bytes).metadata();
@@ -343,5 +344,138 @@ describe('media processing', () => {
       rightsRecord(),
     );
     expect(a.variants[0]!.contentHash).not.toBe(b.variants[0]!.contentHash);
+  });
+});
+
+describe('master validation during processing', () => {
+  async function code(promise: Promise<unknown>): Promise<string> {
+    try {
+      await promise;
+    } catch (error) {
+      expect(error).toBeInstanceOf(MediaProcessingError);
+      return (error as MediaProcessingError).code;
+    }
+    throw new Error('expected processing to be refused');
+  }
+
+  it.each([
+    ['png', 'masters/test-shape.png'],
+    ['jpeg', 'masters/test-shape.jpg'],
+    ['webp', 'masters/test-shape.webp'],
+  ] as const)('processes a valid %s master', async (format, sourceFile) => {
+    const png = await syntheticMaster(1000, 600);
+    const source =
+      format === 'png'
+        ? png
+        : format === 'jpeg'
+          ? await sharp(png).jpeg().toBuffer()
+          : await sharp(png).webp().toBuffer();
+    const asset = await processMaster(source, rightsRecord({ sourceFile }));
+    expect(asset.sourceWidth).toBe(1000);
+    expect(asset.variants.map((v) => v.slot)).toEqual([
+      'thumbnail',
+      'card',
+      'detail',
+    ]);
+  });
+
+  it.each(['png', 'jpeg'] as const)(
+    'refuses a truncated %s master whose header still parses',
+    async (format) => {
+      // The header survives truncation, so only a full decode can tell: that
+      // decode is the one processing already performs to orient the master.
+      const png = await syntheticMaster(600, 400);
+      const whole = format === 'png' ? png : await sharp(png).jpeg().toBuffer();
+      const truncated = whole.subarray(0, Math.floor(whole.length * 0.6));
+      expect(
+        await code(
+          processMaster(
+            truncated,
+            rightsRecord({
+              sourceFile: `masters/test-shape.${format === 'png' ? 'png' : 'jpg'}`,
+            }),
+          ),
+        ),
+      ).toBe('input-decode-failed');
+    },
+  );
+
+  it.each([0.9, 0.6, 0.3])(
+    'refuses a WebP master truncated to %s of its length',
+    async (fraction) => {
+      // A truncated WebP is refused already at its header, before any decode.
+      const webp = await sharp(await syntheticMaster(600, 400))
+        .webp()
+        .toBuffer();
+      expect(
+        await code(
+          processMaster(
+            webp.subarray(0, Math.floor(webp.length * fraction)),
+            rightsRecord({ sourceFile: 'masters/test-shape.webp' }),
+          ),
+        ),
+      ).toBe('input-unreadable');
+    },
+  );
+
+  it('refuses SVG, GIF and animated masters before producing a variant', async () => {
+    const { SVG_MASTER, syntheticAnimatedWebp, syntheticAnimatedPng } =
+      await import('./support.ts');
+    const gif = await sharp(await syntheticMaster(300, 200))
+      .gif()
+      .toBuffer();
+    expect(
+      await code(
+        processMaster(
+          SVG_MASTER,
+          rightsRecord({ sourceFile: 'masters/test-shape.png' }),
+        ),
+      ),
+    ).toBe('input-unsupported-format');
+    expect(
+      await code(
+        processMaster(
+          gif,
+          rightsRecord({ sourceFile: 'masters/test-shape.png' }),
+        ),
+      ),
+    ).toBe('input-unsupported-format');
+    expect(
+      await code(
+        processMaster(
+          await syntheticAnimatedWebp(),
+          rightsRecord({ sourceFile: 'masters/test-shape.webp' }),
+        ),
+      ),
+    ).toBe('input-animated');
+    expect(
+      await code(processMaster(await syntheticAnimatedPng(), rightsRecord())),
+    ).toBe('input-animated');
+  });
+
+  it('applies the decoded pixel limit and the byte limit it is given', async () => {
+    const png = await syntheticMaster(400, 300);
+    expect(
+      await code(
+        processMaster(png, rightsRecord(), {
+          maxEncodedBytes: 20 * 1024 * 1024,
+          maxPixels: 400 * 300 - 1,
+        }),
+      ),
+    ).toBe('input-too-many-pixels');
+    expect(
+      await code(
+        processMaster(png, rightsRecord(), {
+          maxEncodedBytes: png.length - 1,
+          maxPixels: 40_000_000,
+        }),
+      ),
+    ).toBe('input-too-large');
+    await expect(
+      processMaster(png, rightsRecord(), {
+        maxEncodedBytes: png.length,
+        maxPixels: 400 * 300,
+      }),
+    ).resolves.toMatchObject({ sourceWidth: 400, sourceHeight: 300 });
   });
 });

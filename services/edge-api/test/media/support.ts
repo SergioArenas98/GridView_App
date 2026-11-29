@@ -45,6 +45,77 @@ export async function rotatedSyntheticMaster(
     .toBuffer();
 }
 
+/// A synthetic RGBA master with known alpha regions, left to right: a fully
+/// transparent band, a 50% band (alpha 128), a soft edge ramping from 0 to 255,
+/// and a fully opaque band. Encoded as lossless PNG or lossless WebP, so the
+/// master itself carries exact alpha values.
+export async function syntheticAlphaMaster(
+  width: number,
+  height: number,
+  format: 'png' | 'webp',
+): Promise<Buffer> {
+  const pixels = Buffer.alloc(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const offset = (y * width + x) * 4;
+      pixels[offset] = 200;
+      pixels[offset + 1] = 60;
+      pixels[offset + 2] = (y * 5) % 256;
+      pixels[offset + 3] = alphaAt(x / width);
+    }
+  }
+  const image = sharp(pixels, { raw: { width, height, channels: 4 } });
+  return format === 'png'
+    ? image.png().toBuffer()
+    : image.webp({ lossless: true }).toBuffer();
+}
+
+/// The alpha the synthetic master carries at horizontal fraction [f] in [0, 1).
+export function alphaAt(f: number): number {
+  if (f < 0.25) return 0;
+  if (f < 0.5) return 128;
+  if (f < 0.75) return Math.round(((f - 0.5) / 0.25) * 255);
+  return 255;
+}
+
+/// A synthetic animated (two-frame) WebP.
+export async function syntheticAnimatedWebp(): Promise<Buffer> {
+  const frame = await syntheticMaster(64, 64);
+  const other = await sharp(frame).negate().png().toBuffer();
+  return sharp([frame, other], { join: { animated: true } })
+    .webp({ loop: 0 })
+    .toBuffer();
+}
+
+/// A synthetic APNG: a static PNG with an `acTL` (animation control) chunk
+/// inserted before the image data, which is how a PNG declares animation.
+export async function syntheticAnimatedPng(): Promise<Buffer> {
+  const { crc32 } = await import('node:zlib');
+  const png = await syntheticMaster(64, 64);
+  const ihdrEnd = 8 + 4 + 4 + 13 + 4; // signature + IHDR chunk
+  const data = Buffer.alloc(8);
+  data.writeUInt32BE(2, 0); // num_frames
+  data.writeUInt32BE(0, 4); // num_plays
+  const type = Buffer.from('acTL', 'ascii');
+  const chunk = Buffer.alloc(4 + 4 + data.length + 4);
+  chunk.writeUInt32BE(data.length, 0);
+  type.copy(chunk, 4);
+  data.copy(chunk, 8);
+  chunk.writeUInt32BE(
+    crc32(Buffer.concat([type, data])) >>> 0,
+    8 + data.length,
+  );
+  return Buffer.concat([
+    png.subarray(0, ihdrEnd),
+    chunk,
+    png.subarray(ihdrEnd),
+  ]);
+}
+
+export const SVG_MASTER = Buffer.from(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="#08f"/></svg>',
+);
+
 export function rightsRecord(
   overrides: Partial<MediaRightsRecord> = {},
 ): MediaRightsRecord {
