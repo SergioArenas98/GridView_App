@@ -300,6 +300,56 @@ describe('media publication', () => {
   });
 });
 
+describe('invalid masters never reach the object store', () => {
+  it.each([
+    ['an SVG', async () => (await import('./support.ts')).SVG_MASTER],
+    [
+      'a truncated PNG',
+      async () => {
+        const png = await syntheticMaster(600, 400);
+        return png.subarray(0, Math.floor(png.length * 0.6));
+      },
+    ],
+  ])(
+    'refuses %s during processing with no store read or write, even when a second asset is valid',
+    async (_label, bad) => {
+      // The probe reports both masters valid, so only processing can catch the
+      // bad one; it must stop the publication before the store is touched.
+      const store = new FakeObjectStore();
+      const heads: string[] = [];
+      const watched = {
+        head: (key: string) => {
+          heads.push(key);
+          return store.head(key);
+        },
+        put: store.put.bind(store),
+      };
+      const badBytes = await bad();
+      const { MediaProcessingError } =
+        await import('../../scripts/media/errors.ts');
+      await expect(
+        publishMedia(
+          request({
+            register: register(
+              rightsRecord({ assetId: 'test-shape-a-portrait-v1' }),
+              rightsRecord({
+                assetId: 'test-shape-b-portrait-v1',
+                sourceFile: 'masters/bad.png',
+              }),
+            ),
+            readMaster: async (file: string) =>
+              file === 'masters/bad.png' ? badBytes : master(),
+            upload: true,
+            store: watched,
+          }),
+        ),
+      ).rejects.toBeInstanceOf(MediaProcessingError);
+      expect(heads).toEqual([]);
+      expect(store.puts).toEqual([]);
+    },
+  );
+});
+
 describe('public media URL policy', () => {
   it.each([
     'http://media.test',

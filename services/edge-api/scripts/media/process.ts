@@ -1,6 +1,13 @@
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 
+import { MediaProcessingError } from './errors.ts';
+import {
+  MEDIA_INPUT_POLICY,
+  inspectMasterInput,
+  sharpInputOptions,
+  type MediaInputPolicy,
+} from './input-policy.ts';
 import {
   MEDIA_VARIANT_MAX_WIDTH,
   MEDIA_VARIANT_SLOTS,
@@ -9,6 +16,8 @@ import {
   type MediaVariantSlot,
 } from './object-keys.ts';
 import type { MediaRightsRecord } from './rights.ts';
+
+export { MediaProcessingError } from './errors.ts';
 
 /// Fixed encoder settings.
 ///
@@ -61,8 +70,6 @@ export interface ProcessedAsset {
   readonly skippedSlots: readonly MediaVariantSlot[];
 }
 
-export class MediaProcessingError extends Error {}
-
 /// Which output format an asset's category calls for.
 export function outputFormatFor(category: string): MediaOutputFormat {
   return PNG_CATEGORIES.has(category) ? 'png' : 'webp';
@@ -80,33 +87,58 @@ export function outputFormatFor(category: string): MediaOutputFormat {
 ///   asset and any of which would make output bytes vary run to run;
 /// - a variant is produced only when the master is at least as wide as the
 ///   target, so nothing is ever upscaled;
-/// - encoder options are pinned rather than defaulted.
+/// - encoder options are pinned rather than defaulted;
+/// - the master satisfies [policy] (`input-policy.ts`): an accepted static
+///   raster format whose content matches its declared extension, within the
+///   byte and pixel limits, and fully decodable. A refusal is a
+///   [MediaProcessingError] with a stable code, raised before any variant
+///   exists.
 export async function processMaster(
   source: Buffer,
   record: MediaRightsRecord,
+  policy: MediaInputPolicy = MEDIA_INPUT_POLICY,
 ): Promise<ProcessedAsset> {
   const format = outputFormatFor(record.category);
+  const options = sharpInputOptions(policy);
 
-  let metadata: sharp.Metadata;
+  // Bytes and header first: format, animation and size are refused before any
+  // pixel is decoded.
+  let input;
   try {
-    metadata = await sharp(source).metadata();
+    input = await inspectMasterInput(source, record.sourceFile, policy);
   } catch (error: unknown) {
-    throw new MediaProcessingError(
-      `Source master for "${record.assetId}" could not be read as an image.`,
-      { cause: error },
-    );
+    if (error instanceof MediaProcessingError) {
+      throw new MediaProcessingError(
+        error.code,
+        `Source master for "${record.assetId}": ${error.message}`,
+        { cause: error },
+      );
+    }
+    throw error;
   }
 
   // After `rotate()` the reported dimensions may swap, so the *upright*
-  // dimensions are what the no-upscale rule must be judged against.
-  const upright = await sharp(source).rotate().toBuffer({
-    resolveWithObject: true,
-  });
+  // dimensions are what the no-upscale rule must be judged against. This is
+  // also the one full decode that proves the pixel data is intact: a truncated
+  // or corrupt master whose header still parses fails here.
+  let upright: { info: sharp.OutputInfo };
+  try {
+    upright = await sharp(source, options).rotate().toBuffer({
+      resolveWithObject: true,
+    });
+  } catch (error: unknown) {
+    throw new MediaProcessingError(
+      'input-decode-failed',
+      `Source master for "${record.assetId}" could not be fully decoded as ${input.format}; it may be truncated or corrupt.`,
+      { cause: error },
+    );
+  }
   const sourceWidth = upright.info.width;
   const sourceHeight = upright.info.height;
   if (!sourceWidth || !sourceHeight) {
     throw new MediaProcessingError(
-      `Source master for "${record.assetId}" reported no usable dimensions (format: ${metadata.format ?? 'unknown'}).`,
+      'input-no-dimensions',
+      `Source master for "${record.assetId}" reported no usable dimensions (format: ${input.format}).`,
     );
   }
 
@@ -121,10 +153,11 @@ export async function processMaster(
       skippedSlots.push(slot);
       continue;
     }
-    const bytes = await encode(source, target, format);
+    const bytes = await encode(source, target, format, options);
     const info = await sharp(bytes).metadata();
     if (!info.width || !info.height) {
       throw new MediaProcessingError(
+        'output-invalid',
         `Encoded ${slot} variant for "${record.assetId}" reported no dimensions.`,
       );
     }
@@ -148,6 +181,7 @@ export async function processMaster(
 
   if (variants.length === 0) {
     throw new MediaProcessingError(
+      'master-too-small',
       `Source master for "${record.assetId}" is ${sourceWidth}px wide, smaller than every variant target, so nothing publishable could be produced without upscaling.`,
     );
   }
@@ -168,8 +202,9 @@ async function encode(
   source: Buffer,
   targetWidth: number,
   format: MediaOutputFormat,
+  options: ReturnType<typeof sharpInputOptions>,
 ): Promise<Buffer> {
-  const pipeline = sharp(source)
+  const pipeline = sharp(source, options)
     // EXIF orientation applied, then discarded with everything else.
     .rotate()
     .resize({

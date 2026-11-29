@@ -202,10 +202,14 @@ from a missing field.
 ### Aspect-ratio tolerance
 
 `kAspectRatioRoundingTolerance = 2%`, **derived rather than picked**. Stored
-dimensions are integers, so a stored ratio is already rounded; at the smallest
-size the pipeline emits (160px long edge) worst-case rounding is about 1.6% for
-an extreme crop. 2% therefore covers rounding for every variant the pipeline can
-produce, while anything beyond it is a genuinely different framing. When every
+dimensions are integers, so a stored ratio is already rounded. Variants are
+bounded by **width**, not by long edge (§16), so the smallest the pipeline emits
+is exactly 160px wide and only its height is rounded, by at most half a pixel:
+that stays within 2% for any height of 25px or more — every framing up to about
+6.4:1, well beyond the widest product slot — and is far smaller for portrait
+masters, whose height exceeds their width. 2% therefore covers rounding for the
+framings the product uses, while anything beyond it is a genuinely different
+framing. When every
 candidate fails the check the selector falls back to ratio-agnostic matching,
 since a slightly wrong crop beats a placeholder over a valid image.
 
@@ -463,6 +467,27 @@ is simply not publishable until adjacent attribution is explicitly implemented.
 A list of individual countries is not a worldwide grant: a `WORLDWIDE` release
 requires an explicit worldwide permission.
 
+### Register validation
+
+The CLI loads the register through its canonical schema
+(`scripts/media/register.ts`): Ajv (JSON Schema 2020-12) with every schema under
+`content/schemas`, exactly as `npm run validate:content` checks it, with
+`$schema` treated as an editor hint. On top of the schema it requires every
+`sourceFile` to be a safe register-relative path (§16, *Source masters*). A
+malformed register is refused before anything is read, processed or written,
+and the error lists every problem in a stable order.
+
+This decides only whether the register is **well formed**. Whether a record may
+be published remains the gate's decision above, with its own refusal reasons: a
+structurally valid `pending` record loads, and the gate refuses it as
+`not-approved`. No approval path was added.
+
+The gate's `source-master-missing` / `source-master-invalid` input comes from a
+deliberately light probe: the master must exist as a regular file within the
+byte limit, and its signature bytes must match its declared extension. That lets
+the gate refuse an obviously unusable master for every asset before any master
+is processed. Full validation, including a decode, happens in processing.
+
 ## 16. Processing
 
 `services/edge-api/scripts/media/`, TypeScript on the existing Node toolchain,
@@ -470,10 +495,11 @@ using `sharp` — now pinned as a direct dev dependency (previously only a
 transitive optional of `miniflare`). It is imported by tooling only, never by
 Worker runtime code, so the Worker bundle is unaffected.
 
-Steps: validate rights → validate source → normalise orientation → strip metadata
-→ inspect dimensions → emit only non-upscaling variants → compute dimensions and
-aspect ratio → hash → build asset-scoped immutable keys → emit the manifest
-fragment.
+Steps: validate the register → validate rights (with the light source probe) →
+validate the input (bytes, format, animation, dimensions) → decode and normalise
+orientation → strip metadata → emit only non-upscaling variants → compute
+dimensions and aspect ratio → hash → build asset-scoped immutable keys → emit the
+manifest fragment.
 
 | Variant | Max width |
 | --- | --- |
@@ -481,6 +507,10 @@ fragment.
 | card | 480 |
 | detail | 960 |
 | hero | 1440 |
+
+These are **widths**. Each variant is resized to at most that width with its
+aspect ratio kept (`fit: 'inside'`), so a tall master's variant can be taller
+than the number: they are not long-edge bounds.
 
 **Maximum targets, not forced outputs.** A 700px master yields a thumbnail and a
 card and simply has no detail or hero; a master too small for any variant is an
@@ -505,6 +535,87 @@ metadata, object keys, content hashes and **bytes**.
 **No cross-platform byte identity is claimed, because none has been measured.**
 Native image tooling can differ between platforms, so **Linux CI is the canonical
 processing environment**, exactly as it is for goldens.
+
+### Input policy
+
+`scripts/media/input-policy.ts` is the single statement of what a master may be.
+These are **provisional engineering limits** for operator-supplied masters, not
+values tuned against representative media.
+
+| Rule | Current value / behaviour |
+| --- | --- |
+| Formats | JPEG, PNG and WebP only. SVG, GIF, AVIF/HEIF, TIFF and everything else are refused. |
+| Identification | From the content's signature bytes, never from a name or a MIME type. The `sourceFile` extension is the declaration: it must name an accepted format (`.png`, `.jpg`/`.jpeg`, `.webp`, any case) and agree with the content, and the decoder's own reading must agree too. |
+| Encoded size | At most 20 MiB (20,971,520 bytes), checked before the content is parsed. |
+| Decoded size | At most 40,000,000 pixels (width × height), checked from the header before any pixel is decoded, and enforced again by libvips (`limitInputPixels`). |
+| Static images only | An animated WebP (more than one frame or page) and an animated PNG (an `acTL` chunk) are refused. |
+| Integrity | Empty, unparseable, truncated and corrupt masters are refused. A truncated PNG or JPEG keeps a readable header, so the decisive check is the full decode processing already performs to orient the master; `failOn: 'warning'` (sharp's default) is pinned, because with `failOn: 'none'` a truncated JPEG decodes "successfully". No extra decode pass was added. |
+
+A refusal is a `MediaProcessingError` with a stable `code` (`input-empty`,
+`input-too-large`, `input-unsupported-format`, `input-format-mismatch`,
+`input-animated`, `input-unreadable`, `input-too-many-pixels`,
+`input-decode-failed`, and so on), raised before any variant exists. Publication
+processes every master before it consults the object store, so an invalid master
+stops the whole publication with no store read or write — including when other
+assets in the batch are valid.
+
+Strictness has a cost to state: a master that is otherwise valid but makes the
+decoder emit a warning is refused, as it already was under sharp's default.
+
+### Source masters
+
+`sourceFile` is resolved **relative to the register file**, as the schema has
+always stated (`scripts/media/source-files.ts`). The CLI previously resolved it
+against the process working directory, so the same register meant different
+files depending on where the command ran. Paths must be forward-slash relative
+paths below the register's directory: no absolute or drive paths, no `.`/`..`
+or empty segments, no backslashes, colons or control characters. Masters are
+read only as regular files — a directory, or a symbolic link as the file itself,
+is refused — and a master whose **real** path leaves the register directory
+(through a linked or junctioned intermediate directory) is refused too. Reads
+never go beyond the byte limit: the size is checked first, and at most one byte
+over the limit is ever read. Any of these, or a file that cannot be opened, is a
+typed refusal; the probe reports such a master invalid instead of failing.
+
+Threat model: masters are local files under the operator's control. These checks
+stop mistakes and accidental escapes — a wrong path, a link left in a working
+directory, an oversized or swapped file — not a concurrent local attacker. Small
+check-to-use windows remain and are accepted: between the real-path check and
+the open, and on Windows, which has no `O_NOFOLLOW`. A file replaced between the
+probe and the read is still fully validated, because processing validates and
+hashes the bytes it actually read; and a different file at an already-published
+key is caught by the immutable-key check.
+
+Compatibility: the authoritative register has no records and the CI dry-run uses
+it unchanged, so no existing workflow changes. An operator can keep a working
+register outside the repository with its masters beside it and pass it with
+`--register`. Real masters must not be placed beside the production register:
+`content/` may not hold image files (`inventory-isolation.test.ts`), which
+conflicts with the schema's note that a master may be committed when GridView
+owns it outright. Where approved masters live is an open decision for the
+acquisition phase; nothing here resolves it.
+
+### Transparency
+
+Transparency survives processing. Tests decode actual pixel alpha from every
+variant — not only the `hasAlpha` flag — for transparent PNG and WebP masters
+into both WebP and PNG outputs: fully transparent regions stay at alpha 0, opaque
+regions at 255, a 50% region within ±2 of 128, and a soft edge stays a monotonic
+ramp with genuine intermediate values. Semi-transparent pixels keep their colour
+rather than being darkened (premultiplication without un-premultiplication would
+halve it). Lossy WebP at quality 82 does shift colour slightly (up to 14 levels
+was observed at thumbnail size); alpha itself is unaffected, so the encoder
+settings are unchanged. Not covered: colour bleeding from hidden transparent
+pixels into an edge. Measured on a synthetic master, a non-premultiplied resize
+shifts the edge pixel by about 11 levels, which is within lossy WebP's own noise,
+so a sampling test cannot separate the two for WebP variants.
+
+### Current implementation vs a future importer
+
+Everything above applies to masters an operator supplies on disk. There is no
+network acquisition: no downloader, URL handling, redirect policy, host allowlist
+or SSRF protection exists, and none is implied. Those belong to a separately
+authorised acquisition phase.
 
 ## 17. Immutable object keys
 

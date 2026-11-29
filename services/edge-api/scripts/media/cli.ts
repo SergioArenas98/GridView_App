@@ -9,12 +9,14 @@
 // `dry-run` needs no Cloudflare credential, no bucket and no network, and is what
 // CI runs. `publish` is never invoked by ordinary pull-request CI.
 
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { MEDIA_INPUT_POLICY } from './input-policy.ts';
 import { publishMedia, type PublicationReport } from './publish.ts';
-import type { MediaRightsRegister, SourceMasterProbe } from './rights.ts';
+import { loadRightsRegister } from './register.ts';
+import { sourceMasterAccess } from './source-files.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '..', '..', '..', '..');
@@ -55,24 +57,6 @@ function parseArgs(argv: readonly string[]): Options {
     territory: flag('territory', 'WORLDWIDE'),
   };
 }
-
-async function loadRegister(path: string): Promise<MediaRightsRegister> {
-  const raw = JSON.parse(await readFile(path, 'utf8')) as Record<
-    string,
-    unknown
-  >;
-  delete raw.$schema;
-  return raw as unknown as MediaRightsRegister;
-}
-
-const probe: SourceMasterProbe = async (sourceFile) => {
-  try {
-    const info = await stat(sourceFile);
-    return { exists: info.isFile(), valid: info.isFile() && info.size > 0 };
-  } catch {
-    return { exists: false, valid: false };
-  }
-};
 
 function report(result: PublicationReport): number {
   console.log(`target        : ${result.target}`);
@@ -117,7 +101,12 @@ async function main(): Promise<number> {
     return 2;
   }
 
-  const register = await loadRegister(options.registerPath);
+  // Schema-validated before anything is processed; a malformed register stops
+  // here with every problem listed and nothing written.
+  const register = await loadRightsRegister(options.registerPath);
+  // `sourceFile` is relative to the register file (as its schema states), never
+  // to the working directory, and masters are read under the input policy.
+  const masters = sourceMasterAccess(options.registerPath, MEDIA_INPUT_POLICY);
   const result = await publishMedia({
     register,
     use: {
@@ -127,8 +116,8 @@ async function main(): Promise<number> {
     },
     target: options.target,
     publicBaseUrl: options.baseUrl,
-    readMaster: (sourceFile) => readFile(sourceFile),
-    probeMaster: probe,
+    readMaster: masters.read,
+    probeMaster: masters.probe,
     upload: false,
   });
 
