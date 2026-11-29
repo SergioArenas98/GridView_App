@@ -8,6 +8,14 @@ gaps are external operator prerequisites for *publication*, not missing
 architecture, and they do not block Phase 8 engineering closure — see
 `GridView_Implementation_Plan.md` §13.9.
 
+**Season-aware direction (accepted, not implemented).**
+[ADR 0032](../adr/0032-season-media-catalog.md), accepted on 2026-11-29,
+establishes a season media catalog: a separate season resource that associates
+existing `MediaAsset`s with season, driver, team and Grand Prix context. It also
+sets out the M3-M11 roadmap that builds it. **None of it is implemented yet.**
+This document describes the system as it exists. Statements that the ADR will
+change are marked where they appear (§2, §5, §19, §21).
+
 ## 1. The rule everything else follows
 
 > **Domain data availability is not media availability.**
@@ -53,6 +61,12 @@ Three consequences follow, and they shape the whole feature:
    a stable constructor asset is never presented as this season's livery, and a
    portrait is never attached to a `DriverSeasonEntry`. No seasonal media table
    was added and no field was overloaded to fake one.
+
+   *Consequences 1 and 2 describe the current contract. ADR 0032 (accepted,
+   not implemented) adds seasonal media through a separate season catalog,
+   leaving these schemas unchanged; for the slots it serves, neither
+   consequence will then hold. Nothing here overloads an existing field in the
+   meantime.*
 3. **There is no `MediaVariantName` enum on the wire.** `MediaAsset.variants` is an
    *object* keyed by `thumbnail` / `card` / `detail` / `hero`; the key is the
    name. `MediaVariantSlot` (Dart) and `MEDIA_VARIANT_SLOTS` (tooling) are the
@@ -142,6 +156,15 @@ decision. The DAO deliberately returns *everything* an owner has.
 
 Calendar, Standings and Results get nothing. Metadata existing is not a reason to
 redesign a dense row.
+
+*This table records the Phase 8B design and is out of date. Since Primer V2,
+`EventHeroImage` is no longer referenced, so the Home and Grand Prix rows above
+no longer describe live behaviour. The unmerged visual redesign
+(`design/visual-evolution-v1`) adds portrait, car and layout slots to Home,
+Standings, Calendar and Explore, fed only by review-only providers.
+ADR 0032 D8 (accepted, implemented in M7) fills those providers, and later the
+detail screens, from the season catalog. The table will be rewritten when that
+work lands, not before.*
 
 ### The Grand Prix hero draws on two owners
 
@@ -759,6 +782,11 @@ Consequently **no live R2 publication has been executed, and none is claimed.**
 8. Test immutable overwrite refusal: republish different content at an existing
    key and confirm it is blocked.
 
+ADR 0032 (accepted, not implemented) replaces this sequence with its roadmap:
+curated season catalogs bundled with the Worker and published as a season
+document (M3-M4), with delivery, upload verification and a staging vertical
+slice (M9-M10) preceding any real publication.
+
 ## 20. Performance
 
 Behaviour that is tested rather than benchmarked:
@@ -833,3 +861,7 @@ Phase 8C must **not**: replace the media cache; move media bytes into Drift; mov
 media selection into widgets; alter entity/media ownership; introduce seasonal
 media ownership; make media required for text usability; expand OpenAPI casually;
 add provider integration; or publish unapproved media.
+
+These boundaries bound Phase 8C. Seasonal media is now accepted deliberately,
+as separate reviewed work, in ADR 0032; the other boundaries are unchanged by
+it.

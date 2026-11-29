@@ -700,6 +700,13 @@ Because Home is season-scoped (§11.8), that recovery has a strict order:
 
 All collections are never launched to compensate for a failed bootstrap.
 
+*Accepted, not implemented (M6):* [ADR 0032](../adr/0032-season-media-catalog.md)
+D3 follows a **successful** bootstrap with exactly one season media catalog
+refresh (`media:<year>`) in the same run, never blocking rendering, and adds the
+current season's catalog to the automatic core set (§11.8). This amends ADR 0015
+(see "Media amendment - 2026-11-29" there). This section describes the current
+behaviour.
+
 **Usable cache.** Render it immediately, do not force bootstrap merely because
 the process restarted, resolve the season locally, and refresh only the eligible
 resources the server's metadata says are due. No client-side TTL is invented.

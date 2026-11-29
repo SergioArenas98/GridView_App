@@ -2078,6 +2078,11 @@ in a key nothing reads is inert; a stale legacy write landing in a key
 
 ### D8. Rollback Model 1: exact application
 
+> **Amended 2026-11-29 by [ADR 0032](0032-season-media-catalog.md) D6, for the
+> season `media` document only** (accepted, not implemented): a rollback carries
+> the active release's `media` document forward. See "Media amendment -
+> 2026-11-29" at the end of this ADR.
+
 Rollback is no longer a direct flip of `active:{season}` to an old immutable
 version. It is **republication**:
 
@@ -5334,3 +5339,14 @@ Status: Accepted architecture; implementation and activation pending separate ap
 [ADR 0029](0029-persistent-identity-discovery-and-reviewed-runtime-catalog.md) and [ADR 0031](0031-identity-review-authority-and-catalog-cutover.md) create a separate future identity authority, not a publication authority. Catalog activation cannot publish, trigger synchronization, accept a classification or release a hold. Complete guarded publication, immutable release content, D14-D16 and the expected-predecessor binding remain mandatory.
 
 Future batch v2 admission and legacy v1 restrictions follow ADR 0031 D4 without weakening this ADR's ingest/review/regeneration safeguards. Catalog revisions and dataset labels never replace sequencer release versions. Code rollback cannot roll back catalog state; identity retargeting/deletion or destructive historical repair needs a separate reviewed architecture. No break-glass bypass or resource-scoped publication is authorized.
+
+## Media amendment - 2026-11-29
+
+Status: Accepted architecture ([ADR 0032](0032-season-media-catalog.md) D6). **Not implemented**: it takes effect in M4, under separate approval. Until then rollback behaves exactly as D8 describes.
+
+D8 gains one exception, for one document. A rollback to target version T, while version A is active, still copies every document in T's inventory verbatim, except:
+
+- the season `media` document is copied verbatim from **A**, not T, when A has one; when A has none, the rollback carries none, even if T had one;
+- the `mediaVersion` field of `bootstrap` and `content:manifest` is set to the carried document's `catalogVersion` (or `null` when none is carried), so the echo cannot contradict the catalog.
+
+Everything else in D8 is unchanged: provenance resolution, guards, the per-key revision and timestamp rules, `prepare`/`finalize`, fresh volatile fields, and no provider contact. Historical versions are never modified. No second active pointer is introduced. A rollback therefore cannot restore a withdrawn catalog, and it cannot undo a media change either: media is corrected forward through ADR 0032 D12's curated republication. Stale curated bundles and Worker code rollbacks are separate risks, and ADR 0032 D6 assigns their safeguards to M4. ADR 0032 D12's curated republication runs as an ordinary publication through this ADR's unchanged protocol.
