@@ -22,19 +22,32 @@ class InvalidMediaOwnershipException implements Exception {
 }
 
 /// Thrown when an incoming descriptor has the **same version** as the stored
-/// row for its id but a different descriptor (ADR 0032 D2). A version is an
-/// immutable descriptor, so this is a server consistency failure: the writer's
-/// whole transaction rolls back and nothing is applied.
+/// row for its id but a different descriptor, or — on the season catalog path —
+/// names a different subject (entity type, entity id or category) than the
+/// stored row at any version (ADR 0032 D2: an id is one visual subject, bound
+/// forever). Either is a server consistency failure: the writer's whole
+/// transaction rolls back and nothing is applied.
 class MediaVersionConflictException implements Exception {
-  const MediaVersionConflictException(this.mediaId, this.version);
+  const MediaVersionConflictException(
+    this.mediaId,
+    this.version, {
+    this.subjectChanged = false,
+  });
 
   final String mediaId;
   final String version;
 
+  /// The conflict is a changed subject rather than a changed descriptor at an
+  /// equal version.
+  final bool subjectChanged;
+
   @override
-  String toString() =>
-      'MediaVersionConflictException: "$mediaId" $version differs from the '
-      'stored descriptor at the same version.';
+  String toString() => subjectChanged
+      ? 'MediaVersionConflictException: "$mediaId" $version names a different '
+            'subject than the stored descriptor; a different subject needs a '
+            'new id.'
+      : 'MediaVersionConflictException: "$mediaId" $version differs from the '
+            'stored descriptor at the same version.';
 }
 
 /// The media version grammar of the rights register: `v` and digits.
@@ -146,14 +159,24 @@ class MediaDao extends DatabaseAccessor<GridViewDatabase> with _$MediaDaoMixin {
   /// - an equal version with an identical descriptor → no-op;
   /// - an equal version with a **conflicting** descriptor → throw
   ///   [MediaVersionConflictException] before anything is written;
-  /// - a higher version → replace the descriptor and all its variants.
+  /// - a higher version → replace the descriptor and all its variants;
+  /// - with [bindSubject], any stored row whose entity type, entity id or
+  ///   category differs → throw [MediaVersionConflictException] before anything
+  ///   is written, whatever the versions: the id names one subject forever, so
+  ///   neither a newer nor an older descriptor may stand in for another subject.
+  ///
+  /// The season catalog writer binds subjects. The legacy per-owner writer does
+  /// not: its documented ownership move rewrites the owner at a higher version.
   ///
   /// Shared by both writers (catalog replacement and the legacy per-owner
   /// writer). Versions compare numerically. Monotonicity holds only while the
   /// row exists: a swept asset's version is forgotten. Must run inside the
   /// caller's transaction, so a conflict rolls the whole write back. Reads the
   /// stored descriptors in two batched queries.
-  Future<void> upsertAssetsMonotonic(List<MediaAsset> assets) async {
+  Future<void> upsertAssetsMonotonic(
+    List<MediaAsset> assets, {
+    bool bindSubject = false,
+  }) async {
     if (assets.isEmpty) return;
     final Map<String, MediaAsset> stored = await readAssetsById(<String>{
       for (final MediaAsset a in assets) a.id,
@@ -165,6 +188,13 @@ class MediaDao extends DatabaseAccessor<GridViewDatabase> with _$MediaDaoMixin {
       if (current == null) {
         writes.add(incoming);
         continue;
+      }
+      if (bindSubject && !sameMediaSubject(incoming, current)) {
+        throw MediaVersionConflictException(
+          incoming.id,
+          incoming.version,
+          subjectChanged: true,
+        );
       }
       final int next = mediaVersionNumber(incoming.version);
       final int have = mediaVersionNumber(current.version);
@@ -196,6 +226,13 @@ class MediaDao extends DatabaseAccessor<GridViewDatabase> with _$MediaDaoMixin {
     updates: <TableInfo<Table, Object?>>{mediaAssets, mediaAssetVariants},
     updateKind: UpdateKind.delete,
   );
+
+  /// Whether [a] and [b] depict the same subject: entity type, entity id and
+  /// category (ADR 0032 D2).
+  static bool sameMediaSubject(MediaAsset a, MediaAsset b) =>
+      a.entityType == b.entityType &&
+      a.entityId == b.entityId &&
+      a.category == b.category;
 
   /// Whether [a] and [b] are the same descriptor: every field, including every
   /// variant's URL and dimensions (ADR 0032 D2 "identical").

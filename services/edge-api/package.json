@@ -23,6 +23,8 @@
     "season-batch:submission": "node scripts/season-batch/submission-cli.mjs",
     "media:catalog-review": "node scripts/media/catalog-review.mjs",
     "media:dry-run": "node --experimental-strip-types scripts/media/cli.ts dry-run --base-url https://media.gridview.invalid --out .media-out",
+    "media:publish": "node --experimental-strip-types --no-warnings scripts/media/cli.ts",
+    "media:import": "node --experimental-strip-types --no-warnings scripts/media/import-cli.ts",
     "validate": "npm run validate:openapi && npm run validate:content && npm run validate:fixtures && npm run validate:worker-config",
     "smoke:staging": "node scripts/staging-smoke.mjs",
     "check:staging-admin": "node scripts/staging-admin-checks.mjs",
