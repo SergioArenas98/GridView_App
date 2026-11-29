@@ -1050,6 +1050,13 @@ These four are **prerequisites for media publication**, and they are tracked on
 the operator checklist in their owning phase. They are **not blockers for Phase
 8 engineering closure** — see §13.9.
 
+**Media initiative (2026-11).** Hardening work since Phase 8 is merged: M2a
+(asset-scoped object keys, PR #114) and M2b (input policy, register validation
+and source safeguards, PR #117). The season-aware architecture and its M3-M11
+roadmap are accepted in
+[ADR 0032](../adr/0032-season-media-catalog.md) (2026-11-29). Each phase
+needs separate approval, and none of it is implemented yet.
+
 ## 13.3 Localization tasks
 
 - Establish English source ARB.

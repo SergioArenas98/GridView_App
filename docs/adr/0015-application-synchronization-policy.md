@@ -2,6 +2,9 @@
 
 - Status: Accepted
 - Date: 2026-07-26
+- Amended: 2026-11-29 by [ADR 0032](0032-season-media-catalog.md) (first-use
+  policy and automatic scope; accepted, not implemented; see "Media amendment"
+  at the end)
 
 ## Context
 
@@ -149,3 +152,13 @@ stays repository-owned; a configuration failure surfaces as a typed
   `test/sync/sync_providers_test.dart`,
   `test/sync/sync_persistence_test.dart` and
   `test/app/startup_non_blocking_test.dart`.
+
+## Media amendment - 2026-11-29
+
+Status: Accepted architecture ([ADR 0032](0032-season-media-catalog.md) D3). **Not implemented**: it takes effect in M6, under separate approval. Until then the policies above describe the app's behaviour exactly.
+
+- **First-use policy.** Bootstrap stays the first remote resource, and the UI still renders from its transaction. After a **successful** bootstrap (200 or a valid `304`), the same run performs exactly one follow-up refresh: the season media catalog (`media:<year>`) for the season bootstrap materialized, if it is due and not yet attempted. It never re-plans the run, never blocks rendering, and its failure is isolated to that resource, with no in-run retry. After a failed bootstrap there is no media step, and the minimal recovery plan is unchanged.
+- **Automatic scope.** The current season's `media:<year>` joins the automatic core set (explore and content stage). Historical seasons' catalogs stay on demand.
+- **Consequence.** "Startup issues one request on an empty cache" becomes two logical refreshes, the second never blocking. The existing bounded ADR 0012 recovery can add one HTTP request where it applies.
+
+No new coordinator, trigger, timer or blocking stage is introduced.
