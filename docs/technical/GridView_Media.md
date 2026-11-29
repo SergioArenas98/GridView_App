@@ -855,10 +855,11 @@ Image requests count against the 10 M requests a month included in Workers Paid,
 then USD 0.30 per million. The expected incremental cost is USD 0 on top of the
 existing Workers Paid plan.
 
-Provisioning (not done; needs separate authorisation): create
-`gridview-media-staging`, add `[[env.staging.r2_buckets]]` with binding
-`MEDIA_BUCKET`, create an R2 API token scoped to that bucket (Object Read &
-Write), deploy staging, then `publish --target staging`.
+Staging provisioning (M10, 2026-11-29): bucket `gridview-media-staging`
+(Standard storage, location WEUR, r2.dev access disabled, no custom domain),
+bound as `MEDIA_BUCKET` in `[[env.staging.r2_buckets]]`. Uploads use an R2 API
+token scoped to that bucket only (Object Read & Write), held outside Git.
+Production and E2E bind no media bucket and no production media exist.
 
 **Urgent withdrawal:** republish the season catalog without the asset
 (`POST /internal/admin/media/republish?season=`), then delete the asset's
@@ -872,13 +873,12 @@ Both are **external and expected**, not code defects.
 1. **No approved media inventory.** `content/media/media-rights.json` is
    authoritative and empty. No Formula 1 media rights have been cleared for
    GridView.
-2. **No R2 media bucket.** The upload adapter and the `/media/*` route exist
-   (§18), but no environment in `services/edge-api/wrangler.toml` declares the
-   `MEDIA_BUCKET` binding, and no R2 media bucket has been provisioned. The authoritative
+2. **No production R2 media bucket.** Only staging binds `MEDIA_BUCKET`
+   (`gridview-media-staging`, M10, §18); production declares no media bucket. The authoritative
    inventory of each environment's KV, Durable Object, variable and other
    non-media bindings is [GridView_Environments.md](GridView_Environments.md).
 
-Consequently **no live R2 publication has been executed, and none is claimed.**
+Consequently **no production R2 publication has been executed, and none is claimed.** Staging carries only GridView-generated synthetic assets, published from an isolated, never-merged staging build (M10).
 
 ### Future operator checklist (currently unexecuted)
 
