@@ -139,7 +139,14 @@ class MediaDao extends DatabaseAccessor<GridViewDatabase> with _$MediaDaoMixin {
     }
     await transaction(() async {
       await _deleteOwnerAssociations(ownerType, ownerId);
-      await upsertAssetsMonotonic(assets);
+      // An id a season catalog still references keeps its subject: the legacy
+      // ownership move may rewrite only ids no catalog shows (ADR 0032 D2).
+      await upsertAssetsMonotonic(
+        assets,
+        bindSubjectIds: await _seasonReferencedIds(<String>{
+          for (final MediaAsset a in assets) a.id,
+        }),
+      );
       for (int i = 0; i < assets.length; i++) {
         // Clear any prior legacy association of this asset (under any owner) so
         // it ends up owned by exactly one legacy owner. Season links are never
@@ -165,8 +172,9 @@ class MediaDao extends DatabaseAccessor<GridViewDatabase> with _$MediaDaoMixin {
   ///   is written, whatever the versions: the id names one subject forever, so
   ///   neither a newer nor an older descriptor may stand in for another subject.
   ///
-  /// The season catalog writer binds subjects. The legacy per-owner writer does
-  /// not: its documented ownership move rewrites the owner at a higher version.
+  /// The season catalog writer binds subjects. The legacy per-owner writer binds
+  /// only [bindSubjectIds], the ids a season catalog references: its documented
+  /// ownership move may rewrite the owner of any other id at a higher version.
   ///
   /// Shared by both writers (catalog replacement and the legacy per-owner
   /// writer). Versions compare numerically. Monotonicity holds only while the
@@ -176,6 +184,7 @@ class MediaDao extends DatabaseAccessor<GridViewDatabase> with _$MediaDaoMixin {
   Future<void> upsertAssetsMonotonic(
     List<MediaAsset> assets, {
     bool bindSubject = false,
+    Set<String> bindSubjectIds = const <String>{},
   }) async {
     if (assets.isEmpty) return;
     final Map<String, MediaAsset> stored = await readAssetsById(<String>{
@@ -189,7 +198,8 @@ class MediaDao extends DatabaseAccessor<GridViewDatabase> with _$MediaDaoMixin {
         writes.add(incoming);
         continue;
       }
-      if (bindSubject && !sameMediaSubject(incoming, current)) {
+      if ((bindSubject || bindSubjectIds.contains(incoming.id)) &&
+          !sameMediaSubject(incoming, current)) {
         throw MediaVersionConflictException(
           incoming.id,
           incoming.version,
@@ -226,6 +236,27 @@ class MediaDao extends DatabaseAccessor<GridViewDatabase> with _$MediaDaoMixin {
     updates: <TableInfo<Table, Object?>>{mediaAssets, mediaAssetVariants},
     updateKind: UpdateKind.delete,
   );
+
+  /// The ids among [ids] that any of the three season link tables references.
+  Future<Set<String>> _seasonReferencedIds(Set<String> ids) async {
+    if (ids.isEmpty) return const <String>{};
+    final String marks = List<String>.filled(ids.length, '?').join(', ');
+    final List<Variable<Object>> args = <Variable<Object>>[
+      for (final String id in ids) Variable<String>(id),
+    ];
+    final List<QueryRow> rows = await customSelect(
+      'SELECT media_id FROM season_driver_portraits WHERE media_id IN ($marks) '
+      'UNION SELECT media_id FROM season_constructor_media WHERE media_id IN ($marks) '
+      'UNION SELECT media_id FROM season_grand_prix_layouts WHERE media_id IN ($marks)',
+      variables: <Variable<Object>>[...args, ...args, ...args],
+      readsFrom: <ResultSetImplementation<dynamic, dynamic>>{
+        attachedDatabase.seasonDriverPortraits,
+        attachedDatabase.seasonConstructorMedia,
+        attachedDatabase.seasonGrandPrixLayouts,
+      },
+    ).get();
+    return <String>{for (final QueryRow r in rows) r.read<String>('media_id')};
+  }
 
   /// Whether [a] and [b] depict the same subject: entity type, entity id and
   /// category (ADR 0032 D2).

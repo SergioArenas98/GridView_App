@@ -469,6 +469,61 @@ void main() {
         );
       },
     );
+
+    test(
+      'the legacy writer cannot rebind a catalog asset to another subject',
+      () async {
+        for (final String id in <String>['test-driver', 'other-driver']) {
+          await db
+              .into(db.drivers)
+              .insert(DriversCompanion.insert(id: id, fullName: id));
+        }
+        final MediaAsset v1 = portraitOf(
+          'test-driver-team-a-2026-portrait',
+          'test-driver',
+        );
+        await dao.replaceSeasonCatalog(
+          SeasonMediaCatalog(
+            season: 2026,
+            catalogVersion: kCatalogDigestA,
+            assets: <MediaAsset>[v1],
+            driverPortraits: <SeasonDriverPortraitLink>[
+              SeasonDriverPortraitLink(
+                driverId: 'test-driver',
+                constructorId: 'test-team-a',
+                mediaId: v1.id,
+              ),
+            ],
+          ),
+        );
+        // A legacy "ownership move" of the same id at a higher version would
+        // otherwise rewrite the subject the season catalog still shows.
+        await expectLater(
+          media.replaceOwnerMedia(
+            MediaEntityType.driver,
+            'other-driver',
+            <MediaAsset>[portraitOf(v1.id, 'other-driver', version: 'v2')],
+          ),
+          throwsA(
+            isA<MediaVersionConflictException>().having(
+              (MediaVersionConflictException e) => e.subjectChanged,
+              'subjectChanged',
+              isTrue,
+            ),
+          ),
+        );
+        final MediaAsset? shown = (await dao.readSeasonCatalog(
+          2026,
+        ))!.portraitFor(driverId: 'test-driver', constructorId: 'test-team-a');
+        expect(shown?.entityId, 'test-driver');
+        expect(shown?.version, 'v1');
+        // The legacy owner gained nothing: the write rolled back in full.
+        expect(
+          await media.mediaForOwner(MediaEntityType.driver, 'other-driver'),
+          isEmpty,
+        );
+      },
+    );
   });
 
   group('reactive reads', () {
