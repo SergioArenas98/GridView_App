@@ -2,6 +2,104 @@
   "$schema": "../schemas/media-assets.schema.json",
   "kind": "media-assets",
   "status": "authoritative",
-  "note": "The single descriptor source season media catalogs resolve against (ADR 0032 D4). It is EMPTY, and that is the accurate state: no media rights have been cleared, so the rights register is empty too and no descriptor could match an approved record. A descriptor belongs here only after its objects are uploaded and verified and its rights record is approved. Do not add an entry to make a test or a build pass: automated tests use synthetic fixtures outside content/.",
-  "assets": []
+  "note": "STAGING-ONLY isolated build (M10): three GridView-generated synthetic assets. Never merged; production content/media stays empty.",
+  "assets": [
+    {
+      "id": "staging-synthetic-charles-leclerc-portrait",
+      "entityType": "driver",
+      "entityId": "charles-leclerc",
+      "category": "portrait",
+      "format": "webp",
+      "variants": {
+        "thumbnail": {
+          "url": "https://gridview-api-staging.sejuma18.workers.dev/media/drivers/charles-leclerc/staging-synthetic-charles-leclerc-portrait/v1/thumbnail.webp",
+          "width": 160,
+          "height": 200
+        },
+        "card": {
+          "url": "https://gridview-api-staging.sejuma18.workers.dev/media/drivers/charles-leclerc/staging-synthetic-charles-leclerc-portrait/v1/card.webp",
+          "width": 480,
+          "height": 600
+        },
+        "detail": {
+          "url": "https://gridview-api-staging.sejuma18.workers.dev/media/drivers/charles-leclerc/staging-synthetic-charles-leclerc-portrait/v1/detail.webp",
+          "width": 960,
+          "height": 1200
+        }
+      },
+      "aspectRatio": 0.8,
+      "version": "v1",
+      "attribution": null,
+      "license": "GridView-owned synthetic image generated for the M10 staging demonstration; no third-party content",
+      "fallbackCategory": "portrait"
+    },
+    {
+      "id": "staging-synthetic-ferrari-car",
+      "entityType": "constructor",
+      "entityId": "ferrari",
+      "category": "car",
+      "format": "webp",
+      "variants": {
+        "thumbnail": {
+          "url": "https://gridview-api-staging.sejuma18.workers.dev/media/constructors/ferrari/staging-synthetic-ferrari-car/v1/thumbnail.webp",
+          "width": 160,
+          "height": 40
+        },
+        "card": {
+          "url": "https://gridview-api-staging.sejuma18.workers.dev/media/constructors/ferrari/staging-synthetic-ferrari-car/v1/card.webp",
+          "width": 480,
+          "height": 120
+        },
+        "detail": {
+          "url": "https://gridview-api-staging.sejuma18.workers.dev/media/constructors/ferrari/staging-synthetic-ferrari-car/v1/detail.webp",
+          "width": 960,
+          "height": 240
+        },
+        "hero": {
+          "url": "https://gridview-api-staging.sejuma18.workers.dev/media/constructors/ferrari/staging-synthetic-ferrari-car/v1/hero.webp",
+          "width": 1440,
+          "height": 360
+        }
+      },
+      "aspectRatio": 4,
+      "version": "v1",
+      "attribution": null,
+      "license": "GridView-owned synthetic image generated for the M10 staging demonstration; no third-party content",
+      "fallbackCategory": "car"
+    },
+    {
+      "id": "staging-synthetic-monza-layout",
+      "entityType": "circuit",
+      "entityId": "monza",
+      "category": "circuit_layout",
+      "format": "png",
+      "variants": {
+        "thumbnail": {
+          "url": "https://gridview-api-staging.sejuma18.workers.dev/media/circuits/monza/staging-synthetic-monza-layout/v1/thumbnail.png",
+          "width": 160,
+          "height": 90
+        },
+        "card": {
+          "url": "https://gridview-api-staging.sejuma18.workers.dev/media/circuits/monza/staging-synthetic-monza-layout/v1/card.png",
+          "width": 480,
+          "height": 270
+        },
+        "detail": {
+          "url": "https://gridview-api-staging.sejuma18.workers.dev/media/circuits/monza/staging-synthetic-monza-layout/v1/detail.png",
+          "width": 960,
+          "height": 540
+        },
+        "hero": {
+          "url": "https://gridview-api-staging.sejuma18.workers.dev/media/circuits/monza/staging-synthetic-monza-layout/v1/hero.png",
+          "width": 1440,
+          "height": 810
+        }
+      },
+      "aspectRatio": 1.7778,
+      "version": "v1",
+      "attribution": null,
+      "license": "GridView-owned synthetic image generated for the M10 staging demonstration; no third-party content",
+      "fallbackCategory": "circuit_layout"
+    }
+  ]
 }

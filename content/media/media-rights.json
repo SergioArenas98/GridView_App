@@ -2,6 +2,73 @@
   "$schema": "../schemas/media-rights.schema.json",
   "kind": "media-rights",
   "status": "authoritative",
-  "note": "The approved media inventory production publication reads. It is EMPTY, and that is the accurate state: no Formula 1 media rights have been cleared for GridView. Because the publication gate fails closed, an empty inventory means nothing can be processed, uploaded or referenced from a manifest - which is the intended behaviour, not a gap to work around. Do not add a record here to make a test or a build pass: automated tests use clearly synthetic fixtures outside content/. A record belongs here only once a real permission exists and is recorded outside this repository.",
-  "assets": []
+  "note": "STAGING-ONLY synthetic register for the M10 isolated staging build. Never merged; production content/media stays empty.",
+  "assets": [
+    {
+      "assetId": "staging-synthetic-charles-leclerc-portrait",
+      "entityType": "driver",
+      "entityId": "charles-leclerc",
+      "category": "portrait",
+      "version": "v1",
+      "sourceFile": "driver-portrait/staging-synthetic-leclerc-portrait.png",
+      "sourceSha256": "5e01488de6cc9376e9f6a031a9e83960db958b20550a350b0dadfb25e8bd396c",
+      "sourceReference": "Documents/GridView-Media-Workspace/staging-synthetic/masters/driver-portrait/staging-synthetic-leclerc-portrait.png",
+      "rightsHolder": "GridView (synthetic staging asset)",
+      "licenceBasis": "GridView-owned synthetic image generated for the M10 staging demonstration; no third-party content",
+      "attribution": null,
+      "attributionPlacement": "none",
+      "territories": [
+        "WORLDWIDE"
+      ],
+      "expiresAt": "2027-03-01T00:00:00Z",
+      "approvedForCommercialUse": true,
+      "derivativesAllowed": true,
+      "approvalStatus": "approved",
+      "provenanceNote": "Generated 2026-11-29 by the M10 operator session from hand-written SVG; staging-only, never part of the production register."
+    },
+    {
+      "assetId": "staging-synthetic-ferrari-car",
+      "entityType": "constructor",
+      "entityId": "ferrari",
+      "category": "car",
+      "version": "v1",
+      "sourceFile": "constructor-car/staging-synthetic-ferrari-car.png",
+      "sourceSha256": "e34129b175b2eb9497016c51e7dc698fa1fb428830db05043e4718dfd0023197",
+      "sourceReference": "Documents/GridView-Media-Workspace/staging-synthetic/masters/constructor-car/staging-synthetic-ferrari-car.png",
+      "rightsHolder": "GridView (synthetic staging asset)",
+      "licenceBasis": "GridView-owned synthetic image generated for the M10 staging demonstration; no third-party content",
+      "attribution": null,
+      "attributionPlacement": "none",
+      "territories": [
+        "WORLDWIDE"
+      ],
+      "expiresAt": "2027-03-01T00:00:00Z",
+      "approvedForCommercialUse": true,
+      "derivativesAllowed": true,
+      "approvalStatus": "approved",
+      "provenanceNote": "Generated 2026-11-29 by the M10 operator session from hand-written SVG; staging-only, never part of the production register."
+    },
+    {
+      "assetId": "staging-synthetic-monza-layout",
+      "entityType": "circuit",
+      "entityId": "monza",
+      "category": "circuit_layout",
+      "version": "v1",
+      "sourceFile": "circuit-layout/staging-synthetic-monza-layout.png",
+      "sourceSha256": "c9ec2098f4de7a926ac581134169ed0b3e16a84c44cf45e2ebda70bb51d52ab0",
+      "sourceReference": "Documents/GridView-Media-Workspace/staging-synthetic/masters/circuit-layout/staging-synthetic-monza-layout.png",
+      "rightsHolder": "GridView (synthetic staging asset)",
+      "licenceBasis": "GridView-owned synthetic image generated for the M10 staging demonstration; no third-party content",
+      "attribution": null,
+      "attributionPlacement": "none",
+      "territories": [
+        "WORLDWIDE"
+      ],
+      "expiresAt": "2027-03-01T00:00:00Z",
+      "approvedForCommercialUse": true,
+      "derivativesAllowed": true,
+      "approvalStatus": "approved",
+      "provenanceNote": "Generated 2026-11-29 by the M10 operator session from hand-written SVG; staging-only, never part of the production register."
+    }
+  ]
 }

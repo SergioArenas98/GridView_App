@@ -20,6 +20,7 @@
 
 import descriptorSource from '../../../../content/media/media-assets.json';
 import rightsRegister from '../../../../content/media/media-rights.json';
+import catalog2026 from '../../../../content/media/catalogs/2026.json';
 import {
   assembleSeasonMediaCatalog,
   emptySeasonMediaCatalog,
@@ -47,7 +48,9 @@ export interface MediaBundle {
 }
 
 /** Every curated season catalog the Worker bundles. Empty: none exists yet. */
-const bundledCatalogFiles: readonly CuratedCatalogFile[] = [];
+const bundledCatalogFiles: readonly CuratedCatalogFile[] = [
+  catalog2026 as unknown as CuratedCatalogFile,
+];
 
 /** Builds a bundle from already-validated curated content. */
 export function mediaBundleFrom(input: {

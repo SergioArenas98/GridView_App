@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schemas/media-catalog.schema.json",
+  "kind": "media-catalog",
+  "status": "authoritative",
+  "note": "STAGING-ONLY isolated build (M10). Synthetic assets for the staging demonstration.",
+  "season": 2026,
+  "catalogVersion": "sha256:103005f95551d8a292fd54998af26f3973a64b19d8b69c8e8daccb6c5edb88db",
+  "driverPortraits": [
+    {
+      "driverId": "charles-leclerc",
+      "constructorId": "ferrari",
+      "mediaId": "staging-synthetic-charles-leclerc-portrait"
+    }
+  ],
+  "constructorCars": [
+    {
+      "constructorId": "ferrari",
+      "mediaId": "staging-synthetic-ferrari-car"
+    }
+  ],
+  "constructorLogos": [],
+  "grandPrixLayouts": [
+    {
+      "round": 13,
+      "circuitId": "monza",
+      "mediaId": "staging-synthetic-monza-layout"
+    }
+  ]
+}
