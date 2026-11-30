@@ -48,3 +48,12 @@ GridView application.
   - Current version name and version code
   - Signing configuration files used
   - Any proposed change that could affect update compatibility
+
+## Visual redesign and media
+
+- The visual redesign continues on `design/visual-evolution-v1` (draft PR #122). Do not merge
+  it into `master`, deploy, or publish media without explicit owner approval.
+- Media status, the external media workspace and the local capture command are in
+  `docs/technical/GridView_Media.md` §22. Third-party candidate images live only in that
+  workspace (`GRIDVIEW_MEDIA_WORKSPACE`), and their rights are **not** approved: never commit,
+  bundle or upload them.

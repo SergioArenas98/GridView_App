@@ -18,6 +18,16 @@ schemas, validation and DTOs. M4 generates, publishes and serves the season
 carry-forward, curated republication and the drift report; the curated
 inventories are still empty, so every season publishes the empty catalog. The
 app does not persist or synchronize the catalog yet (M5-M6).
+
+> **Current status (2026-11-30): media infrastructure development is paused
+> here.** M5-M10 are done: Android sync and persistence, catalog-driven slots
+> (M7), importer and R2 delivery (M8+M9), and a staging end-to-end demonstration
+> with *synthetic* images (M10, staging media bucket). The 2026 Formula 1
+> candidates are selected (identity only) and **no rights are approved**:
+> production and staging publish no real image. §22 is the hand-off for the
+> visual redesign: where the local candidate media lives and how to capture the
+> screens with it. Where this note disagrees with older paragraphs, this note wins.
+
 This document describes the system as it exists. Statements that the ADR will
 change are marked where they appear (§2, §5, §19, §21).
 
@@ -977,3 +987,93 @@ add provider integration; or publish unapproved media.
 These boundaries bound Phase 8C. Seasonal media is now accepted deliberately,
 as separate reviewed work, in ADR 0032; the other boundaries are unchanged by
 it.
+
+## 22. Status and visual-redesign hand-off (2026-11-30)
+
+Media infrastructure development is paused here. The next work is the existing visual redesign on
+`design/visual-evolution-v1` (draft PR #122, never merged into `master` without owner approval).
+
+### What exists
+
+- **Backend and app (merged to `master`):** season media catalog (ADR 0032), publication and
+  republication with stale-bundle safeguards (M4), Drift persistence and sync (M5-M6),
+  catalog-driven slots with variant selection through `requestForAsset` (M7, visual branch),
+  operator importer and R2 delivery through the Worker `/media/*` route (M8+M9). Staging has a
+  media bucket binding (M10). Production publishes the empty catalog.
+- **2026 candidate selection (owner, 2026-11-30): identity approval, not rights approval.**
+  - Accepted: 23 driver portraits, 11 cars and 23 circuit layouts. The source is formula1.com originals.
+  - Logos: rejected. The source serves only 96 px logos, so the existing GridView constructor logos stay.
+  - Confirmed mappings: Montréal → round 5 `gilles-villeneuve`, Madring → round 14 `madrid`,
+    and round 16 "Bahrain Grand Prix in Malaysia" → `sepang`. The Sakhir layout is never used for round 16.
+    Yas Marina keeps its older art style.
+  - Documented gaps (do not search again): Liam Lawson · Red Bull, Yuki Tsunoda · Racing Bulls,
+    Ryo Hirakawa · Haas.
+- **Rights:** the importer's `draft` produced 57 rights records, all `approvalStatus: pending`
+  with the holder and licence unresolved. The publication gate (§15) refuses them. Nothing third-party
+  is in Git, in `assets/`, in R2 or in any build.
+
+### External media workspace (outside Git)
+
+The operator workspace is a directory outside the repository, named by
+`GRIDVIEW_MEDIA_WORKSPACE`. It is never committed, and its third-party images are for
+local review only.
+
+```
+$GRIDVIEW_MEDIA_WORKSPACE/
+  formula1/2026/discovery.json   importer candidates (+ hand-added Ocon, see below)
+  formula1/2026/mapping.json     identity proposals and owner decisions (accept/reject)
+  formula1/2026/review.json      master validation (sizes, fallback detection)
+  identity/2026.json             GridView identity snapshot (drivers, teams, calendar)
+  masters/formula1/2026/<kind>/  downloaded originals
+  provenance.json                source URL, reference page, ETag, sha256 per original
+  fallbacks/                     source silhouette images (fallback detection)
+  drafts/                        pending rights records + catalog associations (draft stage)
+  evaluation/2026-collection/
+    COVERAGE-2026.md             coverage report and selection record
+    contact-sheets/              per-category contact sheets of the candidates
+    supplemental*                driver-page discovery evidence (Ocon)
+    build-local-media.ts         local evaluation build (below)
+    local-media/                 variants + season-2026-media.json (host media.review.invalid)
+```
+
+**Ocon limitation:** the importer reads only the drivers, teams and race pages. It does not read
+per-driver pages, where Esteban Ocon's 2026 Haas portrait is referenced. That candidate was added
+to `discovery.json`, `masters/` and `provenance.json` by hand, with the same sha256 and ETag. **Re-running
+`discover` rewrites `discovery.json` and drops it.** Re-add the entry from
+`evaluation/2026-collection/supplemental-discovery.json` afterwards. No importer change is planned.
+
+### Capturing the redesign with the local candidates
+
+`evaluation/2026-collection/build-local-media.ts` runs the repository's own `processMaster`,
+`manifestFragment` and `resolveSeasonMediaCatalog` on the pending drafts. It writes variants
+and a contract-valid season catalog into `local-media/` and publishes nothing. Rebuild it after any
+selection change (run from that directory, `<repo>` = a checkout of this repository):
+
+```sh
+node --experimental-strip-types --no-warnings build-local-media.ts <repo> "$GRIDVIEW_MEDIA_WORKSPACE"
+```
+
+The review harness consumes it from the visual branch:
+
+```sh
+export GRIDVIEW_MEDIA_WORKSPACE=<workspace dir>
+flutter test --no-pub tool/primer_review/capture_local_media_2026_test.dart
+```
+
+- `tool/primer_review/local_media_collection.dart` reads the catalog through the production DTO,
+  contract check and mapper into `FakeSeasonMediaRepository`. It serves only
+  `https://media.review.invalid/...` URLs from the workspace.
+- The harness writes 63 PNGs to `build/primer-review/local-media-2026/` (ignored by Git):
+  Drivers and Constructors standings, the Calendar, and every Driver, Constructor and
+  Grand Prix detail with an accepted image, in Dark (the lists also in Light).
+- Points and positions are layout fixtures, not results. Without the variable, every capture is skipped.
+- Screen behaviour to keep in mind: a Grand Prix layout appears only when the round has a resolved
+  `Circuit`, and the Calendar shows a layout only on the relevant (next or current) round.
+
+### Boundaries for the redesign
+
+- Do not commit, bundle or upload the workspace images or the captures.
+- Do not edit the rights register to make them publishable. Rights are an owner decision, recorded in
+  `content/media/media-rights.json`.
+- Do not change the media pipeline, contract or importer as part of visual work.
+- Framing and layout changes belong to the redesign itself, not to the media infrastructure.
