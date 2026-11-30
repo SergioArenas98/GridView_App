@@ -130,7 +130,10 @@ describe('media publication', () => {
     );
     expect(result.outcome).toBe('uploaded');
     expect(result.uploaded).toBe(true);
-    expect(store.puts.length).toBe(result.objects.length);
+    // Every variant plus one immutable descriptor per asset.
+    expect(store.puts.length).toBe(
+      result.objects.length + result.descriptors.length,
+    );
   });
 
   it('refuses production by default even with upload requested', async () => {
@@ -246,7 +249,9 @@ describe('media publication', () => {
     const keys = result.objects.map((o) => o.objectKey);
     expect(keys).toHaveLength(8);
     expect(new Set(keys).size).toBe(8);
-    expect([...store.puts].sort()).toEqual([...keys].sort());
+    expect([...store.puts].sort()).toEqual(
+      [...keys, ...result.descriptors.map((d) => d.objectKey)].sort(),
+    );
     const [a, b] = result.assets;
     expect(a!.variants.card!.url).toBe(
       `${BASE_URL}/media/constructors/test-team/test-team-car-a/v1/card.webp`,

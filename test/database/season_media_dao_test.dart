@@ -271,6 +271,74 @@ void main() {
     );
 
     test(
+      'a new version cannot change the subject: the whole catalog is refused',
+      () async {
+        await dao.replaceSeasonCatalog(populatedCatalog(2026));
+        final SeasonMediaCatalog moved = populatedCatalog(
+          2026,
+          catalogVersion: kCatalogDigestB,
+          layout: catalogAsset(
+            'test-circuit-layout',
+            entityType: MediaEntityType.circuit,
+            entityId: 'another-circuit',
+            category: MediaCategory.circuitLayout,
+            version: 'v2',
+          ),
+        );
+        await expectLater(
+          dao.replaceSeasonCatalog(moved),
+          throwsA(
+            isA<MediaVersionConflictException>().having(
+              (MediaVersionConflictException e) => e.subjectChanged,
+              'subjectChanged',
+              isTrue,
+            ),
+          ),
+        );
+        final MediaAssetRow row = (await assetRow('test-circuit-layout'))!;
+        expect(row.version, 'v1');
+        expect(row.entityId, 'test-circuit');
+        expect(
+          (await dao.readSeasonCatalog(2026))!.catalogVersion,
+          kCatalogDigestA,
+        );
+      },
+    );
+
+    test(
+      'an older descriptor of a different subject cannot borrow the stored id',
+      () async {
+        await dao.replaceSeasonCatalog(
+          populatedCatalog(
+            2026,
+            layout: layoutOf(
+              'test-circuit-layout',
+              'test-circuit',
+              version: 'v2',
+            ),
+          ),
+        );
+        // A 2025 catalog naming the id for another category at a lower
+        // version would otherwise display the stored 2026 image in its slot.
+        await expectLater(
+          dao.replaceSeasonCatalog(
+            populatedCatalog(
+              2025,
+              layout: catalogAsset(
+                'test-circuit-layout',
+                entityType: MediaEntityType.circuit,
+                entityId: 'test-circuit',
+                category: MediaCategory.hero,
+              ),
+            ),
+          ),
+          throwsA(isA<MediaVersionConflictException>()),
+        );
+        expect(await dao.readSeasonCatalog(2025), isNull);
+      },
+    );
+
+    test(
       'a swept asset forgets its version (documented, not prevented)',
       () async {
         await dao.replaceSeasonCatalog(
@@ -398,6 +466,61 @@ void main() {
               )
               ?.version,
           'v2',
+        );
+      },
+    );
+
+    test(
+      'the legacy writer cannot rebind a catalog asset to another subject',
+      () async {
+        for (final String id in <String>['test-driver', 'other-driver']) {
+          await db
+              .into(db.drivers)
+              .insert(DriversCompanion.insert(id: id, fullName: id));
+        }
+        final MediaAsset v1 = portraitOf(
+          'test-driver-team-a-2026-portrait',
+          'test-driver',
+        );
+        await dao.replaceSeasonCatalog(
+          SeasonMediaCatalog(
+            season: 2026,
+            catalogVersion: kCatalogDigestA,
+            assets: <MediaAsset>[v1],
+            driverPortraits: <SeasonDriverPortraitLink>[
+              SeasonDriverPortraitLink(
+                driverId: 'test-driver',
+                constructorId: 'test-team-a',
+                mediaId: v1.id,
+              ),
+            ],
+          ),
+        );
+        // A legacy "ownership move" of the same id at a higher version would
+        // otherwise rewrite the subject the season catalog still shows.
+        await expectLater(
+          media.replaceOwnerMedia(
+            MediaEntityType.driver,
+            'other-driver',
+            <MediaAsset>[portraitOf(v1.id, 'other-driver', version: 'v2')],
+          ),
+          throwsA(
+            isA<MediaVersionConflictException>().having(
+              (MediaVersionConflictException e) => e.subjectChanged,
+              'subjectChanged',
+              isTrue,
+            ),
+          ),
+        );
+        final MediaAsset? shown = (await dao.readSeasonCatalog(
+          2026,
+        ))!.portraitFor(driverId: 'test-driver', constructorId: 'test-team-a');
+        expect(shown?.entityId, 'test-driver');
+        expect(shown?.version, 'v1');
+        // The legacy owner gained nothing: the write rolled back in full.
+        expect(
+          await media.mediaForOwner(MediaEntityType.driver, 'other-driver'),
+          isEmpty,
         );
       },
     );

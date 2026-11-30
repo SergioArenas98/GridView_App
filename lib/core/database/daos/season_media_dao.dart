@@ -44,7 +44,8 @@ class SeasonMediaDao extends DatabaseAccessor<GridViewDatabase>
   /// Replaces [catalog]'s season, transactionally:
   ///
   /// 1. upsert the catalog's assets under the version-monotonic rule (an
-  ///    equal-version conflict throws [MediaVersionConflictException]);
+  ///    equal-version conflict, or an id whose stored descriptor names a
+  ///    different subject, throws [MediaVersionConflictException]);
   /// 2. delete the season's link rows;
   /// 3. insert the new ones and upsert the marker;
   /// 4. run the orphan sweep.
@@ -57,7 +58,7 @@ class SeasonMediaDao extends DatabaseAccessor<GridViewDatabase>
     _validate(catalog);
     final int season = catalog.season;
     await transaction(() async {
-      await _media.upsertAssetsMonotonic(catalog.assets);
+      await _media.upsertAssetsMonotonic(catalog.assets, bindSubject: true);
 
       await (delete(
         seasonDriverPortraits,

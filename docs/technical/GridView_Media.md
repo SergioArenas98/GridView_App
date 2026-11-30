@@ -614,14 +614,14 @@ probe and the read is still fully validated, because processing validates and
 hashes the bytes it actually read; and a different file at an already-published
 key is caught by the immutable-key check.
 
-Compatibility: the authoritative register has no records and the CI dry-run uses
-it unchanged, so no existing workflow changes. An operator can keep a working
-register outside the repository with its masters beside it and pass it with
-`--register`. Real masters must not be placed beside the production register:
-`content/` may not hold image files (`inventory-isolation.test.ts`), which
-conflicts with the schema's note that a master may be committed when GridView
-owns it outright. Where approved masters live is an open decision for the
-acquisition phase; nothing here resolves it.
+**Masters root (M8, ADR 0032 D10).** Real masters live in the private operator
+workspace, never in Git (`content/` may hold no image,
+`inventory-isolation.test.ts`). `--masters <workspace>/masters` makes
+`sourceFile` relative to that root instead of the register's directory; without
+it, M2b behaviour is unchanged. With an external root every record must carry
+`sourceSha256` (refusal `source-sha256-missing`), and a record that carries it is
+verified against the bytes actually read in every mode (refusal
+`source-sha256-mismatch`), before any processing.
 
 ### Transparency
 
@@ -638,12 +638,17 @@ pixels into an edge. Measured on a synthetic master, a non-premultiplied resize
 shifts the edge pixel by about 11 levels, which is within lossy WebP's own noise,
 so a sampling test cannot separate the two for WebP variants.
 
-### Current implementation vs a future importer
+### Acquisition (M8)
 
-Everything above applies to masters an operator supplies on disk. There is no
-network acquisition: no downloader, URL handling, redirect policy, host allowlist
-or SSRF protection exists, and none is implied. Those belong to a separately
-authorised acquisition phase.
+Originals reach the masters root only through the operator importer (§18,
+*Operator workflow*). Its single network path (`scripts/media/acquire/net.ts`)
+enforces an allowed-host list, HTTPS only, manual redirects re-validated per hop
+(limit 3), refusal of non-public addresses inside the socket's DNS lookup,
+connect and read timeouts, a streaming byte cap equal to the input policy,
+bounded concurrency, a per-run host stop on 403/429 with `Retry-After`, and
+ETag/Last-Modified revalidation. It is not a proxy and never fetches a
+user-supplied URL. Downloaded files are not assets until a rights record
+approves them.
 
 ## 17. Immutable object keys
 
@@ -752,11 +757,114 @@ processes approved masters, generates the manifest fragment and the object
 inventory with hashes, and writes them to an ignored output directory. It never
 uploads, and it is the only media path ordinary pull-request CI exercises.
 
-The CLI refuses anything other than `dry-run`, because no media bucket is
-provisioned in any environment and a working upload path would be untestable code
-guarding an operation that cannot currently happen. `publishMedia` already
-implements upload against an injected store; supplying a real one belongs with
-the bucket.
+### Upload (M9)
+
+`publish` uses the R2 adapter (`scripts/media/r2-store.ts`, S3 API with
+Signature V4, no extra dependency). Without `--upload` it only plans: it HEADs
+every planned key and reports `new`, `present` or `CONFLICT`. With `--upload`:
+
+1. every variant and descriptor key is checked first: an existing key with other
+   content blocks the whole run;
+2. every published version's descriptor of the same id (found by listing
+   `media/descriptors/<asset-id>/`, lower and higher) is read; a version that
+   changes entity type, entity id or category blocks the run (a different subject
+   needs a new id, ADR 0032 D2);
+3. variants are created with `If-None-Match: *` (no concurrent overwrite),
+   `Cache-Control: public, max-age=31536000, immutable`, the payload hash R2
+   verifies, and a recorded `sha256`; every put is followed by a HEAD and a hash
+   comparison;
+4. the immutable descriptor `media/descriptors/<asset-id>/<version>.json` is
+   written last, so it exists only once its objects are verified;
+5. `upload-record.json` records what was verified in which bucket. Identical
+   content is a no-op, so re-runs are idempotent.
+
+Production still needs `--production-authorised`. Credentials come from
+`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` and are never
+printed.
+
+### Operator workflow
+
+The workspace is a directory **outside the repository** (the importer refuses
+one inside it), for example `Documents\GridView-Media-Workspace`:
+
+```text
+<workspace>/
+  identity/<season>.json                      GridView identity snapshot
+  formula1/<season>/discovery.json            candidates
+  formula1/<season>/mapping.json              proposals + operator decisions
+  formula1/<season>/review.json               validation and fallback findings
+  masters/formula1/<season>/<kind>/<file>.png originals (the --masters root)
+  fallbacks/formula1/<season>/<file>.png      the source's generic images
+  provenance.json                             URL, page, times, SHA-256, ETag
+  drafts/                                     pending rights records, catalog draft
+  out/                                        publication output
+```
+
+```bash
+cd services/edge-api
+W=~/Documents/GridView-Media-Workspace
+npm run media:import -- discover --workspace $W --season 2026
+npm run media:import -- map      --workspace $W --season 2026 \
+  --identity-api https://<gridview api host>
+# confirm identities: set "decision": "accept" or "reject" in mapping.json
+npm run media:import -- download --workspace $W --season 2026 [--kind driver-portrait] [--limit 3]
+npm run media:import -- review   --workspace $W --season 2026
+npm run media:import -- draft    --workspace $W --season 2026
+# a human records real permissions in content/media/media-rights.json
+npm run media:publish -- dry-run --masters $W/masters --out $W/out \
+  --base-url https://<media host>
+npm run media:publish -- publish --target staging --bucket <bucket> \
+  --masters $W/masters --out $W/out --base-url https://<media host> [--upload]
+```
+
+Every stage reads the previous stage's file, so any stage re-runs alone. There
+is no scheduler or background service. Mapping is deterministic: drivers by the
+source code (first three letters of first and last name) within the mapped
+team, teams by normalized name, layouts by event name, then by the name without
+"Grand Prix", then by track key or race slug against the circuit id. Anything
+ambiguous stays `unresolved`, and two candidates for one catalog key both stay
+unresolved. Decided entries survive a re-run. Review runs M2b's
+`inspectMasterInput` and flags `fallback` (hash equal to the source's default
+image), `suspect-fallback` (same dimensions), `too-small` and `invalid`. Drafts
+are `pending`, with no commercial use and no derivatives, so the gate refuses
+them until a human edits the authoritative register.
+
+### Delivery
+
+**Decision (M9): a Worker route with an R2 binding on the existing API Worker.**
+`GET|HEAD /media/<key>` (`src/media/serve.ts`) serves only variant keys in the
+§17 layout, from the optional `MEDIA_BUCKET` binding, with the immutable cache
+policy, the object's ETag and `If-None-Match` → 304. Descriptors are not public.
+Without the binding every media path answers 404 `RESOURCE_NOT_AVAILABLE`. The
+media base URL is then the API origin (keys already start with `media/`).
+
+Why not a public bucket on a custom domain: GridView has no Cloudflare zone, so it
+would first need a domain. The Worker route needs nothing new: Workers Paid is
+already active, the bucket binding deploys with the existing pipeline per
+environment, and `r2.dev` stays unused. On `workers.dev` responses are not
+edge-cached, which makes urgent withdrawal simple: deleting the R2 object takes
+effect at once, and only device caches (`MediaCache`, §8) keep a copy until the
+next catalog sync. Moving to a custom domain later changes every variant URL,
+which means a new version of each asset (a correction of the same subject), so
+decide before production media exist.
+
+Estimated cost at GridView's scale, a few hundred objects and tens of MB per
+season: R2 storage within the 10 GB free tier; uploads within 1 M Class A
+operations a month; reads within 10 M Class B operations a month; egress free.
+Image requests count against the 10 M requests a month included in Workers Paid,
+then USD 0.30 per million. The expected incremental cost is USD 0 on top of the
+existing Workers Paid plan.
+
+Staging provisioning (M10, 2026-11-29): bucket `gridview-media-staging`
+(Standard storage, location WEUR, r2.dev access disabled, no custom domain),
+bound as `MEDIA_BUCKET` in `[[env.staging.r2_buckets]]`. Uploads use an R2 API
+token scoped to that bucket only (Object Read & Write), held outside Git.
+Production and E2E bind no media bucket and no production media exist.
+
+**Urgent withdrawal:** republish the season catalog without the asset
+(`POST /internal/admin/media/republish?season=`), then delete the asset's
+objects from R2. No edge purge exists on this path. Ordinary replacements leave
+old objects in place until no published season references them.
 
 ## 19. Operational blockers
 
@@ -765,13 +873,12 @@ Both are **external and expected**, not code defects.
 1. **No approved media inventory.** `content/media/media-rights.json` is
    authoritative and empty. No Formula 1 media rights have been cleared for
    GridView.
-2. **No R2 media bucket.** No environment in `services/edge-api/wrangler.toml`
-   declares an R2 bucket binding, and no R2 media bucket has been provisioned —
-   neither a staging nor a production media bucket exists. The authoritative
+2. **No production R2 media bucket.** Only staging binds `MEDIA_BUCKET`
+   (`gridview-media-staging`, M10, §18); production declares no media bucket. The authoritative
    inventory of each environment's KV, Durable Object, variable and other
    non-media bindings is [GridView_Environments.md](GridView_Environments.md).
 
-Consequently **no live R2 publication has been executed, and none is claimed.**
+Consequently **no production R2 publication has been executed, and none is claimed.** Staging carries only GridView-generated synthetic assets, published from an isolated, never-merged staging build (M10).
 
 ### Future operator checklist (currently unexecuted)
 

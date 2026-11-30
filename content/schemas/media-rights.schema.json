@@ -61,8 +61,13 @@
         },
         "sourceFile": {
           "type": "string",
-          "description": "Path to the source master, relative to the inventory file. The master itself is only committed when GridView owns it outright.",
+          "description": "Forward-slash path to the source master, relative to the masters root: the register's directory by default, or the operator workspace given with `--masters` (ADR 0032 D10). Masters are never committed under content/; they live in the private operator workspace.",
           "minLength": 1
+        },
+        "sourceSha256": {
+          "type": "string",
+          "description": "SHA-256 of the exact master bytes this approval covers, as 64 lower-case hexadecimal digits. Required when masters are read from an external masters root; publication refuses a master whose bytes do not match.",
+          "pattern": "^[0-9a-f]{64}$"
         },
         "sourceReference": {
           "type": "string",

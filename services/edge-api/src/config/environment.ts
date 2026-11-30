@@ -123,6 +123,12 @@ interface TestOnlyBindings {
 
 /** Bindings and variables available to the Worker. */
 export interface Env extends TestOnlyBindings {
+  /**
+   * Public media bucket served at `/media/*` (ADR 0032 D9, M9). Declared by
+   * staging only (`gridview-media-staging`, M10); wherever it is absent, every
+   * media path answers 404.
+   */
+  MEDIA_BUCKET?: R2Bucket;
   /** U6 explicit selection; absence keeps reviewed bundled authority. */
   IDENTITY_CATALOG_MODE?: string;
   /** U9 whole-run inventory policy; absence is strict. Optional is refused before U10. */

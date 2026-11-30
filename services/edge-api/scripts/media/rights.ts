@@ -22,6 +22,10 @@ export interface MediaRightsRecord {
   readonly category: MediaRightsCategory;
   readonly version: string;
   readonly sourceFile: string;
+  /// SHA-256 (lower-case hex) of the exact master bytes the approval covers.
+  /// Required when masters are read from an external `--masters` root (ADR 0032
+  /// D10), so a master outside Git is pinned by content.
+  readonly sourceSha256?: string;
   readonly sourceReference: string;
   readonly rightsHolder: string;
   readonly licenceBasis: string;
@@ -69,6 +73,8 @@ export type RightsRefusalCode =
   | 'territory-not-permitted'
   | 'source-master-missing'
   | 'source-master-invalid'
+  | 'source-sha256-missing'
+  | 'source-sha256-mismatch'
   | 'duplicate-rights-record';
 
 export interface RightsRefusal {

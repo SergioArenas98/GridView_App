@@ -21,6 +21,7 @@ import {
   resolveIdentityCatalogMode,
 } from './identity/catalog/run-context';
 import { consoleLogger } from './logging/logger';
+import { handleMediaRequest, isMediaPath } from './media/serve';
 import {
   completedLine,
   failedLine,
@@ -291,6 +292,19 @@ export default {
         );
         routeTemplate = url.pathname;
         cacheOutcome = 'error';
+      } else if (isMediaPath(url.pathname)) {
+        response = await handleMediaRequest(
+          request,
+          env.MEDIA_BUCKET,
+          requestId,
+        );
+        routeTemplate = '/media/*';
+        cacheOutcome =
+          response.status === 304
+            ? 'not-modified'
+            : response.ok
+              ? 'hit'
+              : 'error';
       } else if (url.pathname === '/v1/status') {
         response = await handleStatus(
           request,
