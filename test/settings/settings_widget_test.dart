@@ -1,55 +1,26 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/app/environment/app_environment.dart';
 import 'package:gridview/core/preferences/preference_values.dart';
-import 'package:gridview/core/widgets/widgets.dart';
 import 'package:gridview/features/settings/application/app_info.dart';
 import 'package:gridview/features/settings/application/external_links.dart';
 import 'package:gridview/features/settings/domain/data_source_attribution.dart';
-import 'package:gridview/features/settings/presentation/acknowledgements_screen.dart';
+import 'package:gridview/features/settings/domain/release_history.dart';
+import 'package:gridview/features/settings/presentation/about_screen.dart';
+import 'package:gridview/features/settings/presentation/settings_screen.dart';
+import 'package:gridview/features/settings/presentation/whats_new_screen.dart';
 import 'package:gridview/features/settings/presentation/widgets/settings_navigation_row.dart';
+import 'package:gridview/features/shared/domain/entities/enums.dart';
+import 'package:gridview/features/shared/domain/entities/media.dart';
 import 'package:gridview/features/shared/presentation/widgets/primer_detail_app_bar.dart';
-import 'package:gridview/l10n/app_localizations.dart';
 
 import '../support/a11y_harness.dart';
 import '../support/component_harness.dart';
 import '../support/router_harness.dart';
 
 const Size _tall = Size(400, 1800);
-
-/// The credit of an `active` source (O-9): published only in operator-run
-/// batches, and true whether or not a batch has been published yet.
-const String _batchOnlyEn =
-    'GridView does not retrieve data from this source automatically. Any data '
-    'from it that GridView shows was captured, reviewed and published by '
-    "GridView's operator, by hand and in batches, so it changes only when a "
-    'new batch is published and can lag behind the source.';
-const String _batchOnlyEs =
-    'GridView no obtiene datos de esta fuente de forma automática. Los datos '
-    'de esta fuente que GridView pueda mostrar los ha capturado, revisado y '
-    'publicado manualmente el operador de GridView, por lotes, así que solo '
-    'cambian cuando se publica un lote nuevo y pueden ir con retraso respecto '
-    'a la fuente.';
-
-/// The credit of an `automatic` source (owner decision 2026-11-03): GridView's
-/// service retrieves it on a schedule or, while that is off, the operator
-/// publishes batches, and it is true before anything from the source is
-/// published.
-const String _automaticEn =
-    "GridView's service can check this source automatically, on an hourly "
-    "schedule, and publishes its data only after the data passes GridView's "
-    "checks. While that automatic checking is switched off, GridView's "
-    'operator can publish reviewed batches of it instead. Either way, data from it can lag behind the source, and a published '
-    'result can later be corrected.';
-const String _automaticEs =
-    'El servicio de GridView puede consultar esta fuente automáticamente, de '
-    'forma programada cada hora, y solo publica sus datos después de que superen '
-    'las comprobaciones de GridView. Mientras esa consulta automática está '
-    'desactivada, el operador de GridView puede publicar en su lugar lotes '
-    'revisados de estos datos. En ambos casos, los datos de '
-    'esta fuente pueden ir con retraso respecto a ella, y un resultado '
-    'publicado puede corregirse más tarde.';
 
 Future<void> pumpSettings(
   WidgetTester tester, {
@@ -66,6 +37,8 @@ Future<void> pumpSettings(
   Size surfaceSize = _tall,
   bool mockData = false,
   Future<DataSourceAttributions> Function()? dataSourceAttributions,
+  List<MediaAttribution> mediaAttributions = const <MediaAttribution>[],
+  List<Override> providerOverrides = const <Override>[],
 }) => pumpApp(
   tester,
   initialLocation: location,
@@ -79,6 +52,8 @@ Future<void> pumpSettings(
   surfaceSize: surfaceSize,
   mockData: mockData,
   dataSourceAttributions: dataSourceAttributions,
+  mediaAttributions: mediaAttributions,
+  providerOverrides: providerOverrides,
   disableAnimations: true,
 );
 
@@ -114,8 +89,7 @@ void main() {
 
       expect(find.text('Settings'), findsWidgets);
       expect(find.text('Preferences'), findsOneWidget);
-      expect(find.text('Data and application'), findsOneWidget);
-      expect(find.text('Privacy and support'), findsOneWidget);
+      expect(find.text('Application'), findsOneWidget);
 
       // Each preference row shows its own value, as localized copy.
       expect(find.text('Language'), findsOneWidget);
@@ -310,51 +284,117 @@ void main() {
     });
   });
 
-  group('information screens', () {
-    testWidgets('data and updates reports safe product facts only', (
+  group('Settings navigation', () {
+    testWidgets('the root lists exactly the preference and application rows', (
+      WidgetTester tester,
+    ) async {
+      await pumpSettings(
+        tester,
+        environment: AppEnvironment.production,
+        linkConfig: ExternalLinkConfig(
+          privacyPolicy: ExternalLink.parse('https://example.org/privacy'),
+        ),
+      );
+
+      expect(find.text('Preferences'), findsOneWidget);
+      expect(find.text('Application'), findsOneWidget);
+      expect(find.text("What's new"), findsOneWidget);
+      expect(find.text('App information'), findsOneWidget);
+      expect(find.text('Privacy policy'), findsOneWidget);
+      for (final String retired in <String>[
+        'Data and updates',
+        'Acknowledgements',
+        'Privacy and legal',
+        'Send feedback',
+        'Data and application',
+        'Privacy and support',
+      ]) {
+        expect(find.text(retired), findsNothing, reason: retired);
+      }
+    });
+
+    testWidgets('the Spanish root names the three application rows', (
+      WidgetTester tester,
+    ) async {
+      await pumpSettings(
+        tester,
+        locale: const Locale('es'),
+        environment: AppEnvironment.production,
+        linkConfig: ExternalLinkConfig(
+          privacyPolicy: ExternalLink.parse('https://example.org/privacy'),
+        ),
+      );
+
+      expect(find.text('Novedades'), findsOneWidget);
+      expect(find.text('Información de la aplicación'), findsOneWidget);
+      expect(find.text('Política de privacidad'), findsOneWidget);
+    });
+
+    testWidgets('retired routes land on a screen that exists', (
+      WidgetTester tester,
+    ) async {
+      await pumpSettings(tester, location: '/settings/acknowledgements');
+      await tester.pumpAndSettle();
+      expect(find.byType(AboutSettingsScreen), findsOneWidget);
+    });
+
+    testWidgets('the retired Data and updates link opens What is new', (
       WidgetTester tester,
     ) async {
       await pumpSettings(tester, location: '/settings/data');
       await tester.pumpAndSettle();
-
-      expect(find.text('Environment'), findsOneWidget);
-      expect(find.text('Data source'), findsOneWidget);
-      expect(find.text('API version'), findsOneWidget);
-      expect(find.text('Current season'), findsOneWidget);
-
-      // Nothing technical or secret is exposed.
-      final String all = <String>[
-        ...renderedText(tester),
-        ...semanticLabels(tester),
-      ].join(' ');
-      for (final String forbidden in <String>[
-        'http',
-        'workers.dev',
-        'ETag',
-        'W/"',
-        'X-Request-Id',
-        'home:2026',
-        'ADMIN_TOKEN',
-        'Bearer',
-        '/v1/',
-        '?season=',
-      ]) {
-        expect(all, isNot(contains(forbidden)), reason: forbidden);
-      }
+      expect(find.byType(WhatsNewScreen), findsOneWidget);
     });
 
-    testWidgets('application information uses real package metadata', (
+    testWidgets('the retired privacy link returns to Settings', (
       WidgetTester tester,
     ) async {
+      await pumpSettings(tester, location: '/settings/privacy');
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsScreen), findsOneWidget);
+    });
+  });
+
+  group('App information', () {
+    // The sentence that credits the source, whose two names are links.
+    final Finder credit = find.byKey(
+      const ValueKey<String>('data-source-jolpica-credit'),
+    );
+    // Taps the inline link whose text is [text], by the glyphs' own position.
+    Future<void> tapInCredit(WidgetTester tester, String text) async {
+      final RenderParagraph paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: credit, matching: find.byType(RichText)),
+      );
+      final int start = paragraph.text.toPlainText().indexOf(text);
+      expect(start, isNonNegative, reason: text);
+      final List<TextBox> boxes = paragraph.getBoxesForSelection(
+        TextSelection(baseOffset: start, extentOffset: start + text.length),
+      );
+      await tester.tapAt(paragraph.localToGlobal(boxes.first.toRect().center));
+    }
+
+    testWidgets('groups the name with the real installed version, and states '
+        'independence', (WidgetTester tester) async {
       await pumpSettings(tester, location: '/settings/about');
       await tester.pumpAndSettle();
 
-      expect(find.text('9.9.9'), findsOneWidget);
-      expect(find.text('42'), findsOneWidget);
-      // The independent-application statement is mandatory.
+      expect(find.text('GridView'), findsOneWidget);
+      expect(find.text('Version 9.9.9'), findsOneWidget);
+      // One block: the name sits directly above the version.
       expect(
-        renderedText(tester).join(' '),
-        contains('independent application'),
+        tester.getBottomLeft(find.text('GridView')).dy,
+        lessThan(tester.getTopLeft(find.text('Version 9.9.9')).dy + 8),
+      );
+      // Neither the build number nor the old labelled rows remain.
+      expect(find.text('42'), findsNothing);
+      expect(find.text('Build'), findsNothing);
+      expect(find.text('Application'), findsNothing);
+      expect(
+        find.text(
+          'GridView is an independent application, not affiliated with '
+          'Formula 1, the FIA or its teams.',
+        ),
+        findsOneWidget,
       );
     });
 
@@ -367,446 +407,158 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Version'), findsNothing);
+      expect(find.textContaining('Version'), findsNothing);
       expect(find.text('1.2.1'), findsNothing);
       // The screen still renders.
-      expect(find.text('Application'), findsOneWidget);
+      expect(find.text('GridView'), findsOneWidget);
     });
 
-    testWidgets('privacy states each platform service truthfully', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(tester, location: '/settings/privacy');
+    testWidgets('credits Jolpica F1 in two sentences, with no ingestion '
+        'detail', (WidgetTester tester) async {
+      await pumpSettings(tester, location: '/settings/about');
       await tester.pumpAndSettle();
 
-      expect(find.text('Crash reporting'), findsOneWidget);
-      expect(find.text('Performance monitoring'), findsOneWidget);
-      expect(find.text('Advertising'), findsOneWidget);
-      // Nothing is enabled in this build, and the screen says so.
-      expect(find.text('Disabled'), findsNWidgets(3));
-      expect(find.text('Enabled'), findsNothing);
-    });
-
-    testWidgets('outside production an unconfigured privacy policy says so '
-        'instead of offering a dead action', (WidgetTester tester) async {
-      await pumpSettings(tester, location: '/settings/privacy');
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('No privacy policy is configured in this build.'),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey<String>('settings-privacy-policy')),
-        findsNothing,
-      );
-    });
-
-    testWidgets('production omits the policy affordance entirely and keeps the '
-        'truthful service summary', (WidgetTester tester) async {
-      await pumpSettings(
-        tester,
-        location: '/settings/privacy',
-        environment: AppEnvironment.production,
-      );
-      await tester.pumpAndSettle();
-
-      // No dead action, and no diagnostic explaining the absence.
-      expect(
-        find.byKey(const ValueKey<String>('settings-privacy-policy')),
-        findsNothing,
-      );
-      expect(
-        find.text('No privacy policy is configured in this build.'),
-        findsNothing,
-      );
-      // The locally verifiable facts are still stated. A production build
-      // discloses its diagnostics *policy* — the thing that is fixed and
-      // knowable — so only Advertising reads as disabled. No session line
-      // appears here because this harness installs the inert surface, which
-      // never activates and so has no session to report on.
-      expect(find.text('Crash reporting'), findsOneWidget);
-      expect(find.text('Configured'), findsNWidgets(2));
-      expect(find.text('Disabled'), findsOneWidget);
-      expect(find.text('App reporting this session'), findsNothing);
-      expect(
-        renderedText(tester).join(' '),
-        contains('independent application'),
-      );
-    });
-
-    testWidgets('production still shows a configured policy link', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(
-        tester,
-        location: '/settings/privacy',
-        environment: AppEnvironment.production,
-        linkConfig: ExternalLinkConfig(
-          privacyPolicy: ExternalLink.parse('https://example.org/privacy'),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byKey(const ValueKey<String>('settings-privacy-policy')),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('a configured privacy policy launches through the injected '
-        'launcher', (WidgetTester tester) async {
-      final RecordingExternalLinkLauncher launcher =
-          RecordingExternalLinkLauncher();
-      await pumpSettings(
-        tester,
-        location: '/settings/privacy',
-        linkConfig: ExternalLinkConfig(
-          privacyPolicy: ExternalLink.parse('https://example.org/privacy'),
-        ),
-        linkLauncher: launcher,
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(
-        find.byKey(const ValueKey<String>('settings-privacy-policy')),
-      );
-      await tester.pumpAndSettle();
-
-      expect(launcher.opened, hasLength(1));
-      expect(launcher.opened.single.scheme, 'https');
-      // The URL itself is never shown to the reader.
-      expect(renderedText(tester).join(' '), isNot(contains('example.org')));
-    });
-
-    testWidgets('a launch failure is reported without exposing the URL', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(
-        tester,
-        location: '/settings/privacy',
-        linkConfig: ExternalLinkConfig(
-          privacyPolicy: ExternalLink.parse('https://example.org/privacy'),
-        ),
-        linkLauncher: RecordingExternalLinkLauncher(succeeds: false),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.tap(
-        find.byKey(const ValueKey<String>('settings-privacy-policy')),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('That link could not be opened.'), findsOneWidget);
-      expect(renderedText(tester).join(' '), isNot(contains('https://')));
-    });
-  });
-
-  group('feedback', () {
-    testWidgets('a configured contact opens a mailto destination', (
-      WidgetTester tester,
-    ) async {
-      final RecordingExternalLinkLauncher launcher =
-          RecordingExternalLinkLauncher();
-      await pumpSettings(
-        tester,
-        linkConfig: ExternalLinkConfig(
-          supportContact: ExternalLink.parse('support@example.org'),
-        ),
-        linkLauncher: launcher,
-      );
-
-      await tester.tap(find.byKey(const ValueKey<String>('settings-feedback')));
-      await tester.pumpAndSettle();
-
-      expect(launcher.opened, hasLength(1));
-      expect(launcher.opened.single.scheme, 'mailto');
-    });
-
-    testWidgets('production omits the feedback row entirely when no contact '
-        'is configured', (WidgetTester tester) async {
-      await pumpSettings(tester, environment: AppEnvironment.production);
-
-      // Nothing tappable and nothing that explains its own absence: a user
-      // cannot act on missing configuration, so it is not shown at all.
-      expect(
-        find.byKey(const ValueKey<String>('settings-feedback')),
-        findsNothing,
-      );
-      expect(find.text('No contact address is configured.'), findsNothing);
-      // The rest of the section is unaffected.
-      expect(
-        find.byKey(const ValueKey<String>('settings-privacy')),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('production shows a working feedback row when a contact is '
-        'configured', (WidgetTester tester) async {
-      final RecordingExternalLinkLauncher launcher =
-          RecordingExternalLinkLauncher();
-      await pumpSettings(
-        tester,
-        environment: AppEnvironment.production,
-        linkConfig: ExternalLinkConfig(
-          supportContact: ExternalLink.parse('support@example.org'),
-        ),
-        linkLauncher: launcher,
-      );
-
-      await tester.tap(find.byKey(const ValueKey<String>('settings-feedback')));
-      await tester.pumpAndSettle();
-      expect(launcher.opened.single.scheme, 'mailto');
-    });
-
-    testWidgets('a non-production status note names no build define', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(tester, environment: AppEnvironment.staging);
-      final String all = renderedText(tester).join(' ');
-
-      expect(all, contains('No contact address is configured.'));
-      for (final String internal in <String>[
-        'SUPPORT_CONTACT',
-        'PRIVACY_POLICY_URL',
-        'dart-define',
-        'API_BASE_URL',
-        'DATA_SOURCE',
-        'APP_ENV',
-      ]) {
-        expect(all, isNot(contains(internal)), reason: internal);
-      }
-    });
-
-    testWidgets('an unconfigured contact shows no tappable action outside '
-        'production', (WidgetTester tester) async {
-      await pumpSettings(tester);
-
-      expect(find.text('No contact address is configured.'), findsOneWidget);
-      // The row is present but inert, so production never shows a broken action.
-      final Finder row = find.byKey(
-        const ValueKey<String>('settings-feedback'),
-      );
-      expect(row, findsOneWidget);
-      // No focus target (so no focus stop and no tap) inside the static row.
-      expect(
-        find.descendant(of: row, matching: find.byType(GvPrimerFocusTarget)),
-        findsNothing,
-      );
-      final SemanticsHandle handle = tester.ensureSemantics();
-      expect(
-        tester
-            .getSemantics(row)
-            .getSemanticsData()
-            .hasAction(SemanticsAction.tap),
-        isFalse,
-      );
-      handle.dispose();
-    });
-  });
-
-  group('acknowledgements', () {
-    testWidgets('credits Jolpica F1 from the shipped record without claiming '
-        'its data is served', (WidgetTester tester) async {
-      await pumpSettings(tester, location: '/settings/acknowledgements');
-      await tester.pumpAndSettle();
-
-      expect(find.text('Data'), findsOneWidget);
-      expect(find.text('Data sources'), findsOneWidget);
-      expect(find.text('Images'), findsOneWidget);
-      expect(find.text('Jolpica F1'), findsOneWidget);
+      expect(find.text('Data source'), findsOneWidget);
+      // No images are stored, so there is no Images section and no empty note.
+      expect(find.text('Images'), findsNothing);
+      expect(find.byKey(AboutSettingsScreen.creditsKey), findsNothing);
 
       final String all = renderedText(tester).join(' ');
-      // Automatic (owner decision 2026-11-03, superseding the batch-only
-      // credit): retrieved on a schedule, a batch still possible. The credit
-      // is true before anything is published, so it never says data is shown.
-      expect(all, contains(_automaticEn));
-      expect(all, isNot(contains(_batchOnlyEn)));
-      expect(all, isNot(contains('Not connected yet')));
-      expect(all, isNot(contains('GridView retrieves data from this source.')));
-      // The modification, licence and non-endorsement notices.
       expect(
         all,
         contains(
-          'GridView uses data from this source, it transforms, normalizes and '
-          'combines that data with independently curated information',
+          'Data from Jolpica F1, adapted by GridView under the CC BY-NC-SA 4.0 '
+          'licence.',
         ),
       );
       expect(
         all,
-        contains('Data from Jolpica F1 is licensed under CC BY-NC-SA 4.0.'),
-      );
-      expect(
-        all,
-        contains('Jolpica F1 has not reviewed or endorsed GridView.'),
-      );
-      expect(
-        all,
         contains(
-          'Creative Commons Attribution-NonCommercial-ShareAlike 4.0 '
-          'International',
+          'Jolpica F1 does not endorse this application or guarantee data '
+          'uptime, availability or accuracy.',
         ),
       );
-      // The licensor's warranty disclaimer, retained as published.
-      expect(
-        all,
-        contains(
-          'Jolpica F1 does not guarantee uptime, availability or correctness '
-          'of the data.',
-        ),
-      );
-      // The existing unofficial and non-affiliation notice stays.
-      expect(all, contains('not associated with, endorsed by or affiliated'));
-      // Only sources in the record are credited: OpenF1 has no adapter and is
-      // not in it, and nothing claims live data or official status.
-      for (final String absent in <String>[
+      // The expanded licence name, raw URLs and the old paragraphs are gone.
+      for (final String removed in <String>[
+        'Creative Commons Attribution',
+        'github.com',
+        'https',
+        'transforms, normalizes',
+        'has not reviewed or endorsed',
+        'does not guarantee uptime, availability or correctness',
+        'hourly',
+        'schedule',
+        'batches',
+        'operator',
+        'Not connected yet',
+        'Environment',
+        'API version',
+        'Current season',
         'OpenF1',
         'Ergast',
-        'Formula 1 API',
         'live data',
         'official data',
       ]) {
-        expect(all, isNot(contains(absent)), reason: absent);
+        expect(all, isNot(contains(removed)), reason: removed);
       }
     });
 
-    testWidgets('credits Jolpica F1 in Spanish as retrieved automatically', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('credits Jolpica F1 in Spanish, with the disclaimer '
+        'translated', (WidgetTester tester) async {
       await pumpSettings(
         tester,
-        location: '/settings/acknowledgements',
+        location: '/settings/about',
         locale: const Locale('es'),
       );
       await tester.pumpAndSettle();
 
       final String all = renderedText(tester).join(' ');
-      expect(all, contains('Jolpica F1'));
-      expect(all, contains(_automaticEs));
-      expect(all, isNot(contains(_batchOnlyEs)));
-      expect(all, isNot(contains('Todavía no está conectada')));
-      expect(all, isNot(contains('GridView obtiene datos de esta fuente.')));
+      expect(find.text('Fuente de datos'), findsOneWidget);
+      expect(find.text('Versión 9.9.9'), findsOneWidget);
       expect(
         all,
         contains(
-          'Los datos de Jolpica F1 se publican con la licencia CC BY-NC-SA 4.0.',
+          'GridView es una aplicación independiente, no afiliada a la Fórmula '
+          '1, la FIA ni a sus equipos.',
         ),
       );
+      expect(
+        all,
+        contains(
+          'Datos de Jolpica F1, adaptados por GridView bajo la licencia '
+          'CC BY-NC-SA 4.0.',
+        ),
+      );
+      expect(
+        all,
+        contains(
+          'Jolpica F1 no respalda esta aplicación ni garantiza el tiempo de '
+          'actividad, la disponibilidad o la exactitud de los datos.',
+        ),
+      );
+      // The English notice is not shown on a Spanish screen.
+      expect(all, isNot(contains('does not guarantee')));
+      expect(find.text('Condiciones de uso'), findsOneWidget);
     });
 
-    // Both locales: the active credit denies automatic retrieval, describes
-    // the batch path and its lag, and never asserts that data is shown.
-    for (final (Locale locale, String text) in <(Locale, String)>[
-      (const Locale('en'), _batchOnlyEn),
-      (const Locale('es'), _batchOnlyEs),
-    ]) {
-      test('the ${locale.languageCode} active credit stays true before the '
-          'first batch', () async {
-        final AppLocalizations l10n = await AppLocalizations.delegate.load(
-          locale,
-        );
-        expect(l10n.settingsSourceStatusActive, text);
-        final String lower = text.toLowerCase();
-        for (final String claim in <String>[
-          'live',
-          'real-time',
-          'en directo',
-          'en tiempo real',
-          'retrieves data from this source.',
-          'obtiene datos de esta fuente.',
-        ]) {
-          expect(lower, isNot(contains(claim)), reason: claim);
-        }
-      });
-    }
-
-    // Both locales: the automatic credit names the schedule and the batch
-    // path, warns of lag and corrections, and claims neither live data nor
-    // that data is shown.
-    for (final (Locale locale, String text, List<String> required)
-        in <(Locale, String, List<String>)>[
-          (
-            const Locale('en'),
-            _automaticEn,
-            <String>[
-              'automatically',
-              'hourly schedule',
-              'batches',
-              'lag behind',
-              'corrected',
-            ],
-          ),
-          (
-            const Locale('es'),
-            _automaticEs,
-            <String>[
-              'automáticamente',
-              'cada hora',
-              'lotes',
-              'con retraso',
-              'corregirse',
-            ],
-          ),
-        ]) {
-      test('the  automatic credit describes both paths '
-          'without claiming live data', () async {
-        final AppLocalizations l10n = await AppLocalizations.delegate.load(
-          locale,
-        );
-        expect(l10n.settingsSourceStatusAutomatic, text);
-        final String lower = text.toLowerCase();
-        for (final String phrase in required) {
-          expect(lower, contains(phrase), reason: phrase);
-        }
-        for (final String claim in <String>[
-          'live',
-          'real-time',
-          'real time',
-          'en directo',
-          'en tiempo real',
-          'what you see',
-          'lo que ves',
-        ]) {
-          expect(lower, isNot(contains(claim)), reason: claim);
-        }
-      });
-    }
-
-    testWidgets('the source, terms and licence rows open exactly the recorded '
-        'links', (WidgetTester tester) async {
+    testWidgets('the source name, the licence and Terms of use open exactly '
+        'the recorded links', (WidgetTester tester) async {
       final RecordingExternalLinkLauncher launcher =
           RecordingExternalLinkLauncher();
       await pumpSettings(
         tester,
-        location: '/settings/acknowledgements',
+        location: '/settings/about',
         linkLauncher: launcher,
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('github.com/jolpica/jolpica-f1'), findsOneWidget);
-      for (final String key in <String>[
-        'data-source-jolpica-project',
-        'data-source-jolpica-terms',
-        'data-source-jolpica-license',
-      ]) {
-        final Finder row = find.byKey(ValueKey<String>(key));
-        await tester.ensureVisible(row);
-        await tester.tap(row);
-        await tester.pumpAndSettle();
-      }
+      await tapInCredit(tester, 'Jolpica F1');
+      await tester.pumpAndSettle();
+      await tapInCredit(tester, 'CC BY-NC-SA 4.0');
+      await tester.pumpAndSettle();
+      final Finder terms = find.byKey(
+        const ValueKey<String>('data-source-jolpica-terms'),
+      );
+      await tester.ensureVisible(terms);
+      await tester.tap(terms);
+      await tester.pumpAndSettle();
 
       expect(launcher.opened, <Uri>[
         Uri.parse('https://github.com/jolpica/jolpica-f1'),
-        Uri.parse('https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md'),
         Uri.parse('https://creativecommons.org/licenses/by-nc-sa/4.0/'),
+        Uri.parse('https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md'),
       ]);
     });
 
-    testWidgets('an active source is described as batch-only, and supplied '
-        'notices are retained', (WidgetTester tester) async {
+    testWidgets('the inline names are announced as links', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await pumpSettings(tester, location: '/settings/about');
+      await tester.pumpAndSettle();
+
+      final SemanticsNode node = tester.getSemantics(
+        find.descendant(of: credit, matching: find.byType(RichText)),
+      );
+      final List<String> links = <String>[];
+      void visit(SemanticsNode n) {
+        if (n.flagsCollection.isLink) links.add(n.label);
+        n.visitChildren((SemanticsNode c) {
+          visit(c);
+          return true;
+        });
+      }
+
+      visit(node);
+      expect(links, <String>['Jolpica F1', 'CC BY-NC-SA 4.0']);
+      handle.dispose();
+    });
+
+    testWidgets('supplied notices are retained and a missing terms link is '
+        'simply absent', (WidgetTester tester) async {
       await pumpSettings(
         tester,
-        location: '/settings/acknowledgements',
+        location: '/settings/about',
         dataSourceAttributions: () async =>
             DataSourceAttributions.fromJson(<String, Object?>{
               'kind': 'data-source-attribution',
@@ -831,56 +583,12 @@ void main() {
       await tester.pumpAndSettle();
 
       final String all = renderedText(tester).join(' ');
-      expect(all, contains(_batchOnlyEn));
-      expect(all, isNot(contains('Not connected yet')));
       expect(all, contains('(c) Example Contributors'));
       expect(all, contains('Example Creator'));
-      expect(all, isNot(contains('Source notice')));
       expect(
         find.byKey(const ValueKey<String>('data-source-example-terms')),
         findsNothing,
       );
-    });
-
-    testWidgets('a dormant source is credited as not connected', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(
-        tester,
-        location: '/settings/acknowledgements',
-        dataSourceAttributions: () async =>
-            DataSourceAttributions.fromJson(<String, Object?>{
-              'kind': 'data-source-attribution',
-              'version': 'data-sources-v9',
-              'sources': <Object?>[
-                <String, Object?>{
-                  'sourceId': 'example',
-                  'name': 'Example Source',
-                  'sourceUrl': 'https://example.org/project',
-                  'termsUrl': null,
-                  'licenseName': 'CC BY-NC-SA 4.0',
-                  'licenseTitle': 'Example licence title',
-                  'licenseUrl': 'https://example.org/licence',
-                  'status': 'dormant',
-                  'copyrightNotice': null,
-                  'warrantyDisclaimerNotice': null,
-                  'creatorDesignation': null,
-                },
-              ],
-            }),
-      );
-      await tester.pumpAndSettle();
-
-      final String all = renderedText(tester).join(' ');
-      expect(
-        all,
-        contains(
-          'Not connected yet. GridView does not currently retrieve data from '
-          'this source automatically.',
-        ),
-      );
-      expect(all, isNot(contains(_batchOnlyEn)));
-      expect(all, isNot(contains(_automaticEn)));
     });
 
     testWidgets('an unreadable record says so and never reads as no sources', (
@@ -888,43 +596,166 @@ void main() {
     ) async {
       await pumpSettings(
         tester,
-        location: '/settings/acknowledgements',
+        location: '/settings/about',
         dataSourceAttributions: () async =>
             throw const FormatException('broken record'),
       );
       await tester.pumpAndSettle();
 
       expect(
-        find.byKey(AcknowledgementsScreen.sourcesUnavailableKey),
+        find.byKey(AboutSettingsScreen.sourcesUnavailableKey),
         findsOneWidget,
       );
       expect(
         find.text('Data source details could not be loaded.'),
         findsOneWidget,
       );
-      expect(find.byKey(AcknowledgementsScreen.sourcesKey), findsNothing);
+      expect(find.byKey(AboutSettingsScreen.sourcesKey), findsNothing);
     });
 
-    testWidgets('an empty attribution set shows an explicit empty state', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(tester, location: '/settings/acknowledgements');
-      await tester.pumpAndSettle();
+    group('synthetic media credits', () {
+      const List<MediaAttribution> demo = <MediaAttribution>[
+        MediaAttribution(
+          category: MediaCategory.portrait,
+          attribution: 'GridView synthetic fixture',
+          license: 'GridView-owned synthetic fixture',
+        ),
+        MediaAttribution(
+          category: MediaCategory.circuitLayout,
+          attribution: 'Real Rights Holder',
+          license: 'CC BY 4.0',
+        ),
+      ];
 
-      expect(find.text('No attributions are stored yet.'), findsOneWidget);
+      test('production drops synthetic credits and keeps real ones', () {
+        final List<MediaAttribution> shown = visibleMediaCredits(
+          demo,
+          isProduction: true,
+        );
+        expect(shown.map((MediaAttribution c) => c.attribution), <String>[
+          'Real Rights Holder',
+        ]);
+      });
+
+      test('outside production every credit is shown', () {
+        expect(visibleMediaCredits(demo, isProduction: false), demo);
+      });
+
+      testWidgets('a production screen never shows a synthetic credit', (
+        WidgetTester tester,
+      ) async {
+        await pumpSettings(
+          tester,
+          location: '/settings/about',
+          environment: AppEnvironment.production,
+          mediaAttributions: demo.take(1).toList(),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(AboutSettingsScreen.creditsKey), findsNothing);
+        expect(find.textContaining('synthetic'), findsNothing);
+        expect(find.text('Images'), findsNothing);
+      });
     });
+  });
 
-    testWidgets('reports sample data when the build is reading fixtures', (
+  group("What's new", () {
+    testWidgets('lists published releases newest first, offline', (
       WidgetTester tester,
     ) async {
       await pumpSettings(
         tester,
-        location: '/settings/acknowledgements',
-        mockData: true,
+        location: '/settings/whats-new',
+        environment: AppEnvironment.production,
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Sample data'), findsOneWidget);
+      expect(find.byType(WhatsNewScreen), findsOneWidget);
+      expect(find.text("What's new"), findsWidgets);
+      final double v2 = tester.getTopLeft(find.text('2.0.0')).dy;
+      final double v121 = tester.getTopLeft(find.text('1.2.1')).dy;
+      expect(v2, lessThan(v121));
+      // No release carries an unverified date.
+      expect(find.textContaining('2025'), findsNothing);
+      // Production never announces an unreleased draft.
+      expect(find.text('Coming soon'), findsNothing);
+      expect(find.text('Draft, not released yet'), findsNothing);
+    });
+
+    testWidgets('outside production an upcoming draft is labelled as one', (
+      WidgetTester tester,
+    ) async {
+      await pumpSettings(tester, location: '/settings/whats-new');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Coming soon'), findsOneWidget);
+      expect(find.text('Draft, not released yet'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Coming soon')).dy,
+        lessThan(tester.getTopLeft(find.text('2.0.0')).dy),
+      );
+    });
+
+    testWidgets('renders in Spanish', (WidgetTester tester) async {
+      await pumpSettings(
+        tester,
+        location: '/settings/whats-new',
+        locale: const Locale('es'),
+        environment: AppEnvironment.production,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Novedades'), findsWidgets);
+      expect(find.text('Una nueva GridView'), findsOneWidget);
+      expect(find.text('GridView, reconstruida'), findsNothing);
+    });
+
+    // No shipped release has a verified date yet, so the date path is proven
+    // with an injected one.
+    for (final (Locale locale, String expected) in <(Locale, String)>[
+      (const Locale('en'), 'April 19, 2025'),
+      (const Locale('es'), '19 de abril de 2025'),
+    ]) {
+      testWidgets(
+        'a verified date is shown localised (${locale.languageCode})',
+        (WidgetTester tester) async {
+          await pumpSettings(
+            tester,
+            location: '/settings/whats-new',
+            locale: locale,
+            environment: AppEnvironment.production,
+            providerOverrides: <Override>[
+              releaseHistoryProvider.overrideWithValue(const <ReleaseNote>[
+                ReleaseNote(
+                  status: ReleaseStatus.published,
+                  version: '9.9.9',
+                  date: '2025-04-19',
+                  changes: <ReleaseText>[ReleaseText(en: 'One.', es: 'Uno.')],
+                ),
+              ]),
+            ],
+          );
+          await tester.pumpAndSettle();
+          expect(find.text(expected), findsOneWidget);
+        },
+      );
+    }
+
+    testWidgets('the release headings are accessibility headings', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
+      await pumpSettings(
+        tester,
+        location: '/settings/whats-new',
+        environment: AppEnvironment.production,
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getSemantics(find.text('2.0.0')).flagsCollection.isHeader,
+        isTrue,
+      );
+      handle.dispose();
     });
   });
 
@@ -938,10 +769,8 @@ void main() {
         'settings-language',
         'settings-theme',
         'settings-time',
-        'settings-data',
-        'settings-acknowledgements',
+        'settings-whats-new',
         'settings-about',
-        'settings-privacy',
       ]) {
         final Finder row = find.byKey(ValueKey<String>(key));
         expect(row, findsOneWidget, reason: key);

@@ -86,8 +86,10 @@ Future<void> pumpNav(
   await tester.pump();
 }
 
-Finder tabFinder(String label) => find.ancestor(
-  of: find.text(label),
+/// A destination's target, found by its name (the tooltip every tab carries,
+/// in the label form and in the icon-only form alike).
+Finder tabFinder(String label) => find.descendant(
+  of: find.byTooltip(label),
   matching: find.byType(GvPrimerFocusTarget),
 );
 
@@ -226,12 +228,7 @@ void main() {
             .ringPath(tab)
             .outerRect
             .deflate(1);
-        final Finder slab = find.descendant(
-          of: tabFinder(config.labels[0]),
-          matching: find.byWidgetPredicate(
-            (Widget w) => w is DecoratedBox && w.decoration is ShapeDecoration,
-          ),
-        );
+        final Finder slab = find.byKey(const ValueKey<String>('nav-plate'));
         // The skewed slab reaches 32 · tan 12° / 2 beyond its box each side.
         final Rect box = tester.getRect(slab);
         final Rect slabBounds = Rect.fromLTRB(
@@ -295,8 +292,9 @@ void main() {
   });
 
   group('adaptive navigation height', () {
-    testWidgets('one row: 68 at zero inset, 68 + inset otherwise; 2 × 2: '
-        'content height + inset', (WidgetTester tester) async {
+    testWidgets('labelled row: 65 at zero inset, plus the inset otherwise; '
+        'the icon-only row at large text is shorter than the old 2 × 2 and '
+        'follows the inset', (WidgetTester tester) async {
       await loadArchivo(tester);
       final GlobalKey key = GlobalKey();
       double navHeight() =>
@@ -308,7 +306,7 @@ void main() {
         config: en390,
         theme: buildGridViewDarkTheme(),
       );
-      expect(navHeight(), 68);
+      expect(navHeight(), 65);
       await pumpNav(
         tester,
         key,
@@ -316,7 +314,7 @@ void main() {
         theme: buildGridViewDarkTheme(),
         inset: 24,
       );
-      expect(navHeight(), 92);
+      expect(navHeight(), 89);
 
       await pumpNav(
         tester,
@@ -333,8 +331,9 @@ void main() {
         inset: 24,
       );
       expect(navHeight(), stackedContent + 24);
-      // Measured: 1 hairline + 4 top padding + 2 rows of 74 + 2 gap.
-      expect(stackedContent, 155);
+      // One row of 48dp targets and the selected name: well under the 155
+      // the two stacked rows took.
+      expect(stackedContent, lessThan(120));
     });
 
     testWidgets('a focused body item scrolls clear of the 2 × 2 bar', (

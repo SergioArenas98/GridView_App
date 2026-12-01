@@ -287,14 +287,15 @@ void main() {
         'leave the notice out of view, never to the bare top', (
       WidgetTester tester,
     ) async {
-      // 320 @200% with the caption and the sample-data banner above the
-      // notice: at the top of the content the notice is cut off by the bottom
-      // navigation, so offset zero is not enough. Spanish since Step 55C.15:
+      // 320 @200% (a 560 tall screen, so the single-row navigation still
+      // leaves the notice cut off) with the caption and the sample-data
+      // banner above the notice: at the top of the content the notice is cut
+      // off by the bottom navigation, so offset zero is not enough. Spanish since Step 55C.15:
       // with the real Archivo metrics the English notice already fits at the
       // top, so it would no longer exercise this path.
       await _pump(
         tester,
-        surfaceSize: const Size(320, 693),
+        surfaceSize: const Size(320, 560),
         textScale: 2,
         stale: true,
         mockData: true,

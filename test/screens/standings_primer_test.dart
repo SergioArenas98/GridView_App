@@ -11,16 +11,17 @@ import 'package:gridview/features/constructors/presentation/constructor_detail_s
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
 import 'package:gridview/features/shared/domain/entities/standing_entry.dart';
 import 'package:gridview/features/shared/domain/entities/sync_state.dart';
+import 'package:gridview/features/standings/presentation/standings_row_view.dart';
 import 'package:gridview/features/standings/presentation/standings_screen.dart';
-import 'package:gridview/features/standings/presentation/widgets/compact_standings_card.dart';
+import 'package:gridview/features/standings/presentation/widgets/constructor_classification_row.dart';
 import 'package:gridview/features/standings/presentation/widgets/constructor_standings_card.dart';
+import 'package:gridview/features/standings/presentation/widgets/driver_classification_row.dart';
 import 'package:gridview/features/standings/presentation/widgets/driver_standings_card.dart';
 import 'package:gridview/features/standings/presentation/widgets/standings_card_frame.dart';
 import 'package:gridview/features/standings/presentation/widgets/standings_header.dart';
 import 'package:gridview/features/sync/application/sync_providers.dart';
 import 'package:gridview/features/sync/domain/app_sync_state.dart';
 import 'package:gridview/features/sync/domain/sync_plan.dart';
-import 'package:intl/intl.dart';
 
 import '../support/domain_fixtures.dart';
 import '../support/fake_repository.dart';
@@ -40,9 +41,6 @@ import '../support/router_harness.dart';
 final DateTime _past = DateTime.utc(2026, 7, 18, 11);
 final DateTime _driversCheck = DateTime.utc(2026, 7, 18, 9, 5);
 final DateTime _constructorsCheck = DateTime.utc(2026, 7, 18, 11, 45);
-
-String _time(DateTime instant, [String lang = 'en']) =>
-    DateFormat.Hm(lang).format(instant.toLocal());
 
 Future<void> _pump(
   WidgetTester tester, {
@@ -119,9 +117,20 @@ Finder get _list => find
     )
     .last;
 
-List<CompactStandingsCard> _rows(WidgetTester tester) => tester
-    .widgetList<CompactStandingsCard>(find.byType(CompactStandingsCard))
-    .toList();
+/// The rows below the featured card, as their formatted views: the drivers'
+/// classification rows, then the constructors' classification rows.
+List<StandingsRowView> _rows(WidgetTester tester) => <StandingsRowView>[
+  for (final DriverClassificationRow r
+      in tester.widgetList<DriverClassificationRow>(
+        find.byType(DriverClassificationRow),
+      ))
+    r.row,
+  for (final ConstructorClassificationRow c
+      in tester.widgetList<ConstructorClassificationRow>(
+        find.byType(ConstructorClassificationRow),
+      ))
+    c.row,
+];
 
 List<DriverStandingsCard> _cards(WidgetTester tester) => tester
     .widgetList<DriverStandingsCard>(find.byType(DriverStandingsCard))
@@ -171,10 +180,12 @@ void main() {
       expect(first.row.position, '1');
       expect(first.pointsUnit, 'pts');
       expect(find.text('Championship leader'), findsOneWidget);
-      expect(
-        _rows(tester).map((CompactStandingsCard card) => card.row.position),
-        ['2', '3', '19', '—'],
-      );
+      expect(_rows(tester).map((StandingsRowView row) => row.position), [
+        '2',
+        '3',
+        '19',
+        '—',
+      ]);
     });
 
     testWidgets(
@@ -182,18 +193,20 @@ void main() {
       (WidgetTester tester) async {
         await _pump(tester, drivers: _tied);
         final DriverStandingsCard first = _cards(tester).single;
-        final List<CompactStandingsCard> cards = _rows(tester);
+        final List<StandingsRowView> cards = _rows(tester);
         expect(first.row.position, '1');
-        expect(
-          cards.map((CompactStandingsCard card) => card.row.position),
-          <String>['1', '3'],
-        );
+        expect(cards.map((StandingsRowView row) => row.position), <String>[
+          '1',
+          '3',
+        ]);
         expect(first.row.leaderLabel, 'Tied for the championship lead');
-        expect(cards[0].row.leaderLabel, 'Tied for the championship lead');
-        expect(cards[1].row.leaderLabel, isNull);
+        expect(cards[0].leaderLabel, 'Tied for the championship lead');
+        expect(cards[1].leaderLabel, isNull);
         expect(
           tester.getTopLeft(find.byWidget(first)).dy,
-          lessThan(tester.getTopLeft(find.byWidget(cards[0])).dy),
+          lessThan(
+            tester.getTopLeft(find.byType(DriverClassificationRow).first).dy,
+          ),
         );
         expect(find.text('Tied for the championship lead'), findsNWidgets(2));
         expect(find.text('Championship leader'), findsNothing);
@@ -231,7 +244,7 @@ void main() {
       expect(_cards(tester).single.row.position, '—');
       expect(find.text('—'), findsOneWidget);
       expect(find.textContaining('leader'), findsNothing);
-      expect(_rows(tester).single.row.position, '2');
+      expect(_rows(tester).single.position, '2');
     });
 
     testWidgets('points: fractions, a confirmed zero, and missing wins '
@@ -256,12 +269,12 @@ void main() {
           ),
         ],
       );
-      final List<CompactStandingsCard> drivers = _rows(tester);
-      expect(drivers.first.row.points, '232.5');
-      expect(drivers[2].row.points, '0');
-      expect(drivers[2].row.details, <String>['Alpine', '0 wins']);
+      final List<StandingsRowView> drivers = _rows(tester);
+      expect(drivers.first.points, '232.5');
+      expect(drivers[2].points, '0');
+      expect(drivers[2].details, <String>['Alpine', '0 wins']);
       // The reserve entrant: no team, no wins, nothing invented.
-      expect(drivers.last.row.details, isEmpty);
+      expect(drivers.last.details, isEmpty);
 
       await tester.tap(_segment('Constructors'));
       await tester.pumpAndSettle();
@@ -271,8 +284,8 @@ void main() {
       expect(first.row.position, '4');
       expect(first.row.points, '0.5');
       expect(first.row.details, isEmpty, reason: 'wins not supplied');
-      expect(_rows(tester).single.row.position, '1');
-      expect(_rows(tester).single.row.points, '0');
+      expect(_rows(tester).single.position, '1');
+      expect(_rows(tester).single.points, '0');
       expect(find.text('0 wins'), findsOneWidget);
     });
 
@@ -280,7 +293,7 @@ void main() {
         'clasificar" (RK-1)', (WidgetTester tester) async {
       await _pump(tester, locale: const Locale('es'));
       final List<DriverStandingsCard> cards = _cards(tester);
-      expect(_rows(tester).first.row.points, '232,5');
+      expect(_rows(tester).first.points, '232,5');
       expect(cards.first.team, 'Red Bull Racing');
       expect(cards.first.wins, '6 victorias');
       expect(cards.first.row.leaderLabel, 'Líder del campeonato');
@@ -335,27 +348,21 @@ void main() {
         );
         final List<DriverStandingsCard> cards = _cards(tester);
         expect(cards.single.row.provisionalLabel, isNull);
-        expect(_rows(tester).single.row.provisionalLabel, 'Provisional');
+        expect(_rows(tester).single.provisionalLabel, 'Provisional');
         expect(find.text('Provisional'), findsOneWidget);
       },
     );
   });
 
   group('freshness caption (PD-03 / STD-01)', () {
-    testWidgets("each table shows only its own resource's check time", (
+    testWidgets('neither table shows a last-check time', (
       WidgetTester tester,
     ) async {
       await _pump(tester, metadata: _ownTimes);
-      Text caption() => tester.widget<Text>(
-        find.byKey(const ValueKey<String>('standings-freshness')),
-      );
-      expect(caption().data, 'Last successful check: ${_time(_driversCheck)}');
+      expect(find.textContaining('Last successful check'), findsNothing);
       await tester.tap(_segment('Constructors'));
       await tester.pumpAndSettle();
-      expect(
-        caption().data,
-        'Last successful check: ${_time(_constructorsCheck)}',
-      );
+      expect(find.textContaining('Last successful check'), findsNothing);
     });
 
     testWidgets("never Home's or bootstrap's time: a bootstrap-materialized "
@@ -393,14 +400,12 @@ void main() {
       expect(find.byType(GvPrimerSkeleton), findsNothing);
     });
 
-    testWidgets('a failed refresh keeps the previous successful time and the '
-        'rows', (WidgetTester tester) async {
+    testWidgets('a failed refresh keeps the rows and shows no time', (
+      WidgetTester tester,
+    ) async {
       await _pump(tester, metadata: _ownTimes);
       await _fail(tester, 'standings:drivers:2026');
-      expect(
-        find.text('Last successful check: ${_time(_driversCheck)}'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Last successful check'), findsNothing);
       expect(find.text('Max Verstappen'), findsOneWidget);
     });
   });
@@ -545,7 +550,7 @@ void main() {
       );
     });
 
-    testWidgets('header reading order: title, Refresh, Settings, season, '
+    testWidgets('header reading order: title, Settings, season, '
         'then the Championship selector', (WidgetTester tester) async {
       final SemanticsHandle handle = tester.ensureSemantics();
       await _pump(tester);
@@ -554,7 +559,6 @@ void main() {
       );
       final List<int> at = <String>[
         'Standings',
-        'Refresh standings',
         'Open settings',
         '2026 season',
         'Championship',
@@ -577,7 +581,9 @@ void main() {
         ]) {
       testWidgets('${locale.languageCode}: the pinned header stays a third of '
           'the screen; every row is reachable in an unobstructed list; the '
-          'selector stacks with 48dp options', (WidgetTester tester) async {
+          'selector stays on one line with 48dp options', (
+        WidgetTester tester,
+      ) async {
         await loadArchivo(tester);
         await _pump(
           tester,
@@ -598,7 +604,7 @@ void main() {
         // The status block scrolls independently of the pinned header.
         expect(header / 693, lessThan(0.40));
         // Step 55C.15R (owner decision D1): the approved 2 × 2 navigation
-        // (155px at 320 @200%, the legacy pill was 89px) leaves the list
+        // (now one row: icons and the selected name) leaves the list
         // list viewport unobstructed. Every entry must scroll into view
         // and take a tap there, including cards taller than the viewport.
         final Finder nav = find.byType(GvPrimerBottomNav);
@@ -614,7 +620,7 @@ void main() {
         for (final String driver in names) {
           final Finder row = find.ancestor(
             of: find.text(driver),
-            matching: find.byType(StandingsCardFrame),
+            matching: find.byType(GvPrimerFocusTarget),
           );
           if (row.evaluate().isEmpty) {
             await tester.scrollUntilVisible(
@@ -634,7 +640,7 @@ void main() {
         }
         await scrollToEnd(tester, _list);
         final Rect lastRow = tester.getRect(
-          find.byType(CompactStandingsCard).last,
+          find.byType(DriverClassificationRow).last,
         );
         expect(lastRow.bottom, lessThanOrEqualTo(tester.getRect(nav).top));
         expect(tester.takeException(), isNull);
@@ -651,7 +657,7 @@ void main() {
             matching: find.byType(GvPrimerFocusTarget),
           ),
         );
-        expect(b.top, greaterThanOrEqualTo(a.bottom), reason: 'stacked');
+        expect(b.top, a.top, reason: 'one line, never stacked');
         for (final Rect r in <Rect>[a, b]) {
           expect(r.height, greaterThanOrEqualTo(48));
           expect(r.width, greaterThanOrEqualTo(48));
@@ -820,20 +826,22 @@ void main() {
           scaffold.backgroundColor,
           dark ? standingsDarkPage : roles.surface.page,
         );
-        final ColoredBox header = tester.widget<ColoredBox>(
+        final DecoratedBox header = tester.widget<DecoratedBox>(
           find
               .descendant(
                 of: find.byType(StandingsHeader),
-                matching: find.byType(ColoredBox),
+                matching: find.byType(DecoratedBox),
               )
               .first,
         );
+        final Color headerColor = (header.decoration as BoxDecoration).color!;
         expect(
-          header.color,
+          headerColor,
           dark ? const Color(0xFF101926) : roles.surface.page,
         );
-        final StandingsCardFrame frame = tester.widget(
-          find.byType(StandingsCardFrame).first,
+        // The featured leader's livery surface follows the theme.
+        final StandingsLiverySurface frame = tester.widget(
+          find.byType(StandingsLiverySurface).first,
         );
         expect(
           frame.palette.base.computeLuminance(),
@@ -892,23 +900,33 @@ void main() {
     });
   });
 
-  testWidgets('compact cards retain supplied and neutral livery surfaces', (
+  testWidgets('classification rows keep supplied and neutral team accents', (
     WidgetTester tester,
   ) async {
     await _pump(tester);
-    StandingsCardFrame frame(String id) => tester.widget(
+    DriverClassificationRow row(String id) => tester.widget(
       find.descendant(
         of: find.byKey(ValueKey<String>('driver-standing-$id')),
-        matching: find.byType(StandingsCardFrame),
+        matching: find.byType(DriverClassificationRow),
       ),
     );
-    final StandingsCardFrame norris = frame('lando-norris');
-    final StandingsCardFrame reserve = frame('reserve-entrant');
+    final DriverClassificationRow norris = row('lando-norris');
+    final DriverClassificationRow reserve = row('reserve-entrant');
     expect(norris.row.accentColor, const Color(0xFFFF8000));
     expect(reserve.row.accentColor, isNull);
-    expect(norris.palette.plane, isNot(reserve.palette.plane));
-    expect(norris.compact, isTrue);
-    expect(reserve.compact, isTrue);
+    // The constructor tick: the supplied colour, or the neutral line.
+    final List<GvPrimerTeamMark> marks = tester
+        .widgetList<GvPrimerTeamMark>(
+          find.descendant(
+            of: find.byKey(
+              const ValueKey<String>('driver-standing-lando-norris'),
+            ),
+            matching: find.byType(GvPrimerTeamMark),
+          ),
+        )
+        .toList();
+    expect(marks.single.color, const Color(0xFFFF8000));
+    expect(marks.single.shape, GvPrimerTeamShape.tick);
     expect(
       find.bySemanticsLabel(
         'Position 2, Lando Norris, McLaren, 232.5 points, 5 wins',

@@ -419,17 +419,15 @@ void main() {
       expect(find.text("Can't load the calendar"), findsNothing);
     });
 
-    testWidgets('the refresh action is reachable and labelled', (
+    testWidgets('the app bar has no manual refresh action', (
       WidgetTester tester,
     ) async {
       await pumpApp(tester, initialLocation: '/calendar');
-      final Finder action = find.byKey(
-        const ValueKey<String>('calendar-refresh'),
+      expect(
+        find.byKey(const ValueKey<String>('calendar-refresh')),
+        findsNothing,
       );
-      expect(action, findsOneWidget);
-      expect(tester.getSize(action), const Size(48, 48));
-      await tester.tap(action);
-      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.refresh), findsNothing);
       expect(find.byType(CalendarEventRow), findsWidgets);
     });
   });

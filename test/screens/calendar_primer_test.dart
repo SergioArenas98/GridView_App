@@ -315,16 +315,17 @@ void main() {
   });
 
   group('pinned header and scrolling status (Stage 1)', () {
-    testWidgets('title and season stay pinned; the caption scrolls away', (
+    testWidgets('title and season stay pinned; no last-check caption', (
       WidgetTester tester,
     ) async {
       await _pump(tester, surfaceSize: const Size(390, 844));
       await _toTop(tester);
       final Rect header = tester.getRect(find.byType(CalendarHeader));
-      final double caption = tester
-          .getRect(find.byKey(const ValueKey<String>('calendar-freshness')))
-          .top;
-      expect(caption, greaterThanOrEqualTo(header.bottom));
+      expect(
+        find.byKey(const ValueKey<String>('calendar-freshness')),
+        findsNothing,
+      );
+      expect(find.textContaining('Last successful check'), findsNothing);
 
       await tester.drag(_list, const Offset(0, -300));
       await tester.pumpAndSettle();
@@ -332,15 +333,6 @@ void main() {
       expect(tester.getRect(find.byType(CalendarHeader)), header);
       expect(find.text('Calendar'), findsWidgets);
       expect(find.text('2026 season'), findsOneWidget);
-      final Finder captionNow = find.byKey(
-        const ValueKey<String>('calendar-freshness'),
-      );
-      expect(
-        captionNow.evaluate().isEmpty ||
-            tester.getRect(captionNow).top < caption,
-        isTrue,
-        reason: 'the caption moves with the rows',
-      );
       // Rows scroll under the pinned header, never over it.
       for (final Element e in find.byType(CalendarEventRow).evaluate()) {
         final Rect r = tester.getRect(find.byWidget(e.widget));

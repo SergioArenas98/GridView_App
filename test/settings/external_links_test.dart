@@ -87,13 +87,6 @@ void main() {
       expect(ExternalLinkConfig.fromEnvironment().privacyPolicy, isNull);
     });
 
-    test('the support contact resolves to the published address', () {
-      final ExternalLink? contact =
-          ExternalLinkConfig.fromEnvironment().supportContact;
-      expect(contact, isNotNull);
-      expect(contact!.kind, ExternalLinkKind.mailto);
-    });
-
     test('a launcher failure is reported rather than thrown', () async {
       final RecordingExternalLinkLauncher launcher =
           RecordingExternalLinkLauncher(succeeds: false);

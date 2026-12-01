@@ -1586,10 +1586,13 @@ void main() {
             expect(link.height, greaterThanOrEqualTo(48), reason: id);
             expect(link.width, greaterThanOrEqualTo(48), reason: id);
           }
-          // A short name no longer fills the column.
+          // A short name no longer fills the column (at 200% the portrait
+          // tile leaves a narrow column, so the name nearly fills it).
           expect(
             tester.getRect(_teamLink('oscar-piastri')).right,
-            lessThan(columnRight(tester, 'oscar-piastri') - 40),
+            lessThan(
+              columnRight(tester, 'oscar-piastri') - (scale == 1 ? 40 : 4),
+            ),
           );
           // "X" keeps a full 48dp target width (at 200% its content is wider).
           if (scale == 1) {
@@ -1662,7 +1665,12 @@ void main() {
         );
         final Rect link = tester.getRect(_teamLink('oscar-piastri'));
         // 12px right of the link, on its line, still inside the name column.
-        final Offset beside = Offset(link.right + 12, link.center.dy);
+        // (or half the free space when the column is narrower, at 200%).
+        final double room = columnRight(tester, 'oscar-piastri') - link.right;
+        final Offset beside = Offset(
+          link.right + math.min(12.0, room / 2),
+          link.center.dy,
+        );
         expect(beside.dx, lessThan(columnRight(tester, 'oscar-piastri')));
         await tester.tapAt(beside);
         await tester.pumpAndSettle();

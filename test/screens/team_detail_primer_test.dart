@@ -555,9 +555,10 @@ void main() {
       );
     });
 
-    testWidgets('the observed span is in text.accent, legible in both themes', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('the observed span is neutral metadata, legible in both '
+        'themes', (WidgetTester tester) async {
+      // Owner, 2026-12-01: descriptive metadata must not look like a
+      // warning, so the span is never the accent colour.
       for (final (AppThemePreference theme, GvPrimerRoles roles)
           in <(AppThemePreference, GvPrimerRoles)>[
             (AppThemePreference.dark, GvPrimerRoles.dark),
@@ -565,13 +566,15 @@ void main() {
           ]) {
         await _open(tester, theme: theme);
         final Text span = tester.widget<Text>(_key('team-lineup-span').first);
-        expect(span.style!.color, roles.text.accent);
-        expect(span.style!.fontWeight, FontWeight.w700);
-        // Ember on Graphite, Red Oxide on the light page: AA for 14px text.
-        expect(
-          _contrast(roles.text.accent, roles.surface.page),
-          greaterThanOrEqualTo(4.5),
-        );
+        final Color ink = Color.lerp(
+          roles.text.primary,
+          roles.text.secondary,
+          0.35,
+        )!;
+        expect(span.style!.color, ink);
+        expect(span.style!.color, isNot(roles.text.accent));
+        expect(span.style!.fontWeight, FontWeight.w600);
+        expect(_contrast(ink, roles.surface.page), greaterThanOrEqualTo(4.5));
       }
     });
 

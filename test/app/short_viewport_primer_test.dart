@@ -7,6 +7,8 @@ import 'package:gridview/core/widgets/widgets.dart';
 import 'package:gridview/features/explore/presentation/widgets/explore_header.dart';
 import 'package:gridview/features/shared/presentation/widgets/mock_data_banner.dart';
 import 'package:gridview/features/shared/presentation/widgets/primer_pinned_header_layout.dart';
+import 'package:gridview/features/standings/presentation/widgets/constructor_classification_row.dart';
+import 'package:gridview/features/standings/presentation/widgets/driver_classification_row.dart';
 import 'package:gridview/features/standings/presentation/widgets/standings_header.dart';
 
 import '../support/primer_fonts.dart';
@@ -136,6 +138,13 @@ Future<void> _expectTabStopsVisible(WidgetTester tester, Size size) async {
   expect(reachedNav, isTrue, reason: 'Tab reaches the navigation');
 }
 
+/// A ranking row below the leader card (the Standings rows are the driver and
+/// constructor classification rows).
+final Finder _classificationRow = find.byWidgetPredicate(
+  (Widget w) =>
+      w is DriverClassificationRow || w is ConstructorClassificationRow,
+);
+
 void main() {
   tearDown(() {
     FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic;
@@ -177,23 +186,37 @@ void main() {
             scroll,
           );
           final Finder list = _list;
-          for (final Finder target in <Finder>[
-            find.byType(MockDataBanner),
-            find.byType(GvPrimerStandingsRow).first,
-          ]) {
-            await expectReachable(
-              tester,
-              target: target,
-              scrollable: list,
-              header: _strip,
-              navigation: _nav,
-              reason: '$config ${target.describeMatch(Plurality.one)}',
-            );
+          await expectReachable(
+            tester,
+            target: find.byType(MockDataBanner),
+            scrollable: list,
+            header: _strip,
+            navigation: _nav,
+            reason: '$config banner',
+          );
+          // The rows build lazily below the leader card, so bring one into
+          // existence before a `.first` finder is evaluated.
+          for (
+            int i = 0;
+            i < 40 && _classificationRow.evaluate().isEmpty;
+            i++
+          ) {
+            await tester.drag(list, const Offset(0, -120));
+            await tester.pump();
           }
+          expect(_classificationRow, findsWidgets);
+          await expectReachable(
+            tester,
+            target: _classificationRow.first,
+            scrollable: list,
+            header: _strip,
+            navigation: _nav,
+            reason: '$config first row',
+          );
           await scrollToEnd(tester, list);
           await expectReachable(
             tester,
-            target: find.byType(GvPrimerStandingsRow).last,
+            target: _classificationRow.last,
             scrollable: list,
             header: _strip,
             navigation: _nav,
@@ -263,8 +286,8 @@ void main() {
         'Explorar',
       ]) {
         final Rect t = tester.getRect(
-          find.ancestor(
-            of: find.descendant(of: _nav, matching: find.text(label)),
+          find.descendant(
+            of: find.descendant(of: _nav, matching: find.byTooltip(label)),
             matching: find.byType(GvPrimerFocusTarget),
           ),
         );

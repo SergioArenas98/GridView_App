@@ -238,133 +238,125 @@ void main() {
       expect(changes.last, 0);
     });
 
-    testWidgets('selection: flat oxide slab cut at 12°, weight 800; no '
-        'gradient', (WidgetTester tester) async {
+    TextStyle styleOf(WidgetTester tester, String label) =>
+        tester.widget<Text>(find.text(label).last).style!;
+
+    testWidgets('selection: a flat steel plate cut at 12°, label weight 800; '
+        'no gradient', (WidgetTester tester) async {
       await pumpIn(tester, selector((_) {}));
-      final ShapeDecoration slab = tester
-          .widgetList<DecoratedBox>(find.byType(DecoratedBox))
-          .map((DecoratedBox d) => d.decoration)
-          .whereType<ShapeDecoration>()
-          .single;
-      expect(slab.color, GvPrimerPalette.oxide600);
-      expect(slab.gradient, isNull);
-      expect(slab.shape, const GvLiveryCut(radius: 6));
-      final Text selected = tester.widget<Text>(find.text('Drivers').last);
-      final Text unselected = tester.widget<Text>(
-        find.text('Constructors').last,
-      );
-      expect(selected.style!.fontFamily, 'Archivo');
-      expect(selected.style!.fontWeight, FontWeight.w800);
-      expect(selected.style!.color, GvPrimerPalette.chalk100);
-      expect(selected.style!.decoration, isNull);
-      expect(unselected.style!.fontWeight, FontWeight.w600);
-      expect(unselected.style!.color, GvPrimerRoles.dark.text.secondary);
+      final ShapeDecoration plate =
+          tester
+                  .widget<DecoratedBox>(
+                    find.byKey(const ValueKey<String>('selector-plate')),
+                  )
+                  .decoration
+              as ShapeDecoration;
+      expect(plate.color, const Color(0xFF3F6A8C));
+      expect(plate.gradient, isNull);
+      expect(plate.shape, const GvLiveryCut(radius: 6));
+      final TextStyle selected = styleOf(tester, 'Drivers');
+      final TextStyle unselected = styleOf(tester, 'Constructors');
+      expect(selected.fontFamily, 'Archivo');
+      expect(selected.fontWeight, FontWeight.w800);
+      expect(selected.color, const Color(0xFFF2F6FA));
+      expect(unselected.fontWeight, FontWeight.w600);
+      expect(unselected.color, GvPrimerRoles.dark.text.secondary);
     });
 
-    testWidgets('focus colours: Chalk on the slab; unselected Chalk (Dark) or '
-        'Graphite with backing (Light)', (WidgetTester tester) async {
-      for (final (ThemeData theme, Color unselected, bool backing)
-          in <(ThemeData, Color, bool)>[
-            (buildGridViewDarkTheme(), GvPrimerPalette.chalk100, false),
-            (buildGridViewLightTheme(), GvPrimerPalette.graphite900, true),
-          ]) {
+    testWidgets('focus colours: the page-family ring over the rail, both '
+        'themes', (WidgetTester tester) async {
+      for (final (ThemeData theme, Color ring) in <(ThemeData, Color)>[
+        (buildGridViewDarkTheme(), GvPrimerPalette.chalk100),
+        (buildGridViewLightTheme(), GvPrimerPalette.graphite900),
+      ]) {
         await pumpIn(tester, selector((_) {}), theme: theme);
-        expect(
-          ringIn(tester, option('Drivers')).color,
-          GvPrimerPalette.chalk100,
-        );
-        expect(ringIn(tester, option('Drivers')).backing, isNull);
-        expect(ringIn(tester, option('Constructors')).color, unselected);
-        expect(ringIn(tester, option('Constructors')).backing != null, backing);
-        expect(ringIn(tester, option('Constructors')).geometry.offset, -3);
+        for (final String label in <String>['Drivers', 'Constructors']) {
+          expect(ringIn(tester, option(label)).color, ring, reason: label);
+          expect(ringIn(tester, option(label)).geometry.offset, -3);
+        }
       }
     });
 
-    testWidgets('rendered: the unselected ring and Light backing paint above '
-        'the neighbouring slab tip', (WidgetTester tester) async {
-      for (final (ThemeData theme, Color ring, Color atTip)
-          in <(ThemeData, Color, Color)>[
-            (
-              buildGridViewDarkTheme(),
-              GvPrimerPalette.chalk100,
-              GvPrimerPalette.oxide600,
-            ),
-            (
-              buildGridViewLightTheme(),
-              GvPrimerPalette.graphite900,
-              GvPrimerPalette.neutralLightBand,
-            ),
-          ]) {
-        final GlobalKey key = GlobalKey();
-        await pumpIn(
-          tester,
-          Center(
-            child: RepaintBoundary(
-              key: key,
-              child: SizedBox(
-                width: 300,
-                child: GvPrimerSegmentedControl(
-                  segments: const <String>['A', 'B'],
-                  selectedIndex: 0,
-                  onChanged: (_) {},
-                ),
+    testWidgets('the plate slides to the chosen option and lands on it', (
+      WidgetTester tester,
+    ) async {
+      int selected = 0;
+      await pumpIn(
+        tester,
+        // The review default turns animations off; this test is about them.
+        Builder(
+          builder: (BuildContext context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: false),
+            child: StatefulBuilder(
+              builder: (BuildContext context, StateSetter setState) => selector(
+                (int i) => setState(() => selected = i),
+                selected: selected,
               ),
             ),
           ),
-          theme: theme,
-        );
-        FocusManager.instance.highlightStrategy =
-            FocusHighlightStrategy.alwaysTraditional;
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pump();
-        final RenderBox root =
-            key.currentContext!.findRenderObject()! as RenderBox;
-        final Rect b = tester.getRect(option('B'));
-        final Offset origin = root.localToGlobal(Offset.zero);
-        final int midY = (b.center.dy - origin.dy).round();
-        final int left = (b.left - origin.dx).round();
-        final (ByteData bytes, int w) = await captureKey(tester, key);
-        expect(
-          near(px(bytes, w, left + 2, midY), ring),
-          isTrue,
-          reason: '${theme.brightness} ring',
-        );
-        // The slab overhang lies under x 0..4 of option B and the ring spans
-        // x 1..3, so pixel 0 shows the tip (Dark) or the backing (Light).
-        expect(
-          near(px(bytes, w, left, midY), atTip),
-          isTrue,
-          reason: '${theme.brightness} tip',
-        );
-        FocusManager.instance.highlightStrategy =
-            FocusHighlightStrategy.automatic;
-      }
+        ),
+      );
+      final Finder plate = find.byKey(const ValueKey<String>('selector-plate'));
+      final double before = tester.getRect(plate).left;
+      await tester.tap(find.text('Constructors'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      final double mid = tester.getRect(plate).left;
+      expect(mid, greaterThan(before), reason: 'moving');
+      expect(
+        mid,
+        lessThan(tester.getRect(option('Constructors')).left),
+        reason: 'not yet there',
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(plate).left,
+        closeTo(tester.getRect(option('Constructors')).left, 0.5),
+      );
     });
 
-    testWidgets('fit: regular at 390, stacked at 320 with 200% text; targets '
-        'stay ≥ 48', (WidgetTester tester) async {
+    testWidgets('fit: equal options at 390; one scrolling line at 320 with '
+        '200% text, selection in view, targets ≥ 48', (
+      WidgetTester tester,
+    ) async {
       await loadArchivo(tester);
       await pumpIn(tester, selector((_) {}));
       expect(
         tester.getRect(option('Drivers')).top,
         tester.getRect(option('Constructors')).top,
       );
+      expect(
+        find.byKey(const ValueKey<String>('selector-scroll')),
+        findsNothing,
+      );
 
       await pumpIn(
         tester,
-        selector((_) {}, labels: const <String>['Pilotos', 'Constructores']),
+        selector(
+          (_) {},
+          selected: 1,
+          labels: const <String>['Pilotos', 'Constructores'],
+        ),
         size: const Size(320, 693),
         textScale: 2,
       );
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      expect(
+        find.byKey(const ValueKey<String>('selector-scroll')),
+        findsOneWidget,
+      );
       final Rect a = tester.getRect(option('Pilotos'));
       final Rect c = tester.getRect(option('Constructores'));
-      expect(c.top, greaterThanOrEqualTo(a.bottom));
+      // One line: same top, never stacked.
+      expect(c.top, a.top);
       for (final Rect r in <Rect>[a, c]) {
         expect(r.height, greaterThanOrEqualTo(48));
         expect(r.width, greaterThanOrEqualTo(48));
       }
+      // The selected option is on screen.
+      expect(c.left, greaterThanOrEqualTo(0));
+      expect(c.right, lessThanOrEqualTo(320));
     });
 
     testWidgets('fit chooses condensed between the two widths', (
@@ -424,8 +416,8 @@ void main() {
       onSelect: onSelect,
     );
 
-    Finder tab(String label) => find.ancestor(
-      of: find.text(label),
+    Finder tab(String label) => find.descendant(
+      of: find.byTooltip(label),
       matching: find.byType(GvPrimerFocusTarget),
     );
 
@@ -461,20 +453,22 @@ void main() {
     });
 
     testWidgets(
-      'selected roles: steel-blue 60×32 slab cut at 12°, Chalk icon; label '
-      'Chalk (Dark) or Graphite (Light)',
+      'selected roles: a flat steel 60×32 plate cut at 12°, light icon on it; '
+      'label Chalk (Dark) or Graphite (Light)',
       (WidgetTester tester) async {
-        for (final (ThemeData theme, Color label, List<Color> fill)
-            in <(ThemeData, Color, List<Color>)>[
+        for (final (ThemeData theme, Color label, Color plate, Color icon)
+            in <(ThemeData, Color, Color, Color)>[
               (
                 buildGridViewDarkTheme(),
                 GvPrimerPalette.chalk100,
-                <Color>[Color(0xFF385A73), Color(0xFF20394E)],
+                const Color(0xFF3F6A8C),
+                const Color(0xFFF2F6FA),
               ),
               (
                 buildGridViewLightTheme(),
                 GvPrimerPalette.graphite900,
-                <Color>[Color(0xFF456983), Color(0xFF2A475F)],
+                const Color(0xFF365A78),
+                const Color(0xFFFFFFFF),
               ),
             ]) {
           await pumpIn(
@@ -483,39 +477,68 @@ void main() {
             nav: bar((_) {}),
             theme: theme,
           );
-          final Finder slabBox = find.descendant(
-            of: find.byType(GvPrimerBottomNav),
-            matching: find.byWidgetPredicate(
-              (Widget w) =>
-                  w is DecoratedBox && w.decoration is ShapeDecoration,
-            ),
+          await tester.pumpAndSettle();
+          final Finder plateBox = find.byKey(
+            const ValueKey<String>('nav-plate'),
           );
-          expect(slabBox, findsOneWidget);
-          expect(tester.getSize(slabBox), const Size(60, 32));
+          expect(plateBox, findsOneWidget);
+          expect(tester.getSize(plateBox), const Size(60, 32));
           final ShapeDecoration d =
-              tester.widget<DecoratedBox>(slabBox).decoration
+              tester.widget<DecoratedBox>(plateBox).decoration
                   as ShapeDecoration;
-          expect(d.gradient!.colors, fill);
+          expect(d.color, plate);
+          expect(d.gradient, isNull);
           expect(d.shape, const GvLiveryCut(radius: 4));
           expect(
             tester.widget<Icon>(find.byIcon(Icons.home_outlined)).color,
-            GvPrimerPalette.chalk100,
+            icon,
           );
-          expect(tester.widget<Text>(find.text('Home')).style!.color, label);
-          expect(
-            tester.widget<Text>(find.text('Home')).style!.fontWeight,
-            FontWeight.w800,
-          );
-          expect(
-            tester.widget<Text>(find.text('Calendar')).style!.fontWeight,
-            FontWeight.w600,
-          );
+          TextStyle labelStyle(String t) =>
+              tester.widget<Text>(find.text(t)).style!;
+          expect(labelStyle('Home').color, label);
+          expect(labelStyle('Home').fontWeight, FontWeight.w800);
+          expect(labelStyle('Calendar').fontWeight, FontWeight.w600);
         }
       },
     );
 
+    testWidgets('the plate slides to the chosen destination and lands under '
+        'its icon; rapid taps retarget', (WidgetTester tester) async {
+      int selected = 0;
+      await pumpIn(
+        tester,
+        const SizedBox(),
+        nav: Builder(
+          builder: (BuildContext context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: false),
+            child: StatefulBuilder(
+              builder: (BuildContext context, StateSetter setState) => bar(
+                (int i) => setState(() => selected = i),
+                selected: selected,
+              ),
+            ),
+          ),
+        ),
+      );
+      final Finder plate = find.byKey(const ValueKey<String>('nav-plate'));
+      final double start = tester.getCenter(plate).dx;
+      await tester.tap(tab('Explore'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      final double mid = tester.getCenter(plate).dx;
+      expect(mid, greaterThan(start));
+      // A second tap in flight retargets from where the plate is.
+      await tester.tap(tab('Calendar'));
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getCenter(plate).dx,
+        closeTo(tester.getCenter(tab('Calendar')).dx, 0.5),
+      );
+    });
+
     testWidgets('safe area: the bar reaches the edge, content sits above the '
-        'inset, height = 68 + inset', (WidgetTester tester) async {
+        'inset, labels need at least 60 + inset', (WidgetTester tester) async {
       for (final double inset in <double>[0, 24, 48]) {
         await pumpIn(
           tester,
@@ -525,7 +548,7 @@ void main() {
         );
         final Rect navRect = tester.getRect(find.byType(GvPrimerBottomNav));
         expect(navRect.bottom, 844);
-        expect(navRect.height, greaterThanOrEqualTo(68 + inset));
+        expect(navRect.height, greaterThanOrEqualTo(60 + inset));
         expect(tester.getRect(tab('Home')).bottom, closeTo(844 - inset, 0.01));
       }
     });
@@ -545,8 +568,8 @@ void main() {
     });
 
     testWidgets(
-      'fit: one row at 390, 2 × 2 at 320 with 200% text; targets stay '
-      '≥ 48',
+      'fit: labelled row at 390; one row of icons with the selected name at '
+      '320 with 200% text; targets stay ≥ 48',
       (WidgetTester tester) async {
         await loadArchivo(tester);
         await pumpIn(tester, const SizedBox(), nav: bar((_) {}));
@@ -554,6 +577,7 @@ void main() {
         for (final GvPrimerNavItem i in navItems) {
           expect(tester.getRect(tab(i.label)).top, top);
         }
+        expect(find.byKey(const ValueKey<String>('nav-caption')), findsNothing);
 
         await pumpIn(
           tester,
@@ -563,17 +587,23 @@ void main() {
           textScale: 2,
           padding: const EdgeInsets.only(bottom: 24),
         );
+        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+        // Still one row, never stacked; the selected destination is named
+        // under it in full; every destination keeps its name and 48dp.
         final Rect inicio = tester.getRect(tab('Inicio'));
-        final Rect calendario = tester.getRect(tab('Calendario'));
-        final Rect clasificaciones = tester.getRect(tab('Clasificaciones'));
-        expect(calendario.top, inicio.top);
-        expect(clasificaciones.top, greaterThanOrEqualTo(inicio.bottom));
         for (final GvPrimerNavItem i in navItemsEs) {
           final Rect r = tester.getRect(tab(i.label));
+          expect(r.top, inicio.top, reason: i.label);
           expect(r.height, greaterThanOrEqualTo(48));
           expect(r.width, greaterThanOrEqualTo(48));
         }
+        expect(
+          tester
+              .widget<Text>(find.byKey(const ValueKey<String>('nav-caption')))
+              .data,
+          'Inicio',
+        );
       },
     );
 
@@ -637,34 +667,5 @@ void main() {
         expect(focused.top, greaterThanOrEqualTo(0));
       },
     );
-
-    testWidgets('the navigation shadow never paints inside the bar', (
-      WidgetTester tester,
-    ) async {
-      final GlobalKey key = GlobalKey();
-      await pumpIn(
-        tester,
-        Center(
-          child: RepaintBoundary(
-            key: key,
-            child: const Padding(
-              padding: EdgeInsets.all(20),
-              child: SizedBox(
-                width: 100,
-                height: 40,
-                child: CustomPaint(
-                  painter: GvPrimerOuterShadowPainter(<BoxShadow>[
-                    BoxShadow(color: Color(0xFF000000), offset: Offset(0, -10)),
-                  ]),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      final (ByteData bytes, int w) = await captureKey(tester, key);
-      expect(px(bytes, w, 70, 15).a, greaterThan(0.9), reason: 'above the bar');
-      expect(px(bytes, w, 70, 40).a, 0, reason: 'inside the bar');
-    });
   });
 }

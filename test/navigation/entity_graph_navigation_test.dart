@@ -7,6 +7,7 @@ import 'package:gridview/features/calendar/presentation/grand_prix_detail_screen
 import 'package:gridview/features/circuits/presentation/circuit_detail_screen.dart';
 import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
+import 'package:gridview/features/drivers/presentation/widgets/driver_stint_row.dart';
 import 'package:gridview/features/explore/presentation/explore_screen.dart';
 import 'package:gridview/features/home/presentation/home_screen.dart';
 import 'package:gridview/features/shared/domain/entities/entity_profile.dart';
@@ -300,7 +301,16 @@ void main() {
       expect(find.byType(DriverDetailScreen), findsOneWidget);
 
       // A *different* team is legitimate forward navigation, so it pushes.
-      await tester.tap(find.text('Williams Racing').first);
+      // The name also appears in the identity band, which is not a link: the
+      // season row for that team is the control that opens it.
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(DriverStintRow),
+              matching: find.text('Williams Racing'),
+            )
+            .first,
+      );
       await tester.pumpAndSettle();
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
 

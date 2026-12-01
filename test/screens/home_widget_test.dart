@@ -902,11 +902,11 @@ void main() {
       );
     });
 
-    testWidgets('a directly-synced Home shows its own updated time', (
+    testWidgets('a directly-synced Home shows no updated time', (
       WidgetTester tester,
     ) async {
       await pumpHome(tester);
-      expect(find.textContaining('Last successful check'), findsOneWidget);
+      expect(find.textContaining('Last successful check'), findsNothing);
     });
 
     testWidgets('a stale section produces one safe aggregate notice', (
@@ -1150,16 +1150,14 @@ void main() {
   });
 
   group('manual refresh', () {
-    testWidgets('the app-bar action runs the core refresh once', (
+    testWidgets('the app bar has no manual refresh action', (
       WidgetTester tester,
     ) async {
       int calls = 0;
       await pumpHome(tester, onManualRefresh: () async => calls++);
       expect(calls, 0, reason: 'building Home produces no request');
-
-      await tester.tap(find.byKey(const ValueKey<String>('home-refresh')));
-      await tester.pumpAndSettle();
-      expect(calls, 1);
+      expect(find.byKey(const ValueKey<String>('home-refresh')), findsNothing);
+      expect(find.byIcon(Icons.refresh), findsNothing);
     });
 
     testWidgets('pull-to-refresh runs the core refresh once', (
@@ -1184,7 +1182,7 @@ void main() {
       final Completer<void> pending = Completer<void>();
       await pumpHome(tester, onManualRefresh: () => pending.future);
 
-      await tester.tap(find.byKey(const ValueKey<String>('home-refresh')));
+      await tester.fling(find.byType(HomeScreen), const Offset(0, 400), 1000);
       await tester.pump();
 
       expect(find.text('Belgian Grand Prix'), findsWidgets);
@@ -1288,7 +1286,7 @@ void main() {
       WidgetTester tester,
     ) async {
       await pumpHome(tester);
-      expect(find.byType(HomeIconButton), findsNWidgets(2));
+      expect(find.byType(HomeIconButton), findsOneWidget);
       for (final Element element in find.byType(HomeIconButton).evaluate()) {
         expect(
           tester.getSize(find.byWidget(element.widget)),

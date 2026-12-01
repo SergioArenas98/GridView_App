@@ -882,14 +882,21 @@ void main() {
             .height,
         greaterThan(none.height),
       );
+      // The waist-up portrait stands beside the identity, inside the plate.
       expect(
-        tester.getTopLeft(portrait).dy,
+        tester.getRect(portrait).left,
+        greaterThan(
+          tester
+              .getRect(find.byKey(const ValueKey<String>('driver-plate-name')))
+              .left,
+        ),
+      );
+      expect(
+        tester.getRect(portrait).top,
         greaterThanOrEqualTo(
           tester
-                  .getBottomLeft(
-                    find.byKey(const ValueKey<String>('driver-plate-name')),
-                  )
-                  .dy -
+                  .getRect(find.byKey(const ValueKey<String>('driver-plate')))
+                  .top -
               0.01,
         ),
       );

@@ -231,7 +231,7 @@ Future<void> _pump(WidgetTester tester, _Config config, _Scenario s) async {
     environmentBadge: s.badge,
     linkConfig: s.contact
         ? ExternalLinkConfig(
-            supportContact: ExternalLink.parse('support@example.org'),
+            privacyPolicy: ExternalLink.parse('https://example.org/privacy'),
           )
         : const ExternalLinkConfig(),
     preferenceStore: _Store(<String, String>{

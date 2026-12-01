@@ -25,7 +25,9 @@ void main() {
       WidgetTester tester,
     ) async {
       await pumpApp(tester, surfaceSize: _tallDetail);
-      await tester.tap(find.text('View Grand Prix'));
+      // Home also offers the action on the latest-result card, so the hero is
+      // addressed by its own key.
+      await tester.tap(find.byKey(const ValueKey<String>('home-hero-open')));
       await tester.pumpAndSettle();
 
       expect(find.byType(GrandPrixDetailScreen), findsOneWidget);

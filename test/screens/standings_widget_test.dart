@@ -9,11 +9,12 @@ import 'package:gridview/features/constructors/presentation/constructor_detail_s
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
 import 'package:gridview/features/shared/domain/entities/standing_entry.dart';
 import 'package:gridview/features/shared/domain/refresh_result.dart';
+import 'package:gridview/features/standings/application/standings_providers.dart';
+import 'package:gridview/features/standings/application/standings_state.dart';
 import 'package:gridview/features/standings/presentation/standings_screen.dart';
-import 'package:gridview/features/standings/presentation/widgets/compact_standings_card.dart';
+import 'package:gridview/features/standings/presentation/widgets/constructor_classification_row.dart';
 import 'package:gridview/features/standings/presentation/widgets/constructor_standings_card.dart';
 import 'package:gridview/features/standings/presentation/widgets/driver_standings_card.dart';
-import 'package:intl/intl.dart';
 
 import '../support/domain_fixtures.dart';
 import '../support/fake_repository.dart';
@@ -58,10 +59,30 @@ FakeStandingsRepository _longTables() => FakeStandingsRepository(
   constructors: (int season) => _fullTeams(),
 );
 
-/// The freshness caption the screen renders for [instant], formatted through the
-/// same local-time conversion so the expectation is host-zone independent.
-String _updatedLabel(DateTime instant) =>
-    'Last successful check: ${DateFormat.Hm('en').format(instant.toLocal())}';
+/// A manual refresh attempt on the table of a historical route, without a
+/// gesture: a table with no local representation shows a skeleton, which has
+/// no pull-to-refresh, and the attempt is what produces its first-load error.
+Future<void> _refreshHistorical(
+  WidgetTester tester, {
+  required int season,
+  required StandingsChampionship championship,
+}) async {
+  await containerOf(tester)
+      .read(
+        standingsControllerProvider(
+          StandingsScope(routeSeason: season, routeChampionship: championship),
+        ).notifier,
+      )
+      .refresh(championship);
+  await tester.pumpAndSettle();
+}
+
+/// The manual refresh gesture: pull the selected table down past the
+/// indicator's trigger distance (a quarter of the viewport).
+Future<void> _pullToRefresh(WidgetTester tester) async {
+  await tester.drag(find.byType(ListView).first, const Offset(0, 900));
+  await tester.pumpAndSettle();
+}
 
 double _tableOffset(WidgetTester tester) {
   final Finder scrollable = find
@@ -198,9 +219,13 @@ void main() {
           ),
         ),
       );
-      // A manual attempt on a table with no local representation produces the
+      // A refresh attempt on a table with no local representation produces the
       // first-load error state.
-      await tester.tap(find.byKey(const ValueKey<String>('standings-refresh')));
+      await _refreshHistorical(
+        tester,
+        season: 2024,
+        championship: StandingsChampionship.drivers,
+      );
       await tester.pumpAndSettle();
 
       expect(find.byType(GvPrimerEmptyState), findsOneWidget);
@@ -227,7 +252,11 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byKey(const ValueKey<String>('standings-refresh')));
+      await _refreshHistorical(
+        tester,
+        season: 2024,
+        championship: StandingsChampionship.constructors,
+      );
       await tester.pumpAndSettle();
 
       expect(
@@ -306,7 +335,9 @@ void main() {
             ),
           )
           .map((Text widget) => widget.data);
-      expect(text, ['—', 'Reserve Entrant', '0', 'pts']);
+      // Initials stand in for the missing portrait; the unit lives in the
+      // classification's Pts column heading.
+      expect(text, ['—', 'RE', 'Reserve Entrant', '0']);
     });
 
     testWidgets('the constructors table uses season branding', (
@@ -390,7 +421,7 @@ void main() {
         findsNWidgets(2),
       );
       // Duplicate displayed positions stay duplicated.
-      expect(find.text('P1'), findsNWidgets(2));
+      expect(find.text('1'), findsNWidgets(2));
     });
 
     testWidgets('rows keep their delivered order', (WidgetTester tester) async {
@@ -626,7 +657,7 @@ void main() {
   });
 
   group('freshness and failure scoping', () {
-    testWidgets("the selected table's own update time is shown", (
+    testWidgets('no last-check time is shown for either table', (
       WidgetTester tester,
     ) async {
       await pumpApp(
@@ -645,19 +676,9 @@ void main() {
           _ => syncedMetadata(key),
         },
       );
-      // Formatted through the same local-time conversion as the screen, so the
-      // assertion never depends on the host machine's time zone.
-      final String driversTime = _updatedLabel(DateTime.utc(2026, 7, 18, 9, 5));
-      final String constructorsTime = _updatedLabel(
-        DateTime.utc(2026, 7, 18, 11, 45),
-      );
-      expect(find.text(driversTime), findsOneWidget);
-      expect(find.text(constructorsTime), findsNothing);
-
-      // Switching the selector immediately switches the freshness context.
+      expect(find.textContaining('Last successful check'), findsNothing);
       await _selectConstructors(tester);
-      expect(find.text(constructorsTime), findsOneWidget);
-      expect(find.text(driversTime), findsNothing);
+      expect(find.textContaining('Last successful check'), findsNothing);
     });
 
     testWidgets('a stale selected table shows a cached-data notice', (
@@ -698,7 +719,7 @@ void main() {
         standings: repo,
       );
 
-      await tester.tap(find.byKey(const ValueKey<String>('standings-refresh')));
+      await _pullToRefresh(tester);
       await tester.pumpAndSettle();
 
       // Non-blocking: no first-load error block, no retry button.
@@ -929,8 +950,16 @@ void main() {
         final double before = _tableOffset(tester);
         expect(before, greaterThan(0));
 
+        // The leader card has scrolled away; any visible team opens its detail.
         await tester.tap(
-          find.byType(ConstructorStandingsCard).hitTestable().first,
+          find
+              .byWidgetPredicate(
+                (Widget w) =>
+                    w is ConstructorStandingsCard ||
+                    w is ConstructorClassificationRow,
+              )
+              .hitTestable()
+              .first,
         );
         await tester.pumpAndSettle();
         expect(find.byType(ConstructorDetailScreen), findsOneWidget);
@@ -1059,21 +1088,6 @@ void main() {
       expect(find.text('Driver 1'), findsOneWidget);
     });
 
-    testWidgets('the app-bar action runs the manual core refresh once', (
-      WidgetTester tester,
-    ) async {
-      int calls = 0;
-      await pumpApp(
-        tester,
-        initialLocation: '/standings',
-        surfaceSize: _tallSurface,
-        onManualRefresh: () async => calls++,
-      );
-      await tester.tap(find.byKey(const ValueKey<String>('standings-refresh')));
-      await tester.pumpAndSettle();
-      expect(calls, 1);
-    });
-
     testWidgets('a historical route refreshes only the selected championship', (
       WidgetTester tester,
     ) async {
@@ -1086,7 +1100,7 @@ void main() {
         standings: repo,
         onManualRefresh: () async => core++,
       );
-      await tester.tap(find.byKey(const ValueKey<String>('standings-refresh')));
+      await _pullToRefresh(tester);
       await tester.pumpAndSettle();
 
       expect(repo.driverRefreshSeasons, <int>[2024]);
@@ -1137,7 +1151,7 @@ void main() {
       );
     });
 
-    testWidgets('the refresh action has an explicit label', (
+    testWidgets('the app bar has no manual refresh action', (
       WidgetTester tester,
     ) async {
       await pumpApp(
@@ -1145,7 +1159,8 @@ void main() {
         initialLocation: '/standings',
         surfaceSize: _tallSurface,
       );
-      expect(find.bySemanticsLabel('Refresh standings'), findsOneWidget);
+      expect(find.bySemanticsLabel('Refresh standings'), findsNothing);
+      expect(find.byIcon(Icons.refresh), findsNothing);
     });
 
     testWidgets('interactive targets are at least 48 logical pixels', (
@@ -1160,7 +1175,8 @@ void main() {
           in find
               .byWidgetPredicate(
                 (Widget w) =>
-                    w is CompactStandingsCard || w is DriverStandingsCard,
+                    w is ConstructorClassificationRow ||
+                    w is DriverStandingsCard,
               )
               .evaluate()) {
         expect(
@@ -1175,10 +1191,7 @@ void main() {
         );
         expect(tester.getSize(target).height, greaterThanOrEqualTo(48));
       }
-      for (final String key in <String>[
-        'standings-refresh',
-        'standings-settings',
-      ]) {
+      for (final String key in <String>['standings-settings']) {
         final Size size = tester.getSize(find.byKey(ValueKey<String>(key)));
         expect(size.width, greaterThanOrEqualTo(48));
         expect(size.height, greaterThanOrEqualTo(48));
@@ -1197,7 +1210,10 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Max Verstappen'), findsOneWidget);
       expect(find.text('241'), findsOneWidget);
-      expect(find.text('P1'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('standings-leader-rank')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Spanish copy and decimal comma render without overflow', (

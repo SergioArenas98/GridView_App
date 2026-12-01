@@ -9,6 +9,7 @@ import 'package:gridview/core/theme/theme.dart';
 import 'package:gridview/core/widgets/widgets.dart';
 import 'package:gridview/features/home/presentation/home_status_kinds.dart';
 import 'package:gridview/features/home/presentation/widgets/home_explore_strip.dart';
+import 'package:gridview/features/home/presentation/widgets/home_primer_parts.dart';
 import 'package:gridview/features/shared/domain/entities/enums.dart';
 import 'package:gridview/features/shared/domain/entities/home_dashboard.dart';
 import 'package:gridview/features/shared/domain/entities/race_result.dart';
@@ -189,9 +190,11 @@ void main() {
         GvPrimerGlyph.team,
         GvPrimerGlyph.circuit,
       ]);
-      final Color accent = GvPrimerSurface.of(
-        tester.element(strip),
-      ).roles.text.accent;
+      // The accent (Ember) is reserved for live and error states, so the
+      // pictograms use the shared steel link colour.
+      final Color accent = homeLinkColor(
+        GvPrimerSurface.of(tester.element(strip)).roles,
+      );
       for (final GvPrimerIcon icon in icons) {
         expect(icon.size, 24);
         expect(icon.color, accent);

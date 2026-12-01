@@ -339,7 +339,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byKey(const ValueKey<String>('standings-refresh')));
+    await tester.drag(find.byType(ListView).first, const Offset(0, 900));
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),

@@ -395,7 +395,7 @@ void main() {
           of: find.byType(HomeScreen),
           matching: find.byType(Scrollable),
         ),
-        const Offset(0, -220),
+        const Offset(0, -90),
       );
       await tester.pumpAndSettle();
       final double offset = homeScrollOffset(tester);
