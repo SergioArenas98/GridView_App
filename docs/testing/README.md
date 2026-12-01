@@ -180,6 +180,13 @@ are all ruled out.
 
 ## Canonical goldens (Primer V2)
 
+Visual Evolution V1 merged in
+[PR #122](https://github.com/SergioArenas98/GridView_App/pull/122) on
+1 December 2026 at 4cb87f0. CI reported 3,423 Flutter tests passed, one
+intentional skip and zero failures. All 85 canonical Linux baselines matched
+exactly. Counts attached to older phases below are historical.
+[Integration CI](https://github.com/SergioArenas98/GridView_App/actions/runs/46732660471)
+
 This section is the current reference for golden tests. The phase sections
 below record how the set grew.
 
@@ -208,18 +215,13 @@ must be added to both.
   workflows read it from there).
 - **Comparator:** `test/flutter_test_config.dart`, 2% differing-pixel
   tolerance for ordinary runs (unchanged; see "Golden tolerance" above).
-- **Test font: Ahem.** Golden tests do not load Archivo. Ahem draws each glyph
-  as a 1em square and Material icons as hollow squares, so a golden pins
-  layout, colour, geometry and the presence and order of text, **not** real
-  typography. Ahem labels are wider than Archivo, so, for example, every golden
-  that shows the app shell renders the 2 × 2 navigation even at 390dp @100%,
-  where the app shows one row (owner decision D2, GI-9).
-- **Real-font verification is elsewhere:** layout tests that load Archivo
-  (`test/support/primer_fonts.dart`, `loadArchivo`) assert real widths, line
-  counts and fits; and the `tool/primer_review/` capture scripts render the
-  Flutter screens with Archivo next to the approved HTML prototypes into
-  `build/primer-review/` for visual review. Those captures are evidence for
-  people; they are never committed and are not goldens.
+- **Test font: Ahem.** Golden tests use its square glyphs and pin layout,
+  colour, geometry and content placement. Wider labels can exercise the
+  selected-caption layout sooner than with Archivo.
+- **Real-font verification:** layout tests load Archivo with
+  test/support/primer_fonts.dart to check widths, line counts and fits.
+  Local media captures are described in the
+  [media guide](../technical/GridView_Media.md#22-season-media-status-and-local-review).
 
 ### Gates
 
@@ -1285,7 +1287,7 @@ over fake repositories, and temporary on-disk files for the persistence suite.
   branch switch and a detail round trip, repeated taps stack nothing, a fresh
   session returns to Drivers), independent scroll offsets across switches,
   branch switches, detail round trips and stream emissions, navigation by stable
-  id, pull-to-refresh and the app-bar action, the historical-route refresh, and
+  id, pull-to-refresh, the historical-route refresh, and
   accessibility (row reading order, selected semantics, explicit refresh label,
   48 px targets, a 2x text scale and Spanish copy with a decimal comma).
 - `test/data/repositories/standings_offline_test.dart` — a real on-disk database:
@@ -1410,7 +1412,7 @@ Checklist:
 9. Open a **Driver** from the drivers' table and return; confirm the selection
    and scroll position are preserved.
 10. Open a **Constructor** and return; confirm the same for that table.
-11. Manually refresh each selected view (pull-to-refresh and the app-bar action).
+11. Manually refresh each selected view with pull-to-refresh.
 12. Confirm the content stays visible during the refresh — no full-screen loader.
 13. Enable **airplane mode** now that the data is cached.
 14. Reopen Standings; confirm both tables are still available.
@@ -2019,7 +2021,7 @@ hero" is checked on the thing that would actually cost bandwidth.
 | `media_ownership_test.dart` | single-owner integrity, descriptors, replacement, batched reads, slot policy, GP hero fallback, reopen |
 | `media_loader_test.dart` | cache hit/miss, exception mapping, no retry, enforceable limits |
 | `gv_remote_image_test.dart` | every no-image state, layout stability, duplicate requests, semantics, themes, reduced motion |
-| `media_slot_integration_test.dart` | live slots, row-sized requests, failure resilience, acknowledgements |
+| `media_slot_integration_test.dart` | live slots, row-sized requests, failure resilience and credits |
 | `rights.test.ts` | every publication refusal |
 | `process.test.ts` | object keys, no-upscale, WebP/PNG, orientation, metadata stripping, determinism |
 | `publish.test.ts` | dry-run, refusals, production protection, immutable conflicts, idempotence |
@@ -2051,14 +2053,15 @@ Phase 8A's behaviour is asserted in two directories, both run by the ordinary
 | `locale_resolution_test.dart` | Total locale resolution from a preference plus the platform locales, including an unsupported platform locale and an explicit preference overriding the device |
 | `theme_behavior_test.dart` | Theme selection across `system`/`dark`/`light`; both palettes' semantic role completeness (both theme extensions installed, and the palettes differing in their surface and text roles); and a light-theme smoke matrix over 23 named shared-component cases — a sample, not every shared component. Contrast ratios are asserted separately, in `test/design_system/theme_contrast_test.dart` |
 
-### `test/settings/` (74)
+### `test/settings/`
 
 | File | Covers |
 |---|---|
-| `settings_widget_test.dart` | The whole Settings surface: localized values rather than wire tokens, the developer section's environment gating, the truthful privacy report, external-link behaviour without ever displaying a URL, and the composed accessible names of the settings rows |
-| `settings_navigation_test.dart` | The seven sub-routes on the root navigator: opening Settings never changes the active branch, and back returns to the exact origin |
+| `settings_widget_test.dart` | The whole Settings surface: localized values rather than wire tokens, the developer section's environment gating, the direct privacy link, app information and credits, and accessible row names |
+| `settings_navigation_test.dart` | Preference, release-history and app-information routes on the root navigator, compatibility redirects and Back restoration |
 | `external_links_test.dart` | The `https`/`mailto` allow-list, an unconfigured link explained outside production and omitted entirely in production, and launch failures reported without exposing the URL |
 | `settings_golden_test.dart` | The Settings golden set (see the golden gates above) |
+| `release_history_test.dart` | Bilingual public release entries, ordering and non-production draft rules |
 
 Contrast is asserted programmatically for **both** palettes rather than by eye;
 see `test/support/contrast.dart`.
@@ -2206,7 +2209,7 @@ screens' baselines and added the What's new and App information ones; they were
 |---|---|
 | Committed golden PNG baselines under `test/**/goldens/` | **85** |
 | Golden test declarations | **85** |
-| Golden cases executed and passing (canonical Linux) | **85** after the canonical re-render (pending, see the release notes) |
+| Golden cases executed and passing (canonical Linux) | **85** with zero drift on PR #122 |
 
 Across **six** suites; the per-suite table is in "Canonical goldens
 (Primer V2)" above (5 + 40 + 8 + 10 + 15 + 7).

@@ -1,69 +1,27 @@
 # GridView - Design System
 
-## Document information
+This is the reference for the Flutter UI as implemented after Visual
+Evolution V1. It builds on the Primer V2 theme roles in Dark and Light.
+The [component specification](../art-direction/GridView_UI_Component_Spec_v1.md)
+covers the current screen layouts, and the
+[motion specification](../art-direction/GridView_Motion_Spec_v1.md) covers
+feedback and transitions.
 
-- Product: GridView
-- Document type: Design System (implementation), **primary entry point**
-- Status: **Primer V2 is implemented on every production screen, in Dark and
-  Light** (completed 2026-11-22, Step 55C.16R). This document describes the
-  system as it ships and links to the detailed records instead of repeating
-  them.
-- Detailed documents:
-  - [GridView_Primer_V2_Theme_Foundation.md](GridView_Primer_V2_Theme_Foundation.md):
-    the per-screen implementation record (contracts, decisions, exceptions,
-    tests), in the order the migration happened.
-  - [GridView_Accessibility.md](GridView_Accessibility.md): accessibility
-    evidence levels, the Primer V2 contracts (§2a) and known limitations.
-  - [GridView_Navigation.md](GridView_Navigation.md): shell, routes, branch
-    restoration and recovery.
-  - [`../testing/README.md`](../testing/README.md) "Canonical goldens
-    (Primer V2)": golden suites and the regeneration procedure.
-  - [GridView_Media.md](GridView_Media.md): remote media architecture.
-- Design record (authoritative for design intent):
-  [`design-exploration/prototypes/primer-v2/`](../../design-exploration/prototypes/primer-v2/README.md),
-  in particular
-  [`DESIGN-DECISIONS.md`](../../design-exploration/prototypes/primer-v2/DESIGN-DECISIONS.md)
-  (decision IDs cited in code comments, such as LT-, XT-, XS-, VS-, N-),
-  [`DESIGN-BACKLOG.md`](../../design-exploration/prototypes/primer-v2/DESIGN-BACKLOG.md)
-  (open and deferred work),
-  [`CROSS-THEME-CONSOLIDATION.md`](../../design-exploration/prototypes/primer-v2/CROSS-THEME-CONSOLIDATION.md)
-  and
-  [`CROSS-THEME-TOKEN-MAP.md`](../../design-exploration/prototypes/primer-v2/CROSS-THEME-TOKEN-MAP.md)
-  (the frozen cross-theme specification).
-- Superseded: the pre-Primer visual direction in
-  `../product/GridView_UI_UX_Design.md` (palette, Sora/Inter pairing) is
-  historical; it is not the source of truth for tokens any more.
-- Document date: 2026-11-22
-
----
+Start future design work from the app and these implementation references.
+Product scope, semantics, data fidelity, localization, performance and
+licensing continue to apply when changing the visual treatment.
 
 ## 1. Primer V2 principles
 
-Primer V2 ("Motorsport Editorial") is the approved visual system. Its rules,
-which every screen follows:
-
-- **One signature move: the 12° livery cut.** A single diagonal, the CSS
-  `skewX(-12deg)` of the prototypes, marks the GridView identity at several
-  scales: the selected navigation slab, the segmented-control slab, the round
-  block and the winner and leader seams. It is one primitive
-  (`GvLiveryCut`), never redrawn per screen (XS-27).
-- **One typeface, the width axis as hierarchy.** Archivo throughout. Figures
-  are expanded and tabular; names are condensed; labels and body text run at
-  normal width, in sentence case, never in tracked capitals (§4).
-- **Meaning by word and shape, never by hue alone.** Status is a word plus an
-  outline pattern: solid for a known state, dashed for an unknown value,
-  filled for Final and Live (VS-1 to VS-7). Colour adds emphasis; it is never
-  the only carrier.
-- **Two themes, one component set.** Dark (graphite, chalk, red oxide, ember)
-  and Light (the approved "B Motorsport" direction) share every component and
-  geometry; only roles differ (XT-1 to XT-6).
-- **Data fidelity.** A screen shows only values the data supplies. A missing
-  value is omitted or shown as an explicit unknown; it never becomes a zero,
-  a guessed name or an invented count. Team colours are decorative accents
-  with a contrast boundary where needed (XT-3).
-- **Accessible by construction.** 48dp targets, visible focus rings,
-  heading and live-region semantics, and layouts that stay usable at 320dp
-  and 200% text (§8).
+- The 12° livery cut appears in selection plates, round blocks and team
+  markers. GvLiveryCut is the shared geometry.
+- Archivo supplies condensed names, expanded tabular figures and normal-width
+  labels. Dark and Light share component structure and use semantic roles.
+- Status uses text and shape as well as colour. Known status outlines are
+  solid, unknown status outlines are dashed, and Final and Live are filled.
+- Missing sporting values are omitted or explicitly marked unknown.
+  Interactive UI preserves complete labels, visible focus and 48dp targets.
+  See [accessibility](GridView_Accessibility.md).
 
 ## 2. Where things live
 
@@ -93,7 +51,7 @@ lib/features/dev/catalogue/        development-only component catalogue
 ## 3. Themes: Dark and Light
 
 - `buildGridViewDarkTheme()` and `buildGridViewLightTheme()` (one builder in
-  `gridview_theme.dart`) install the `GvPrimerRoles` extension with the frozen
+  `gridview_theme.dart`) install the `GvPrimerRoles` extension with the
   Dark and Light roles. Widgets read them through `context.gvPrimer`.
 - The theme is a persisted user preference (System, Light, Dark), resolved by
   `MaterialApp.router` as before; see
@@ -101,7 +59,7 @@ lib/features/dev/catalogue/        development-only component catalogue
 - `GvPrimerSystemOverlay` wraps the app in `GridViewApp.builder` and sets the
   system bars from Primer roles: transparent status bar with theme-matched
   icons, navigation bar in the colour of the Primer bottom navigation
-  (Theme Foundation §6r, XS-35).
+  (XS-35).
 - **The legacy Material layer still exists** (`ColorScheme`, `TextTheme` and
   component themes built from `GvSemanticColors` / `GvTextStyles`). No
   production screen draws with it any more, but `MaterialApp`, `Scaffold`,
@@ -124,16 +82,12 @@ lib/features/dev/catalogue/        development-only component catalogue
   times), condensed names, normal-width labels. Long titles and labels use
   measured fits (`GvPrimerFit`: regular, then condensed, then stacked) rather
   than truncation.
-- The legacy Sora/Inter pairing was never bundled and is not used.
 - Tests that measure real layout load Archivo (`test/support/primer_fonts.dart`);
   golden tests deliberately keep the Ahem test font (§10).
 
-Details: Theme Foundation §6.
-
 ## 5. Colour and surface roles
 
-The cross-theme token map is implemented in five layers (Theme Foundation §2
-and §3):
+The cross-theme tokens are implemented in five layers.
 
 | Layer | Flutter |
 |---|---|
@@ -148,10 +102,10 @@ and §3):
   it with `GvPrimerSurface(kind: page | inverse | graphiteBand | brand)`;
   components read foreground, outline and focus colours from
   `GvPrimerSurface.of(context)` so they adapt to the plane they are on.
-- **No new colours.** Every contextual value is a primitive at an exact alpha;
-  `test/design_system/primer_roles_test.dart` proves it against the token map.
-- **Team colours** are applied only through `teamEdgeFor` / `GvTeamAccent`,
-  with a 1px boundary where the colour is below 3:1 against its surface (XT-3).
+- Contextual roles combine primitives and alpha. The roles test checks
+  their values and contrast.
+- Team accents use teamEdgeFor and GvTeamAccent. Feature layouts can blend
+  local backdrops through GvExpression, using season context and a neutral fallback.
 - The legacy blue `accentSecondary`, `success`, `warning`, `info`, `stale`
   and `tertiary` roles have no Primer counterpart; Primer carries status by
   outline and word.
@@ -168,7 +122,7 @@ example a domain status onto a `GvPrimerChipKind`).
 | Geometry and fit | `GvLiveryCut`, `GvPrimerFit`, `GvPrimerOutlinePainter` (solid and dashed) |
 | Focus | `GvPrimerFocusTarget`, `GvPrimerFocusRing`, `GvPrimerFocusGeometry` |
 | Status | `GvPrimerStatusChip` (`GvPrimerChipKind`, two sizes), `GvPrimerRowStatuses`, `GvPrimerNotice` |
-| Navigation and selection | `GvPrimerBottomNav` (`GvPrimerNavItem`), `GvPrimerSegmentedControl` |
+| Navigation and selection | `GvPrimerAppBar`, `GvPrimerBottomNav` (`GvPrimerNavItem`), `GvPrimerSegmentedControl` |
 | Editorial rows | `GvPrimerRaceRow`, `GvPrimerResultRow`, `GvPrimerStandingsRow`, row parts (chevron, divider, status label) |
 | Facts and figures | `GvPrimerFact`, `GvPrimerFactGrid`, `GvPrimerStat`, `GvPrimerStatStrip` |
 | Headings and actions | `GvPrimerSectionTitle`, `GvPrimerButton`, `GvPrimerLinkRow`, `GvPrimerArrowDisc` |
@@ -181,8 +135,8 @@ Feature-level shared parts (`lib/features/shared/presentation/widgets/`):
 `PrimerDetailNotices`, `PrimerDetailMessage` / `PrimerDetailSkeleton` (full-page
 states), `PrimerDetailAbout` and `PrimerPinnedHeaderLayout` (§7).
 
-Per-component contracts (sizes, semantics, rings, wrapping) are in Theme
-Foundation §6a–§6e.
+See the [component specification](../art-direction/GridView_UI_Component_Spec_v1.md)
+for current surface compositions and adaptive behavior.
 
 ### When a new shared component is justified
 
@@ -192,15 +146,13 @@ a one-off layout stays in its feature.
 
 ## 7. Navigation, layout and responsive behaviour
 
-- **Bottom navigation.** `AppShell` uses `GvPrimerBottomNav` as
-  `Scaffold.bottomNavigationBar`, so content always ends above it. Four
-  destinations (Home, Calendar, Standings, Explore), icon above a full label,
-  the selected tab on a 60×32 oxide slab with bold label and `selected`
-  semantics. Height 68dp plus the system inset. The bar picks one row, a
-  condensed row or a 2 × 2 grid from measured label widths; at 320dp @200%
-  it is 2 × 2 (155dp, owner-approved D1). Standings and Explore use a narrower
-  selected-label fallback (GI-2). Routing behaviour is in
-  [GridView_Navigation.md](GridView_Navigation.md) §1.
+- **Bottom navigation and selectors.** The navigation bar reserves layout
+  space above the system inset. A single steel plate indicates the selected
+  destination. The four destinations stay on one row, using regular or
+  condensed labels while they fit, then icons with a full selected caption.
+  Segmented controls use equal widths when possible and a horizontally
+  scrolling row when needed. See [navigation](GridView_Navigation.md#1-shell-and-branches)
+  and [motion](../art-direction/GridView_Motion_Spec_v1.md).
 - **Pinned headers.** Detail screens (Grand Prix, Driver, Team, Circuit) and
   NotFound pin a `PrimerDetailAppBar`; the Settings screens pin a
   `SettingsAppBar` built on the same `PrimerDetailBackButton`.
@@ -209,13 +161,12 @@ a one-off layout stays in its feature.
   at least 96dp (two targets); on a shorter viewport the whole page scrolls so
   content stays reachable (GI-10). Status captions and notices scroll with the
   content instead of being pinned (SF-1). Calendar pins its title and season
-  and places the list once per branch session (N-6, Theme Foundation §6f).
+  and places the list once per branch session.
 - **Gutters and widths.** 16dp screen gutter (`GvPrimerLayout.gutter`).
-  Prototype `rem` lengths scale with the text scaler and are capped where the
-  specification says `min(<rem>, <px>)`; lists switch to a narrow layout at
-  their measured container width, not at a fixed device breakpoint.
-- **Large text.** Every screen is verified at 390dp @100% and 320dp @200%
-  in both themes and both languages. Where a block is taller than the space
+  Shared text-relative geometry uses the platform scaler. Lists switch to
+  narrow layouts based on their measured container width.
+- **Large text.** Widget tests cover 390dp at 100% and 320dp at 200%
+  across Dark and Light and English and Spanish. Where a block is taller than the space
   between the pinned header and the navigation, it is reachable line by line
   (`test/support/reachability.dart`), and keyboard focus reveals its top
   (XS-34).
@@ -244,66 +195,33 @@ Summary; the evidence and limitations are in
   TalkBack, Switch Access and physical-device validation of Primer V2 have not
   been performed.
 
-## 9. Implementing a new screen
+## 9. Implementing or changing a screen
 
-1. Start from the design record: find the approved prototype and the
-   decisions for the screen in `DESIGN-DECISIONS.md`, and the open items in
-   `DESIGN-BACKLOG.md`. If there is no approved design, get one approved
-   first; do not improvise a new visual pattern.
-2. Build from the shared components (§6) and roles (§5). Read colours only
-   through `context.gvPrimer` or `GvPrimerSurface.of(context)`; never through
-   legacy tokens or literals.
-3. Use `PrimerDetailAppBar` for a detail page or `PrimerPinnedHeaderLayout`
-   for a pinned title with a scrolling list; put status captions and notices
-   in the scrolling content.
-4. Keep the screen data-agnostic at the widget boundary and respect data
-   fidelity: omit or mark unknown values, never invent them.
-5. Add every user-visible string to both ARB files (English and Spanish).
-6. Test: semantics (headings, live regions, labels), 48dp targets, focus
-   rings and keyboard activation, Dark and Light × EN and ES × 390dp @100% and
-   320dp @200% with no overflow or broken words, short viewports, and
-   real-font layout with Archivo where measurement matters.
-7. Add or update canonical goldens only on Linux through the procedure in
-   [`../testing/README.md`](../testing/README.md), and record the screen's
-   contracts and decisions in the Theme Foundation record and, for design
-   decisions, in `DESIGN-DECISIONS.md`.
+1. Use the existing implementation and the [product flows](../product/GridView_App_Flow.md)
+   to identify the screen's data, state and navigation contracts.
+2. Compose shared components and semantic roles where they fit. Keep feature
+   mapping outside theme and widget primitives and keep one-off layouts local.
+3. Preserve formatted sporting values, explicit unknowns, English and Spanish
+   copy, and touch and keyboard accessibility. Verify narrow widths, short
+   viewports and large text using Archivo where measurement matters.
+4. Use the canonical Linux procedure for golden changes. Update the descriptions
+   and tests for any behavior that changes.
 
-## 10. Golden tests and review captures
+## 10. Visual verification
 
-- **Canonical goldens:** 90 PNG baselines from six suites, rendered on Linux
-  with Flutter 3.44.0 and the Ahem test font, checked by a zero-drift
-  freshness job in CI. Ahem draws every glyph as a square, so goldens pin
-  layout, colour and geometry, not real typography; for example every shell
-  golden shows the 2 × 2 navigation. Procedure, suites and the accepted
-  Windows exceptions: [`../testing/README.md`](../testing/README.md).
-- **Review captures** (not goldens, not committed): the
-  `tool/primer_review/` scripts render the approved HTML prototypes with
-  headless Chrome (`capture_*_refs.mjs`) and the Flutter screens with Archivo
-  (`capture_*_test.dart`) into `build/primer-review/`, for side-by-side visual
-  review. They read the prototypes under
-  `design-exploration/prototypes/primer-v2/cross-screen-refinement/`.
+See the [testing guide](../testing/README.md#canonical-goldens-primer-v2) for
+the six suites, 85 Linux goldens and the zero-drift freshness gate. Goldens use
+Ahem. Layout tests load Archivo where real text measurements matter.
 
-## 11. Known limitations and deferred issues
+## 11. Known limitations
 
-The backlog
-([`DESIGN-BACKLOG.md`](../../design-exploration/prototypes/primer-v2/DESIGN-BACKLOG.md))
-is the authoritative list. The ones that matter most when working on the UI:
-
-- **Device validation not done:** TalkBack and screen-reader behaviour
-  (XS-02), real Android font scaling (XS-05), device rendering, safe areas and
-  scrolling (XS-16), system-bar rendering on Android 14 and 15+, and keyboard,
-  D-pad and Switch Access on real hardware. All Primer V2 evidence is
-  `flutter_tester` and Chrome emulation.
-- **Legacy Material layer kept** (SF-19 remainder, §3), including the ambient
-  0.25px letter spacing on Primer text (XS-33).
-- **NF-04:** a stale router URI after an invalid Grand Prix recovery; benign
-  today, with recorded reopen conditions (router refresh, state restoration,
-  route observers, web).
-- **Goldens use Ahem** (GI-9, D2): real typography is covered by Archivo
-  layout tests and review captures, not by goldens.
-- **Data licensing (SETT-18):** commercial-use compatibility of the CC BY-NC-SA
-  4.0 data credit is unresolved; GridView stays free and unmonetised while it
-  relies on non-commercial sources (ADR 0019 C2–C4).
+Device validation of Android font scaling, screen readers, Switch Access,
+keyboard and D-pad focus and system bars is tracked in
+[accessibility](GridView_Accessibility.md). The ambient Material layer still
+provides inherited defaults, including 0.25px letter spacing. Invalid Grand
+Prix recovery can leave a stale router URI (NF-04, [navigation](GridView_Navigation.md)).
+The provider's non-commercial licensing terms remain applicable.
+[ADR 0019](../adr/0019-formula-one-provider-legal-gate.md)
 
 ## 12. Legacy components and the development catalogue
 
@@ -327,38 +245,19 @@ or consent SDK is packaged and no production route constructs it.
 
 ## 13. Media policy
 
-`GvImagePlaceholder` is the fallback for every no-image state. `GvRemoteImage`
-renders remote imagery. It takes **primitives only**: a validated URL, a cache
-identity, a size, a placeholder icon, an optional label. It knows nothing about
-`Driver`, `Constructor`, `Circuit`, `GrandPrix`, `MediaAsset`, a repository, a
-Riverpod `Ref`, a Drift row or a DTO. Choosing *which* image belongs in a slot
-happens before the widget is built, in a pure selector.
+Feature selectors resolve a matching catalog association before requesting a
+variant. GvRemoteImage receives rendering inputs and preserves the reserved
+geometry during loading or failure. A surface can instead select a compact
+composition when its association has no usable image. Driver and car imagery
+beside matching names is decorative. Circuit diagrams carry their localized
+label. Credits for locally persisted media appear in App information.
 
-- Every hero and every row leading slot reserves its aspect ratio from the first
-  frame, so content never shifts when bytes arrive or fail to.
-- No media, loading, a rejected URL, a network failure, an HTTP failure, a decode
-  failure and a missing loader all resolve to the **same placeholder at the same
-  size**. There is no broken-image icon, no error text, no exception, no URL and
-  no identifier on screen.
-- A failure never produces a page-level error and never touches the surrounding
-  text or navigation.
-- A subtree with no `MediaLoaderScope` renders placeholders and requests nothing,
-  so no widget test can reach the network by accident.
-- No production asset URL is hardcoded, and no logo, portrait or circuit outline
-  is bundled.
-- Accessibility is decided slot by slot: an image beside text that already names
-  its subject is decorative, while a circuit layout diagram is informative.
-- Missing media never removes core text content.
-- Media attribution and licence notices are shown in Settings →
-  Acknowledgements; their wording and the provider restrictions are unchanged
-  by Primer V2.
-
-Full architecture: [GridView_Media.md](GridView_Media.md).
+See [component layouts](../art-direction/GridView_UI_Component_Spec_v1.md#media-and-adaptive-layout)
+and [selection, caching and publication](GridView_Media.md) for the full contracts.
 
 ## 14. Rules
 
-- No raw colour, spacing or radius literals in widgets: use Primer roles and
-  `GvPrimerLayout` / `GvPrimerMetrics`.
+- Use named theme and layout tokens for shared colours, spacing and radii.
 - No API, DTO, repository or controller imports in `lib/core/theme` or
   `lib/core/widgets`.
 - No ad, Firebase, Worker, Drift or provider dependency in design-system code.

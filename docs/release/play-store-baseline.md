@@ -1,5 +1,11 @@
 # Google Play baseline
 
+**Release record (25 November 2026).** The owner confirmed that 2.0.0
+(versionCode 9) was published on Google Play.
+[Published release and artifact custody](production-release-plan.md#published-release-and-artifact-custody--owner-confirmation-2026-11-25)
+The versionCode 8 material below records an earlier candidate and its checks.
+Use the actual Play Console maximum for each subsequent release.
+
 > **2026-11-24:** see the dated readiness record in
 > [production-release-plan.md](production-release-plan.md). Production AU-7 is
 > accepted and the 5 November privacy policy is live. The current Play maximum
@@ -13,7 +19,7 @@ Confirmed in Play Console on 2026-10-20 (read-only, developer account
 - Highest registered versionCode: **7** (1.2.1). Bundles registered: 1, 2, 3,
   5, 6, 7. Production track: 1.2.1 (7), full rollout, 178 countries. Closed
   testing (Alpha): versionCode 2. Internal testing: inactive, no release.
-- Next release: **2.0.0, versionCode 8** (`pubspec.yaml`).
+- Historical candidate: **2.0.0, versionCode 8**.
 - Play App Signing enabled: Yes
 - App-signing certificate SHA-256:
   `98:BD:6C:76:08:20:FE:84:7E:25:D5:73:8A:73:5D:74:20:4E:76:09:5F:0F:73:E9:A7:40:7D:C5:F9:47:C3:B5`

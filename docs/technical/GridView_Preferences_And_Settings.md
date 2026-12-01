@@ -1,19 +1,9 @@
 # GridView — Preferences, theming, time display and Settings (Phase 8A)
 
-Source of truth for the user-preference domain, the two themes, the
-presentation-time policy and the Settings information architecture delivered in
-**Phase 8A**.
-
-Phase 8 was split during execution:
-
-| Sub-phase | Scope | State |
-|---|---|---|
-| **8A** | Preferences, theming, localization, time display, Settings | **Implemented and merged** |
-| **8B** | Media selection, loading, disk cache, rights register, R2 pipeline | **Implemented and merged** (PR #1). Live publication is blocked externally — see below |
-| **8C** | Observability boundary, broad accessibility/performance hardening, Phase 8 documentation and closure | **8C-1 implemented and merged** (PR #4); **8C-2 externally verified in Firebase Console and merged** (PR #5); **8C-3 implementation and evidence collection complete** on the working branch, awaiting review and merge — automated accessibility hardening is implemented and retained, one populated TalkBack review was executed with human-heard confirmation, and the final reports are delivered; screen-reader polish findings are documented and unfixed, representative mid-range and real-media performance acceptance are deferred to Phase 10, and Phase 8 closure remains open pending merge and green post-merge CI |
-
-**Phase 8 as a whole is not complete.** This document closes 8A only; for the
-current observability status see `GridView_Observability.md` §9.
+Reference for persisted preferences, presentation time and the Settings
+structure merged in Visual Evolution V1. §5 describes the current Settings
+routes, private diagnostics boundary, offline release history and credits.
+The Phase 8 implementation notes below record the earlier foundation.
 
 Related: `GridView_Design_System.md` (tokens), `GridView_Navigation.md`
 (routing), `GridView_Environments.md` (flavors, Firebase, advertising),
@@ -362,26 +352,10 @@ channel never breaks the Settings screen, and no test touches a real channel.
 
 ### 5.3 Development/staging vs production configuration visibility
 
-One predicate governs both call sites:
-
-```dart
-bool showsConfigurationStatus(AppEnvironment e) => !e.isProduction;
-```
-
-Outside production, a missing policy URL or contact address is useful to whoever
-is building the app, so a **localized, non-technical** status is shown — never a
-build-define key or an internal configuration name
-(`settings_widget_test.dart`: *"a non-production status note names no build
-define"*).
-
-In production it is not shown at all: a user cannot act on it, a row that
-explains its own absence reads as a fault, and a tappable action that cannot
-open anything is worse. The affordance is **omitted entirely**. The absence
-itself is a release blocker tracked here (§7), not a runtime message.
-
-Either way there is never a tappable control that cannot open anything.
-
-The Developer section (component catalogue) exists only outside production.
+The Developer section and the component catalogue entry are available in
+non-production builds. A missing privacy-policy configuration shows a
+localized status there. Production hides a missing link, and the production
+configuration test requires a valid HTTPS URL (§5.4).
 
 ### 5.4 Privacy policy
 

@@ -14,10 +14,11 @@ not depend on a fresh network request every time.
 [Development](#getting-started) ·
 [Documentation](#documentation)
 
-> **The app is being rebuilt for 2.0.0.** The features below describe the
-> implementation in this repository, which has not yet been released on Google
-> Play. The last confirmed public version is 1.2.1; its legacy backend is no
-> longer working. See [project status](#project-status) before downloading.
+> The product owner confirmed GridView **2.0.0 (versionCode 9)** on Google
+> Play. This repository also includes Visual Evolution V1, merged in
+> [PR #122](https://github.com/SergioArenas98/GridView_App/pull/122). The
+> [project status](#project-status) tracks app publication and backend
+> operation separately.
 
 ## The season at a glance
 
@@ -39,8 +40,9 @@ not depend on a fresh network request every time.
   preferences persist between visits.
 
 Home, Calendar, Standings and Explore form the four main sections. Switching
-between them preserves your place, making it easy to move from the season
-summary into a weekend or a profile and back again.
+between them preserves your place. Settings offers language, theme and time
+preferences, offline release history, app information and credits, and a
+direct link to the hosted privacy policy.
 
 ## Useful when you're offline
 
@@ -54,38 +56,24 @@ manual refresh and on-demand detail loading are supported. These checks run
 alongside the interface while the app is active, rather than through a permanent
 background service.
 
-Freshness notices and the last successful check help distinguish saved data
-from a recent check. A first download, an uncached detail or a new result still
-needs a connection and an available backend. Images have a separate cache, so
-missing images do not prevent access to the text and data.
+Home, Calendar and Standings support pull-to-refresh. Stale and failed update
+notices explain when the app is showing saved data. A first download, an
+uncached detail or a new result still needs a connection and an available
+backend. Images have a separate cache, and the text and data remain usable
+when imagery is unavailable.
 
 ## Project status
 
-Status reviewed against repository evidence on **6 November 2026**.
-
 | Track | Status |
 | --- | --- |
-| Google Play | **1.2.1 (7)** is the last confirmed public release, recorded again in the [release evidence](docs/release/data-safety.md) on 5 November 2026. The public listing remains accessible. |
-| Rebuild | **2.0.0+8**, as declared in [pubspec.yaml](pubspec.yaml). The main screens, local persistence, settings and client synchronization are implemented, but unreleased. |
-| Data delivery | Jolpica integration and the automatic update pipeline are implemented. Reviewed real-data batches have reached staging; automatic publication against the real provider remains blocked by rate-limit refusals. |
-| Production backend | The last recorded deployment is an initial setup with no published season data. Production automatic updates are not active. |
+| Google Play | The owner confirmed **2.0.0 (9)** published on 25 November 2026. **2.1.0** is in separate release preparation, with publication unverified. [2.0.0 release record](docs/release/production-release-plan.md#published-release-and-artifact-custody--owner-confirmation-2026-11-25) |
+| App implementation | Visual Evolution V1 merged on 1 December 2026. It includes updated driver, constructor and circuit layouts, adaptive navigation and motion, season-media rendering and simplified Settings. [Current design system](docs/technical/GridView_Design_System.md) |
+| Production backend | The production Worker serves season data, with automatic updates active per the recorded rollout. Staging is operated separately. [Backend operations](docs/technical/GridView_Backend_Operations.md#current-production-operation-consolidated-2026-11-25) |
+| Season imagery | The catalog and client rendering are implemented. The public production manifest advertises no season media. Third-party candidates remain in private local review, pending rights clearance. [Media status](docs/technical/GridView_Media.md#22-season-media-status-and-local-review) |
 
-The next priorities are to validate reliable automatic data delivery in staging,
-activate and verify it in production, complete privacy and Google Play Data
-safety requirements, and finish release-candidate checks. The planned release
-updates the existing app through a staged production rollout; the owner will
-verify the Play-delivered upgrade and live performance before expanding it to
-100%. No release date is committed.
-
-The media pipeline is implemented, but Formula 1 imagery has not been cleared
-for publication. Driver portraits, team imagery and circuit layouts are not
-promised for this release. Android is the supported platform; there is no iOS
-release plan in scope.
-
-See the [implementation plan](docs/technical/GridView_Implementation_Plan.md),
-[automatic update release gates](docs/release/automatic-updates.md) and
-[2.0.0 release plan](docs/release/production-release-plan.md) for the detailed
-acceptance criteria and dated evidence.
+Android is the supported platform. See the [implementation plan](docs/technical/GridView_Implementation_Plan.md)
+for delivery phases and the [Google Play baseline](docs/release/play-store-baseline.md)
+for release continuity.
 
 ## How it is built
 
@@ -102,8 +90,8 @@ opening a mobile screen does not call an external Formula 1 provider directly.
 | Edge API | TypeScript on Cloudflare Workers; versioned snapshots in Workers KV; Durable Objects for provider rate limiting, publication sequencing and reconciliation state |
 
 The backend serves published snapshots rather than fetching provider data for
-each reader. Automatic provider polling is a separate pipeline whose production
-activation is still pending. Production builds also integrate Firebase
+each reader. A separate production pipeline polls the provider and publishes
+eligible updates. Production builds also integrate Firebase
 Crashlytics and Performance Monitoring; dev and staging do not activate
 collection.
 
@@ -209,8 +197,14 @@ for regenerating golden images.
 ## Documentation
 
 - **Product:** [requirements and scope](docs/product/GridView_PRD.md),
-  [navigation and user flows](docs/product/GridView_App_Flow.md),
-  [UI and UX design](docs/product/GridView_UI_UX_Design.md).
+  [user flows](docs/product/GridView_App_Flow.md).
+- **Implemented UI:** [design system](docs/technical/GridView_Design_System.md),
+  [components and layouts](docs/art-direction/GridView_UI_Component_Spec_v1.md),
+  [motion](docs/art-direction/GridView_Motion_Spec_v1.md),
+  [navigation](docs/technical/GridView_Navigation.md),
+  [accessibility](docs/technical/GridView_Accessibility.md),
+  [Preferences and Settings](docs/technical/GridView_Preferences_And_Settings.md),
+  [media and attribution](docs/technical/GridView_Media.md).
 - **Architecture:** [technical design](docs/technical/GridView_TRD.md),
   [backend design](docs/technical/GridView_Backend_Scheme.md),
   [local persistence](docs/technical/GridView_Local_Data.md),
@@ -223,9 +217,13 @@ for regenerating golden images.
   [tests and quality gates](docs/testing/README.md),
   [project scripts](scripts/README.md).
 
-Canonical documents contain both design history and dated implementation notes.
-For release readiness, use the release records linked above rather than older
-phase summaries.
+- **Operations and release:** [runbooks and evidence](docs/operations/README.md),
+  [backend operations](docs/technical/GridView_Backend_Operations.md),
+  [Google Play baseline](docs/release/play-store-baseline.md).
+
+Start future design work from the app and the implemented UI references above.
+Historical prototypes, comparisons and art direction are in the private V1
+archive. [V1 integration and archive record](docs/technical/GridView_Implementation_Plan.md#current-delivery-status)
 
 ## Data, attribution and privacy
 

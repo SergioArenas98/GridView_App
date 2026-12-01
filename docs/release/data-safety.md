@@ -1,5 +1,9 @@
 # Google Play Data safety — evidence for GridView 2.0.0
 
+This packet records the pre-submission evidence and planned declarations for
+2.0.0. The owner later confirmed publication of versionCode 9.
+[Published release record](production-release-plan.md#published-release-and-artifact-custody--owner-confirmation-2026-11-25)
+
 The answers below are what the reconstructed production app (`com.sejuma.gridview`,
 versionName 2.0.0) does. Each one cites the evidence it rests on. They are the
 **engineering input** to the Data safety form; the form is submitted in Play

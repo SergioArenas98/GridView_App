@@ -122,7 +122,7 @@ across four parents.
 | --- | --- |
 | `MediaDao.mediaForOwner(type, id)` | one owner's media, in stored order |
 | `MediaDao.mediaForOwners(type, ids)` | **batched**, for a collection screen |
-| `MediaDao.readAttributions()` / `watchAttributions()` | credits for the acknowledgements screen |
+| `MediaDao.readAttributions()` / `watchAttributions()` | credits for App information |
 
 `mediaForOwners` exists so a roster costs three queries rather than three per
 row. It replaced `ownersWithMedia`, whose boolean answer the read models no
@@ -169,37 +169,13 @@ decision. The DAO deliberately returns *everything* an owner has.
 | Calendar rows | — | — | information-led by design; no media slot |
 | Standings, results | — | — | dense data; no media slot |
 
-Calendar, Standings and Results get nothing. Metadata existing is not a reason to
-redesign a dense row.
-
-*This table records the Phase 8B design and is out of date. Since Primer V2,
-`EventHeroImage` is no longer referenced, so the Home and Grand Prix rows above
-no longer describe live behaviour. The unmerged visual redesign
-(`design/visual-evolution-v1`) adds portrait, car and layout slots to Home,
-Standings, Calendar and Explore, fed only by review-only providers.
-ADR 0032 D8 (accepted, implemented in M7) fills those providers, and later the
-detail screens, from the season catalog. The table will be rewritten when that
-work lands, not before.*
-
-### The Grand Prix hero draws on two owners
-
-This is the only slot allowed to. `docs/product/GridView_UI_UX_Design.md` §12.3
-specifies the Grand Prix hero as a "circuit **or** event image", so the fallback
-is approved rather than convenient — and it is not silent:
-`EventHeroMedia.isCircuitFallback` records which owner supplied the picture,
-because a circuit layout diagram used as an event hero is still a diagram and
-still carries information the adjacent text does not.
-
-Home and the Grand Prix screen share `EventHeroImage`, so they cannot show
-different pictures for the same event. They differ only in what *no* media means:
-
-- **Home** has reserved a placeholder since Phase 7D, so it keeps one.
-- **The Grand Prix header is typographic by approved design** and reserves no
-  image area, so with no imagery it stays exactly as Phase 7 left it rather than
-  gaining an empty placeholder and a scrim carrying no information.
-
-Neither can shift layout: `GvHeroCard` takes its height from its own minimum, not
-from whether a background was supplied.
+This table records the Phase 8B baseline. For live slots after Visual
+Evolution V1, see the [component specification](../art-direction/GridView_UI_Component_Spec_v1.md)
+and [ADR 0032](../adr/0032-season-media-catalog.md). Home and Grand Prix detail
+select the event edition's circuit layout. Calendar uses it on the relevant
+round when available. Driver and constructor surfaces use season-aware
+portraits and cars. With no matching catalog association, the active layout
+can use initials or a compact text and identity treatment.
 
 ## 6. Variant selection
 
@@ -444,12 +420,13 @@ data. Old bytes may remain physically in the disk cache until normal eviction bu
 are unreachable, because nothing references them. **No media rights removal
 requires clearing the app database.**
 
-The acknowledgements screen is a stream, so a credit whose asset was removed
-stops being displayed on its own.
+App information observes the local credits, so a removed asset stops contributing
+its credit once the metadata is gone.
 
 ## 14. Acknowledgements
 
-A pure local read: no request is made and none is triggered, so it works offline
+Settings → App information presents the Images section when credits exist.
+It uses a pure local read: no request is made and none is triggered, so it works offline
 as soon as media metadata has been persisted once.
 
 The unit is the **credit**, not the asset and certainly not the size variant: one
@@ -459,10 +436,8 @@ attribution text contributes nothing — an absent credit is never rendered as a
 credit for "unknown". Order is deterministic. The label is a localized category;
 a media id, an owner id and a URL are never titles.
 
-Three states, not two: `resolving`, `empty` and `credits`. "No attributions are
-stored yet" is a statement *about stored data*, so it may only be made once the
-read has answered; while it is in flight the screen renders a neutral reserved
-block. A stream error is treated identically — unknown, never empty.
+Until credits are available, the screen keeps its installed version, independence
+statement and provider attribution. See [Settings](GridView_Preferences_And_Settings.md#56-app-information).
 
 ## 15. Rights register and the publication gate
 
@@ -498,7 +473,7 @@ None of these is a warning. The gate collects *every* applicable refusal rather
 than stopping at the first, so an operator sees the whole problem.
 
 **Adjacent attribution is refused outright.** GridView shows credits on a central
-acknowledgements screen; treating that as satisfying a licence that requires
+App information; treating that as satisfying a licence that requires
 attribution beside the image would be a false compliance claim, so such an asset
 is simply not publishable until adjacent attribution is explicitly implemented.
 
@@ -988,18 +963,21 @@ These boundaries bound Phase 8C. Seasonal media is now accepted deliberately,
 as separate reviewed work, in ADR 0032; the other boundaries are unchanged by
 it.
 
-## 22. Status and visual-redesign hand-off (2026-11-30)
+## 22. Season media status and local review
 
-Media infrastructure development is paused here. The next work is the existing visual redesign on
-`design/visual-evolution-v1` (draft PR #122, never merged into `master` without owner approval).
+The catalog-backed client presentation merged in
+[PR #122](https://github.com/SergioArenas98/GridView_App/pull/122).
+The render path, infrastructure and media rights have separate release gates.
 
 ### What exists
 
 - **Backend and app (merged to `master`):** season media catalog (ADR 0032), publication and
   republication with stale-bundle safeguards (M4), Drift persistence and sync (M5-M6),
-  catalog-driven slots with variant selection through `requestForAsset` (M7, visual branch),
+  catalog-driven slots with variant selection through `requestForAsset` (M7 and PR #122),
   operator importer and R2 delivery through the Worker `/media/*` route (M8+M9). Staging has a
-  media bucket binding (M10). Production publishes the empty catalog.
+  media bucket binding (M10). A read-only production check on 1 December 2026 found
+  a null mediaVersion in the public content manifest and HTTP 404 from the season media endpoint.
+  The client therefore has no published season imagery to resolve.
 - **2026 candidate selection (owner, 2026-11-30): identity approval, not rights approval.**
   - Accepted: 23 driver portraits, 11 cars and 23 circuit layouts. The source is formula1.com originals.
   - Logos: rejected. The source serves only 96 px logos, so the existing GridView constructor logos stay.
@@ -1009,8 +987,7 @@ Media infrastructure development is paused here. The next work is the existing v
   - Documented gaps (do not search again): Liam Lawson · Red Bull, Yuki Tsunoda · Racing Bulls,
     Ryo Hirakawa · Haas.
 - **Rights:** the importer's `draft` produced 57 rights records, all `approvalStatus: pending`
-  with the holder and licence unresolved. The publication gate (§15) refuses them. Nothing third-party
-  is in Git, in `assets/`, in R2 or in any build.
+  with the holder and licence unresolved. The publication gate (§15) refuses them. These candidates stay in private local review.
 
 ### External media workspace (outside Git)
 
@@ -1042,7 +1019,7 @@ to `discovery.json`, `masters/` and `provenance.json` by hand, with the same sha
 `discover` rewrites `discovery.json` and drops it.** Re-add the entry from
 `evaluation/2026-collection/supplemental-discovery.json` afterwards. No importer change is planned.
 
-### Capturing the redesign with the local candidates
+### Reviewing the current app with local candidates
 
 `evaluation/2026-collection/build-local-media.ts` runs the repository's own `processMaster`,
 `manifestFragment` and `resolveSeasonMediaCatalog` on the pending drafts. It writes variants
@@ -1053,7 +1030,7 @@ selection change (run from that directory, `<repo>` = a checkout of this reposit
 node --experimental-strip-types --no-warnings build-local-media.ts <repo> "$GRIDVIEW_MEDIA_WORKSPACE"
 ```
 
-The review harness consumes it from the visual branch:
+Run the maintained local capture harness from the repository root.
 
 ```sh
 export GRIDVIEW_MEDIA_WORKSPACE=<workspace dir>
@@ -1063,17 +1040,16 @@ flutter test --no-pub tool/primer_review/capture_local_media_2026_test.dart
 - `tool/primer_review/local_media_collection.dart` reads the catalog through the production DTO,
   contract check and mapper into `FakeSeasonMediaRepository`. It serves only
   `https://media.review.invalid/...` URLs from the workspace.
-- The harness writes 63 PNGs to `build/primer-review/local-media-2026/` (ignored by Git):
+- The harness writes PNGs to `build/primer-review/local-media-2026/` (ignored by Git):
   Drivers and Constructors standings, the Calendar, and every Driver, Constructor and
   Grand Prix detail with an accepted image, in Dark (the lists also in Light).
 - Points and positions are layout fixtures, not results. Without the variable, every capture is skipped.
 - Screen behaviour to keep in mind: a Grand Prix layout appears only when the round has a resolved
   `Circuit`, and the Calendar shows a layout only on the relevant (next or current) round.
 
-### Boundaries for the redesign
+### Local evaluation and publication boundaries
 
 - Do not commit, bundle or upload the workspace images or the captures.
 - Do not edit the rights register to make them publishable. Rights are an owner decision, recorded in
   `content/media/media-rights.json`.
-- Do not change the media pipeline, contract or importer as part of visual work.
-- Framing and layout changes belong to the redesign itself, not to the media infrastructure.
+- Media delivery changes go through the pipeline, contract and publication checks in this guide.

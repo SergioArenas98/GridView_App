@@ -1,18 +1,11 @@
 # GridView Project Instructions
 
-The documents under `/docs` are the source of truth for the GridView reconstruction.
-
-The current `/frontend` and `/backend` structures are legacy structures and may be reorganized or replaced according to the architecture defined in the project documents.
-
-The production Android application ID must remain:
-
-`com.sejuma.gridview`
-
-Do not implement features outside the scope defined in the PRD.
-
-Do not use the legacy Spring Boot, MySQL or scraper architecture as the foundation of the new application.
-
-Before making implementation changes, follow the phases and acceptance criteria defined in `GridView_Implementation_Plan.md`.
+Use the [README documentation index](README.md#documentation) to find the
+current product and engineering references. The Flutter app lives at the
+repository root and the Cloudflare Worker lives under services/edge-api.
+Follow the [PRD](docs/product/GridView_PRD.md) for product scope and the
+[implementation plan](docs/technical/GridView_Implementation_Plan.md) for
+delivery phases and acceptance criteria.
 
 ## Google Play continuity - Non-negotiable requirements
 
@@ -49,13 +42,19 @@ GridView application.
   - Signing configuration files used
   - Any proposed change that could affect update compatibility
 
-## Visual redesign and media
+## Design and media
 
-- The visual redesign continues on `design/visual-evolution-v1` (draft PR #122). Do not merge
-  it into `master`, deploy, or publish media without explicit owner approval.
-- Before building or changing redesign UI, read the accepted decisions in
-  `docs/art-direction/GridView_UI_Component_Spec_v1.md` ("Visual evolution decisions").
-- Media status, the external media workspace and the local capture command are in
-  `docs/technical/GridView_Media.md` §22. Third-party candidate images live only in that
-  workspace (`GRIDVIEW_MEDIA_WORKSPACE`), and their rights are **not** approved: never commit,
-  bundle or upload them.
+- Start design work from the implemented Flutter app, its tests and the
+  [current design system](docs/technical/GridView_Design_System.md). Visual
+  Evolution V1 is complete ([PR #122](https://github.com/SergioArenas98/GridView_App/pull/122)).
+- The current appearance and motion describe the implementation. Future work
+  may reconsider composition, typography, colour, hierarchy, navigation
+  presentation and motion while meeting product scope, accessibility,
+  data integrity, performance, localization and licensing requirements.
+- Historical explorations are optional research for a specific question.
+  Start with the app and current references for any new design work.
+- The [media guide](docs/technical/GridView_Media.md#22-season-media-status-and-local-review)
+  documents the external workspace and local capture procedure.
+  Third-party candidates and captures that contain them stay in
+  GRIDVIEW_MEDIA_WORKSPACE. Pending rights prohibit committing, bundling or
+  uploading them.

@@ -648,26 +648,22 @@ When Circuit detail was originally opened from that same Grand Prix:
 
 ## 13. Settings flow
 
+The four primary app bars open Settings above the shell. Back returns to the
+originating section and scroll position.
+
 ```mermaid
 flowchart TD
-    A[Global Settings action] --> B[Settings]
+    A[App bar Settings action] --> B[Settings]
     B --> C[Language]
     B --> D[Theme]
     B --> E[Time display]
-    B --> F[Data and update information]
-    B --> G[Privacy and legal]
-    B --> H[Feedback]
-    B --> I[App version]
+    B --> F[What's new]
+    B --> G[App information and credits]
+    B --> H[Hosted privacy policy in browser]
 ```
 
-### 13.1 Settings entry
-
-Settings should be reachable from:
-
-- Home application bar.
-- A global overflow menu.
-- Other primary section app bars if consistent with the final design.
-- Error or first-use states when legal or configuration access is needed.
+See the [Settings reference](../technical/GridView_Preferences_And_Settings.md#5-settings)
+for preference screens, release history and compatibility routes.
 
 ### 13.2 Settings behavior
 
@@ -707,7 +703,7 @@ Rules:
 - Cached content remains interactive.
 - The user can continue navigating among locally available entities.
 - Remote images use disk cache where available.
-- Update timestamps remain visible.
+- Stale and failed update notices apply to the saved content.
 - Retry is optional and non-blocking.
 
 ### 14.2 No cached data
@@ -901,7 +897,7 @@ Automatic refresh should occur:
 
 ### 20.2 Manual refresh
 
-Pull-to-refresh or an equivalent manual action may be provided for:
+Pull-to-refresh is available on these screens.
 
 - Home.
 - Calendar.
@@ -914,6 +910,8 @@ Manual refresh should:
 - Show clear completion or failure feedback.
 - Respect provider rate limits.
 
+The app bars carry the Settings action. The refresh gesture works on the scrollable content.
+
 ### 20.3 Entity detail refresh
 
 Driver, Team and Circuit pages generally do not require independent manual refresh if their source collections are already current.
@@ -922,16 +920,10 @@ Driver, Team and Circuit pages generally do not require independent manual refre
 
 ## 21. Data freshness communication
 
-Dynamic screens should expose freshness without overwhelming the interface.
-
-Possible placements:
-
-- "Updated 12 min ago" near Standings.
-- A small cached-data notice when offline.
-- A refresh timestamp inside a contextual menu.
-- A stale-data banner only when the information is significantly old.
-
-The UI/UX document will define exact presentation.
+Dynamic screens use stale, failed and offline notices for the affected data.
+Home and Standings show an in-progress refresh caption. Last-check timestamps
+are retained in synchronization metadata for internal policy.
+[Freshness rules](../technical/GridView_Synchronization.md#32-what-each-freshness-timestamp-and-notice-means-2026-10-19)
 
 ---
 

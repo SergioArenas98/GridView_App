@@ -137,16 +137,10 @@ numbers.
 
 ## 2a. Primer V2 accessibility contracts
 
-The Primer V2 screens add the contracts below on top of the §2 baseline. Each
-is asserted by the screen's Primer test file (`test/screens/*_primer_test.dart`,
-`test/app/*_primer_test.dart`, `test/design_system/primer_*_test.dart`); the
-per-screen detail is in
-[GridView_Primer_V2_Theme_Foundation.md](GridView_Primer_V2_Theme_Foundation.md).
-**Evidence level: 1 only.** Every statement here was verified with
-`flutter_tester` semantics, geometry and key events, plus Chrome measurements of
-the approved prototypes. None was verified with TalkBack, Switch Access, a
-hardware keyboard on a device, or Android font scaling on a phone (backlog
-XS-02, XS-05, XS-16).
+The Primer V2 and Visual Evolution V1 screens use the contracts below.
+Widget coverage exercises semantics, geometry and key events in the screen,
+navigation and design-system tests. See [testing](../testing/README.md) for
+the current integration baseline and §3 for separate device evidence.
 
 - **Targets.** Every interactive element has a hit area of at least 48 × 48dp
   (`GvPrimerLayout.minTarget`), including the Back button, navigation tabs,
@@ -177,10 +171,10 @@ XS-02, XS-05, XS-16).
   mid-word-broken text and 48dp targets. Long titles use a measured fit
   (condensed, then stacked) instead of truncation. Blocks taller than the
   visible area are reachable line by line.
-- **Navigation labels.** The four destinations always show their full label
-  under the icon, with `selected` semantics on the current tab. At large text
-  the bar becomes a 2 × 2 grid (155dp at 320dp @200%, owner-approved) instead
-  of capping or truncating the labels.
+- **Navigation labels.** All four destinations remain in a single row.
+  The bar condenses labels as needed and can switch to icons with a full
+  selected caption. All destinations retain their accessible names and
+  48dp targets. The current tab exposes selected semantics.
 - **Meaning without colour.** Status is a word plus an outline pattern (solid
   known, dashed unknown, filled Final and Live); the selected state also
   changes label weight and exposes `selected` or `checked`.
@@ -188,19 +182,16 @@ XS-02, XS-05, XS-16).
   `test/design_system/primer_roles_test.dart`): text ≥ 4.5:1, labels on fills
   ≥ 4.5:1, focus rings and solid status outlines ≥ 3:1; navigation focus ring
   against its surroundings at least 7.70:1 (Dark) and 17.05:1 (Light).
-  **Recorded exception:** the Dark segmented-control slab is 2.47:1 against
-  its container. It is accepted as a limit, not a compliance claim: the bold
-  label and `selected` semantics carry the state.
+  Visual Evolution V1 uses steel for selection. Its Dark nav plate has a
+  3:1 contrast target against the bar.
 - **System bars.** `GvPrimerSystemOverlay` requests theme-matched status-bar
   icons and a navigation-bar colour equal to the Primer navigation in every
   environment (XS-35). Widget tests verify the request only; actual rendering
   on Android 14 and on 15+ edge-to-edge is unverified.
 
-Known Primer V2 limitations: the ambient 0.25px letter spacing (XS-33); the
-2 × 2 navigation takes 155dp at 320dp @200%, so lists keep less vertical space
-(content stays reachable); the device checks listed above. Open items are
-tracked in
-[`DESIGN-BACKLOG.md`](../../design-exploration/prototypes/primer-v2/DESIGN-BACKLOG.md).
+The ambient Material text style still adds 0.25px letter spacing. Remaining
+device checks for the current UI include TalkBack, Switch Access,
+Android font scaling, hardware keyboard focus and system bars.
 
 ---
 

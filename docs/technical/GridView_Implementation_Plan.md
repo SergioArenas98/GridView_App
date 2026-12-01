@@ -5,6 +5,30 @@
 
 # GridView - Implementation Plan
 
+## Current delivery status
+
+Visual Evolution V1 is complete. [PR #122](https://github.com/SergioArenas98/GridView_App/pull/122)
+merged on 1 December 2026 at 4cb87f0, with 3,423 Flutter tests passed,
+one intentional skip, zero failures and all 85 canonical Linux goldens
+matching exactly. The [design system](GridView_Design_System.md) describes the
+implemented UI. The sections below retain the original reconstruction
+phases and acceptance criteria.
+
+The owner confirmed the 2.0.0 (9) Google Play release.
+[Release record](../release/production-release-plan.md#published-release-and-artifact-custody--owner-confirmation-2026-11-25)
+Production season updates are active per the
+[operations record](GridView_Backend_Operations.md#current-production-operation-consolidated-2026-11-25).
+Season media rendering is implemented, with no season media advertised in production and
+rights-pending candidates held privately. [Media status](GridView_Media.md#22-season-media-status-and-local-review)
+
+The V1 exploration archive is under Documents/GridView-Archive/
+Visual-Evolution-V1-Closeout-2026-12-01 on the owner machine. Its manifest records
+the integration commit, the V1 branch tip a363868, source paths and verification
+hashes. The pre-cleanup repository is also recoverable from the
+[PR #122 merge tree](https://github.com/SergioArenas98/GridView_App/tree/4cb87f0b923a7ef6faa1e9d259c61943a1b8642a).
+Treat the prototypes, illustrations and comparison evidence as optional
+historical research for a specific question.
+
 ## Document information
 
 - Product: GridView
@@ -18,7 +42,7 @@
 - Related documents:
   - `GridView_PRD.md`
   - `GridView_App_Flow.md`
-  - `GridView_UI_UX_Design.md`
+  - [Implemented design system](GridView_Design_System.md)
   - `GridView_TRD.md`
   - `GridView_Backend_Scheme.md`
 - Product phase: Complete reconstruction of the existing application
@@ -4521,8 +4545,7 @@ The repository should contain:
 docs/
 ├── product/
 │   ├── GridView_PRD.md
-│   ├── GridView_App_Flow.md
-│   └── GridView_UI_UX_Design.md
+│   └── GridView_App_Flow.md
 ├── technical/
 │   ├── GridView_TRD.md
 │   ├── GridView_Backend_Scheme.md

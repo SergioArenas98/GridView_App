@@ -1161,18 +1161,13 @@ order unchanged:
 - M9: immutable descriptor objects and the urgent-withdrawal procedure.
 - M10: the drills.
 
-## Superseded guidance
+## Relationship to Visual Evolution V1
 
-The Faceted illustration direction is superseded for production media.
-Specifically: the art-direction documents on the unmerged visual branch
-`design/visual-evolution-v1`, under `docs/art-direction/`:
-`Car_Illustration_Style_Guide.md`, `Circuit_Illustration_Style_Guide.md`,
-`Driver_Portrait_Style_Guide.md`, `GridView_UI_Component_Spec_v1.md`,
-`GridView_UI_North_Star_v0.1.md`, `GridView_Visual_Asset_Art_Direction.md`,
-`GridView_Visual_Implementation_Plan_v1.md` and
-`GridView_Visual_Proof_Plan_v0.1.md`, plus
-`GridView_Illustration_Production_Plan_v1.md`, which is untracked in that
-worktree. Those files are not on `master`, and the visual worktree is not
-modified by M1. They must be marked superseded, not deleted, when that branch
-is integrated (M7). Their layout and placement guidance remains the reference
-for slot geometry.
+Season- and round-aware slots merged in
+[PR #122](https://github.com/SergioArenas98/GridView_App/pull/122).
+The earlier faceted illustration proposal is historical. Its source records,
+references and attribution remain in the
+[V1 archive](../technical/GridView_Implementation_Plan.md#current-delivery-status).
+Use the [implemented component layouts](../art-direction/GridView_UI_Component_Spec_v1.md)
+for slot geometry and [current media status](../technical/GridView_Media.md#22-season-media-status-and-local-review)
+for deployment and rights.

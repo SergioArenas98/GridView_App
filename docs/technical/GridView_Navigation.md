@@ -15,17 +15,14 @@ Advertising is still not involved anywhere
 ([ADR 0018](../adr/0018-advertising-not-retained-for-v1.md)), and Firebase is
 involved only as production-only observability, which owns no route.
 
-The routing behaviour described below — the four-branch state-preserving shell,
-root-navigator detail routes, parameter validation, back behaviour and
-immediate-loop prevention — is current and unchanged.
+The four-branch shell preserves navigation state. Root-navigator details,
+parameter validation and loop prevention support consistent Back behaviour.
 
-**Primer V2 (2026-11-22).** The shell now renders the Primer V2 bottom
-navigation (§1), and two recovery rules were added for invalid Standings
-routes (§1.1, NF-02 and NF-03). No route, route name, parameter rule or
-navigator assignment changed. Visual and accessibility details of the
-navigation bar: [GridView_Design_System.md](GridView_Design_System.md) §7 and
-[GridView_Primer_V2_Theme_Foundation.md](GridView_Primer_V2_Theme_Foundation.md)
-§6b, §6c and §6q.
+Visual Evolution V1 uses the shared Primer app bar, adaptive bottom
+navigation and scrolling selectors. Settings uses the root navigator, with
+compatibility redirects for the retired Settings paths. See
+[Settings routes](GridView_Preferences_And_Settings.md#51-route-hierarchy-and-origin-restoration)
+and [motion](../art-direction/GridView_Motion_Spec_v1.md).
 
 Source of truth for the intended flows: `../product/GridView_App_Flow.md`.
 
@@ -33,12 +30,11 @@ Source of truth for the intended flows: `../product/GridView_App_Flow.md`.
 
 The app is a state-preserving `IndexedStack` of four primary branches, each with
 its own `Navigator`. The shell (`lib/app/router/app_shell.dart`, `AppShell`)
-renders the Primer V2 bottom navigation (`GvPrimerBottomNav`) on
-`surface.page`, placed as the scaffold's `bottomNavigationBar` so it reserves
-layout space — scrollable content is never hidden behind it. The bar is 68dp
-plus the system inset; at large text it becomes a 2 × 2 grid (155dp at 320dp
-@200%) and the content area shrinks accordingly. (The earlier floating pill,
-`GvBottomNav`, was removed in Step 55C.15.)
+renders GvPrimerBottomNav in the scaffold's bottomNavigationBar, above
+the system inset. It reserves layout space. A single row uses full labels
+when possible and icons with the selected caption when space is constrained.
+The selected plate follows the active branch. See the
+[responsive design system](GridView_Design_System.md#7-navigation-layout-and-responsive-behaviour).
 
 | # | Branch | Root location | Owns |
 |---|---|---|---|
@@ -59,7 +55,7 @@ plus the system inset; at large text it becomes a 2 × 2 grid (155dp at 320dp
   `goBranch(index, initialLocation: reset)`, where `reset` is true for the
   active branch and for a branch that must recover from an invalid page
   (§1.1).
-- The **selected state** is conveyed by the oxide slab behind the icon, a bold
+- The **selected state** is conveyed by the steel plate behind the icon, a bold
   label and a `selected` semantics flag, not by colour alone.
 
 ### 1.1 Branch restoration and invalid-route recovery (NF-02, NF-03)

@@ -1580,10 +1580,10 @@ emission, on a detail round trip, on branch selection or on temporal
 recomputation. `AppSyncCoordinator` remains the only owner of startup and
 foreground refresh (ADR 0015).
 
-Pull-to-refresh and the app-bar action call the approved manual seam
+Pull-to-refresh calls the manual refresh entry point
 (`manualCoreRefreshProvider` → `AppSyncCoordinator.refreshNow`) exactly once per
 user action. It forces eligibility for one run while keeping conditional
-requests and persisted ETags, coalesces repeated taps, and always completes
+requests and persisted ETags, coalesces overlapping requests, and always completes
 after success, failure or cancellation. A first-load retry uses the same
 boundary — it creates no second startup policy.
 
