@@ -26,6 +26,13 @@ Workflows (see `../../docs/technical/GridView_TRD.md` section 34):
 - `release_candidate.yml` (planned) - production configuration validation
   and signed AAB build.
 
+## Code scanning
+
+GitHub manages CodeQL through the repository's default setup. It analyzes
+GitHub Actions and JavaScript/TypeScript with the default query suite. The
+Visual Evolution V1 archive removed the repository's Python prototypes, so
+Python analysis was removed from the repository setting in PR #127.
+
 ## Pinned toolchains
 
 Both toolchains are pinned to an exact version, and the pin applies to the
