@@ -11,6 +11,8 @@ import 'package:gridview/features/explore/presentation/explore_screen.dart';
 import 'package:gridview/features/explore/presentation/widgets/explore_header.dart';
 import 'package:gridview/features/shared/presentation/widgets/primer_pinned_header_layout.dart';
 import 'package:gridview/features/standings/presentation/standings_screen.dart';
+import 'package:gridview/features/standings/presentation/widgets/constructor_classification_row.dart';
+import 'package:gridview/features/standings/presentation/widgets/driver_classification_row.dart';
 import 'package:gridview/features/standings/presentation/widgets/standings_header.dart';
 
 import '../support/primer_fonts.dart';
@@ -145,7 +147,10 @@ Future<void> _openLarge(
   required String location,
   required Locale locale,
   required AppThemePreference theme,
-  Size size = const Size(320, 693),
+  // 320 x 560: with the single-row navigation the old 693 no longer makes
+  // the leader card taller than the visible list, so the viewport is
+  // shortened to keep the oversized-block pressure these tests are about.
+  Size size = const Size(320, 560),
   double scale = 2,
   bool staging = false,
 }) async {
@@ -168,6 +173,13 @@ Future<void> _openLarge(
   FocusManager.instance.highlightStrategy =
       FocusHighlightStrategy.alwaysTraditional;
 }
+
+/// A ranking row below the leader card (the Standings rows are the driver and
+/// constructor classification rows).
+final Finder _classificationRow = find.byWidgetPredicate(
+  (Widget w) =>
+      w is DriverClassificationRow || w is ConstructorClassificationRow,
+);
 
 void main() {
   tearDown(() {
@@ -213,7 +225,7 @@ void main() {
           await tester.pumpAndSettle();
           final FocusNode next = FocusManager.instance.primaryFocus!;
           expect(_within(next, find.byKey(_leaderKey)), isFalse);
-          expect(_within(next, find.byType(GvPrimerStandingsRow)), isTrue);
+          expect(_within(next, _classificationRow), isTrue);
           final Rect area = _visibleArea(tester, StandingsScreen, header);
           expect(next.rect.top, greaterThanOrEqualTo(area.top - 0.5));
           expect(next.rect.bottom, lessThanOrEqualTo(area.bottom + 0.5));
@@ -240,7 +252,7 @@ void main() {
     }
   });
 
-  group('Standings leader card, 320×480 @200% STAGING (scrolling header)', () {
+  group('Standings leader card, 320×400 @200% STAGING (scrolling header)', () {
     for (final AppThemePreference theme in themes) {
       for (final Locale locale in locales) {
         final String name = '${theme.wire} ${locale.languageCode}';
@@ -251,7 +263,7 @@ void main() {
             location: '/standings',
             locale: locale,
             theme: theme,
-            size: const Size(320, 480),
+            size: const Size(320, 400),
             staging: true,
           );
           expect(
@@ -280,12 +292,16 @@ void main() {
     }
   });
 
-  group('Explore Circuits tall rows, 320 @200%', () {
+  // The circuit cards (2026-12-01 redesign) move the lap length under the
+  // name at large text, so no row is taller than the list any more; the
+  // former oversized-row case became a whole-row check.
+  group('Explore Circuits rows, 320 @200%', () {
     for (final AppThemePreference theme in themes) {
       for (final Locale locale in locales) {
         final String name = '${theme.wire} ${locale.languageCode}';
-        testWidgets('$name: Tab onto a row taller than the list reveals its '
-            'top', (WidgetTester tester) async {
+        testWidgets('$name: Tab onto a circuit row reveals it whole', (
+          WidgetTester tester,
+        ) async {
           await _openLarge(
             tester,
             location: '/explore/circuits',
@@ -294,18 +310,23 @@ void main() {
           );
           final Finder header = find.byType(ExploreHeader);
           final FocusNode row = await _tabTo(tester, (FocusNode n) {
-            final Rect area = _visibleArea(tester, ExploreScreen, header);
             return !_within(n, header) &&
                 !_within(n, _nav) &&
-                n.rect.height > area.height;
+                _within(
+                  n,
+                  find.byWidgetPredicate(
+                    (Widget w) =>
+                        w.key is ValueKey<String> &&
+                        (w.key! as ValueKey<String>).value.startsWith(
+                          'explore-circuit-',
+                        ),
+                  ),
+                );
           });
-          await _expectTopRevealed(
-            tester,
-            row,
-            screen: ExploreScreen,
-            header: header,
-            reason: name,
-          );
+          final Rect area = _visibleArea(tester, ExploreScreen, header);
+          expect(row.rect.height, lessThanOrEqualTo(area.height), reason: name);
+          expect(row.rect.top, greaterThanOrEqualTo(area.top - 0.5));
+          expect(row.rect.bottom, lessThanOrEqualTo(area.bottom + 0.5));
         });
       }
     }

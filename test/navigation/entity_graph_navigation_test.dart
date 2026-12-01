@@ -7,6 +7,7 @@ import 'package:gridview/features/calendar/presentation/grand_prix_detail_screen
 import 'package:gridview/features/circuits/presentation/circuit_detail_screen.dart';
 import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
+import 'package:gridview/features/drivers/presentation/widgets/driver_stint_row.dart';
 import 'package:gridview/features/explore/presentation/explore_screen.dart';
 import 'package:gridview/features/home/presentation/home_screen.dart';
 import 'package:gridview/features/shared/domain/entities/entity_profile.dart';
@@ -18,6 +19,23 @@ import '../support/fake_entity_repository.dart';
 import '../support/router_harness.dart';
 
 const Size _tallSurface = Size(400, 2400);
+
+Future<void> _tapDriverTeamLink(WidgetTester tester) async {
+  final SemanticsHandle semantics = tester.ensureSemantics();
+  try {
+    final Finder link = find.bySemanticsLabel(
+      'Open team Oracle Red Bull Racing',
+    );
+    expect(
+      tester.getSemantics(link),
+      isSemantics(isLink: true, hasTapAction: true),
+    );
+    await tester.tap(link);
+    await tester.pumpAndSettle();
+  } finally {
+    semantics.dispose();
+  }
+}
 
 /// A coherent two-entity graph: the driver races for the team, and the team's
 /// derived line-up contains that driver — so an A → B → A loop is genuinely
@@ -121,13 +139,17 @@ void main() {
       await pumpApp(
         tester,
         initialLocation: '/drivers/max-verstappen',
+        currentSeason: 2024,
         surfaceSize: _tallSurface,
         drivers: _linkedDrivers(),
         constructors: _linkedTeams(),
       );
-      await tester.tap(find.text('Oracle Red Bull Racing').first);
-      await tester.pumpAndSettle();
-      expect(find.byType(ConstructorDetailScreen), findsOneWidget);
+      await _tapDriverTeamLink(tester);
+      final ConstructorDetailScreen team = tester.widget(
+        find.byType(ConstructorDetailScreen),
+      );
+      expect(team.constructorId, 'red-bull');
+      expect(team.originSeason, 2024);
     });
 
     testWidgets('Team detail → Driver detail', (WidgetTester tester) async {
@@ -158,9 +180,16 @@ void main() {
 
       await tester.tap(find.text('Max Verstappen'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Oracle Red Bull Racing').first);
-      await tester.pumpAndSettle();
+      await _tapDriverTeamLink(tester);
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
+      expect(
+        tester
+            .widget<ConstructorDetailScreen>(
+              find.byType(ConstructorDetailScreen),
+            )
+            .originSeason,
+        2026,
+      );
 
       await tester.tap(find.text('Max Verstappen'));
       await tester.pumpAndSettle();
@@ -192,9 +221,14 @@ void main() {
       await tester.tap(find.text('Max Verstappen'));
       await tester.pumpAndSettle();
       expect(find.byType(DriverDetailScreen), findsOneWidget);
+      expect(
+        tester
+            .widget<DriverDetailScreen>(find.byType(DriverDetailScreen))
+            .originSeason,
+        2026,
+      );
 
-      await tester.tap(find.text('Oracle Red Bull Racing').first);
-      await tester.pumpAndSettle();
+      await _tapDriverTeamLink(tester);
       expect(find.byType(DriverDetailScreen), findsNothing);
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
 
@@ -267,7 +301,16 @@ void main() {
       expect(find.byType(DriverDetailScreen), findsOneWidget);
 
       // A *different* team is legitimate forward navigation, so it pushes.
-      await tester.tap(find.text('Williams Racing').first);
+      // The name also appears in the identity band, which is not a link: the
+      // season row for that team is the control that opens it.
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(DriverStintRow),
+              matching: find.text('Williams Racing'),
+            )
+            .first,
+      );
       await tester.pumpAndSettle();
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
 

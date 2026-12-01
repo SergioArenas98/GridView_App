@@ -18,17 +18,20 @@ import 'package:gridview/features/explore/application/explore_state.dart';
 import 'package:gridview/features/explore/application/explore_ui_state.dart';
 import 'package:gridview/features/explore/presentation/explore_collection_view.dart';
 import 'package:gridview/features/explore/presentation/explore_screen.dart';
+import 'package:gridview/features/explore/presentation/widgets/explore_circuit_tile.dart';
+import 'package:gridview/features/explore/presentation/widgets/explore_driver_tile.dart';
 import 'package:gridview/features/explore/presentation/widgets/explore_entity_row.dart';
 import 'package:gridview/features/explore/presentation/widgets/explore_header.dart';
 import 'package:gridview/features/explore/presentation/widgets/explore_status.dart';
+import 'package:gridview/features/explore/presentation/widgets/explore_team_tile.dart';
+import 'package:gridview/features/home/presentation/widgets/home_card_style.dart';
+import 'package:gridview/features/shared/domain/entities/enums.dart';
 import 'package:gridview/features/shared/domain/entities/media.dart';
 import 'package:gridview/features/shared/domain/entities/season_card.dart';
 import 'package:gridview/features/shared/domain/entities/sync_state.dart';
 import 'package:gridview/features/sync/application/sync_providers.dart';
 import 'package:gridview/features/sync/domain/app_sync_state.dart';
 import 'package:gridview/features/sync/domain/sync_plan.dart';
-import 'package:gridview/l10n/app_localizations.dart';
-import 'package:intl/intl.dart';
 
 import '../support/domain_fixtures.dart';
 import '../support/entity_fixtures.dart';
@@ -38,10 +41,10 @@ import '../support/primer_fonts.dart';
 import '../support/reachability.dart';
 import '../support/router_harness.dart';
 
-/// Step 55C.7: the Primer V2 Explore — the Alternative B rows (EX-02) for
+/// Explore V1 presentation coverage for
 /// Drivers, Teams and Circuits, the labelled data and spoken standing (RK-2),
 /// missing-data omission, the resource-scoped status (N-1, N-2, VS-4), the
-/// media column rule, the team tick (XT-3), large text, keyboard, themes and
+/// artwork matching, the team tick, large text, keyboard, themes and
 /// scroll retention. Routing, deep links and the basic offset round trips stay
 /// in `explore_widget_test.dart`.
 
@@ -141,8 +144,15 @@ FocusNode _nodeOf(WidgetTester tester, Finder target) => Focus.of(
   ),
 );
 
-ExploreEntityRow _row(WidgetTester tester, String key) =>
-    tester.widget<ExploreEntityRow>(find.byKey(ValueKey<String>(key)));
+ExploreTeamTile _team(WidgetTester tester, String key) =>
+    tester.widget<ExploreTeamTile>(find.byKey(ValueKey<String>(key)));
+
+ExploreCircuitTile _circuit(WidgetTester tester, String key) =>
+    tester.widget<ExploreCircuitTile>(find.byKey(ValueKey<String>(key)));
+
+/// Drivers are the discovery grid: one [ExploreDriverTile] per driver.
+ExploreDriverTile _tile(WidgetTester tester, String key) =>
+    tester.widget<ExploreDriverTile>(find.byKey(ValueKey<String>(key)));
 
 Finder get _list => find
     .descendant(
@@ -180,138 +190,114 @@ List<SeasonDriverCard> _grid(int season) => <SeasonDriverCard>[
 ];
 
 void main() {
-  group('driver rows (EX-02, RK-2)', () {
-    testWidgets('identity, affiliation, labelled standing, figure, tick', (
+  group('driver cards', () {
+    testWidgets(
+      'puts identity first and keeps standings in the accessible label',
+      (WidgetTester tester) async {
+        await _pump(tester);
+        final ExploreDriverTile max = _tile(
+          tester,
+          'explore-driver-max-verstappen',
+        );
+        expect(max.name, 'Max Verstappen');
+        expect(max.team, 'Oracle Red Bull Racing');
+        expect(max.number, '1');
+        expect(max.teamColor, const Color(0xFF1E41FF));
+        expect(max.portrait?.call(160), isNull);
+        // The tile leads with identity; nationality and standings are spoken.
+        expect(find.text('Dutch'), findsNothing);
+        expect(find.text('402.5'), findsNothing);
+        expect(
+          max.semanticLabel,
+          'Max Verstappen, Oracle Red Bull Racing, Number 1, Dutch, Position 2, 402.5 points',
+        );
+        final ExploreDriverTile col = _tile(
+          tester,
+          'explore-driver-franco-colapinto',
+        );
+        expect(col.semanticLabel, contains('0 points'));
+        expect(col.semanticLabel, isNot(contains('Position')));
+      },
+    );
+
+    testWidgets('omits missing affiliations and facts', (
       WidgetTester tester,
     ) async {
       await _pump(tester);
-      final ExploreEntityRow max = _row(
-        tester,
-        'explore-driver-max-verstappen',
-      );
-      expect(max.name, 'Max Verstappen');
-      expect(max.subLines, <String>['Oracle Red Bull Racing · Dutch']);
-      expect(max.data, const <ExploreDatum>[
-        ExploreDatum('Position', '2'),
-        ExploreDatum('Points', '402.5'),
-      ]);
-      expect(max.figure, '1');
-      expect(max.figureCaption, 'VER');
-      expect(max.accent, const Color(0xFF1E41FF));
-      expect(max.media, isNull, reason: 'no media reference, no column');
-      expect(
-        max.semanticLabel,
-        'Max Verstappen, Oracle Red Bull Racing, Position 2, 402.5 points',
-      );
-    });
-
-    testWidgets('unranked with a genuine 0: "Points 0", no position, and no '
-        'isolated number in the spoken name', (WidgetTester tester) async {
-      await _pump(tester);
-      final ExploreEntityRow col = _row(
-        tester,
-        'explore-driver-franco-colapinto',
-      );
-      expect(col.data, const <ExploreDatum>[ExploreDatum('Points', '0')]);
-      expect(
-        col.semanticLabel,
-        'Franco Colapinto, BWT Alpine Formula One Team, 0 points',
-      );
-      expect(col.semanticLabel, isNot(contains('Position')));
-      expect(col.semanticLabel, isNot(contains('Unranked')));
-    });
-
-    testWidgets('missing team, nationality, number and standing are omitted, '
-        'never invented', (WidgetTester tester) async {
-      await _pump(tester);
-      final ExploreEntityRow unaffiliated = _row(
+      final ExploreDriverTile unaffiliated = _tile(
         tester,
         'explore-driver-unaffiliated-entrant',
       );
-      expect(unaffiliated.subLines, isEmpty);
-      expect(unaffiliated.data, isEmpty);
-      expect(unaffiliated.figure, '55');
-      expect(unaffiliated.figureCaption, isNull);
-      expect(unaffiliated.accent, isNull);
-      expect(unaffiliated.semanticLabel, 'Unaffiliated Entrant');
-      final ExploreEntityRow reserve = _row(
+      expect(unaffiliated.team, isNull);
+      expect(unaffiliated.number, '55');
+      expect(unaffiliated.teamColor, isNull);
+      expect(unaffiliated.semanticLabel, 'Unaffiliated Entrant, Number 55');
+      final ExploreDriverTile reserve = _tile(
         tester,
         'explore-driver-reserve-entrant',
       );
-      expect(reserve.figure, isNull);
-      expect(reserve.figureCaption, isNull);
-      expect(reserve.data, isEmpty);
+      expect(reserve.number, isNull);
+      expect(reserve.team, isNull);
+      expect(reserve.semanticLabel, 'Reserve Entrant');
       expect(find.textContaining('not-synced-team'), findsNothing);
-      expect(find.text('0'), findsOneWidget, reason: "only Colapinto's 0");
     });
 
-    testWidgets('Spanish: field labels, decimal comma, spoken words', (
+    testWidgets('Spanish: localized number label and spoken points', (
       WidgetTester tester,
     ) async {
       await _pump(tester, locale: const Locale('es'));
-      final ExploreEntityRow max = _row(
+      final ExploreDriverTile max = _tile(
         tester,
         'explore-driver-max-verstappen',
       );
-      expect(max.data, const <ExploreDatum>[
-        ExploreDatum('Posición', '2'),
-        ExploreDatum('Puntos', '402,5'),
-      ]);
       expect(
         max.semanticLabel,
-        'Max Verstappen, Oracle Red Bull Racing, Posición 2, 402,5 puntos',
+        'Max Verstappen, Oracle Red Bull Racing, Número 1, Dutch, Posición 2, 402,5 puntos',
       );
     });
 
-    testWidgets('each row is one link named by its label; the visible texts '
-        'are not read again', (WidgetTester tester) async {
+    testWidgets('each card exposes one labelled details link', (
+      WidgetTester tester,
+    ) async {
       final SemanticsHandle handle = tester.ensureSemantics();
       await _pump(tester);
       const String label =
-          'Lando Norris, McLaren Formula 1 Team, Position 1, 460.5 points';
+          'Lando Norris, McLaren Formula 1 Team, Number 4, British, Position 1, 460.5 points';
       expect(
         tester.getSemantics(find.bySemanticsLabel(label)),
         isSemantics(label: label, isLink: true, hasTapAction: true),
       );
-      expect(find.bySemanticsLabel('NOR'), findsNothing);
       expect(find.bySemanticsLabel('Lando Norris'), findsNothing);
       handle.dispose();
     });
   });
 
-  group('team and circuit rows', () {
-    testWidgets('teams: season name, line-up codes, labelled data; no '
-        'figure; a missing power unit is omitted', (WidgetTester tester) async {
+  group('team and circuit cards', () {
+    testWidgets('teams prefer short names and speak the full season identity', (
+      WidgetTester tester,
+    ) async {
       await _pump(tester, location: '/explore/teams');
-      final ExploreEntityRow alpine = _row(tester, 'explore-team-alpine');
-      expect(alpine.name, 'BWT Alpine Formula One Team');
-      expect(alpine.codes, 'GAS · DOO · COL');
-      expect(alpine.data, const <ExploreDatum>[
-        ExploreDatum('Position', '6'),
-        ExploreDatum('Points', '22'),
-        ExploreDatum('Power unit', 'Renault'),
-      ]);
-      expect(alpine.figure, isNull);
-      expect(alpine.accent, const Color(0xFF0093CC));
+      final ExploreTeamTile alpine = _team(tester, 'explore-team-alpine');
+      expect(alpine.name, 'Alpine');
+      expect(alpine.context, contains('Power unit Renault'));
+      expect(alpine.teamColor, const Color(0xFF0093CC));
       expect(
         alpine.semanticLabel,
-        'BWT Alpine Formula One Team, Position 6, 22 points, GAS · DOO · COL',
+        'BWT Alpine Formula One Team, Position 6, 22 points, Power unit Renault, Pierre Gasly, Jack Doohan, Franco Colapinto',
       );
-      final ExploreEntityRow redBull = _row(tester, 'explore-team-red-bull');
+      final ExploreTeamTile redBull = _team(tester, 'explore-team-red-bull');
       expect(redBull.name, 'Oracle Red Bull Racing');
-      expect(
-        redBull.data.map((ExploreDatum d) => d.label),
-        isNot(contains('Power unit')),
-      );
+      // One consistent name form: surnames, also where codes exist.
+      expect(redBull.lineup, 'Verstappen');
     });
 
-    testWidgets('a team with nothing known shows only its stable name', (
+    testWidgets('a team with no additional facts shows its stable name', (
       WidgetTester tester,
     ) async {
       await _pump(
         tester,
         location: '/explore/teams',
-        teams: (int s) => <SeasonTeamCard>[
+        teams: (int s) => [
           teamCard(
             season: s,
             order: 0,
@@ -320,47 +306,43 @@ void main() {
           ),
         ],
       );
-      final ExploreEntityRow bare = _row(tester, 'explore-team-bare');
+      final ExploreTeamTile bare = _team(tester, 'explore-team-bare');
       expect(bare.name, 'Bare Test Team');
-      expect(bare.codes, isNull);
-      expect(bare.data, isEmpty);
-      expect(bare.accent, isNull);
+      expect(bare.context, isEmpty);
+      expect(bare.lineup, isNull);
       expect(bare.semanticLabel, 'Bare Test Team');
     });
 
-    testWidgets('circuits: location, event and date on their own lines, the '
-        'length as the figure; the date never breaks', (
+    testWidgets('circuits prioritize location and localized length', (
       WidgetTester tester,
     ) async {
       await _pump(tester, location: '/explore/circuits');
-      final ExploreEntityRow monza = _row(tester, 'explore-circuit-monza');
-      expect(monza.subLines, <String>[
-        'Monza, Italy',
-        'Italian Grand Prix · Jul 10, 2026',
-      ]);
-      expect(monza.figure, '5.793');
-      expect(monza.figureCaption, 'km');
-      expect(monza.figureKind, ExploreFigureKind.circuit);
+      final ExploreCircuitTile monza = _circuit(
+        tester,
+        'explore-circuit-monza',
+      );
+      expect(monza.location, 'Monza, Italy');
+      expect(monza.length, '5.793 km');
       expect(
         monza.semanticLabel,
-        'Autodromo Nazionale Monza, Monza, Italy, '
-        'Italian Grand Prix',
+        'Autodromo Nazionale Monza, Monza, Italy, 5.793 km, Italian Grand Prix',
       );
-
+      expect(find.textContaining('Italian Grand Prix'), findsNothing);
       await _pump(
         tester,
         location: '/explore/circuits',
         locale: const Locale('es'),
       );
-      expect(_row(tester, 'explore-circuit-monza').figure, '5,793');
+      expect(_circuit(tester, 'explore-circuit-monza').length, '5,793 km');
     });
 
-    testWidgets('a circuit with no location, event or length shows none of '
-        'them', (WidgetTester tester) async {
+    testWidgets('a circuit with no additional facts shows its name', (
+      WidgetTester tester,
+    ) async {
       await _pump(
         tester,
         location: '/explore/circuits',
-        circuits: (int s) => <SeasonCircuitCard>[
+        circuits: (int s) => [
           circuitCard(
             season: s,
             order: 1,
@@ -369,12 +351,10 @@ void main() {
           ),
         ],
       );
-      final ExploreEntityRow bare = _row(tester, 'explore-circuit-bare');
-      expect(bare.subLines, isEmpty);
-      expect(bare.figure, isNull);
-      expect(bare.figureCaption, isNull);
+      final ExploreCircuitTile bare = _circuit(tester, 'explore-circuit-bare');
+      expect(bare.location, isNull);
+      expect(bare.length, isNull);
       expect(bare.semanticLabel, 'Bare Test Circuit');
-      expect(find.text('km'), findsNothing);
     });
   });
 
@@ -594,15 +574,16 @@ void main() {
       await tester.drag(_list, const Offset(0, -500));
       await tester.pumpAndSettle();
       expect(_offset(tester), greaterThan(0));
-      // A row fully on screen at this position.
+      // A tile whose top edge is on screen at this position (grid tiles are
+      // taller than half this viewport, so "fully visible" is too strict).
       final Rect viewport = tester.getRect(_list);
       final Key key = find
-          .byType(ExploreEntityRow)
+          .byType(ExploreDriverTile)
           .evaluate()
           .map((Element e) => e.widget.key!)
           .firstWhere((Key k) {
             final Rect r = tester.getRect(find.byKey(k));
-            return r.top >= viewport.top && r.bottom <= viewport.bottom;
+            return r.top >= viewport.top && r.top < viewport.bottom;
           });
       final Finder row = find.byKey(key);
       final Rect before = tester.getRect(row);
@@ -681,24 +662,32 @@ void main() {
     });
   });
 
-  group('media column (EX-02; PD-16 open)', () {
-    testWidgets('no media reference: no image column, every name on the '
-        'same line after the accent lane', (WidgetTester tester) async {
+  group('card artwork', () {
+    testWidgets('no media references: no image widgets and aligned names', (
+      WidgetTester tester,
+    ) async {
       await _pump(tester);
       expect(find.byType(GvRemoteImage), findsNothing);
       expect(find.byType(GvImagePlaceholder), findsNothing);
-      final Set<double> starts = <double>{
-        for (final Element e
-            in find
-                .byKey(const ValueKey<String>('explore-row-name'))
-                .evaluate())
-          tester.getTopLeft(find.byWidget(e.widget)).dx,
+      // Two columns: every name starts at the same inset inside its own tile.
+      final Set<double> insets = <double>{
+        for (final Element tile in find.byType(ExploreDriverTile).evaluate())
+          tester
+                  .getTopLeft(
+                    find.descendant(
+                      of: find.byWidget(tile.widget),
+                      matching: find.byKey(
+                        const ValueKey<String>('explore-row-name'),
+                      ),
+                    ),
+                  )
+                  .dx -
+              tester.getTopLeft(find.byWidget(tile.widget)).dx,
       };
-      expect(starts, <double>{GvPrimerLayout.gutter + ExploreEntityRow.lane});
+      expect(insets, <double>{12});
     });
 
-    testWidgets('one reference: every row reserves the same slot, so names '
-        'never move when an image loads, fails or is absent', (
+    testWidgets('artwork slots only load for rows with a usable owner match', (
       WidgetTester tester,
     ) async {
       await _pump(
@@ -711,7 +700,7 @@ void main() {
             name: 'With Media',
             media: entityMediaOf(<MediaAsset>[
               portraitAsset(id: 'with-media-portrait-v1', owner: 'with-media'),
-            ]),
+            ], ownerId: 'with-media'),
           ),
           driverCard(
             season: s,
@@ -719,94 +708,69 @@ void main() {
             driverId: 'without-media',
             name: 'Without Media',
           ),
+          driverCard(
+            season: s,
+            order: 2,
+            driverId: 'wrong-owner',
+            name: 'Wrong Owner',
+            media: entityMediaOf(
+              <MediaAsset>[
+                portraitAsset(id: 'other-portrait-v1', owner: 'other'),
+              ],
+              ownerType: MediaEntityType.driver,
+              ownerId: 'other',
+            ),
+          ),
         ],
       );
       final Finder slots = find.byKey(
         const ValueKey<String>('explore-row-media'),
       );
-      expect(slots, findsNWidgets(2));
-      for (final Element e in slots.evaluate()) {
-        expect(tester.getSize(find.byWidget(e.widget)), const Size(40, 40));
-      }
-      // No loader in the harness: both slots show the existing placeholder,
-      // decorative, with no URL, error or identifier text.
-      expect(find.byType(GvImagePlaceholder), findsNWidgets(2));
+      expect(slots, findsOneWidget);
+      // The photo area spans its tile; the copy keeps its own block below.
+      final Rect slot = tester.getRect(slots);
+      final Rect withMedia = tester.getRect(
+        find.byKey(const ValueKey<String>('explore-driver-with-media')),
+      );
+      expect(slot.width, withMedia.width);
+      expect(slot.height, greaterThan(120));
+      expect(find.byType(GvImagePlaceholder), findsNothing);
+      expect(find.byKey(GvRemoteImage.pendingPlaceholderKey), findsOneWidget);
+      // Names keep one inset whether or not the tile has a portrait.
+      double inset(String id, String name) =>
+          tester.getTopLeft(find.text(name)).dx -
+          tester
+              .getTopLeft(find.byKey(ValueKey<String>('explore-driver-$id')))
+              .dx;
       expect(
-        tester.getTopLeft(find.text('With Media')).dx,
-        tester.getTopLeft(find.text('Without Media')).dx,
+        inset('with-media', 'With Media'),
+        inset('without-media', 'Without Media'),
       );
       expect(find.textContaining('portrait'), findsNothing);
       expect(find.textContaining('http'), findsNothing);
     });
   });
 
-  group('team tick (XT-3)', () {
-    List<GvPrimerTeamMarkPainter> painters(WidgetTester tester) => tester
-        .widgetList<CustomPaint>(
-          find.descendant(
-            of: find.byType(GvPrimerTeamMark),
-            matching: find.byType(CustomPaint),
-          ),
-        )
-        .map((CustomPaint p) => p.painter)
-        .whereType<GvPrimerTeamMarkPainter>()
-        .toList();
-
-    testWidgets('Dark: the supplied colour unchanged; the 1px Chalk boundary '
-        'only below 3:1 (#1E41FF), none for #FF8000', (
-      WidgetTester tester,
-    ) async {
+  testWidgets(
+    'driver cards use distinct team palettes and muted fallback glow',
+    (WidgetTester tester) async {
       await _pump(tester);
-      final List<GvPrimerTeamMarkPainter> p = painters(tester);
-      expect(p.map((GvPrimerTeamMarkPainter x) => x.color), <Color>[
-        const Color(0xFF1E41FF),
-        const Color(0xFFFF8000),
-      ]);
-      expect(p[0].edge, GvPrimerRoles.dark.text.primary);
-      expect(p[1].edge, isNull);
-      // Fixed 3 × 40 tick in the accent lane, 18px from the row top.
-      final Rect row = tester.getRect(
-        find.byKey(const ValueKey<String>('explore-driver-max-verstappen')),
-      );
-      final Rect tick = tester.getRect(find.byType(GvPrimerTeamMark).first);
-      expect(tick.size, const Size(3, 40));
-      expect(tick.left - row.left, GvPrimerLayout.gutter);
-      expect(tick.top - row.top, ExploreEntityRow.tickTop);
-    });
-
-    testWidgets('Light: #FF8000 gets the Graphite boundary, #1E41FF none', (
-      WidgetTester tester,
-    ) async {
-      await _pump(tester, theme: AppThemePreference.light);
-      final List<GvPrimerTeamMarkPainter> p = painters(tester);
-      expect(p[0].edge, isNull);
-      expect(p[1].edge, GvPrimerRoles.light.text.primary);
-    });
-
-    testWidgets('decorative: no semantics, no pointer target', (
-      WidgetTester tester,
-    ) async {
-      final SemanticsHandle handle = tester.ensureSemantics();
-      await _pump(tester);
+      final List<ExploreDriverTile> tiles = tester
+          .widgetList<ExploreDriverTile>(find.byType(ExploreDriverTile))
+          .toList();
+      expect(tiles, hasLength(5));
+      expect(tiles[0].teamColor, isNot(tiles[1].teamColor));
+      // An unaffiliated driver keeps the neutral backdrop.
+      expect(tiles.where((t) => t.teamColor == null), isNotEmpty);
+      // Without media every tile shows its race number (or initials) as the
+      // anchor numeral, never a placeholder icon.
       expect(
-        find.descendant(
-          of: find.byType(GvPrimerTeamMark),
-          matching: find.byWidgetPredicate(
-            (Widget w) => w is Semantics && (w.properties.label ?? '') != '',
-          ),
-        ),
-        findsNothing,
+        find.byKey(const ValueKey<String>('explore-row-missing')),
+        findsNWidgets(5),
       );
-      expect(
-        find.ancestor(
-          of: find.byType(GvPrimerTeamMark).first,
-          matching: find.byType(IgnorePointer),
-        ),
-        findsWidgets,
-      );
-      handle.dispose();
-    });
-  });
+      expect(find.byType(GvImagePlaceholder), findsNothing);
+    },
+  );
 
   group('keyboard and reading order', () {
     testWidgets('Tab moves between the options; Enter and Space select', (
@@ -969,16 +933,23 @@ void main() {
               )
               .first,
         );
-        expect(scaffold.backgroundColor, roles.surface.page);
-        final ColoredBox header = tester.widget<ColoredBox>(
+        expect(
+          scaffold.backgroundColor,
+          pref == AppThemePreference.dark ? homeDarkPage : roles.surface.page,
+        );
+        final DecoratedBox header = tester.widget<DecoratedBox>(
           find
               .descendant(
                 of: find.byType(ExploreHeader),
-                matching: find.byType(ColoredBox),
+                matching: find.byType(DecoratedBox),
               )
               .first,
         );
-        expect(header.color, roles.surface.page);
+        final Color headerColor = (header.decoration as BoxDecoration).color!;
+        expect(
+          headerColor,
+          pref == AppThemePreference.dark ? homeDarkHeader : roles.surface.page,
+        );
       });
     }
 
@@ -1028,82 +999,87 @@ void main() {
 
   group('large text (320×693 @200%)', () {
     for (final Locale locale in const <Locale>[Locale('en'), Locale('es')]) {
-      testWidgets('${locale.languageCode}: the selector stacks with 48dp '
-          'options; a driver figure leads its row, a circuit figure follows '
-          'its details', (WidgetTester tester) async {
-        await loadArchivo(tester);
-        await _pump(
-          tester,
-          surfaceSize: const Size(320, 693),
-          locale: locale,
-          textScale: 2,
-        );
-        expect(tester.takeException(), isNull);
-        final List<Rect> options = <Rect>[
-          for (final Element e
-              in find
-                  .descendant(
-                    of: find.byType(GvPrimerSegmentedControl),
-                    matching: find.byType(GvPrimerFocusTarget),
-                  )
-                  .evaluate())
-            tester.getRect(find.byWidget(e.widget)),
-        ];
-        expect(options, hasLength(3));
-        expect(options.map((Rect r) => r.top).toSet(), hasLength(3));
-        for (final Rect r in options) {
-          expect(r.height, greaterThanOrEqualTo(48));
-        }
-        final Finder max = find.byKey(
-          const ValueKey<String>('explore-driver-max-verstappen'),
-        );
-        expect(
-          tester
-              .getRect(
-                find.descendant(
-                  of: max,
-                  matching: find.byKey(
-                    const ValueKey<String>('explore-row-fig'),
-                  ),
-                ),
-              )
-              .bottom,
-          lessThanOrEqualTo(
-            tester
-                .getRect(
-                  find.descendant(
-                    of: max,
-                    matching: find.byKey(
-                      const ValueKey<String>('explore-row-name'),
-                    ),
-                  ),
-                )
-                .top,
-          ),
-        );
+      testWidgets(
+        '${locale.languageCode}: the selector stays on one '
+        'line with 48dp options; the driver and circuit names lead their cards',
+        (WidgetTester tester) async {
+          await loadArchivo(tester);
+          await _pump(
+            tester,
+            surfaceSize: const Size(320, 693),
+            locale: locale,
+            textScale: 2,
+          );
+          expect(tester.takeException(), isNull);
+          final List<Rect> options = <Rect>[
+            for (final Element e
+                in find
+                    .descendant(
+                      of: find.byType(GvPrimerSegmentedControl),
+                      matching: find.byType(GvPrimerFocusTarget),
+                    )
+                    .evaluate())
+              tester.getRect(find.byWidget(e.widget)),
+          ];
+          expect(options, hasLength(3));
+          expect(
+            options.map((Rect r) => r.top).toSet(),
+            hasLength(1),
+            reason: 'one line, never stacked',
+          );
+          for (final Rect r in options) {
+            expect(r.height, greaterThanOrEqualTo(48));
+          }
+          final Finder max = find.byKey(
+            const ValueKey<String>('explore-driver-max-verstappen'),
+          );
+          // Discovery tile: the number and the whole name are both shown, inside
+          // the tile and never on top of each other (the single-column tile puts
+          // the copy beside the photo, so the number may sit beside the name).
+          final Rect tile = tester.getRect(max);
+          final Rect maxName = tester.getRect(
+            find.descendant(
+              of: max,
+              matching: find.byKey(const ValueKey<String>('explore-row-name')),
+            ),
+          );
+          final Rect maxNumber = tester.getRect(
+            find.descendant(
+              of: max,
+              matching: find.byKey(const ValueKey<String>('explore-row-fig')),
+            ),
+          );
+          expect(maxName.overlaps(maxNumber), isFalse);
+          expect(maxName.bottom, lessThanOrEqualTo(tile.bottom));
 
-        await tester.tap(
-          _segment(locale.languageCode == 'es' ? 'Circuitos' : 'Circuits'),
-        );
-        await tester.pumpAndSettle();
-        final Finder monza = find.byKey(
-          const ValueKey<String>('explore-circuit-monza'),
-        );
-        final Rect fig = tester.getRect(
-          find.descendant(
-            of: monza,
-            matching: find.byKey(const ValueKey<String>('explore-row-fig')),
-          ),
-        );
-        final Rect name = tester.getRect(
-          find.descendant(
-            of: monza,
-            matching: find.byKey(const ValueKey<String>('explore-row-name')),
-          ),
-        );
-        expect(fig.top, greaterThan(name.bottom));
-        expect(tester.takeException(), isNull);
-      });
+          // At 200% the selector is one scrolling line, so the option is
+          // scrolled into view first, as a user would.
+          final Finder circuits = _segment(
+            locale.languageCode == 'es' ? 'Circuitos' : 'Circuits',
+          );
+          await tester.ensureVisible(circuits);
+          await tester.pumpAndSettle();
+          await tester.tap(circuits);
+          await tester.pumpAndSettle();
+          final Finder monza = find.byKey(
+            const ValueKey<String>('explore-circuit-monza'),
+          );
+          final Rect fig = tester.getRect(
+            find.descendant(
+              of: monza,
+              matching: find.byKey(const ValueKey<String>('explore-row-fig')),
+            ),
+          );
+          final Rect name = tester.getRect(
+            find.descendant(
+              of: monza,
+              matching: find.byKey(const ValueKey<String>('explore-row-name')),
+            ),
+          );
+          expect(fig.top, greaterThan(name.bottom));
+          expect(tester.takeException(), isNull);
+        },
+      );
     }
   });
 
@@ -1120,7 +1096,7 @@ void main() {
           final String name =
               '${locale.languageCode} ${size.width.toInt()}@'
               '${(scale * 100).toInt()}% ${theme.wire}';
-          testWidgets('$name: title, season and selector pinned; caption, '
+          testWidgets('$name: title, season and selector pinned; '
               'progress and N-2 scroll before the rows; last row clears '
               'the navigation', (WidgetTester tester) async {
             await loadArchivo(tester);
@@ -1236,7 +1212,7 @@ void main() {
       }
     }
 
-    testWidgets('reading order: selector, caption, notice, then the rows', (
+    testWidgets('reading order: selector, notice, then the rows', (
       WidgetTester tester,
     ) async {
       final SemanticsHandle handle = tester.ensureSemantics();
@@ -1258,9 +1234,6 @@ void main() {
         tester.getSemantics(find.byType(ExploreScreen)),
       );
       final int selector = labels.indexOf('Circuits');
-      final int caption = labels.indexWhere(
-        (String l) => l.startsWith('Last successful check'),
-      );
       final int notice = labels.indexWhere(
         (String l) => l.contains("Couldn't refresh"),
       );
@@ -1268,12 +1241,11 @@ void main() {
         (String l) => l.startsWith('Max Verstappen'),
       );
       expect(
-        <int>[selector, caption, notice, row].every((int i) => i >= 0),
+        <int>[selector, notice, row].every((int i) => i >= 0),
         isTrue,
         reason: '$labels',
       );
-      expect(selector, lessThan(caption));
-      expect(caption, lessThan(notice));
+      expect(selector, lessThan(notice));
       expect(notice, lessThan(row));
       handle.dispose();
     });
@@ -1283,11 +1255,11 @@ void main() {
       WidgetTester tester,
     ) async {
       await _pump(tester, surfaceSize: const Size(390, 700), drivers: _grid);
-      await tester.drag(_list, const Offset(0, -260));
-      await tester.pumpAndSettle();
       final Finder row = find.byKey(
         const ValueKey<String>('explore-driver-driver-6'),
       );
+      await tester.scrollUntilVisible(row, 140, scrollable: _list);
+      await tester.pumpAndSettle();
       final Rect before = tester.getRect(row);
 
       await _publish(
@@ -1406,10 +1378,8 @@ void main() {
     });
   });
 
-  group('last-successful-check caption', () {
-    String time(DateTime t) => DateFormat.Hm('en').format(t.toLocal());
-
-    testWidgets("each collection shows only its own resource's time", (
+  group('no last-successful-check caption', () {
+    testWidgets('no collection shows a check time', (
       WidgetTester tester,
     ) async {
       final DateTime drivers = DateTime.utc(2026, 7, 18, 9, 5);
@@ -1423,108 +1393,58 @@ void main() {
           _ => syncedMetadata(key),
         },
       );
-      expect(
-        find.text('Last successful check: ${time(drivers)}'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Last successful check'), findsNothing);
       await tester.tap(_segment('Teams'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Last successful check: ${time(teams)}'),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Last successful check: ${time(drivers)}'),
-        findsNothing,
-      );
+      expect(find.textContaining('Last successful check'), findsNothing);
       await tester.tap(_segment('Circuits'));
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey<String>('explore-freshness')),
         findsNothing,
-        reason: 'no record of its own: no time is borrowed',
       );
     });
 
-    testWidgets('while refreshing, the previous time stays with the progress '
-        'line', (WidgetTester tester) async {
+    testWidgets('while refreshing, only the progress line shows', (
+      WidgetTester tester,
+    ) async {
       final DateTime drivers = DateTime.utc(2026, 7, 18, 9, 5);
       await _pump(
         tester,
         metadata: (String key) => syncedMetadata(key, lastSuccessAt: drivers),
       );
       await _publish(tester, const AppSyncRunning(trigger: SyncTrigger.manual));
-      expect(
-        find.text('Last successful check: ${time(drivers)}'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Last successful check'), findsNothing);
       expect(find.byType(ExploreProgressLine), findsOneWidget);
     });
   });
 
-  group('loading skeleton (EF-4)', () {
-    testWidgets('no media column: no image squares; lines start at the '
-        "rows' text column", (WidgetTester tester) async {
-      await _pump(
-        tester,
-        driversStream: (int s) => const Stream<List<SeasonDriverCard>>.empty(),
-      );
-      final Finder blocks = find.descendant(
-        of: find.byType(ExploreSkeleton),
-        matching: find.byType(GvPrimerSkeleton),
-      );
-      expect(blocks, findsNWidgets(12), reason: 'six rows of two lines');
-      expect(
-        find.byKey(const ValueKey<String>('explore-skeleton-slot')),
-        findsNothing,
-      );
-      final double start = GvPrimerLayout.gutter + ExploreEntityRow.lane;
-      expect(tester.getTopLeft(blocks.at(0)).dx, start);
-      expect(tester.getTopLeft(blocks.at(1)).dx, start);
-      // The name line spans the text column (to the gutter); the second line
-      // is 60% of it, aligned to the start.
-      final double column = 390 - start - GvPrimerLayout.gutter;
-      expect(tester.getSize(blocks.at(0)).width, column);
-      expect(tester.getSize(blocks.at(1)).width, closeTo(column * 0.6, 0.01));
-      expect(
-        tester
-            .getSize(
-              find.byKey(const ValueKey<String>('explore-skeleton-row-0')),
-            )
-            .height,
-        76,
-      );
-    });
-
-    testWidgets('with a media column: the 40dp slot at the gutter, lines at '
-        "the media rows' text column", (WidgetTester tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: buildGridViewDarkTheme(),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const Scaffold(body: ExploreSkeleton(mediaColumn: true)),
-        ),
-      );
-      final Finder slots = find.byKey(
-        const ValueKey<String>('explore-skeleton-slot'),
-      );
-      expect(slots, findsNWidgets(6));
-      expect(tester.getSize(slots.first), const Size(40, 40));
-      expect(tester.getTopLeft(slots.first).dx, GvPrimerLayout.gutter);
-      final Finder line = find
-          .descendant(
-            of: find.byKey(const ValueKey<String>('explore-skeleton-row-0')),
-            matching: find.byType(GvPrimerSkeleton),
-          )
-          .at(1);
-      expect(
-        tester.getTopLeft(line).dx,
-        GvPrimerLayout.gutter +
-            ExploreEntityRow.mediaSlot +
-            ExploreEntityRow.mediaGap,
-      );
-    });
+  testWidgets('loading placeholders align with the collection cards', (
+    WidgetTester tester,
+  ) async {
+    await _pump(
+      tester,
+      driversStream: (int s) => const Stream<List<SeasonDriverCard>>.empty(),
+    );
+    final Finder blocks = find.descendant(
+      of: find.byType(ExploreSkeleton),
+      matching: find.byType(GvPrimerSkeleton),
+    );
+    expect(blocks, findsNWidgets(12));
+    expect(find.byType(GvRemoteImage), findsNothing);
+    final double start = GvPrimerLayout.gutter + ExploreEntityRow.textInset;
+    expect(tester.getTopLeft(blocks.at(0)).dx, start);
+    expect(tester.getTopLeft(blocks.at(1)).dx, start);
+    expect(
+      tester.getSize(blocks.at(0)).width,
+      greaterThan(tester.getSize(blocks.at(1)).width),
+    );
+    expect(
+      tester
+          .getSize(find.byKey(const ValueKey<String>('explore-skeleton-row-0')))
+          .height,
+      ExploreCardKind.driver.height,
+    );
   });
 
   group('responsive matrix (EN/ES × 390@100% / 320@200% × Dark/Light × '
@@ -1590,7 +1510,10 @@ void main() {
                 header: find.byType(ExploreHeader),
                 navigation: find.byType(GvPrimerBottomNav),
               );
-              if (last.height <= area.height) {
+              // The list's own bottom padding (the gap above the navigation
+              // at the end of the scroll) counts: the row never sits flush.
+              final double bottomGap = nav.top - last.bottom;
+              if (last.height + bottomGap <= area.height) {
                 expect(last.top, greaterThanOrEqualTo(header.bottom));
               }
               await expectReachable(
@@ -1601,25 +1524,6 @@ void main() {
                 navigation: find.byType(GvPrimerBottomNav),
                 reason: '$name last row',
               );
-              final Finder media = find.descendant(
-                of: lastRow,
-                matching: find.byWidgetPredicate(
-                  (Widget w) =>
-                      w is SizedBox &&
-                      w.width == ExploreEntityRow.mediaSlot &&
-                      w.height == ExploreEntityRow.mediaSlot,
-                ),
-              );
-              if (media.evaluate().isNotEmpty) {
-                await expectReachable(
-                  tester,
-                  target: media.first,
-                  scrollable: _list,
-                  header: find.byType(ExploreHeader),
-                  navigation: find.byType(GvPrimerBottomNav),
-                  reason: '$name media',
-                );
-              }
               expect(tester.takeException(), isNull);
             });
           }

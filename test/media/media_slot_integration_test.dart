@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/core/media/media_image_loader.dart';
 import 'package:gridview/core/widgets/gv_image_placeholder.dart';
 import 'package:gridview/core/widgets/gv_remote_image.dart';
-import 'package:gridview/features/settings/presentation/acknowledgements_screen.dart';
+import 'package:gridview/features/settings/presentation/about_screen.dart';
 import 'package:gridview/features/shared/domain/entities/enums.dart';
 import 'package:gridview/features/shared/domain/entities/media.dart';
 import 'package:gridview/features/shared/domain/entities/season_card.dart';
@@ -104,7 +104,7 @@ void main() {
   FakeMediaImageLoader servingEverything() => _ServingLoader(image);
 
   group('Explore rows', () {
-    testWidgets('a driver row uses its own portrait at thumbnail size', (
+    testWidgets('a driver tile sizes its own portrait to its frame', (
       WidgetTester tester,
     ) async {
       final FakeMediaImageLoader loader = servingEverything();
@@ -126,9 +126,12 @@ void main() {
       );
 
       expect(loader.cacheProbes, isNotEmpty);
-      // A 40px row must never pull a detail or hero file.
+      // The tile's portrait frame is at most ~200 logical px wide (about 600
+      // physical px at 3x). The fixture's card variant is 480px, so the
+      // smallest adequate file is the 960px detail variant: never the 1440px
+      // hero, which only a taller frame than the source's own would need.
       for (final String key in loader.cacheProbes) {
-        expect(_slotOf(key), 'thumbnail');
+        expect(_slotOf(key), 'detail');
       }
       expect(find.byType(GvRemoteImage), findsWidgets);
     });
@@ -223,39 +226,42 @@ void main() {
       expect(find.text('Test Team Racing'), findsOneWidget);
     });
 
-    testWidgets('a circuit row uses circuit-owned layout media', (
-      WidgetTester tester,
-    ) async {
-      final FakeMediaImageLoader loader = servingEverything();
-      await pumpApp(
-        tester,
-        initialLocation: '/explore/circuits',
-        surfaceSize: _surface,
-        mediaLoader: loader,
-        circuits: FakeCircuitRepository(
-          cards: (int season) => <SeasonCircuitCard>[
-            circuitCard(
-              circuitId: 'test-circuit',
-              name: 'Test Circuit',
-              order: 1,
-              media: entityMediaOf(
-                <MediaAsset>[_circuitLayout('test-circuit')],
-                ownerType: MediaEntityType.circuit,
-                ownerId: 'test-circuit',
+    testWidgets(
+      'a circuit row never draws a layout that is not keyed to an edition',
+      (WidgetTester tester) async {
+        final FakeMediaImageLoader loader = servingEverything();
+        await pumpApp(
+          tester,
+          initialLocation: '/explore/circuits',
+          surfaceSize: _surface,
+          mediaLoader: loader,
+          circuits: FakeCircuitRepository(
+            cards: (int season) => <SeasonCircuitCard>[
+              circuitCard(
+                circuitId: 'test-circuit',
+                name: 'Test Circuit',
+                order: 1,
+                media: entityMediaOf(
+                  <MediaAsset>[_circuitLayout('test-circuit')],
+                  ownerType: MediaEntityType.circuit,
+                  ownerId: 'test-circuit',
+                ),
               ),
-            ),
-          ],
-        ),
-      );
+            ],
+          ),
+        );
 
-      expect(loader.cacheProbes, isNotEmpty);
-      for (final String key in loader.cacheProbes) {
-        expect(key, contains('test-circuit-layout-v1'));
-      }
-    });
+        // The stable circuit media read model cannot say which edition's layout
+        // it holds, so Explore draws only the season catalogue's exact-edition
+        // layout (ADR 0032 D8). A circuit-owned asset alone requests nothing and
+        // the row shows no image rather than a possibly wrong-year layout.
+        expect(loader.cacheProbes, isEmpty);
+        expect(find.text('Test Circuit'), findsWidgets);
+      },
+    );
   });
 
-  group('acknowledgements', () {
+  group('app information', () {
     // The media credits follow the data-source attributions, so each test
     // scrolls to the credit block it asserts on before asserting.
     testWidgets('shows the credits stored locally, with no request', (
@@ -263,7 +269,7 @@ void main() {
     ) async {
       await pumpApp(
         tester,
-        initialLocation: '/settings/acknowledgements',
+        initialLocation: '/settings/about',
         surfaceSize: _surface,
         mediaAttributions: const <MediaAttribution>[
           MediaAttribution(
@@ -275,29 +281,26 @@ void main() {
       );
       await scrollToKey(
         tester,
-        AcknowledgementsScreen,
-        AcknowledgementsScreen.creditsKey,
+        AboutSettingsScreen,
+        AboutSettingsScreen.creditsKey,
       );
 
-      expect(find.byKey(AcknowledgementsScreen.creditsKey), findsOneWidget);
+      expect(find.byKey(AboutSettingsScreen.creditsKey), findsOneWidget);
       expect(find.textContaining('GridView synthetic fixture'), findsOneWidget);
     });
 
-    testWidgets('an empty register renders the empty state, not a credit', (
+    testWidgets('an empty register renders no credit section at all', (
       WidgetTester tester,
     ) async {
       await pumpApp(
         tester,
-        initialLocation: '/settings/acknowledgements',
+        initialLocation: '/settings/about',
         surfaceSize: _surface,
       );
-      await scrollToKey(
-        tester,
-        AcknowledgementsScreen,
-        AcknowledgementsScreen.emptyKey,
-      );
-      expect(find.byKey(AcknowledgementsScreen.emptyKey), findsOneWidget);
-      expect(find.byKey(AcknowledgementsScreen.creditsKey), findsNothing);
+      await tester.pumpAndSettle();
+      expect(find.byKey(AboutSettingsScreen.creditsKey), findsNothing);
+      expect(find.text('Images'), findsNothing);
+      expect(find.text('No attributions are stored yet.'), findsNothing);
     });
 
     testWidgets('several credits are all shown, in order', (
@@ -305,7 +308,7 @@ void main() {
     ) async {
       await pumpApp(
         tester,
-        initialLocation: '/settings/acknowledgements',
+        initialLocation: '/settings/about',
         surfaceSize: _surface,
         mediaAttributions: const <MediaAttribution>[
           MediaAttribution(
@@ -321,8 +324,8 @@ void main() {
       );
       await scrollToKey(
         tester,
-        AcknowledgementsScreen,
-        AcknowledgementsScreen.creditsKey,
+        AboutSettingsScreen,
+        AboutSettingsScreen.creditsKey,
       );
 
       expect(find.textContaining('Alpha rights holder'), findsOneWidget);
@@ -335,7 +338,7 @@ void main() {
     ) async {
       await pumpApp(
         tester,
-        initialLocation: '/settings/acknowledgements',
+        initialLocation: '/settings/about',
         surfaceSize: _surface,
         mediaAttributions: const <MediaAttribution>[
           MediaAttribution(
@@ -346,8 +349,8 @@ void main() {
       );
       await scrollToKey(
         tester,
-        AcknowledgementsScreen,
-        AcknowledgementsScreen.creditsKey,
+        AboutSettingsScreen,
+        AboutSettingsScreen.creditsKey,
       );
 
       // The label is a localized category, never an identifier.

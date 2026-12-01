@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -38,7 +37,6 @@ class ExploreStatusFacts {
     this.refreshing = false,
     this.failed = false,
     this.stale = false,
-    this.lastSuccessAt,
   });
 
   /// The facts of [state]. Loading and first-load error states carry none:
@@ -49,25 +47,21 @@ class ExploreStatusFacts {
           :final bool refreshing,
           :final ExploreFailure? refreshError,
           :final bool isStale,
-          :final DateTime? lastSuccessAt,
         ) =>
           ExploreStatusFacts(
             refreshing: refreshing,
             failed: refreshError != null,
             stale: isStale,
-            lastSuccessAt: lastSuccessAt,
           ),
         ExploreCollectionEmpty<C>(
           :final bool refreshing,
           :final ExploreFailure? refreshError,
           :final bool isStale,
-          :final DateTime? lastSuccessAt,
         ) =>
           ExploreStatusFacts(
             refreshing: refreshing,
             failed: refreshError != null,
             stale: isStale,
-            lastSuccessAt: lastSuccessAt,
           ),
         _ => const ExploreStatusFacts(),
       };
@@ -79,20 +73,15 @@ class ExploreStatusFacts {
   /// bootstrap only has no freshness of its own and is never called stale.
   final bool stale;
 
-  /// This resource's **own** last successful check, or `null` when it has
-  /// none (a bootstrap-materialized collection claims no check time).
-  final DateTime? lastSuccessAt;
-
   @override
   bool operator ==(Object other) =>
       other is ExploreStatusFacts &&
       other.refreshing == refreshing &&
       other.failed == failed &&
-      other.stale == stale &&
-      other.lastSuccessAt == lastSuccessAt;
+      other.stale == stale;
 
   @override
-  int get hashCode => Object.hash(refreshing, failed, stale, lastSuccessAt);
+  int get hashCode => Object.hash(refreshing, failed, stale);
 }
 
 /// The selected collection's notices (N-1, N-2, VS-4; DD EF-2).
@@ -128,17 +117,12 @@ List<ExploreNoticeSpec> exploreNotices(
 }
 
 /// The selected collection's status at the start of its own scrolling list
-/// (DD EF-1, the Explore application of the SF-1 principle): the
-/// last-successful-check caption, the thin progress line while that
+/// (DD EF-1, the Explore application of the SF-1 principle): the thin progress line while that
 /// collection refreshes, the sample-data banner in a fixture build, then its
 /// notices. Nothing when none applies. It scrolls with the rows and precedes
 /// them in reading order; only the title, season and selector are pinned.
 ///
-/// The caption reads "Last successful check: HH:mm" only from the selected
-/// resource's **own** `lastSuccessAt`: never another category's, Home's,
-/// Calendar's or Standings', and never a bootstrap time. While a refresh runs
-/// it keeps the previous successful time (the progress line says a check is
-/// running); Explore has no "Refreshing…" key of its own.
+/// No last-check time is shown; the progress line says a check is running.
 class ExploreStatus extends StatelessWidget {
   const ExploreStatus({super.key, required this.facts, required this.showMock});
 
@@ -148,27 +132,8 @@ class ExploreStatus extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
     final List<ExploreNoticeSpec> notices = exploreNotices(facts, l10n);
-    final DateTime? checked = facts.lastSuccessAt;
     final List<Widget> children = <Widget>[
-      if (checked != null)
-        Semantics(
-          container: true,
-          child: Text(
-            l10n.lastUpdatedLabel(
-              DateFormat.Hm(
-                Localizations.localeOf(context).languageCode,
-              ).format(checked.toLocal()),
-            ),
-            key: const ValueKey<String>('explore-freshness'),
-            style: GvPrimerTypography.archivo(
-              size: 13,
-              weight: 400,
-              height: 1.35,
-            ).copyWith(color: roles.text.secondary),
-          ),
-        ),
       if (facts.refreshing) const ExploreProgressLine(),
       if (showMock) const MockDataBanner(),
       for (final ExploreNoticeSpec notice in notices)

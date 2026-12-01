@@ -1,9 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../home/presentation/widgets/home_card_style.dart'
+    show homeCardRadius, homePanelDecoration;
 
 /// One inline championship statistic (`.ch__more`): "Wins 7".
 @immutable
@@ -14,17 +14,7 @@ class DriverInlineStat {
   final String value;
 }
 
-/// The Driver Detail championship block (`dd.css` `.ch`, D10–D14, D24): the
-/// shared stat strip in its Driver style (position | 2px 12° seam | points;
-/// "Unranked" as a word), wins and podiums as a ruled inline line, the
-/// provisional chip, and the ruled destination row to the exact-season
-/// Drivers' Standings.
-///
-/// Vertical rhythm reproduces the prototype's CSS, margins included: 14px
-/// above the block, the strip's 1em `<dl>` margin above and below it (15px
-/// at 100%, 30px at 200%) collapsing with the next element's own top margin
-/// (inline line 18, chip 14, link row 16). Each part is omitted when its
-/// data is absent; a confirmed zero is kept.
+/// Season standings, optional statistics and the exact-season table link.
 class DriverChampionship extends StatelessWidget {
   const DriverChampionship({
     super.key,
@@ -46,53 +36,55 @@ class DriverChampionship extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double em = GvPrimerLayout.containerEm(
-      MediaQuery.textScalerOf(context),
-      1,
-    );
-    // The strip's bottom margin collapses with the first following element.
-    double after(double ownTop) => math.max(em, ownTop);
-    final List<Widget> tail = <Widget>[
-      if (more.isNotEmpty) ...<Widget>[
-        SizedBox(height: after(18)),
-        _InlineStats(stats: more),
-      ],
-      if (provisionalLabel != null) ...<Widget>[
-        SizedBox(height: more.isEmpty ? after(14) : 14),
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: GvPrimerLayout.gutter,
-          ),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: GvPrimerStatusChip(
-              label: provisionalLabel!,
-              kind: GvPrimerChipKind.known,
-            ),
-          ),
-        ),
-      ],
-      SizedBox(
-        height: more.isEmpty && provisionalLabel == null ? after(16) : 16,
+    final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        GvPrimerLayout.gutter,
+        12,
+        GvPrimerLayout.gutter,
+        0,
       ),
-      GvPrimerLinkRow(label: standingsLabel, onActivate: onOpenStandings),
-    ];
-    return Column(
-      key: const ValueKey<String>('driver-championship'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        SizedBox(height: 14 + em),
-        Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: GvPrimerLayout.gutter,
-          ),
-          child: GvPrimerStatStrip(
-            stats: stats,
-            style: GvPrimerStatStripStyle.driver,
+      child: ClipRRect(
+        borderRadius: homeCardRadius,
+        child: DecoratedBox(
+          decoration: homePanelDecoration(roles),
+          child: Column(
+            key: const ValueKey<String>('driver-championship'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                child: GvPrimerStatStrip(
+                  stats: stats,
+                  style: GvPrimerStatStripStyle.driver,
+                  fitContent: true,
+                  // Positions 1-22 keep the seam and points in one place.
+                  leadFigureSample: '88',
+                ),
+              ),
+              if (more.isNotEmpty) _InlineStats(stats: more),
+              if (provisionalLabel case final String label)
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 12),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: GvPrimerStatusChip(
+                      label: label,
+                      kind: GvPrimerChipKind.known,
+                    ),
+                  ),
+                ),
+              GvPrimerLinkRow(
+                label: standingsLabel,
+                onActivate: onOpenStandings,
+              ),
+            ],
           ),
         ),
-        ...tail,
-      ],
+      ),
     );
   }
 }
@@ -133,8 +125,7 @@ class _InlineStats extends StatelessWidget {
           border: Border(top: BorderSide(color: roles.line.subtle)),
         ),
         child: Padding(
-          // 12px under the 1px hairline.
-          padding: const EdgeInsets.only(top: 13),
+          padding: const EdgeInsets.symmetric(vertical: 10),
           child: Wrap(
             spacing: 28,
             runSpacing: 6,

@@ -84,7 +84,7 @@ class ResultsDao extends DatabaseAccessor<GridViewDatabase>
       raceResults,
     )..where((RaceResults r) => r.id.equals(id))).getSingleOrNull();
     if (row == null) return null;
-    return _resultFrom(row, await _entriesFor(id));
+    return _resultFrom(row, await _entriesFor(id, row.season));
   }
 
   Future<List<RaceResult>> resultsForGrandPrix(String grandPrixId) async {
@@ -97,7 +97,7 @@ class ResultsDao extends DatabaseAccessor<GridViewDatabase>
             .get();
     final List<RaceResult> results = <RaceResult>[];
     for (final RaceResultRow row in rows) {
-      results.add(_resultFrom(row, await _entriesFor(row.id)));
+      results.add(_resultFrom(row, await _entriesFor(row.id, row.season)));
     }
     return results;
   }
@@ -117,7 +117,7 @@ class ResultsDao extends DatabaseAccessor<GridViewDatabase>
             .get();
     final List<RaceResult> results = <RaceResult>[];
     for (final RaceResultRow row in rows) {
-      results.add(_resultFrom(row, await _entriesFor(row.id)));
+      results.add(_resultFrom(row, await _entriesFor(row.id, row.season)));
     }
     return results;
   }
@@ -148,7 +148,7 @@ class ResultsDao extends DatabaseAccessor<GridViewDatabase>
         .asyncMap((_) => read());
   }
 
-  Future<List<RaceResultEntry>> _entriesFor(String resultId) async {
+  Future<List<RaceResultEntry>> _entriesFor(String resultId, int season) async {
     final List<RaceResultEntryRow> rows =
         await (select(raceResultEntries)
               ..where((RaceResultEntries e) => e.raceResultId.equals(resultId))
@@ -186,6 +186,21 @@ class ResultsDao extends DatabaseAccessor<GridViewDatabase>
       for (final ConstructorRow c in constructorRows)
         if (resolvedDisplayName(c.name) case final String name) c.id: name,
     };
+    // The team colour of the classification's own season (its branding), with
+    // the stable identity's colour as the fallback. Read-only, like the names.
+    final Map<String, String?> seasonColors = <String, String?>{
+      for (final ConstructorSeasonEntryRow e
+          in await (select(attachedDatabase.constructorSeasonEntries)..where(
+                (ConstructorSeasonEntries e) =>
+                    e.season.equals(season) &
+                    e.constructorId.isIn(constructorNames.keys.toSet()),
+              ))
+              .get())
+        e.constructorId: e.colorPrimary,
+    };
+    final Map<String, String?> identityColors = <String, String?>{
+      for (final ConstructorRow c in constructorRows) c.id: c.colorPrimary,
+    };
 
     return rows
         .map(
@@ -193,6 +208,9 @@ class ResultsDao extends DatabaseAccessor<GridViewDatabase>
             r,
             driverName: driverNames[r.driverId],
             constructorName: constructorNames[r.constructorId],
+            constructorColor:
+                seasonColors[r.constructorId] ??
+                identityColors[r.constructorId],
           ),
         )
         .toList(growable: false);
@@ -281,11 +299,13 @@ class ResultsDao extends DatabaseAccessor<GridViewDatabase>
     RaceResultEntryRow r, {
     String? driverName,
     String? constructorName,
+    String? constructorColor,
   }) => RaceResultEntry(
     driverId: r.driverId,
     constructorId: r.constructorId,
     driverName: driverName,
     constructorName: constructorName,
+    constructorColor: constructorColor,
     position: r.position,
     gridPosition: r.gridPosition,
     points: r.points,

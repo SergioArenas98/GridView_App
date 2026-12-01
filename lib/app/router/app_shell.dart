@@ -60,7 +60,7 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     return Scaffold(
-      backgroundColor: context.gvPrimer.surface.page,
+      backgroundColor: GvAppSurfaces.page(context.gvPrimer),
       body: widget.navigationShell,
       bottomNavigationBar: GvPrimerBottomNav(
         selectedIndex: widget.navigationShell.currentIndex,
@@ -71,18 +71,11 @@ class _AppShellState extends State<AppShell> {
             label: l10n.navCalendar,
             icon: Icons.calendar_month_outlined,
           ),
-          // Standings and Explore carry the selected-label fallback of their
-          // prototypes (S-3); Home and Calendar keep the regular label.
           GvPrimerNavItem(
             label: l10n.navStandings,
             glyph: GvPrimerGlyph.standings,
-            selectedLabelFallback: true,
           ),
-          GvPrimerNavItem(
-            label: l10n.navExplore,
-            icon: Icons.explore_outlined,
-            selectedLabelFallback: true,
-          ),
+          GvPrimerNavItem(label: l10n.navExplore, icon: Icons.explore_outlined),
         ],
       ),
     );

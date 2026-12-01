@@ -8,6 +8,8 @@ import '../../../core/media/media_image_loader.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../calendar/presentation/calendar_screen.dart'
+    show calendarCircuitArtProvider;
 import '../../shared/application/entity_detail_scope.dart';
 import '../../shared/application/entity_detail_state.dart';
 import '../../shared/domain/entities/circuit.dart';
@@ -15,12 +17,12 @@ import '../../shared/domain/entities/entity_profile.dart';
 import '../../shared/domain/entities/enums.dart';
 import '../../shared/domain/entities/season_card.dart';
 import '../../shared/domain/media/media_presentation.dart';
-import '../../shared/domain/media/media_slot_policy.dart';
 import '../../shared/domain/media/media_variant_selector.dart';
 import '../../shared/presentation/domain_status.dart';
 import '../../shared/presentation/entity_formatting.dart';
 import '../../shared/presentation/media_slot.dart';
 import '../../shared/presentation/primer_status_kinds.dart';
+import '../../shared/presentation/season_media_art.dart';
 import '../../shared/presentation/widgets/primer_detail_app_bar.dart';
 import '../../shared/presentation/widgets/primer_detail_notices.dart';
 import '../../shared/presentation/widgets/primer_detail_states.dart';
@@ -32,9 +34,7 @@ import 'widgets/circuit_facts.dart';
 import 'widgets/circuit_records.dart';
 import 'widgets/circuit_sheet.dart';
 
-/// Circuit detail for one exact season, in Primer V2 (Step 55C.11; Dark and
-/// Light; frozen reference `light-rollout-b2/cd-*`, the 54A dashed
-/// unknown-format correction, VS-4 notice icons, PD-13a–c).
+/// Stable circuit details and the related Grand Prix for the resolved season.
 ///
 /// Circuit identity is **stable** and season-independent; only the related
 /// Grand Prix is season-specific. Event properties — the race distance and
@@ -82,7 +82,7 @@ class CircuitDetailScreen extends ConsumerWidget {
         ref.read(circuitDetailControllerProvider(scope).notifier).retry();
 
     return Scaffold(
-      backgroundColor: context.gvPrimer.surface.page,
+      backgroundColor: GvAppSurfaces.page(context.gvPrimer),
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -117,9 +117,12 @@ class CircuitDetailScreen extends ConsumerWidget {
                     retryLabel: l10n.retry,
                     onRetry: retry,
                   ),
-                final EntityDetailReady<CircuitProfile> ready => _CircuitBody(
-                  ready: ready,
-                  association: association,
+                final EntityDetailReady<CircuitProfile> ready => Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 640),
+                    child: _CircuitBody(ready: ready, association: association),
+                  ),
                 ),
               },
             ),
@@ -130,10 +133,7 @@ class CircuitDetailScreen extends ConsumerWidget {
   }
 }
 
-/// The ready profile: notices, the circuit sheet, then Lap record and This
-/// season's Grand Prix, 32px apart, ending 32px above the bottom inset. One
-/// primary scrollable.
-class _CircuitBody extends StatelessWidget {
+class _CircuitBody extends ConsumerWidget {
   const _CircuitBody({required this.ready, required this.association});
 
   final EntityDetailReady<CircuitProfile> ready;
@@ -142,11 +142,32 @@ class _CircuitBody extends StatelessWidget {
   final CircuitEventAssociation association;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final String locale = Localizations.localeOf(context).toString();
     final EntityFormatter fmt = EntityFormatter(locale, l10n);
     final CircuitProfile profile = ready.profile;
+    final CircuitFactsData? facts = _facts(l10n, fmt, locale, profile);
+    final RelatedGrandPrixSummary? event = profile.relatedGrandPrix;
+    final MediaImageRequest? reviewLayout =
+        event == null || event.season != ready.season
+        ? null
+        : ref.watch(calendarCircuitArtProvider)[(
+            season: ready.season,
+            round: event.round,
+            circuitId: profile.circuitId,
+          )];
+    // The catalog layout of the exact edition the screen relates to. With no
+    // related Grand Prix in this season there is no edition context: the
+    // existing placeholder, never another edition's layout.
+    final MediaPresentation? catalogLayout =
+        event == null || event.season != ready.season
+        ? null
+        : catalogGrandPrixLayout(
+            watchSeasonMediaCatalog(ref, ready.season),
+            round: event.round,
+            circuitId: profile.circuitId,
+          );
     return ListView(
       key: const ValueKey<String>('circuit-detail-list'),
       padding: EdgeInsets.only(
@@ -165,44 +186,40 @@ class _CircuitBody extends StatelessWidget {
             profile.circuit.locality,
             profile.circuit.country,
           ], separator: ', '),
-          media: (BuildContext context, double width) =>
-              _media(context, l10n, profile, width),
-          facts: _facts(l10n, fmt, locale, profile),
+          layoutLabel: l10n.circuitLayoutImage(profile.circuit.name),
+          // A season-matched layout is season context, captioned as such.
+          layoutCaption: reviewLayout != null || catalogLayout != null
+              ? l10n.seasonLabel('${ready.season}')
+              : null,
+          layout: (BuildContext context, double width) =>
+              reviewLayout ??
+              seasonArtRequest(
+                context,
+                catalogLayout,
+                role: MediaDisplayRole.detail,
+                logicalWidth: width,
+              ) ??
+              _layout(context, profile, width),
         ),
+        if (facts != null) CircuitFacts(data: facts),
         ..._lapRecord(l10n, fmt, profile),
         ..._related(context, l10n, fmt, profile),
       ],
     );
   }
 
-  /// The circuit's own media, only when an asset is selected
-  /// (`MediaSlotPolicy.circuitLayout`: layout diagram, then hero, then
-  /// thumbnail). A layout diagram is informative and labelled with the
-  /// circuit's name; a photograph is decorative. Never the media id, the
-  /// category token or the URL.
-  static CircuitSheetMedia? _media(
+  /// Only the circuit owner's published layout category can fill the map slot.
+  static MediaImageRequest? _layout(
     BuildContext context,
-    AppLocalizations l10n,
     CircuitProfile profile,
     double width,
-  ) {
-    final MediaPresentation? asset = profile.media.preferred(
-      MediaSlotPolicy.circuitLayout,
-    );
-    if (asset == null) return null;
-    final MediaImageRequest? request = requestForAsset(
-      context,
-      asset: asset,
-      role: MediaDisplayRole.detail,
-      logicalWidth: width,
-    );
-    return CircuitSheetMedia(
-      request: request,
-      semanticLabel: asset.category == MediaCategory.circuitLayout
-          ? l10n.circuitLayoutImage(profile.circuit.name)
-          : null,
-    );
-  }
+  ) => resolveMediaSlot(
+    context,
+    media: profile.media,
+    preference: const <MediaCategory>[MediaCategory.circuitLayout],
+    role: MediaDisplayRole.detail,
+    logicalWidth: width,
+  );
 
   /// The physical facts, only when at least one is present
   /// (`hasPhysicalFacts`), never with a false zero. A null direction is

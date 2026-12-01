@@ -44,27 +44,46 @@ void main() {
       );
 
       for (final bool reduced in <bool>[true, false]) {
-        testWidgets('the selector animates nothing, '
-            '${reduced ? 'with' : 'without'} reduced motion', (
-          WidgetTester tester,
-        ) async {
-          await pumpApp(
-            tester,
-            initialLocation: location,
-            surfaceSize: tall,
-            disableAnimations: reduced,
-          );
-          expect(
-            find.descendant(
-              of: find.byType(GvPrimerSegmentedControl),
-              matching: find.byWidgetPredicate(
-                (Widget w) =>
-                    w is ImplicitlyAnimatedWidget || w is AnimatedWidget,
-              ),
-            ),
-            findsNothing,
-          );
-        });
+        testWidgets(
+          'the selector plate ${reduced ? 'lands at once' : 'slides'}, '
+          '${reduced ? 'with' : 'without'} reduced motion',
+          (WidgetTester tester) async {
+            await pumpApp(
+              tester,
+              initialLocation: location,
+              surfaceSize: tall,
+              disableAnimations: reduced,
+            );
+            final Iterable<ImplicitlyAnimatedWidget> animated = tester
+                .widgetList<ImplicitlyAnimatedWidget>(
+                  find.descendant(
+                    of: find.byType(GvPrimerSegmentedControl),
+                    matching: find.byWidgetPredicate(
+                      (Widget w) => w is ImplicitlyAnimatedWidget,
+                    ),
+                  ),
+                );
+            expect(animated, isNotEmpty, reason: 'the plate and the labels');
+            if (reduced) {
+              // Every transition has no duration: state changes, nothing moves.
+              expect(
+                animated.every(
+                  (ImplicitlyAnimatedWidget w) => w.duration == Duration.zero,
+                ),
+                isTrue,
+              );
+            } else {
+              // The plate slides on the shared 200 ms selection token.
+              expect(
+                animated.any(
+                  (ImplicitlyAnimatedWidget w) =>
+                      w.duration == const Duration(milliseconds: 200),
+                ),
+                isTrue,
+              );
+            }
+          },
+        );
       }
 
       testWidgets('a selection change has no intermediate state under reduced '

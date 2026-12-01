@@ -9,9 +9,11 @@ import 'package:gridview/core/preferences/preference_values.dart';
 import 'package:gridview/core/widgets/widgets.dart';
 import 'package:gridview/features/calendar/presentation/calendar_screen.dart';
 import 'package:gridview/features/calendar/presentation/grand_prix_detail_screen.dart';
+import 'package:gridview/features/calendar/presentation/widgets/calendar_event_row.dart';
 import 'package:gridview/features/calendar/presentation/widgets/calendar_header.dart';
 import 'package:gridview/features/calendar/presentation/widgets/calendar_scroll_anchor.dart';
 import 'package:gridview/features/calendar/presentation/widgets/calendar_status_block.dart';
+import 'package:gridview/features/shared/domain/entities/calendar_entry.dart';
 import 'package:gridview/features/shared/domain/entities/sync_state.dart';
 import 'package:gridview/features/shared/presentation/widgets/mock_data_banner.dart';
 import 'package:gridview/features/sync/application/sync_providers.dart';
@@ -42,7 +44,16 @@ FakeRaceWeekendRepository _repository() => FakeRaceWeekendRepository(
   // Home is the starting tab of the "already failed" openings and a tab-switch
   // stop, so it needs its dashboard to settle.
   dashboard: homeDashboardFixture(),
-  calendar: (int season) => calendarFixture(season: season),
+  // Leave room to scroll at normal scale with the compact Calendar cards.
+  calendar: (int season) => <CalendarEntry>[
+    ...calendarFixture(season: season),
+    for (int round = 16; round <= 19; round++)
+      calendarEntry(
+        season: season,
+        round: round,
+        name: 'Round $round Grand Prix',
+      ),
+  ],
   grandPrix: (int season, int round) => grandPrixDetailFixture(season, round),
 );
 
@@ -186,7 +197,7 @@ void _expectFullyVisible(WidgetTester tester, Finder finder, String reason) {
 
 /// The current or next Grand Prix (the one highlighted race row).
 final Finder _nextRow = find.byWidgetPredicate(
-  (Widget w) => w is GvPrimerRaceRow && w.highlighted,
+  (Widget w) => w is CalendarEventRow && w.emphasis != CalendarRowEmphasis.none,
 );
 
 Finder get _notice => find.byType(GvPrimerNotice);
@@ -276,14 +287,15 @@ void main() {
         'leave the notice out of view, never to the bare top', (
       WidgetTester tester,
     ) async {
-      // 320 @200% with the caption and the sample-data banner above the
-      // notice: at the top of the content the notice is cut off by the bottom
-      // navigation, so offset zero is not enough. Spanish since Step 55C.15:
+      // 320 @200% (a 560 tall screen, so the single-row navigation still
+      // leaves the notice cut off) with the caption and the sample-data
+      // banner above the notice: at the top of the content the notice is cut
+      // off by the bottom navigation, so offset zero is not enough. Spanish since Step 55C.15:
       // with the real Archivo metrics the English notice already fits at the
       // top, so it would no longer exercise this path.
       await _pump(
         tester,
-        surfaceSize: const Size(320, 693),
+        surfaceSize: const Size(320, 560),
         textScale: 2,
         stale: true,
         mockData: true,

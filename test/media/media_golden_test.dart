@@ -7,7 +7,7 @@ import 'package:gridview/core/media/media_image_loader.dart';
 import 'package:gridview/core/media/media_load_outcome.dart';
 import 'package:gridview/core/preferences/preference_values.dart';
 import 'package:gridview/features/explore/presentation/explore_screen.dart';
-import 'package:gridview/features/settings/presentation/acknowledgements_screen.dart';
+import 'package:gridview/features/settings/presentation/about_screen.dart';
 import 'package:gridview/features/shared/domain/entities/enums.dart';
 import 'package:gridview/features/shared/domain/entities/media.dart';
 import 'package:gridview/features/shared/domain/entities/season_card.dart';
@@ -361,13 +361,13 @@ void main() {
     });
   });
 
-  group('acknowledgements', () {
-    testWidgets('golden: acknowledgements with media credits', (
+  group('app information', () {
+    testWidgets('golden: app information with media credits', (
       WidgetTester tester,
     ) async {
       await pumpApp(
         tester,
-        initialLocation: '/settings/acknowledgements',
+        initialLocation: '/settings/about',
         surfaceSize: _device,
         clock: _clock,
         platformBrightness: Brightness.dark,
@@ -389,8 +389,8 @@ void main() {
       // about the credits, so it is taken with them in view.
       await scrollToKey(
         tester,
-        AcknowledgementsScreen,
-        AcknowledgementsScreen.creditsKey,
+        AboutSettingsScreen,
+        AboutSettingsScreen.creditsKey,
       );
       // Captured from the app root, as the Settings goldens are, so the image
       // is rendered at the test view's 3x density (1170 x 2532) instead of a
@@ -399,12 +399,12 @@ void main() {
       // test-stability correction). The screen fills the whole 390 x 844dp
       // window, so the captured layout is the screen's own.
       expect(
-        tester.getRect(find.byType(AcknowledgementsScreen)),
+        tester.getRect(find.byType(AboutSettingsScreen)),
         Offset.zero & _device,
       );
       await expectLater(
         find.byType(MaterialApp),
-        matchesGoldenFile('goldens/acknowledgements_with_credits.png'),
+        matchesGoldenFile('goldens/about_with_credits.png'),
       );
     });
   });

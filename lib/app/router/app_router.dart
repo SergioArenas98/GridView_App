@@ -9,10 +9,10 @@ import '../../features/drivers/presentation/driver_detail_screen.dart';
 import '../../features/explore/application/explore_state.dart';
 import '../../features/explore/presentation/explore_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
-import '../../features/settings/presentation/acknowledgements_screen.dart';
-import '../../features/settings/presentation/information_screens.dart';
+import '../../features/settings/presentation/about_screen.dart';
 import '../../features/settings/presentation/preference_screens.dart';
 import '../../features/settings/presentation/settings_screen.dart';
+import '../../features/settings/presentation/whats_new_screen.dart';
 import '../../features/shared/presentation/not_found_screen.dart';
 import '../../features/standings/application/standings_state.dart';
 import '../../features/standings/presentation/standings_screen.dart';
@@ -281,22 +281,28 @@ GoRouter buildGridViewRouter({String initialLocation = RoutePaths.home}) {
             builder: (_, _) => const TimeDisplaySettingsScreen(),
           ),
           GoRoute(
-            path: RoutePaths.settingsDataRelative,
-            name: RouteNames.settingsData,
+            path: RoutePaths.settingsWhatsNewRelative,
+            name: RouteNames.settingsWhatsNew,
             parentNavigatorKey: rootNavigatorKey,
-            builder: (_, _) => const DataSettingsScreen(),
+            builder: (_, _) => const WhatsNewScreen(),
+          ),
+          // Retired screens. Their credits moved into App information; the
+          // others have no successor. An old link lands somewhere sensible
+          // instead of on the not-found page.
+          GoRoute(
+            path: 'acknowledgements',
+            parentNavigatorKey: rootNavigatorKey,
+            redirect: (_, _) => RoutePaths.settingsAbout,
           ),
           GoRoute(
-            path: RoutePaths.settingsAcknowledgementsRelative,
-            name: RouteNames.settingsAcknowledgements,
+            path: 'data',
             parentNavigatorKey: rootNavigatorKey,
-            builder: (_, _) => const AcknowledgementsScreen(),
+            redirect: (_, _) => RoutePaths.settingsWhatsNew,
           ),
           GoRoute(
-            path: RoutePaths.settingsPrivacyRelative,
-            name: RouteNames.settingsPrivacy,
+            path: 'privacy',
             parentNavigatorKey: rootNavigatorKey,
-            builder: (_, _) => const PrivacySettingsScreen(),
+            redirect: (_, _) => RoutePaths.settings,
           ),
           GoRoute(
             path: RoutePaths.settingsAboutRelative,

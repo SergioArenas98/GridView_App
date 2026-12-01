@@ -122,7 +122,7 @@ void main() {
         initialLocation: '/explore/teams',
         surfaceSize: _tallSurface,
       );
-      expect(find.text('BWT Alpine Formula One Team'), findsOneWidget);
+      expect(find.text('Alpine'), findsOneWidget);
       expect(find.text('Max Verstappen'), findsNothing);
     });
 
@@ -362,7 +362,7 @@ void main() {
         ),
       );
       // Teams has content even though Drivers is unmaterialized.
-      expect(find.text('BWT Alpine Formula One Team'), findsOneWidget);
+      expect(find.text('Alpine'), findsOneWidget);
       expect(find.text("Can't load the drivers"), findsNothing);
     });
   });
@@ -546,7 +546,7 @@ void main() {
         initialLocation: '/explore/teams',
         surfaceSize: _tallSurface,
       );
-      await tester.tap(find.text('BWT Alpine Formula One Team'));
+      await tester.tap(find.text('Alpine'));
       await tester.pumpAndSettle();
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
     });

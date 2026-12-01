@@ -1,413 +1,343 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../../../../core/media/media_image_loader.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../home/presentation/widgets/home_card_style.dart';
+import '../../../standings/presentation/widgets/standings_card_frame.dart';
 
-/// One labelled value of an Explore row's data line ("Position" / "2").
-@immutable
-class ExploreDatum {
-  const ExploreDatum(this.label, this.value);
+enum ExploreCardKind {
+  driver(height: 132, artSize: Size(154, 154), artFraction: 0.43),
+  team(height: 142, artSize: Size(208, 85), artFraction: 0.58),
+  circuit(height: 130, artSize: Size(154, 88), artFraction: 0.43);
 
-  final String label;
-  final String value;
+  const ExploreCardKind({
+    required this.height,
+    required this.artSize,
+    required this.artFraction,
+  });
 
-  @override
-  bool operator ==(Object other) =>
-      other is ExploreDatum && other.label == label && other.value == value;
-
-  @override
-  int get hashCode => Object.hash(label, value);
-
-  @override
-  String toString() => 'ExploreDatum($label, $value)';
+  final double height;
+  final Size artSize;
+  final double artFraction;
 }
 
-/// Which identity figure a row carries on its right-hand rail.
-enum ExploreFigureKind {
-  /// The driver's race number with the short code under it (`.ent__fig`,
-  /// 28px capped 32, `wdth` 118). At large text it leads the row, inline.
-  driver,
-
-  /// The circuit's length with its unit (`.ent--circuit .ent__fig-num`, 24px
-  /// capped 30, `wdth` 106). At large text it follows the details, inline.
-  circuit,
-}
-
-/// The Explore entity row (EX-02 Alternative B,
-/// `explore/comparison-missing-media/cue.html`; Light: LT-1 B Motorsport;
-/// tick: XT-3).
-///
-/// A reference-library line: identity (name, secondary lines, the team's
-/// line-up codes, the labelled data line), then an optional identity figure
-/// on a right-hand rail, then the row chevron (EX-02 element 2, PD-17). The
-/// whole row is one link whose accessible name is [semanticLabel]; every
-/// visible text is hidden from semantics so nothing is read twice.
-///
-/// - **No media column** ([media] `null`, the approved Alternative B): a 16px
-///   accent lane after the gutter holds the decorative team-colour tick, and
-///   every name starts on the same line whether or not a colour exists.
-/// - **Media column** ([media] non-null): the collection has at least one
-///   media reference, so every row reserves the same slot before anything
-///   loads and no load, failure or absence moves the text. The per-list
-///   media rule is still **Pending decision** (PD-16 / EXP-04); this keeps
-///   the existing Flutter slot (see `explore_cards.dart`).
-///
-/// At or below `20em` (300px at 100% text) the row stacks: a driver's number
-/// and code lead the row on one line, a circuit's length follows its
-/// details, the chevron sits at the top. Nothing is truncated: names wrap.
-class ExploreEntityRow extends StatelessWidget {
+/// The entity's whole-card link, with dedicated copy and illustration areas.
+class ExploreEntityRow extends StatefulWidget {
   const ExploreEntityRow({
     super.key,
     required this.name,
     required this.semanticLabel,
     required this.onOpen,
-    this.subLines = const <String>[],
-    this.codes,
-    this.data = const <ExploreDatum>[],
+    this.subtitle,
+    this.supportingText,
+    this.supportingLabel,
     this.figure,
-    this.figureCaption,
-    this.figureKind = ExploreFigureKind.driver,
+    this.kind = ExploreCardKind.driver,
     this.accent,
     this.media,
-    this.dividerAbove = false,
+    this.artLabel,
   });
 
   final String name;
-
-  /// Secondary lines under the name (`.ent__sub`), each its own line.
-  final List<String> subLines;
-
-  /// The team's line-up codes as one tracked line (`.ent__codes`).
-  final String? codes;
-
-  /// The labelled data line (`.ent__data`); empty for none.
-  final List<ExploreDatum> data;
-
-  /// The identity figure ("44", "5.793"), or `null` for none.
+  final String? subtitle;
+  final String? supportingText;
+  final String? supportingLabel;
   final String? figure;
-
-  /// The caption under (or, at large text, after) the figure ("HAM", "km").
-  final String? figureCaption;
-  final ExploreFigureKind figureKind;
-
-  /// The supplied team colour, drawn as the 12° tick; `null` draws none.
+  final ExploreCardKind kind;
   final Color? accent;
-
-  /// The list's image slot for this row, or `null` when the list has no
-  /// media column.
-  final Widget? media;
-
+  final MediaImageRequest? media;
   final String semanticLabel;
+  final String? artLabel;
+  final VoidCallback onOpen;
 
-  /// Opens the entity; `null` disables the row.
-  final VoidCallback? onOpen;
+  static const double textInset = 15;
+  static const double endInset = 12;
+  static const double arrowWidth = 25;
 
-  /// Draws the hairline above the row (every row but the first).
-  final bool dividerAbove;
+  @override
+  State<ExploreEntityRow> createState() => _ExploreEntityRowState();
+}
 
-  /// The accent lane between the gutter and the text (no media column).
-  static const double lane = 16;
+class _ExploreEntityRowState extends State<ExploreEntityRow> {
+  bool _artVisible = false;
 
-  /// The existing Flutter row image slot (media column only).
-  static const double mediaSlot = 40;
-  static const double mediaGap = 14;
+  @override
+  void didUpdateWidget(ExploreEntityRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.media?.cacheKey != widget.media?.cacheKey) {
+      _artVisible = false;
+    }
+  }
 
-  /// Gap between the identity, the figure and the chevron.
-  static const double columnGap = 16;
-
-  /// The team tick: 3px (XT-3), 40px long, 18px from the row top.
-  static const double tickTop = 18;
-  static const double tickLength = 40;
-
-  /// The narrow layout applies at or below this container width in `em`.
-  static const double narrowEm = 20;
-
-  /// Where the text column (and the hairline) starts.
-  double get textStart => media == null
-      ? GvPrimerLayout.gutter + lane
-      : GvPrimerLayout.gutter + mediaSlot + mediaGap;
-
-  /// Where the tick starts: in the lane, or in the gutter beside the slot.
-  double get tickStart => media == null ? GvPrimerLayout.gutter : 6;
-
-  static final String _noBreakSpace = String.fromCharCode(0x00A0);
-
-  /// [text] with its spaces made unbreakable (a date, a datum value).
-  static String keepTogether(String text) =>
-      text.replaceAll(' ', _noBreakSpace);
+  void _reportArtwork(bool available) {
+    if (_artVisible != available) setState(() => _artVisible = available);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final TextScaler scaler = MediaQuery.textScalerOf(context);
-        final bool narrow =
-            constraints.maxWidth <=
-            GvPrimerLayout.containerEm(scaler, narrowEm);
-        final Color? colour = accent;
-        return Stack(
+    final GvPrimerRoles roles = context.gvPrimer;
+    final ExploreCardKind kind = widget.kind;
+    final StandingsCardPalette palette = StandingsCardPalette(
+      roles,
+      widget.accent ??
+          (kind == ExploreCardKind.circuit ? const Color(0xFF597D9F) : null),
+    );
+    final String? artLabel = _artVisible ? widget.artLabel : null;
+    return GvPrimerFocusTarget(
+      semanticLabel: artLabel == null
+          ? widget.semanticLabel
+          : '${widget.semanticLabel}, $artLabel',
+      role: GvPrimerTargetRole.link,
+      onActivate: widget.onOpen,
+      geometry: const GvPrimerFocusGeometry(offset: -3, radius: 12),
+      ringColor: roles.text.primary,
+      child: ExcludeSemantics(
+        child: StandingsLiverySurface(
+          palette: palette,
+          focalPoint: switch (kind) {
+            ExploreCardKind.driver => const Alignment(0.55, 0.24),
+            ExploreCardKind.team => const Alignment(0.46, 0.47),
+            ExploreCardKind.circuit => const Alignment(0.61, 0.23),
+          },
+          focalGlowStrength: _artVisible ? 0.94 : 0.52,
+          child: LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final double width = constraints.maxWidth;
+              final bool stacked =
+                  width < 292 ||
+                  MediaQuery.textScalerOf(context).scale(23) > 33;
+              final double artWidth = math.min(
+                kind.artSize.width,
+                width * kind.artFraction,
+              );
+              final double artHeight = kind == ExploreCardKind.driver
+                  ? math.min(artWidth, stacked ? 100 : kind.height - 5)
+                  : artWidth / kind.artSize.aspectRatio;
+              final double artEnd = kind == ExploreCardKind.driver
+                  ? 24
+                  : ExploreEntityRow.endInset;
+              final double artBottom = switch (kind) {
+                ExploreCardKind.driver => 0,
+                ExploreCardKind.team => 8,
+                ExploreCardKind.circuit => 6,
+              };
+              final Widget title = Text(
+                widget.name,
+                key: const ValueKey<String>('explore-row-name'),
+                style: GvPrimerTypography.archivo(
+                  size: kind == ExploreCardKind.team ? 27 : 24,
+                  weight: 830,
+                  width: 86,
+                  height: 1.06,
+                ).copyWith(color: roles.text.primary, letterSpacing: -0.4),
+              );
+              final Widget copy = kind == ExploreCardKind.team
+                  ? _teamCopy(
+                      title: title,
+                      roles: roles,
+                      stacked: stacked,
+                      artWidth: artWidth,
+                      artDepth: artHeight + artBottom,
+                    )
+                  : _entityCopy(
+                      title: title,
+                      roles: roles,
+                      palette: palette,
+                      stacked: stacked,
+                      artReserve: artWidth + artEnd + 6,
+                      artDepth: artHeight + artBottom,
+                    );
+              return Stack(
+                children: <Widget>[
+                  if (widget.media case final MediaImageRequest request)
+                    PositionedDirectional(
+                      end: artEnd,
+                      bottom: artBottom,
+                      width: artWidth,
+                      height: artHeight,
+                      child: IgnorePointer(child: _artwork(request, artWidth)),
+                    ),
+                  copy,
+                  const PositionedDirectional(
+                    top: 12,
+                    end: ExploreEntityRow.endInset,
+                    child: HomeChevron(),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  static const double _actionInset =
+      ExploreEntityRow.endInset + ExploreEntityRow.arrowWidth + 8;
+
+  Widget _entityCopy({
+    required Widget title,
+    required GvPrimerRoles roles,
+    required StandingsCardPalette palette,
+    required bool stacked,
+    required double artReserve,
+    required double artDepth,
+  }) {
+    final bool driver = widget.kind == ExploreCardKind.driver;
+    final TextStyle secondary = _secondary(roles);
+    final String? figure = widget.figure;
+    final String? supporting = widget.supportingText;
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: widget.kind.height),
+      child: Padding(
+        padding: EdgeInsetsDirectional.fromSTEB(
+          ExploreEntityRow.textInset,
+          13,
+          stacked ? _actionInset : artReserve,
+          stacked ? artDepth + 8 : 13,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            GvPrimerFocusTarget(
-              onActivate: onOpen,
-              role: GvPrimerTargetRole.link,
-              semanticLabel: semanticLabel,
-              geometry: GvPrimerFocusGeometry.row,
-              pressedColor: roles.state.pressedRow,
-              hoverColor: roles.state.hover,
-              child: Padding(
-                // `.ent__link`: 14px top, 15px bottom; the chevron's
-                // `margin-right: -4px` on the gutter.
-                padding: EdgeInsets.fromLTRB(
-                  media == null ? textStart : GvPrimerLayout.gutter,
-                  14,
-                  GvPrimerLayout.gutter - 4,
-                  15,
+            title,
+            if (widget.subtitle case final String subtitle) ...<Widget>[
+              const SizedBox(height: 5),
+              Text(subtitle, style: secondary),
+            ],
+            if (figure != null || supporting != null) ...<Widget>[
+              const SizedBox(height: 9),
+              Wrap(
+                key: const ValueKey<String>('explore-row-fig'),
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  if (figure != null)
+                    if (driver)
+                      DecoratedBox(
+                        decoration: ShapeDecoration(
+                          color: Color.lerp(palette.base, palette.edge, 0.22),
+                          shape: const GvLiveryCut(radius: 4),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          child: Text(figure, style: _figureStyle(roles, 13)),
+                        ),
+                      )
+                    else
+                      Text(figure, style: _figureStyle(roles, 17)),
+                  if (supporting != null) Text(supporting, style: secondary),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _teamCopy({
+    required Widget title,
+    required GvPrimerRoles roles,
+    required bool stacked,
+    required double artWidth,
+    required double artDepth,
+  }) {
+    final String? meta = widget.supportingText;
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: widget.kind.height),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(
+          start: ExploreEntityRow.textInset,
+          top: 13,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: _actionInset),
+              child: title,
+            ),
+            Padding(
+              padding: EdgeInsetsDirectional.only(
+                top: 5,
+                end: stacked
+                    ? _actionInset
+                    : artWidth + ExploreEntityRow.endInset + 8,
+                bottom: stacked ? artDepth + 8 : 11,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: stacked ? 0 : artDepth - 11,
                 ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 76 - 14 - 15),
-                  child: ExcludeSemantics(
-                    child: _content(context, roles, scaler, narrow),
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    if (widget.supportingLabel case final String label)
+                      Text(label, style: _secondary(roles)),
+                    if (meta != null) ...<Widget>[
+                      const SizedBox(height: 3),
+                      Text(meta, style: _figureStyle(roles, 15)),
+                    ],
+                  ],
                 ),
               ),
             ),
-            if (dividerAbove)
-              GvPrimerRowDivider(start: textStart, end: GvPrimerLayout.gutter),
-            if (colour != null)
-              Positioned(
-                left: tickStart,
-                top: tickTop,
-                width: GvPrimerTeamMark.thicknessOf(GvPrimerTeamShape.tick),
-                height: tickLength,
-                child: IgnorePointer(
-                  child: GvPrimerTeamMark(
-                    key: const ValueKey<String>('explore-tick'),
-                    shape: GvPrimerTeamShape.tick,
-                    color: colour,
-                    length: tickLength,
-                  ),
-                ),
-              ),
           ],
-        );
-      },
-    );
-  }
-
-  Widget _content(
-    BuildContext context,
-    GvPrimerRoles roles,
-    TextScaler scaler,
-    bool narrow,
-  ) {
-    final Widget body = _body(roles, narrow);
-    final Widget? fig = _figure(roles, scaler, narrow);
-    const Widget chevron = GvPrimerRowChevron(size: 16);
-
-    final Widget text;
-    final Widget row;
-    if (!narrow) {
-      text = Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Expanded(child: body),
-          if (fig != null) ...<Widget>[const SizedBox(width: columnGap), fig],
-        ],
-      );
-      // Grid `align-items: start` with the chevron `align-self: center`: the
-      // identity and figure sit at the top of the 76px row, the chevron in
-      // its vertical centre.
-      row = Stack(
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: columnGap + 16),
-            child: text,
-          ),
-          const PositionedDirectional(
-            top: 0,
-            bottom: 0,
-            end: 0,
-            child: Center(child: chevron),
-          ),
-        ],
-      );
-    } else {
-      final bool figureFirst = figureKind == ExploreFigureKind.driver;
-      text = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          if (fig != null && figureFirst) ...<Widget>[
-            fig,
-            const SizedBox(height: 4),
-          ],
-          body,
-          if (fig != null && !figureFirst) ...<Widget>[
-            const SizedBox(height: 8),
-            fig,
-          ],
-        ],
-      );
-      row = Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Expanded(child: text),
-          const SizedBox(width: columnGap),
-          // `.ent__go { align-self: start; margin-top: 4px }`.
-          const Padding(padding: EdgeInsets.only(top: 4), child: chevron),
-        ],
-      );
-    }
-    final Widget? slot = media;
-    if (slot == null) return row;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        SizedBox(width: mediaSlot, height: mediaSlot, child: slot),
-        const SizedBox(width: mediaGap),
-        Expanded(child: row),
-      ],
-    );
-  }
-
-  Widget _body(GvPrimerRoles roles, bool narrow) {
-    final TextStyle nameStyle = GvPrimerTypography.archivo(
-      size: 17,
-      weight: 750,
-      // Alternative A/B relax the name to `wdth` 94 without the slot; the
-      // narrow container keeps the baseline's 86.
-      width: narrow || media != null ? 86 : 94,
-      height: 1.2,
-    ).copyWith(letterSpacing: -0.005 * 17, color: roles.text.primary);
-    final TextStyle subStyle = GvPrimerTypography.archivo(
-      size: 14,
-      weight: 400,
-      height: 1.35,
-    ).copyWith(color: roles.text.secondary);
-    final String? lineup = codes;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(
-          name,
-          key: const ValueKey<String>('explore-row-name'),
-          style: nameStyle,
         ),
-        for (final String line in subLines)
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Text(line, style: subStyle),
-          ),
-        if (lineup != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 3),
-            child: Text(
-              lineup,
-              key: const ValueKey<String>('explore-row-codes'),
-              style: GvPrimerTypography.archivo(
-                size: 13,
-                weight: 700,
-                height: 1.35,
-              ).copyWith(letterSpacing: 0.06 * 13, color: roles.text.primary),
-            ),
-          ),
-        if (data.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Wrap(
-              key: const ValueKey<String>('explore-row-data'),
-              spacing: 14,
-              runSpacing: 2,
-              children: <Widget>[
-                for (final ExploreDatum datum in data) _datum(roles, datum),
-              ],
-            ),
-          ),
-      ],
+      ),
     );
   }
 
-  /// A label and its value: together when they fit, apart when they do not
-  /// ("Unidad de potencia / Mercedes" at 200%); the value never breaks.
-  Widget _datum(GvPrimerRoles roles, ExploreDatum datum) {
-    final TextStyle base = GvPrimerTypography.archivo(
-      size: 13,
-      weight: 600,
-      height: 1.35,
+  Widget _artwork(MediaImageRequest request, double width) {
+    final Widget image = GvRemoteImage(
+      key: ValueKey<String>(request.cacheKey),
+      request: request,
+      aspectRatio: widget.kind.artSize.aspectRatio,
+      fit: BoxFit.contain,
+      logicalWidth: width,
+      borderRadius: BorderRadius.zero,
+      decorative: true,
+      showPlaceholder: false,
+      onImageAvailabilityChanged: _reportArtwork,
     );
-    return Wrap(
-      spacing: 4,
-      children: <Widget>[
-        Text(datum.label, style: base.copyWith(color: roles.text.secondary)),
-        Text(
-          keepTogether(datum.value),
-          style: GvPrimerTypography.archivo(
-            size: 13,
-            weight: 700,
-            height: 1.35,
-            tabularFigures: true,
-          ).copyWith(color: roles.text.primary),
-        ),
-      ],
+    final Widget cutout = widget.kind == ExploreCardKind.driver
+        ? ClipRect(
+            child: OverflowBox(
+              alignment: Alignment.topCenter,
+              minHeight: width,
+              maxHeight: width,
+              child: image,
+            ),
+          )
+        : image;
+    return SizedBox.expand(
+      key: const ValueKey<String>('explore-row-media'),
+      child: cutout,
     );
   }
 
-  Widget? _figure(GvPrimerRoles roles, TextScaler scaler, bool narrow) {
-    final String? value = figure;
-    final String? caption = figureCaption;
-    if (value == null && caption == null) return null;
-    final bool circuit = figureKind == ExploreFigureKind.circuit;
-    final TextStyle numberStyle = GvPrimerRowType.figure(
-      size: circuit
-          ? GvPrimerTypography.cappedSize(scaler, 24, 30)
-          : GvPrimerTypography.cappedSize(scaler, 28, 32),
-      width: circuit ? 106 : 118,
-    ).copyWith(color: roles.text.primary);
-    final TextStyle captionStyle = GvPrimerTypography.archivo(
-      size: 13,
-      weight: 700,
-      height: 1.2,
-    ).copyWith(letterSpacing: 0.04 * 13, color: roles.text.secondary);
-    final Widget? number = value == null
-        ? null
-        : Text(
-            value,
-            key: const ValueKey<String>('explore-row-figure'),
-            softWrap: false,
-            textScaler: TextScaler.noScaling,
-            style: numberStyle,
-          );
-    final Widget? cap = caption == null
-        ? null
-        : Text(
-            caption,
-            key: const ValueKey<String>('explore-row-figure-caption'),
-            softWrap: false,
-            style: captionStyle,
-          );
-    if (narrow) {
-      // Without a slot to share the first line with, the figure is set
-      // inline ("43 COL", "5.793 km").
-      return Row(
-        key: const ValueKey<String>('explore-row-fig'),
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: <Widget>[
-          ?number,
-          if (number != null && cap != null) const SizedBox(width: 8),
-          ?cap,
-        ],
-      );
-    }
-    return Column(
-      key: const ValueKey<String>('explore-row-fig'),
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: <Widget>[
-        ?number,
-        if (number != null && cap != null) const SizedBox(height: 4),
-        ?cap,
-      ],
-    );
-  }
+  TextStyle _secondary(GvPrimerRoles roles) => GvPrimerTypography.archivo(
+    size: 13,
+    weight: 550,
+    height: 1.27,
+  ).copyWith(color: Color.lerp(roles.text.primary, roles.text.secondary, 0.78));
+
+  TextStyle _figureStyle(GvPrimerRoles roles, double size) =>
+      GvPrimerTypography.archivo(
+        size: size,
+        weight: 740,
+        height: 1.16,
+        tabularFigures: true,
+      ).copyWith(color: roles.text.primary);
 }

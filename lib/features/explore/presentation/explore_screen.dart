@@ -14,6 +14,8 @@ import '../application/explore_state.dart';
 import '../application/explore_ui_state.dart';
 import 'explore_cards.dart';
 import 'explore_collection_view.dart';
+import 'widgets/explore_driver_tile.dart';
+import 'widgets/explore_entity_row.dart';
 import 'widgets/explore_header.dart';
 import 'widgets/explore_status.dart';
 
@@ -145,6 +147,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     );
     final ExploreCategory selected = state.selected;
     final int? season = state.season;
+    final GvPrimerRoles roles = context.gvPrimer;
     _followSeason(season);
     final bool showMock = ref.watch(usesMockDataProvider);
     final ExploreStatusFacts facts = switch (selected) {
@@ -154,7 +157,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     };
 
     return Scaffold(
-      backgroundColor: context.gvPrimer.surface.page,
+      backgroundColor: GvAppSurfaces.page(roles),
       body: SafeArea(
         // Step 55C.15R: the header stays pinned unless it would leave the
         // list less than two targets (a short viewport at large text with the
@@ -179,18 +182,15 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               errorTitle: l10n.exploreDriversErrorTitle,
               emptyIcon: Icons.sports_motorsports_outlined,
               onRetry: () => _retry(ExploreCategory.drivers),
-              hasMedia: driverHasMedia,
-              itemBuilder:
-                  (
-                    BuildContext context,
-                    SeasonDriverCard card, {
-                    required bool mediaColumn,
-                    required bool dividerAbove,
-                  }) => ExploreDriverCardRow(
-                    card: card,
-                    mediaColumn: mediaColumn,
-                    dividerAbove: dividerAbove,
-                  ),
+              kind: ExploreCardKind.driver,
+              itemBuilder: (SeasonDriverCard card) =>
+                  ExploreDriverCardRow(card: card),
+              // Drivers is the discovery grid; teams and circuits keep rows.
+              rowsSliver: (List<SeasonDriverCard> cards) => ExploreDriverGrid(
+                itemCount: cards.length,
+                itemBuilder: (BuildContext context, int index) =>
+                    ExploreDriverCardRow(card: cards[index]),
+              ),
             ),
             ExploreCategory.teams => ExploreCollectionView<SeasonTeamCard>(
               key: const ValueKey<String>('explore-teams'),
@@ -204,18 +204,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               errorTitle: l10n.exploreTeamsErrorTitle,
               emptyIcon: Icons.groups_outlined,
               onRetry: () => _retry(ExploreCategory.teams),
-              hasMedia: teamHasMedia,
-              itemBuilder:
-                  (
-                    BuildContext context,
-                    SeasonTeamCard card, {
-                    required bool mediaColumn,
-                    required bool dividerAbove,
-                  }) => ExploreTeamCardRow(
-                    card: card,
-                    mediaColumn: mediaColumn,
-                    dividerAbove: dividerAbove,
-                  ),
+              kind: ExploreCardKind.team,
+              itemBuilder: (SeasonTeamCard card) =>
+                  ExploreTeamCardRow(card: card),
             ),
             ExploreCategory.circuits =>
               ExploreCollectionView<SeasonCircuitCard>(
@@ -230,18 +221,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 errorTitle: l10n.exploreCircuitsErrorTitle,
                 emptyIcon: Icons.route_outlined,
                 onRetry: () => _retry(ExploreCategory.circuits),
-                hasMedia: circuitHasMedia,
-                itemBuilder:
-                    (
-                      BuildContext context,
-                      SeasonCircuitCard card, {
-                      required bool mediaColumn,
-                      required bool dividerAbove,
-                    }) => ExploreCircuitCardRow(
-                      card: card,
-                      mediaColumn: mediaColumn,
-                      dividerAbove: dividerAbove,
-                    ),
+                kind: ExploreCardKind.circuit,
+                itemBuilder: (SeasonCircuitCard card) =>
+                    ExploreCircuitCardRow(card: card),
               ),
           },
         ),

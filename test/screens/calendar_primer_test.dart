@@ -99,13 +99,20 @@ List<GvPrimerNotice> _notices(WidgetTester tester) => tester
     .widgetList<GvPrimerNotice>(find.byType(GvPrimerNotice))
     .toList(growable: false);
 
-GvPrimerRaceRow _row(WidgetTester tester, int round) =>
-    tester.widget<GvPrimerRaceRow>(
+Finder _card(int round) =>
+    find.byKey(ValueKey<String>('calendar-event-$round'));
+
+CalendarEventRow _row(WidgetTester tester, int round) =>
+    tester.widget<CalendarEventRow>(_card(round));
+
+GvPrimerStatusChip _status(WidgetTester tester, int round) => tester
+    .widgetList<GvPrimerStatusChip>(
       find.descendant(
-        of: find.byKey(ValueKey<String>('calendar-event-$round')),
-        matching: find.byType(GvPrimerRaceRow),
+        of: _card(round),
+        matching: find.byType(GvPrimerStatusChip),
       ),
-    );
+    )
+    .first;
 
 void main() {
   group('notices (N-1, N-2, VS-4)', () {
@@ -179,11 +186,11 @@ void main() {
     ) async {
       await _pump(tester);
       await _toTop(tester);
-      final GvPrimerRaceRow completed = _row(tester, 11);
-      expect(completed.highlighted, isFalse);
+      expect(_row(tester, 11).emphasis, CalendarRowEmphasis.none);
+      final GvPrimerStatusChip status = _status(tester, 11);
       expect(
-        completed.statuses.first,
-        const GvPrimerStatusLabel('Completed', GvPrimerChipKind.completed),
+        (status.label, status.kind),
+        ('Completed', GvPrimerChipKind.completed),
       );
       expect(
         find.descendant(
@@ -217,42 +224,39 @@ void main() {
           ),
         ],
       );
+      final GvPrimerStatusChip status = _status(tester, 1);
       expect(
-        _row(tester, 1).statuses.first,
-        const GvPrimerStatusLabel('Status unknown', GvPrimerChipKind.unknown),
+        (status.label, status.kind),
+        ('Status unknown', GvPrimerChipKind.unknown),
       );
       expect(find.text('Completed'), findsNothing);
     });
 
     testWidgets('the next event is the only highlighted row, with its kicker '
-        'and the flat oxide block', (WidgetTester tester) async {
+        'and the steel-blue livery cut', (WidgetTester tester) async {
       await _pump(tester);
-      final Iterable<GvPrimerRaceRow> rows = tester.widgetList<GvPrimerRaceRow>(
-        find.byType(GvPrimerRaceRow),
+      final Iterable<CalendarEventRow> rows = tester
+          .widgetList<CalendarEventRow>(find.byType(CalendarEventRow));
+      expect(
+        rows.where((row) => row.emphasis != CalendarRowEmphasis.none),
+        hasLength(1),
       );
-      expect(rows.where((GvPrimerRaceRow r) => r.highlighted), hasLength(1));
-      final GvPrimerRaceRow next = _row(tester, 13);
-      expect(next.highlighted, isTrue);
-      expect(next.highlightLabel, 'Next');
-      final GvPrimerRoundBlockPainter block =
-          tester
-                  .widget<CustomPaint>(
-                    find
-                        .descendant(
-                          of: find.byKey(
-                            const ValueKey<String>('calendar-event-13'),
-                          ),
-                          matching: find.byWidgetPredicate(
-                            (Widget w) =>
-                                w is CustomPaint &&
-                                w.painter is GvPrimerRoundBlockPainter,
-                          ),
-                        )
-                        .first,
-                  )
-                  .painter!
-              as GvPrimerRoundBlockPainter;
-      expect(block.color, GvPrimerRoles.dark.fill.brand.fill, reason: 'DK-2');
+      expect(_row(tester, 13).emphasis, CalendarRowEmphasis.next);
+      expect(
+        find.descendant(of: _card(13), matching: find.text('Next')),
+        findsOneWidget,
+      );
+      final Finder roundTag = find.descendant(
+        of: _card(13),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is DecoratedBox && widget.decoration is ShapeDecoration,
+        ),
+      );
+      final ShapeDecoration decoration =
+          tester.widget<DecoratedBox>(roundTag).decoration as ShapeDecoration;
+      expect(decoration.shape, const GvLiveryCut(radius: 4));
+      expect(decoration.color, const Color(0xFF21374D));
     });
 
     testWidgets('an event in progress keeps the band without the Next kicker', (
@@ -283,9 +287,7 @@ void main() {
           ),
         ],
       );
-      final GvPrimerRaceRow current = _row(tester, 2);
-      expect(current.highlighted, isTrue);
-      expect(current.highlightLabel, isNull);
+      expect(_row(tester, 2).emphasis, CalendarRowEmphasis.current);
       expect(find.text('Next'), findsNothing);
     });
 
@@ -313,16 +315,17 @@ void main() {
   });
 
   group('pinned header and scrolling status (Stage 1)', () {
-    testWidgets('title and season stay pinned; the caption scrolls away', (
+    testWidgets('title and season stay pinned; no last-check caption', (
       WidgetTester tester,
     ) async {
       await _pump(tester, surfaceSize: const Size(390, 844));
       await _toTop(tester);
       final Rect header = tester.getRect(find.byType(CalendarHeader));
-      final double caption = tester
-          .getRect(find.byKey(const ValueKey<String>('calendar-freshness')))
-          .top;
-      expect(caption, greaterThanOrEqualTo(header.bottom));
+      expect(
+        find.byKey(const ValueKey<String>('calendar-freshness')),
+        findsNothing,
+      );
+      expect(find.textContaining('Last successful check'), findsNothing);
 
       await tester.drag(_list, const Offset(0, -300));
       await tester.pumpAndSettle();
@@ -330,17 +333,8 @@ void main() {
       expect(tester.getRect(find.byType(CalendarHeader)), header);
       expect(find.text('Calendar'), findsWidgets);
       expect(find.text('2026 season'), findsOneWidget);
-      final Finder captionNow = find.byKey(
-        const ValueKey<String>('calendar-freshness'),
-      );
-      expect(
-        captionNow.evaluate().isEmpty ||
-            tester.getRect(captionNow).top < caption,
-        isTrue,
-        reason: 'the caption moves with the rows',
-      );
       // Rows scroll under the pinned header, never over it.
-      for (final Element e in find.byType(GvPrimerRaceRow).evaluate()) {
+      for (final Element e in find.byType(CalendarEventRow).evaluate()) {
         final Rect r = tester.getRect(find.byWidget(e.widget));
         if (r.bottom > header.bottom) continue;
         fail('a row is drawn above the pinned header: $r');
@@ -407,7 +401,11 @@ void main() {
               )
               .first,
         );
-        expect(scaffold.backgroundColor, roles.surface.page);
+        final bool dark = pref == AppThemePreference.dark;
+        expect(
+          scaffold.backgroundColor,
+          dark ? const Color(0xFF0B121E) : roles.surface.page,
+        );
         final DecoratedBox header = tester.widget<DecoratedBox>(
           find
               .descendant(
@@ -418,7 +416,7 @@ void main() {
         );
         expect(
           (header.decoration as BoxDecoration).color,
-          roles.surface.page,
+          dark ? const Color(0xFF101926) : roles.surface.page,
           reason: 'the pinned header is opaque: rows never show through',
         );
       });

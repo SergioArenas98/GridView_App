@@ -50,7 +50,7 @@ class NotFoundScreen extends StatelessWidget {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final bool invalid = kind == NotFoundKind.invalidParameters;
     return Scaffold(
-      backgroundColor: context.gvPrimer.surface.page,
+      backgroundColor: GvAppSurfaces.page(context.gvPrimer),
       body: SafeArea(
         bottom: false,
         child: Column(

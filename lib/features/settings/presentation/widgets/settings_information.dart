@@ -391,30 +391,6 @@ class SettingsInfoLoading extends StatelessWidget {
   );
 }
 
-/// A known-empty result (`.istate--empty`): plain secondary text, no card.
-class SettingsInfoEmpty extends StatelessWidget {
-  const SettingsInfoEmpty(this.message, {super.key});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    return Padding(
-      padding: _statePadding,
-      child: SettingsMeasure(
-        size: SettingsType.emptyState.size,
-        child: Text(
-          message,
-          style: SettingsType.emptyState.style().copyWith(
-            color: roles.text.secondary,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// A record that could not be read (`.notice--unavailable`): the shared
 /// [GvPrimerNotice] with the alert cause (SF-13), 8px below the kicker, on
 /// the gutter. A polite live region; never an empty list.

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -38,6 +39,7 @@ import 'domain_fixtures.dart';
 import 'entity_fixtures.dart';
 import 'fake_entity_repository.dart';
 import 'fake_repository.dart';
+import 'fake_season_media_repository.dart';
 
 /// The default fake repository backing widget/navigation tests: a fresh Home
 /// aggregate, a realistic season calendar and a coherent Grand Prix detail for
@@ -213,6 +215,10 @@ Future<GoRouter> pumpApp(
   /// remote image slot issues any request at all.
   MediaImageLoader? mediaLoader,
 
+  /// Additional overrides for feature-specific presentation dependencies.
+  List<Override> providerOverrides = const <Override>[],
+  FakeSeasonMediaRepository? seasonMedia,
+
   /// The persisted preference snapshot the app starts from. Seeded through a
   /// real in-memory repository rather than stubbed, so a test exercises the same
   /// read path production does.
@@ -307,6 +313,7 @@ Future<GoRouter> pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        ...providerOverrides,
         homeRepositoryProvider.overrideWithValue(repo),
         calendarRepositoryProvider.overrideWithValue(repo),
         grandPrixRepositoryProvider.overrideWithValue(repo),
@@ -315,6 +322,9 @@ Future<GoRouter> pumpApp(
         driverRepositoryProvider.overrideWithValue(driverRepo),
         constructorRepositoryProvider.overrideWithValue(constructorRepo),
         circuitRepositoryProvider.overrideWithValue(circuitRepo),
+        seasonMediaRepositoryProvider.overrideWithValue(
+          seasonMedia ?? FakeSeasonMediaRepository(),
+        ),
         clockProvider.overrideWithValue(() => now),
         // Pinned so rendering never depends on the host machine's time zone:
         // a developer machine and the Linux CI runner report different names
@@ -432,12 +442,14 @@ Future<void> pumpStandalone(
   await tester.pumpAndSettle();
 }
 
-/// Taps a primary destination in the pill navigation by its label.
+/// Taps a primary destination in the bottom navigation by its name. The name
+/// is the tooltip every tab carries, so it works whether the bar shows labels
+/// or only icons (large text on a narrow screen).
 Future<void> tapNav(WidgetTester tester, String label) async {
   await tester.tap(
     find.descendant(
       of: find.byType(GvPrimerBottomNav),
-      matching: find.text(label),
+      matching: find.byTooltip(label),
     ),
   );
   await tester.pumpAndSettle();
@@ -455,13 +467,20 @@ ProviderContainer containerOf(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(TestApp)));
 
 /// The scroll offset of the first scroll view inside [screen].
-double scrollOffsetOf(WidgetTester tester, Type screen) {
-  final Finder scrollable = find.descendant(
-    of: find.byType(screen),
-    matching: find.byType(Scrollable),
-  );
-  return tester.state<ScrollableState>(scrollable.first).position.pixels;
-}
+double scrollOffsetOf(WidgetTester tester, Type screen) =>
+    tester.state<ScrollableState>(_contentScrollable(screen)).position.pixels;
+
+/// The first scroll view of [screen]'s content: the segmented selector's own
+/// horizontal scroll (present when the labels do not fit its row) is a
+/// control, not the page, so it is skipped.
+Finder _contentScrollable(Type screen) => find
+    .descendant(
+      of: find.byType(screen),
+      matching: find.byWidgetPredicate(
+        (Widget w) => w is Scrollable && w.axis == Axis.vertical,
+      ),
+    )
+    .first;
 
 /// Scrolls the first scroll view inside [screen] until the widget keyed [key]
 /// is visible, building it first if the list is lazy.
@@ -469,9 +488,7 @@ Future<void> scrollToKey(WidgetTester tester, Type screen, Key key) async {
   await tester.scrollUntilVisible(
     find.byKey(key),
     200,
-    scrollable: find
-        .descendant(of: find.byType(screen), matching: find.byType(Scrollable))
-        .first,
+    scrollable: _contentScrollable(screen),
   );
   await tester.pumpAndSettle();
 }

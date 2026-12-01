@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../home/presentation/widgets/home_card_style.dart'
+    show HomeChevron;
 
 /// One labelled fact of a stint row: an optional visible term and a value.
 /// A [hiddenLabel] is read by screen readers only (DRV-01 item 4, pending).
@@ -42,7 +44,7 @@ enum DriverStintEmphasis {
 ///
 /// The relevant span with a resolved team is the one team link
 /// ([onOpen]): the whole row is the target, announced as [linkLabel] ("Open
-/// team …") with the visible team name hidden, closed by the arrow disc,
+/// team …") with the visible team name hidden, closed by a tinted chevron,
 /// ring 3px inside the row. Every other row is plain text; an unresolved team
 /// reads "Team unavailable" in italic, never the identifier.
 ///
@@ -132,7 +134,7 @@ class DriverStintRow extends StatelessWidget {
                     ),
                     if (link) ...<Widget>[
                       const SizedBox(width: 14),
-                      const GvPrimerArrowDisc(),
+                      const ExcludeSemantics(child: HomeChevron()),
                     ],
                   ],
                 ),

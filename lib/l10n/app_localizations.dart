@@ -140,23 +140,11 @@ abstract class AppLocalizations {
   /// **'Round {round}'**
   String roundLabel(String round);
 
-  /// Section action that opens the full list.
-  ///
-  /// In en, this message translates to:
-  /// **'See all'**
-  String get seeAll;
-
   /// Accessibility label for the settings action in the app bar.
   ///
   /// In en, this message translates to:
   /// **'Open settings'**
   String get settingsOpen;
-
-  /// Notice that the screen shows placeholder content.
-  ///
-  /// In en, this message translates to:
-  /// **'Preview layout. Live data arrives in a later update.'**
-  String get previewDataNotice;
 
   /// Status for a finished Grand Prix.
   ///
@@ -212,12 +200,6 @@ abstract class AppLocalizations {
   /// **'Grand Prix'**
   String get grandPrixTitle;
 
-  /// Grand Prix detail circuit section title.
-  ///
-  /// In en, this message translates to:
-  /// **'Circuit'**
-  String get grandPrixCircuit;
-
   /// Grand Prix detail sessions section title.
   ///
   /// In en, this message translates to:
@@ -265,12 +247,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Championship'**
   String get standingsChampionshipSelector;
-
-  /// Accessibility label for the Standings refresh action.
-  ///
-  /// In en, this message translates to:
-  /// **'Refresh standings'**
-  String get standingsRefreshAction;
 
   /// Compact indication that the selected standings table is being refreshed.
   ///
@@ -332,11 +308,23 @@ abstract class AppLocalizations {
   /// **'—'**
   String get standingsUnrankedPosition;
 
-  /// Accessible meaning of an unranked championship position.
+  /// Short visual heading of the position column in the drivers' classification. Not announced; each row carries its own position semantics.
   ///
   /// In en, this message translates to:
-  /// **'Position unavailable'**
-  String get standingsUnrankedSemantics;
+  /// **'Pos'**
+  String get standingsColumnPosition;
+
+  /// Visual heading of the driver column in the drivers' classification.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver'**
+  String get standingsColumnDriver;
+
+  /// Short visual heading of the points column in the drivers' classification.
+  ///
+  /// In en, this message translates to:
+  /// **'Pts'**
+  String get standingsColumnPoints;
 
   /// Accessible reading of a championship position.
   ///
@@ -386,12 +374,6 @@ abstract class AppLocalizations {
   /// **'Name unavailable'**
   String get standingsNameUnavailable;
 
-  /// Accessible label for an optional statistic the contract did not supply.
-  ///
-  /// In en, this message translates to:
-  /// **'Not available'**
-  String get standingsValueUnavailable;
-
   /// Explore screen title.
   ///
   /// In en, this message translates to:
@@ -416,47 +398,11 @@ abstract class AppLocalizations {
   /// **'Circuits'**
   String get exploreCircuits;
 
-  /// Explore drivers entry-card description.
-  ///
-  /// In en, this message translates to:
-  /// **'Every driver on the current grid'**
-  String get exploreDriversDescription;
-
-  /// Explore teams entry-card description.
-  ///
-  /// In en, this message translates to:
-  /// **'Every constructor this season'**
-  String get exploreTeamsDescription;
-
-  /// Explore circuits entry-card description.
-  ///
-  /// In en, this message translates to:
-  /// **'Every circuit on the calendar'**
-  String get exploreCircuitsDescription;
-
   /// Driver detail screen title.
   ///
   /// In en, this message translates to:
   /// **'Driver'**
   String get driverTitle;
-
-  /// Driver detail current-team section.
-  ///
-  /// In en, this message translates to:
-  /// **'Current team'**
-  String get driverCurrentTeam;
-
-  /// Driver detail season-standing section.
-  ///
-  /// In en, this message translates to:
-  /// **'Season standing'**
-  String get driverSeasonStanding;
-
-  /// Driver detail statistics section.
-  ///
-  /// In en, this message translates to:
-  /// **'Statistics'**
-  String get driverStatistics;
 
   /// Constructor (team) detail screen title.
   ///
@@ -464,35 +410,17 @@ abstract class AppLocalizations {
   /// **'Team'**
   String get constructorTitle;
 
-  /// Constructor detail drivers section.
-  ///
-  /// In en, this message translates to:
-  /// **'Current drivers'**
-  String get constructorDrivers;
-
   /// Constructor detail standing section.
   ///
   /// In en, this message translates to:
   /// **'Constructor standing'**
   String get constructorStanding;
 
-  /// Constructor detail information section.
-  ///
-  /// In en, this message translates to:
-  /// **'Team information'**
-  String get constructorInformation;
-
   /// Circuit detail screen title.
   ///
   /// In en, this message translates to:
   /// **'Circuit'**
   String get circuitTitle;
-
-  /// Circuit detail information section.
-  ///
-  /// In en, this message translates to:
-  /// **'Circuit information'**
-  String get circuitInformation;
 
   /// Circuit detail layout section.
   ///
@@ -505,12 +433,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This season\'s Grand Prix'**
   String get circuitRelatedGrandPrix;
-
-  /// Label for the stable technical id shown on detail screens.
-  ///
-  /// In en, this message translates to:
-  /// **'Identifier'**
-  String get fieldIdentifier;
 
   /// Driver car-number field label.
   ///
@@ -542,29 +464,11 @@ abstract class AppLocalizations {
   /// **'Base'**
   String get fieldBase;
 
-  /// Circuit country field label.
-  ///
-  /// In en, this message translates to:
-  /// **'Country'**
-  String get fieldCountry;
-
   /// Circuit length field label.
   ///
   /// In en, this message translates to:
   /// **'Length'**
   String get fieldLength;
-
-  /// Circuit laps field label.
-  ///
-  /// In en, this message translates to:
-  /// **'Laps'**
-  String get fieldLaps;
-
-  /// Fallback display name for an entity that is not in the placeholder catalogue.
-  ///
-  /// In en, this message translates to:
-  /// **'Profile placeholder'**
-  String get genericEntityName;
 
   /// Settings screen title.
   ///
@@ -590,29 +494,11 @@ abstract class AppLocalizations {
   /// **'Theme'**
   String get settingsTheme;
 
-  /// Privacy setting label.
-  ///
-  /// In en, this message translates to:
-  /// **'Privacy'**
-  String get settingsPrivacy;
-
-  /// Acknowledgements setting label.
-  ///
-  /// In en, this message translates to:
-  /// **'Acknowledgements'**
-  String get settingsAcknowledgements;
-
   /// App information setting label.
   ///
   /// In en, this message translates to:
   /// **'App information'**
   String get settingsAppInformation;
-
-  /// Version field label.
-  ///
-  /// In en, this message translates to:
-  /// **'Version'**
-  String get settingsVersion;
 
   /// Developer entry to the component catalogue.
   ///
@@ -655,12 +541,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Go to Home'**
   String get notFoundGoHome;
-
-  /// Freshness caption: when this device last checked the content with the server successfully (a 200 or a 304). Not when the content was published or last changed.
-  ///
-  /// In en, this message translates to:
-  /// **'Last successful check: {time}'**
-  String homeUpdated(String time);
 
   /// Accessibility-only announcement placed once around a screen's loading placeholder. Never rendered visually; a screen reader speaks it instead of the decorative skeleton shapes.
   ///
@@ -752,12 +632,6 @@ abstract class AppLocalizations {
   /// **'Can\'t load this Grand Prix'**
   String get grandPrixErrorTitle;
 
-  /// Shown when a Grand Prix has classified results.
-  ///
-  /// In en, this message translates to:
-  /// **'Results are available.'**
-  String get grandPrixResultsAvailable;
-
   /// Status for a scheduled Grand Prix.
   ///
   /// In en, this message translates to:
@@ -811,12 +685,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Test data of unverified origin — not live results'**
   String get unverifiedDataBanner;
-
-  /// Caption: when this device last checked the resource with the server successfully (a 200 or a 304). Not when the content was published or last changed.
-  ///
-  /// In en, this message translates to:
-  /// **'Last successful check: {time}'**
-  String lastUpdatedLabel(String time);
 
   /// Fallback label for an event status this app version does not recognise.
   ///
@@ -902,12 +770,6 @@ abstract class AppLocalizations {
   /// **'GridView could not determine the current season. Check your connection and try again.'**
   String get calendarSeasonUnavailableMessage;
 
-  /// Accessibility label for the Calendar refresh action.
-  ///
-  /// In en, this message translates to:
-  /// **'Refresh calendar'**
-  String get calendarRefreshAction;
-
   /// Accessibility label for a calendar event card.
   ///
   /// In en, this message translates to:
@@ -950,23 +812,11 @@ abstract class AppLocalizations {
   /// **'Can\'t load results'**
   String get grandPrixResultsErrorTitle;
 
-  /// Accessibility label for navigating from a result row to a driver.
-  ///
-  /// In en, this message translates to:
-  /// **'Open driver {name}'**
-  String grandPrixOpenDriver(String name);
-
   /// Accessibility label for navigating from a result row to a constructor.
   ///
   /// In en, this message translates to:
   /// **'Open team {name}'**
   String grandPrixOpenConstructor(String name);
-
-  /// Circuit field label on the Grand Prix detail.
-  ///
-  /// In en, this message translates to:
-  /// **'Circuit'**
-  String get fieldCircuit;
 
   /// Locality/country field label.
   ///
@@ -1166,30 +1016,6 @@ abstract class AppLocalizations {
   /// **'Update failed'**
   String get exploreUpdateFailed;
 
-  /// Notice shown when a collection is rendered from the local database and may be out of date.
-  ///
-  /// In en, this message translates to:
-  /// **'Showing saved data'**
-  String get exploreCachedNotice;
-
-  /// Accessibility label for opening a driver from the Explore drivers list.
-  ///
-  /// In en, this message translates to:
-  /// **'Open driver {name}'**
-  String exploreOpenDriver(String name);
-
-  /// Accessibility label for opening a team from the Explore teams list.
-  ///
-  /// In en, this message translates to:
-  /// **'Open team {name}'**
-  String exploreOpenTeam(String name);
-
-  /// Accessibility label for opening a circuit from the Explore circuits list.
-  ///
-  /// In en, this message translates to:
-  /// **'Open circuit {name}'**
-  String exploreOpenCircuit(String name);
-
   /// Title shown when an entity detail resource definitively reports the entity does not exist.
   ///
   /// In en, this message translates to:
@@ -1316,12 +1142,6 @@ abstract class AppLocalizations {
   /// **'Team unavailable'**
   String get driverTeamUnavailable;
 
-  /// Semantic label for the driver portrait placeholder. Phase 7C downloads no media.
-  ///
-  /// In en, this message translates to:
-  /// **'Driver portrait unavailable'**
-  String get driverPortraitPlaceholder;
-
   /// Section title for a team's season line-up.
   ///
   /// In en, this message translates to:
@@ -1369,18 +1189,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View constructors\' standings'**
   String get teamViewStandings;
-
-  /// Shown when a team's season line-up cannot be derived from local participation data.
-  ///
-  /// In en, this message translates to:
-  /// **'Line-up unavailable'**
-  String get teamLineupUnavailable;
-
-  /// Semantic label for the team logo placeholder. Phase 7C downloads no media.
-  ///
-  /// In en, this message translates to:
-  /// **'Team logo unavailable'**
-  String get teamLogoPlaceholder;
 
   /// Section title for a circuit's physical facts.
   ///
@@ -1465,12 +1273,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open {name}'**
   String circuitOpenGrandPrix(String name);
-
-  /// Semantic label for the circuit layout placeholder when no layout media is available.
-  ///
-  /// In en, this message translates to:
-  /// **'Circuit layout unavailable'**
-  String get circuitLayoutPlaceholder;
 
   /// Semantic label for a loaded circuit-layout diagram. This image is informative rather than decorative: the shape of the track is information the adjacent text does not convey. Never contains an identifier, a filename or a URL.
   ///
@@ -1568,12 +1370,6 @@ abstract class AppLocalizations {
   /// **'Grand Prix name unavailable'**
   String get grandPrixNameUnavailable;
 
-  /// App-bar action that refreshes the Home dashboard.
-  ///
-  /// In en, this message translates to:
-  /// **'Refresh Home'**
-  String get homeRefreshAction;
-
   /// Hero section title while the featured event's weekend is under way.
   ///
   /// In en, this message translates to:
@@ -1598,30 +1394,6 @@ abstract class AppLocalizations {
   /// **'Live now'**
   String get homeLiveNow;
 
-  /// Relative-timing label for a session starting within the next minute.
-  ///
-  /// In en, this message translates to:
-  /// **'Starting soon'**
-  String get homeStartingSoon;
-
-  /// Relative-timing label, less than an hour away.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Starts in 1 minute} other{Starts in {count} minutes}}'**
-  String homeStartsInMinutes(int count);
-
-  /// Relative-timing label, less than a day away.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Starts in 1 hour} other{Starts in {count} hours}}'**
-  String homeStartsInHours(int count);
-
-  /// Relative-timing label, a day or more away.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Starts in 1 day} other{Starts in {count} days}}'**
-  String homeStartsInDays(int count);
-
   /// Label for the session that is running now.
   ///
   /// In en, this message translates to:
@@ -1633,6 +1405,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next session'**
   String get homeNextSession;
+
+  /// Home session row label when only a summary is available and the next session cannot be confirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Next session unconfirmed'**
+  String get homeNextSessionUnconfirmed;
 
   /// Shown when the weekend supplied no usable session times.
   ///
@@ -1664,6 +1442,12 @@ abstract class AppLocalizations {
   /// **'This season has no published events yet. Home will fill in as soon as it does.'**
   String get homeCalendarUnavailableMessage;
 
+  /// Home heading grouping the drivers' and constructors' championship leader cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Championship Leaders'**
+  String get homeChampionshipLeaders;
+
   /// Section title for the drivers' championship leader module.
   ///
   /// In en, this message translates to:
@@ -1673,7 +1457,7 @@ abstract class AppLocalizations {
   /// Section title for the teams' championship leader module.
   ///
   /// In en, this message translates to:
-  /// **'Teams\' Championship leader'**
+  /// **'Constructors\' Championship leader'**
   String get homeTeamsLeaderTitle;
 
   /// Shown when several competitors share a confirmed position 1.
@@ -1814,35 +1598,11 @@ abstract class AppLocalizations {
   /// **'Preferences'**
   String get settingsSectionPreferences;
 
-  /// Settings section for data and application information.
-  ///
-  /// In en, this message translates to:
-  /// **'Data and application'**
-  String get settingsSectionDataApp;
-
-  /// Settings section for privacy and support.
-  ///
-  /// In en, this message translates to:
-  /// **'Privacy and support'**
-  String get settingsSectionPrivacySupport;
-
   /// Time-display setting label.
   ///
   /// In en, this message translates to:
   /// **'Time display'**
   String get settingsTimeDisplay;
-
-  /// Entry to the data-source and update information screen.
-  ///
-  /// In en, this message translates to:
-  /// **'Data and updates'**
-  String get settingsDataAndUpdates;
-
-  /// Entry that opens the configured contact address.
-  ///
-  /// In en, this message translates to:
-  /// **'Send feedback'**
-  String get settingsFeedback;
 
   /// Language option that follows the device language.
   ///
@@ -1928,113 +1688,11 @@ abstract class AppLocalizations {
   /// **'Show the event time and your device time together.'**
   String get settingsTimeBothDescription;
 
-  /// Label for the build environment.
-  ///
-  /// In en, this message translates to:
-  /// **'Environment'**
-  String get settingsDataEnvironment;
-
-  /// Label for the active data source.
-  ///
-  /// In en, this message translates to:
-  /// **'Data source'**
-  String get settingsDataSource;
-
-  /// The app is reading the real GridView service.
-  ///
-  /// In en, this message translates to:
-  /// **'GridView service'**
-  String get settingsDataSourceRemote;
-
-  /// The app is reading bundled sample data.
-  ///
-  /// In en, this message translates to:
-  /// **'Sample data'**
-  String get settingsDataSourceSample;
-
-  /// The data source is not configured in this build.
-  ///
-  /// In en, this message translates to:
-  /// **'Not configured'**
-  String get settingsDataSourceUnavailable;
-
-  /// The app is reading a bundled frozen snapshot of captured data, fixed at the capture date.
-  ///
-  /// In en, this message translates to:
-  /// **'Frozen test data captured {date}'**
-  String settingsDataSourceFrozen(String date);
-
-  /// The app is reading bundled test data whose origin could not be identified.
-  ///
-  /// In en, this message translates to:
-  /// **'Test data of unverified origin'**
-  String get settingsDataSourceUnverified;
-
-  /// Label for the API version.
-  ///
-  /// In en, this message translates to:
-  /// **'API version'**
-  String get settingsDataApiVersion;
-
-  /// Label for the locally resolved season.
-  ///
-  /// In en, this message translates to:
-  /// **'Current season'**
-  String get settingsDataCurrentSeason;
-
-  /// Shown when no season has been stored locally yet.
-  ///
-  /// In en, this message translates to:
-  /// **'Not available yet'**
-  String get settingsDataCurrentSeasonUnresolved;
-
-  /// Explains the offline-first behaviour of a build that reads the GridView service (DATA_SOURCE=remote).
-  ///
-  /// In en, this message translates to:
-  /// **'GridView keeps the season on your device, so it opens and works without a connection. New information is downloaded when the app starts and when you refresh.'**
-  String get settingsDataOfflineExplanation;
-
-  /// Replaces the offline explanation in a build that serves bundled fixture data (DATA_SOURCE=fixture) that is not a dated frozen capture: sample, synthetic or unverified data. Must not promise downloads or updates, and must not call the data captured.
-  ///
-  /// In en, this message translates to:
-  /// **'This build uses data bundled with the app. It does not download updates: nothing new arrives when the app starts or when you refresh.'**
-  String get settingsDataBundledExplanation;
-
-  /// Replaces the offline explanation in a test-only build that bundles a frozen snapshot of captured data. Must not promise downloads or updates.
-  ///
-  /// In en, this message translates to:
-  /// **'This test build contains a fixed snapshot of data captured {date}. It does not update: nothing new is downloaded when the app starts or when you refresh.'**
-  String settingsDataFrozenExplanation(String date);
-
-  /// Label for the application name.
-  ///
-  /// In en, this message translates to:
-  /// **'Application'**
-  String get settingsAboutApplication;
-
-  /// Label for the build number.
-  ///
-  /// In en, this message translates to:
-  /// **'Build'**
-  String get settingsAboutBuild;
-
   /// Mandatory unofficial-application disclosure.
   ///
   /// In en, this message translates to:
-  /// **'GridView is an independent application. It is not associated with, endorsed by or affiliated with Formula 1, the FIA or any team.'**
+  /// **'GridView is an independent application, not affiliated with Formula 1, the FIA or its teams.'**
   String get settingsAboutUnofficial;
-
-  /// Entry to the privacy and legal screen.
-  ///
-  /// In en, this message translates to:
-  /// **'Privacy and legal'**
-  String get settingsPrivacyAndLegal;
-
-  /// Action that opens the configured privacy policy.
-  ///
-  /// In en, this message translates to:
-  /// **'Read the privacy policy'**
-  String get settingsPrivacyPolicyOpen;
 
   /// Shown when no privacy policy URL is configured.
   ///
@@ -2042,155 +1700,17 @@ abstract class AppLocalizations {
   /// **'No privacy policy is configured in this build.'**
   String get settingsPrivacyPolicyUnavailable;
 
-  /// Label for the crash-reporting status.
-  ///
-  /// In en, this message translates to:
-  /// **'Crash reporting'**
-  String get settingsPrivacyCrashReporting;
-
-  /// Label for the performance-monitoring status.
-  ///
-  /// In en, this message translates to:
-  /// **'Performance monitoring'**
-  String get settingsPrivacyPerformance;
-
-  /// Label for the advertising status.
-  ///
-  /// In en, this message translates to:
-  /// **'Advertising'**
-  String get settingsPrivacyAdvertising;
-
-  /// The build is configured to collect this kind of diagnostics.
-  ///
-  /// In en, this message translates to:
-  /// **'Configured'**
-  String get settingsPrivacyConfigured;
-
-  /// Label for whether the app's own reporting started during this run.
-  ///
-  /// In en, this message translates to:
-  /// **'App reporting this session'**
-  String get settingsPrivacySessionReporting;
-
-  /// The app's reporting for this session is still starting up.
-  ///
-  /// In en, this message translates to:
-  /// **'Starting'**
-  String get settingsPrivacyStarting;
-
-  /// The app's reporting started successfully during this session.
-  ///
-  /// In en, this message translates to:
-  /// **'Active'**
-  String get settingsPrivacySessionActive;
-
-  /// The app's own reporting could not be confirmed this session. Deliberately not 'disabled': it is not evidence that diagnostics collection is off.
-  ///
-  /// In en, this message translates to:
-  /// **'Not confirmed'**
-  String get settingsPrivacySessionUnconfirmed;
-
-  /// Explains that diagnostics ship in all builds, that production builds are configured to collect, and that the session line is only about the app's own reporting.
-  ///
-  /// In en, this message translates to:
-  /// **'Diagnostic components are included in every version of the app. In production builds, crash and performance diagnostics are configured and can start collecting as soon as the app opens. The line above describes only whether this app\'s own reporting could be confirmed during this session.'**
-  String get settingsPrivacyDiagnosticsNote;
-
-  /// A platform service is disabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Disabled'**
-  String get settingsPrivacyDisabled;
-
-  /// Empty state for the acknowledgements screen.
-  ///
-  /// In en, this message translates to:
-  /// **'No attributions are stored yet.'**
-  String get settingsAcknowledgementsEmpty;
-
-  /// Section header for the data-source acknowledgement.
-  ///
-  /// In en, this message translates to:
-  /// **'Data'**
-  String get settingsAcknowledgementsData;
-
   /// Section header for media attributions.
   ///
   /// In en, this message translates to:
   /// **'Images'**
   String get settingsAcknowledgementsMedia;
 
-  /// Section header for the third-party data-source attributions.
-  ///
-  /// In en, this message translates to:
-  /// **'Data sources'**
-  String get settingsAcknowledgementsSources;
-
-  /// Status of a credited data source that GridView does not retrieve data from yet. Must not claim that data from it is being served.
-  ///
-  /// In en, this message translates to:
-  /// **'Not connected yet. GridView does not currently retrieve data from this source automatically.'**
-  String get settingsSourceStatusDormant;
-
-  /// Status of a credited data source whose data GridView publishes only through operator-run, reviewed batches. Must stay true before the first batch is published (it must not claim that data from the source is being shown) and must not imply automatic or live retrieval.
-  ///
-  /// In en, this message translates to:
-  /// **'GridView does not retrieve data from this source automatically. Any data from it that GridView shows was captured, reviewed and published by GridView\'s operator, by hand and in batches, so it changes only when a new batch is published and can lag behind the source.'**
-  String get settingsSourceStatusActive;
-
-  /// Status of a credited data source whose data GridView's service can retrieve automatically on a schedule, or, while that is switched off, publish in operator-run batches; the two never run at once, because a Worker that checks automatically refuses batches. Stated as a capability: an environment may not run the schedule yet. Must stay true before anything from the source is published (it must not claim that data from the source is being shown), and must not claim live or real-time data.
-  ///
-  /// In en, this message translates to:
-  /// **'GridView\'s service can check this source automatically, on an hourly schedule, and publishes its data only after the data passes GridView\'s checks. While that automatic checking is switched off, GridView\'s operator can publish reviewed batches of it instead. Either way, data from it can lag behind the source, and a published result can later be corrected.'**
-  String get settingsSourceStatusAutomatic;
-
-  /// Status of a credited data source in a test-only build that bundles a frozen snapshot of its data. Must not claim live retrieval.
-  ///
-  /// In en, this message translates to:
-  /// **'This test build contains a fixed snapshot of data from this source, captured {date}. It receives no updates.'**
-  String settingsSourceStatusFrozen(String date);
-
-  /// Licence modification notice (CC BY-NC-SA 4.0 indicate-changes duty) for a credited data source.
-  ///
-  /// In en, this message translates to:
-  /// **'Where GridView uses data from this source, it transforms, normalizes and combines that data with independently curated information, so what you see is not the original data.'**
-  String get settingsSourceModified;
-
-  /// Licence notice for a credited data source. Source and licence names are shown as published.
-  ///
-  /// In en, this message translates to:
-  /// **'Data from {source} is licensed under {license}.'**
-  String settingsSourceLicenseNotice(String source, String license);
-
-  /// Non-endorsement notice for a credited data source.
-  ///
-  /// In en, this message translates to:
-  /// **'{source} has not reviewed or endorsed GridView.'**
-  String settingsSourceNotEndorsed(String source);
-
-  /// Link row that opens a data source's project page.
-  ///
-  /// In en, this message translates to:
-  /// **'Source project'**
-  String get settingsSourceProject;
-
-  /// Link row that opens a data source's licence.
-  ///
-  /// In en, this message translates to:
-  /// **'License'**
-  String get settingsSourceLicense;
-
   /// Link row that opens a data source's published terms of use.
   ///
   /// In en, this message translates to:
   /// **'Terms of use'**
   String get settingsSourceTerms;
-
-  /// Label for a warranty-disclaimer notice supplied by a data source, shown as published.
-  ///
-  /// In en, this message translates to:
-  /// **'Source notice'**
-  String get settingsSourceNotice;
 
   /// Label for a copyright notice supplied by a data source, shown as published.
   ///
@@ -2210,12 +1730,6 @@ abstract class AppLocalizations {
   /// **'Data source details could not be loaded.'**
   String get settingsSourcesUnavailable;
 
-  /// Shown when no feedback contact is configured.
-  ///
-  /// In en, this message translates to:
-  /// **'No contact address is configured.'**
-  String get settingsFeedbackUnavailable;
-
   /// Non-fatal failure when an external link cannot be opened.
   ///
   /// In en, this message translates to:
@@ -2227,12 +1741,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That setting could not be saved. Please try again.'**
   String get settingsSaveFailed;
-
-  /// Accessibility state for the chosen option in a settings list.
-  ///
-  /// In en, this message translates to:
-  /// **'Selected'**
-  String get settingsSelected;
 
   /// Media category: a driver portrait.
   ///
@@ -2275,6 +1783,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Image'**
   String get mediaCategoryOther;
+
+  /// Settings row that opens the release history and title of that screen.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new'**
+  String get settingsWhatsNew;
+
+  /// Settings row that opens the hosted privacy policy in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get settingsPrivacyPolicy;
+
+  /// Settings section for application information.
+  ///
+  /// In en, this message translates to:
+  /// **'Application'**
+  String get settingsSectionApplication;
+
+  /// Section header for data-source attribution in App information.
+  ///
+  /// In en, this message translates to:
+  /// **'Data source'**
+  String get settingsAboutDataSources;
+
+  /// Heading of an unreleased What's new draft.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get whatsNewUpcoming;
+
+  /// Caption of an unreleased What's new draft (non-production builds only).
+  ///
+  /// In en, this message translates to:
+  /// **'Draft, not released yet'**
+  String get whatsNewDraft;
+
+  /// The installed application version, under the application name.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String settingsAboutVersion(String version);
+
+  /// Attribution and adaptation notice for a credited data source. {source} and {license} are shown as published and become links to the source project and the licence; they are never translated.
+  ///
+  /// In en, this message translates to:
+  /// **'Data from {source}, adapted by GridView under the {license} licence.'**
+  String settingsAboutDataCredit(String source, String license);
+
+  /// Localized rendering of the source's non-endorsement and warranty disclaimer. The licensor's original English notice stays in the attribution record.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} does not endorse this application or guarantee data uptime, availability or accuracy.'**
+  String settingsAboutDataDisclaimer(String source);
 }
 
 class _AppLocalizationsDelegate

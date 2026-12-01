@@ -4,24 +4,29 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/router/entity_navigation.dart';
 import '../../../app/router/route_paths.dart';
+import '../../../core/media/media_image_loader.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/time/session_time.dart';
 import '../../../core/time/session_time_scope.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../home/domain/home_session_focus.dart';
 import '../../shared/application/providers.dart';
 import '../../shared/domain/entities/enums.dart';
 import '../../shared/domain/entities/grand_prix.dart';
 import '../../shared/domain/entities/grand_prix_view.dart';
 import '../../shared/domain/entities/session.dart';
+import '../../shared/domain/media/media_variant_selector.dart';
 import '../../shared/presentation/domain_status.dart';
 import '../../shared/presentation/primer_status_kinds.dart';
+import '../../shared/presentation/season_media_art.dart';
 import '../../shared/presentation/widgets/mock_data_banner.dart';
 import '../../shared/presentation/widgets/primer_detail_app_bar.dart';
 import '../../shared/presentation/widgets/primer_detail_notices.dart';
 import '../application/grand_prix_detail_providers.dart';
 import '../application/grand_prix_detail_state.dart';
 import '../application/grand_prix_results_state.dart';
+import 'calendar_screen.dart' show calendarCircuitArtProvider;
 import 'widgets/grand_prix_band.dart';
 import 'widgets/grand_prix_circuit_row.dart';
 import 'widgets/grand_prix_detail_skeleton.dart';
@@ -33,9 +38,8 @@ import 'widgets/grand_prix_schedule.dart';
 /// reference `light-rollout-b2/gp-*`, the VS-1 dashed unknowns of
 /// `light-coverage-gaps/gp-states-*`, VS-4 notice icons, N-1/N-2, LT-17).
 ///
-/// Identity band (no image: GP10 / XS-15), the circuit row, the weekend
-/// schedule and the stored classifications, top to bottom in one primary
-/// scrollable under the Primer detail app bar.
+/// The event hero and circuit link, weekend schedule and classifications share
+/// one scrollable under the Primer detail app bar.
 ///
 /// Everything renders from Drift. Detail and results are two independent
 /// on-demand resources: each is requested at most once when the route opens,
@@ -43,7 +47,7 @@ import 'widgets/grand_prix_schedule.dart';
 /// never blanks the other. [season] and [round] are already validated by the
 /// router. State, providers, routing and refresh scope are unchanged; this
 /// file only presents them.
-class GrandPrixDetailScreen extends ConsumerWidget {
+class GrandPrixDetailScreen extends ConsumerStatefulWidget {
   const GrandPrixDetailScreen({
     super.key,
     required this.season,
@@ -53,52 +57,87 @@ class GrandPrixDetailScreen extends ConsumerWidget {
   final int season;
   final int round;
 
+  /// The scroll offset past which the hero's own name has left the screen.
+  static const double heroNameOffset = 96;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<GrandPrixDetailScreen> createState() =>
+      _GrandPrixDetailScreenState();
+}
+
+class _GrandPrixDetailScreenState extends ConsumerState<GrandPrixDetailScreen> {
+  /// Whether the page has scrolled past the hero's event name.
+  final ValueNotifier<bool> _pastHero = ValueNotifier<bool>(false);
+
+  @override
+  void dispose() {
+    _pastHero.dispose();
+    super.dispose();
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.depth == 0 && notification.metrics.axis == Axis.vertical) {
+      _pastHero.value =
+          notification.metrics.pixels > GrandPrixDetailScreen.heroNameOffset;
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final GrandPrixKey key = (season: season, round: round);
+    final GrandPrixKey key = (season: widget.season, round: widget.round);
     final GrandPrixDetailState state = ref.watch(grandPrixStateProvider(key));
     // Mounting the results controller is what makes the result resource
     // eligible; it decides for itself whether a request is warranted.
     ref.watch(grandPrixResultsControllerProvider(key));
 
     return Scaffold(
-      backgroundColor: context.gvPrimer.surface.page,
+      backgroundColor: GvAppSurfaces.page(context.gvPrimer),
       body: SafeArea(
         bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            PrimerDetailAppBar(
-              title: grandPrixScreenTitle(l10n, state),
-              backKey: const ValueKey<String>('gp-detail-back'),
+            // The hero names the event; the bar names the screen, and takes
+            // the event's name only once the hero's has scrolled away.
+            ValueListenableBuilder<bool>(
+              valueListenable: _pastHero,
+              builder: (BuildContext context, bool past, Widget? _) =>
+                  PrimerDetailAppBar(
+                    title: grandPrixScreenTitle(l10n, state, pastHero: past),
+                    backKey: const ValueKey<String>('gp-detail-back'),
+                  ),
             ),
             Expanded(
-              child: switch (state) {
-                GrandPrixLoading() => const GrandPrixDetailSkeleton(),
-                GrandPrixNotFound() => _PageMessage(
-                  key: const ValueKey<String>('gp-not-found'),
-                  icon: Icons.event_busy_outlined,
-                  title: l10n.grandPrixNotFoundTitle,
-                  message: l10n.grandPrixNotFoundMessage,
-                  actionLabel: l10n.notFoundGoHome,
-                  onAction: () => context.go(RoutePaths.home),
-                ),
-                GrandPrixFirstLoadError(:final failure) => _PageMessage(
-                  key: const ValueKey<String>('gp-first-load-error'),
-                  glyph: GvPrimerGlyph.alert,
-                  title: l10n.grandPrixErrorTitle,
-                  message: failureMessage(l10n, failure),
-                  actionLabel: l10n.retry,
-                  onAction: () => ref
-                      .read(grandPrixControllerProvider(key).notifier)
-                      .refresh(),
-                ),
-                final GrandPrixReady ready => _GrandPrixBody(
-                  gpKey: key,
-                  state: ready,
-                ),
-              },
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _onScroll,
+                child: switch (state) {
+                  GrandPrixLoading() => const GrandPrixDetailSkeleton(),
+                  GrandPrixNotFound() => _PageMessage(
+                    key: const ValueKey<String>('gp-not-found'),
+                    icon: Icons.event_busy_outlined,
+                    title: l10n.grandPrixNotFoundTitle,
+                    message: l10n.grandPrixNotFoundMessage,
+                    actionLabel: l10n.notFoundGoHome,
+                    onAction: () => context.go(RoutePaths.home),
+                  ),
+                  GrandPrixFirstLoadError(:final failure) => _PageMessage(
+                    key: const ValueKey<String>('gp-first-load-error'),
+                    glyph: GvPrimerGlyph.alert,
+                    title: l10n.grandPrixErrorTitle,
+                    message: failureMessage(l10n, failure),
+                    actionLabel: l10n.retry,
+                    onAction: () => ref
+                        .read(grandPrixControllerProvider(key).notifier)
+                        .refresh(),
+                  ),
+                  final GrandPrixReady ready => _GrandPrixBody(
+                    gpKey: key,
+                    state: ready,
+                  ),
+                },
+              ),
             ),
           ],
         ),
@@ -107,16 +146,22 @@ class GrandPrixDetailScreen extends ConsumerWidget {
   }
 }
 
-/// The app-bar title: the event's own name once it is known locally, so the
-/// race stays identifiable after the header has scrolled away (for example
-/// while reading its classification).
+/// The app-bar title. While the hero (which carries the event's name) is on
+/// screen the bar names the screen ("Grand Prix"), so the name is not shown
+/// twice; once the page has scrolled [pastHero], the bar takes the event's own
+/// name so the race stays identifiable while reading its schedule or
+/// classification.
 ///
 /// Before the detail is available (loading, not found, first-load failure), or
-/// when the stored name is blank, it falls back to the generic localized
-/// "Grand Prix" label. It never derives a name from the stable identifier.
+/// when the stored name is blank, it is always the generic localized "Grand
+/// Prix" label. It never derives a name from the stable identifier.
 @visibleForTesting
-String grandPrixScreenTitle(AppLocalizations l10n, GrandPrixDetailState state) {
-  if (state is GrandPrixReady) {
+String grandPrixScreenTitle(
+  AppLocalizations l10n,
+  GrandPrixDetailState state, {
+  bool pastHero = false,
+}) {
+  if (pastHero && state is GrandPrixReady) {
     final String name = state.view.grandPrix.name.trim();
     if (name.isNotEmpty) return name;
   }
@@ -178,9 +223,8 @@ class _PageMessage extends StatelessWidget {
   );
 }
 
-/// The ready detail: the fixture banner and the event's notices, the
-/// identity band, the circuit row, Sessions 32px below and the results
-/// sections, ending 32px above the bottom inset.
+/// The ready detail keeps notices above the hero and both sporting sections
+/// below it.
 class _GrandPrixBody extends ConsumerWidget {
   const _GrandPrixBody({required this.gpKey, required this.state});
 
@@ -199,6 +243,23 @@ class _GrandPrixBody extends ConsumerWidget {
     final String deviceTimeZone = ref.watch(deviceTimeZoneLabelProvider);
     final bool remoteFreshness = ref.watch(remoteFreshnessNoticesProvider);
     final SessionTimePresenter presenter = sessionTimePresenterOf(context, ref);
+    final circuit = view.circuit;
+    final MediaImageRequest? artwork =
+        ref.watch(calendarCircuitArtProvider)[(
+          season: gp.season,
+          round: gp.round,
+          circuitId: gp.circuitId,
+        )] ??
+        seasonArtRequest(
+          context,
+          catalogGrandPrixLayout(
+            watchSeasonMediaCatalog(ref, gp.season),
+            round: gp.round,
+            circuitId: gp.circuitId,
+          ),
+          role: MediaDisplayRole.detail,
+          logicalWidth: MediaQuery.sizeOf(context).width,
+        );
     final List<DetailNoticeSpec> notices = grandPrixEventNotices(
       detail: state,
       results: results,
@@ -230,21 +291,22 @@ class _GrandPrixBody extends ConsumerWidget {
           l10n,
           presenter,
           view,
-          topHairline: showMock || notices.isNotEmpty,
-        ),
-        GrandPrixCircuitRow(
-          kicker: l10n.grandPrixCircuit,
-          name: view.circuit?.name,
-          action: l10n.grandPrixViewCircuit,
-          semanticLabel: <String>[
-            l10n.grandPrixViewCircuit,
-            ?view.circuit?.name,
-          ].join(', '),
-          // The event's own season travels with the circuit, so its related
-          // event resolves to this weekend rather than the current season.
-          onOpen: () => context.openEntity(
-            RoutePaths.circuit(gp.circuitId),
-            season: gp.season,
+          trackMap:
+              artwork != null && circuit != null && circuit.id == gp.circuitId
+              ? (request: artwork, label: l10n.circuitLayoutImage(circuit.name))
+              : null,
+          circuitLink: GrandPrixCircuitRow(
+            name: circuit?.name,
+            action: l10n.grandPrixViewCircuit,
+            semanticLabel: <String>[
+              l10n.grandPrixViewCircuit,
+              ?circuit?.name,
+            ].join(', '),
+            // Resolve the circuit's related event in this weekend's season.
+            onOpen: () => context.openEntity(
+              RoutePaths.circuit(gp.circuitId),
+              season: gp.season,
+            ),
           ),
         ),
         Padding(
@@ -256,7 +318,7 @@ class _GrandPrixBody extends ConsumerWidget {
                 GrandPrixZoneFact(l10n.fieldEventTimeZone, zone),
               GrandPrixZoneFact(l10n.fieldDeviceTimeZone, deviceTimeZone),
             ],
-            days: _days(l10n, presenter, gp),
+            days: _days(l10n, presenter, gp, ref.watch(clockProvider)()),
             emptyTitle: l10n.grandPrixNoSessionsTitle,
             emptyMessage: l10n.grandPrixNoSessionsMessage,
           ),
@@ -282,7 +344,8 @@ class _GrandPrixBody extends ConsumerWidget {
     AppLocalizations l10n,
     SessionTimePresenter presenter,
     GrandPrixDetailView view, {
-    required bool topHairline,
+    required Widget circuitLink,
+    required ({MediaImageRequest request, String label})? trackMap,
   }) {
     final GrandPrix gp = view.grandPrix;
     final String name = gp.name.trim();
@@ -323,7 +386,8 @@ class _GrandPrixBody extends ConsumerWidget {
         if (dates != null) GrandPrixBandFact(l10n.fieldDates, dates),
         if (location != null) GrandPrixBandFact(l10n.fieldLocation, location),
       ],
-      topHairline: topHairline,
+      trackMap: trackMap,
+      circuitLink: circuitLink,
     );
   }
 
@@ -334,7 +398,18 @@ class _GrandPrixBody extends ConsumerWidget {
     AppLocalizations l10n,
     SessionTimePresenter presenter,
     GrandPrix gp,
+    DateTime now,
   ) {
+    final HomeSessionFocus? focus = resolveHomeSessionFocus(gp.sessions, now);
+    final bool showNext =
+        focus != null &&
+        focus.isNext &&
+        focus.session.status != SessionStatus.completed &&
+        gp.status != EventStatus.completed &&
+        gp.status != EventStatus.cancelled;
+    final String? focusId = showNext || (focus?.isLive ?? false)
+        ? focus?.session.id
+        : null;
     final List<(Session, PresentedTime?)> presented =
         <(Session, PresentedTime?)>[
           for (final Session s in gp.sessions)
@@ -354,6 +429,10 @@ class _GrandPrixBody extends ConsumerWidget {
                 name: sessionDisplayName(l10n, session),
                 status: requiredSessionStatusLabel(l10n, session.status),
                 statusKind: primerSessionStatusKind(session.status),
+                focused: session.id == focusId,
+                focusLabel: showNext && session.id == focusId
+                    ? l10n.homeNextSession
+                    : null,
                 time: shown?.primary.time,
                 zone: shown?.primary.zoneLabel,
                 // A conversion that moves the session onto a different

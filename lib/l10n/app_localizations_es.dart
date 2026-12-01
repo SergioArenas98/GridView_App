@@ -34,14 +34,7 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get seeAll => 'Ver todo';
-
-  @override
   String get settingsOpen => 'Abrir ajustes';
-
-  @override
-  String get previewDataNotice =>
-      'Diseño de vista previa. Los datos reales llegarán en una próxima actualización.';
 
   @override
   String get eventStateCompleted => 'Finalizado';
@@ -71,9 +64,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get grandPrixTitle => 'Gran Premio';
 
   @override
-  String get grandPrixCircuit => 'Circuito';
-
-  @override
   String get grandPrixSessions => 'Sesiones';
 
   @override
@@ -97,9 +87,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get standingsChampionshipSelector => 'Campeonato';
-
-  @override
-  String get standingsRefreshAction => 'Actualizar clasificaciones';
 
   @override
   String get standingsRefreshingLabel => 'Actualizando…';
@@ -139,7 +126,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get standingsUnrankedPosition => '—';
 
   @override
-  String get standingsUnrankedSemantics => 'Posición no disponible';
+  String get standingsColumnPosition => 'Pos.';
+
+  @override
+  String get standingsColumnDriver => 'Piloto';
+
+  @override
+  String get standingsColumnPoints => 'Pts';
 
   @override
   String standingsPositionSemantics(String position) {
@@ -180,9 +173,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get standingsNameUnavailable => 'Nombre no disponible';
 
   @override
-  String get standingsValueUnavailable => 'No disponible';
-
-  @override
   String get exploreTitle => 'Explorar';
 
   @override
@@ -195,54 +185,22 @@ class AppLocalizationsEs extends AppLocalizations {
   String get exploreCircuits => 'Circuitos';
 
   @override
-  String get exploreDriversDescription =>
-      'Todos los pilotos de la parrilla actual';
-
-  @override
-  String get exploreTeamsDescription =>
-      'Todos los constructores de esta temporada';
-
-  @override
-  String get exploreCircuitsDescription => 'Todos los circuitos del calendario';
-
-  @override
   String get driverTitle => 'Piloto';
-
-  @override
-  String get driverCurrentTeam => 'Equipo actual';
-
-  @override
-  String get driverSeasonStanding => 'Clasificación de la temporada';
-
-  @override
-  String get driverStatistics => 'Estadísticas';
 
   @override
   String get constructorTitle => 'Equipo';
 
   @override
-  String get constructorDrivers => 'Pilotos actuales';
-
-  @override
   String get constructorStanding => 'Clasificación de constructores';
 
   @override
-  String get constructorInformation => 'Información del equipo';
-
-  @override
   String get circuitTitle => 'Circuito';
-
-  @override
-  String get circuitInformation => 'Información del circuito';
 
   @override
   String get circuitLayout => 'Trazado';
 
   @override
   String get circuitRelatedGrandPrix => 'El Gran Premio de esta temporada';
-
-  @override
-  String get fieldIdentifier => 'Identificador';
 
   @override
   String get fieldNumber => 'Número';
@@ -260,16 +218,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get fieldBase => 'Sede';
 
   @override
-  String get fieldCountry => 'País';
-
-  @override
   String get fieldLength => 'Longitud';
-
-  @override
-  String get fieldLaps => 'Vueltas';
-
-  @override
-  String get genericEntityName => 'Perfil de marcador de posición';
 
   @override
   String get settingsTitle => 'Ajustes';
@@ -284,16 +233,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsTheme => 'Tema';
 
   @override
-  String get settingsPrivacy => 'Privacidad';
-
-  @override
-  String get settingsAcknowledgements => 'Agradecimientos';
-
-  @override
   String get settingsAppInformation => 'Información de la aplicación';
-
-  @override
-  String get settingsVersion => 'Versión';
 
   @override
   String get settingsComponentCatalogue => 'Catálogo de componentes';
@@ -317,11 +257,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get notFoundGoHome => 'Ir a Inicio';
-
-  @override
-  String homeUpdated(String time) {
-    return 'Comprobado: $time';
-  }
 
   @override
   String get a11yLoading => 'Cargando';
@@ -373,9 +308,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get grandPrixErrorTitle => 'No se puede cargar este Gran Premio';
 
   @override
-  String get grandPrixResultsAvailable => 'Los resultados están disponibles.';
-
-  @override
   String get eventStateScheduled => 'Programado';
 
   @override
@@ -404,11 +336,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get unverifiedDataBanner =>
       'Datos de prueba de origen no verificado — no son resultados reales';
-
-  @override
-  String lastUpdatedLabel(String time) {
-    return 'Comprobado: $time';
-  }
 
   @override
   String get eventStateUnknown => 'Estado desconocido';
@@ -456,9 +383,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'GridView no ha podido determinar la temporada actual. Comprueba tu conexión e inténtalo de nuevo.';
 
   @override
-  String get calendarRefreshAction => 'Actualizar el calendario';
-
-  @override
   String calendarEventSemantics(String name, String round, String status) {
     return '$name, ronda $round, $status';
   }
@@ -484,17 +408,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get grandPrixResultsErrorTitle => 'No se pueden cargar los resultados';
 
   @override
-  String grandPrixOpenDriver(String name) {
-    return 'Abrir el piloto $name';
-  }
-
-  @override
   String grandPrixOpenConstructor(String name) {
     return 'Abrir el equipo $name';
   }
-
-  @override
-  String get fieldCircuit => 'Circuito';
 
   @override
   String get fieldLocation => 'Ubicación';
@@ -608,24 +524,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get exploreUpdateFailed => 'No se pudo actualizar';
 
   @override
-  String get exploreCachedNotice => 'Mostrando datos guardados';
-
-  @override
-  String exploreOpenDriver(String name) {
-    return 'Abrir el piloto $name';
-  }
-
-  @override
-  String exploreOpenTeam(String name) {
-    return 'Abrir el equipo $name';
-  }
-
-  @override
-  String exploreOpenCircuit(String name) {
-    return 'Abrir el circuito $name';
-  }
-
-  @override
   String get detailNotFoundTitle => 'No disponible';
 
   @override
@@ -694,9 +592,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get driverTeamUnavailable => 'Equipo no disponible';
 
   @override
-  String get driverPortraitPlaceholder => 'Retrato del piloto no disponible';
-
-  @override
   String get teamLineupSection => 'Pilotos';
 
   @override
@@ -721,12 +616,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get teamViewStandings => 'Ver clasificación de constructores';
-
-  @override
-  String get teamLineupUnavailable => 'Alineación no disponible';
-
-  @override
-  String get teamLogoPlaceholder => 'Logotipo del equipo no disponible';
 
   @override
   String get circuitFactsSection => 'Datos del circuito';
@@ -771,9 +660,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String circuitOpenGrandPrix(String name) {
     return 'Abrir $name';
   }
-
-  @override
-  String get circuitLayoutPlaceholder => 'Trazado del circuito no disponible';
 
   @override
   String circuitLayoutImage(String circuit) {
@@ -834,9 +720,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get grandPrixNameUnavailable => 'Nombre del Gran Premio no disponible';
 
   @override
-  String get homeRefreshAction => 'Actualizar Inicio';
-
-  @override
   String get homeCurrentGrandPrix => 'Gran Premio actual';
 
   @override
@@ -849,46 +732,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get homeLiveNow => 'En directo ahora';
 
   @override
-  String get homeStartingSoon => 'Empieza en breve';
-
-  @override
-  String homeStartsInMinutes(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Empieza en $count minutos',
-      one: 'Empieza en 1 minuto',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String homeStartsInHours(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Empieza en $count horas',
-      one: 'Empieza en 1 hora',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String homeStartsInDays(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Empieza en $count días',
-      one: 'Empieza en 1 día',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get homeCurrentSession => 'Sesión actual';
 
   @override
   String get homeNextSession => 'Próxima sesión';
+
+  @override
+  String get homeNextSessionUnconfirmed => 'Próxima sesión sin confirmar';
 
   @override
   String get homeSessionUnavailable => 'Horarios de sesión no disponibles';
@@ -906,6 +756,9 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get homeCalendarUnavailableMessage =>
       'Esta temporada todavía no tiene eventos publicados. La pantalla de inicio se completará en cuanto los haya.';
+
+  @override
+  String get homeChampionshipLeaders => 'Líderes del campeonato';
 
   @override
   String get homeDriversLeaderTitle => 'Líder del Campeonato de Pilotos';
@@ -993,19 +846,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsSectionPreferences => 'Preferencias';
 
   @override
-  String get settingsSectionDataApp => 'Datos y aplicación';
-
-  @override
-  String get settingsSectionPrivacySupport => 'Privacidad y soporte';
-
-  @override
   String get settingsTimeDisplay => 'Horario mostrado';
-
-  @override
-  String get settingsDataAndUpdates => 'Datos y actualizaciones';
-
-  @override
-  String get settingsFeedback => 'Enviar comentarios';
 
   @override
   String get settingsLanguageSystem => 'Predeterminado del sistema';
@@ -1055,158 +896,18 @@ class AppLocalizationsEs extends AppLocalizations {
       'Mostrar juntas la hora del evento y la de tu dispositivo.';
 
   @override
-  String get settingsDataEnvironment => 'Entorno';
-
-  @override
-  String get settingsDataSource => 'Origen de datos';
-
-  @override
-  String get settingsDataSourceRemote => 'Servicio de GridView';
-
-  @override
-  String get settingsDataSourceSample => 'Datos de ejemplo';
-
-  @override
-  String get settingsDataSourceUnavailable => 'Sin configurar';
-
-  @override
-  String settingsDataSourceFrozen(String date) {
-    return 'Datos de prueba congelados capturados el $date';
-  }
-
-  @override
-  String get settingsDataSourceUnverified =>
-      'Datos de prueba de origen no verificado';
-
-  @override
-  String get settingsDataApiVersion => 'Versión de la API';
-
-  @override
-  String get settingsDataCurrentSeason => 'Temporada actual';
-
-  @override
-  String get settingsDataCurrentSeasonUnresolved => 'Todavía no disponible';
-
-  @override
-  String get settingsDataOfflineExplanation =>
-      'GridView guarda la temporada en tu dispositivo, así que se abre y funciona sin conexión. La información nueva se descarga al abrir la aplicación y al actualizar.';
-
-  @override
-  String get settingsDataBundledExplanation =>
-      'Esta versión usa datos incluidos en la aplicación. No descarga actualizaciones: no llega información nueva al abrir la aplicación ni al actualizar.';
-
-  @override
-  String settingsDataFrozenExplanation(String date) {
-    return 'Esta versión de prueba contiene una instantánea fija de datos capturados el $date. No se actualiza: no se descarga información nueva al abrir la aplicación ni al actualizar.';
-  }
-
-  @override
-  String get settingsAboutApplication => 'Aplicación';
-
-  @override
-  String get settingsAboutBuild => 'Compilación';
-
-  @override
   String get settingsAboutUnofficial =>
-      'GridView es una aplicación independiente. No está asociada, respaldada ni afiliada a la Fórmula 1, la FIA ni a ningún equipo.';
-
-  @override
-  String get settingsPrivacyAndLegal => 'Privacidad y aviso legal';
-
-  @override
-  String get settingsPrivacyPolicyOpen => 'Leer la política de privacidad';
+      'GridView es una aplicación independiente, no afiliada a la Fórmula 1, la FIA ni a sus equipos.';
 
   @override
   String get settingsPrivacyPolicyUnavailable =>
       'Esta compilación no tiene configurada una política de privacidad.';
 
   @override
-  String get settingsPrivacyCrashReporting => 'Informes de fallos';
-
-  @override
-  String get settingsPrivacyPerformance => 'Supervisión del rendimiento';
-
-  @override
-  String get settingsPrivacyAdvertising => 'Publicidad';
-
-  @override
-  String get settingsPrivacyConfigured => 'Configurado';
-
-  @override
-  String get settingsPrivacySessionReporting =>
-      'Informes de la aplicación en esta sesión';
-
-  @override
-  String get settingsPrivacyStarting => 'Iniciando';
-
-  @override
-  String get settingsPrivacySessionActive => 'Activo';
-
-  @override
-  String get settingsPrivacySessionUnconfirmed => 'Sin confirmar';
-
-  @override
-  String get settingsPrivacyDiagnosticsNote =>
-      'Los componentes de diagnóstico se incluyen en todas las versiones de la aplicación. En las versiones de producción, los diagnósticos de fallos y rendimiento están configurados y pueden empezar a recopilar datos en cuanto se abre la aplicación. La línea anterior solo indica si se pudo confirmar el propio envío de informes de esta aplicación durante esta sesión.';
-
-  @override
-  String get settingsPrivacyDisabled => 'Desactivado';
-
-  @override
-  String get settingsAcknowledgementsEmpty =>
-      'Todavía no hay atribuciones guardadas.';
-
-  @override
-  String get settingsAcknowledgementsData => 'Datos';
-
-  @override
   String get settingsAcknowledgementsMedia => 'Imágenes';
 
   @override
-  String get settingsAcknowledgementsSources => 'Fuentes de datos';
-
-  @override
-  String get settingsSourceStatusDormant =>
-      'Todavía no está conectada. GridView no obtiene actualmente datos de esta fuente de forma automática.';
-
-  @override
-  String get settingsSourceStatusActive =>
-      'GridView no obtiene datos de esta fuente de forma automática. Los datos de esta fuente que GridView pueda mostrar los ha capturado, revisado y publicado manualmente el operador de GridView, por lotes, así que solo cambian cuando se publica un lote nuevo y pueden ir con retraso respecto a la fuente.';
-
-  @override
-  String get settingsSourceStatusAutomatic =>
-      'El servicio de GridView puede consultar esta fuente automáticamente, de forma programada cada hora, y solo publica sus datos después de que superen las comprobaciones de GridView. Mientras esa consulta automática está desactivada, el operador de GridView puede publicar en su lugar lotes revisados de estos datos. En ambos casos, los datos de esta fuente pueden ir con retraso respecto a ella, y un resultado publicado puede corregirse más tarde.';
-
-  @override
-  String settingsSourceStatusFrozen(String date) {
-    return 'Esta versión de prueba contiene una instantánea fija de datos de esta fuente, capturada el $date. No recibe actualizaciones.';
-  }
-
-  @override
-  String get settingsSourceModified =>
-      'Cuando GridView utiliza datos de esta fuente, los transforma, normaliza y combina con información seleccionada de forma independiente, por lo que lo que ves no son los datos originales.';
-
-  @override
-  String settingsSourceLicenseNotice(String source, String license) {
-    return 'Los datos de $source se publican con la licencia $license.';
-  }
-
-  @override
-  String settingsSourceNotEndorsed(String source) {
-    return '$source no ha revisado ni respaldado GridView.';
-  }
-
-  @override
-  String get settingsSourceProject => 'Proyecto de origen';
-
-  @override
-  String get settingsSourceLicense => 'Licencia';
-
-  @override
   String get settingsSourceTerms => 'Condiciones de uso';
-
-  @override
-  String get settingsSourceNotice => 'Aviso de la fuente';
 
   @override
   String get settingsSourceCopyright => 'Derechos de autor';
@@ -1219,18 +920,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudieron cargar los detalles de las fuentes de datos.';
 
   @override
-  String get settingsFeedbackUnavailable =>
-      'No hay ninguna dirección de contacto configurada.';
-
-  @override
   String get settingsOpenFailed => 'No se pudo abrir ese enlace.';
 
   @override
   String get settingsSaveFailed =>
       'No se pudo guardar ese ajuste. Inténtalo de nuevo.';
-
-  @override
-  String get settingsSelected => 'Seleccionado';
 
   @override
   String get mediaCategoryPortrait => 'Retrato';
@@ -1252,4 +946,37 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get mediaCategoryOther => 'Imagen';
+
+  @override
+  String get settingsWhatsNew => 'Novedades';
+
+  @override
+  String get settingsPrivacyPolicy => 'Política de privacidad';
+
+  @override
+  String get settingsSectionApplication => 'Aplicación';
+
+  @override
+  String get settingsAboutDataSources => 'Fuente de datos';
+
+  @override
+  String get whatsNewUpcoming => 'Próximamente';
+
+  @override
+  String get whatsNewDraft => 'Borrador, aún sin publicar';
+
+  @override
+  String settingsAboutVersion(String version) {
+    return 'Versión $version';
+  }
+
+  @override
+  String settingsAboutDataCredit(String source, String license) {
+    return 'Datos de $source, adaptados por GridView bajo la licencia $license.';
+  }
+
+  @override
+  String settingsAboutDataDisclaimer(String source) {
+    return '$source no respalda esta aplicación ni garantiza el tiempo de actividad, la disponibilidad o la exactitud de los datos.';
+  }
 }

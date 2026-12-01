@@ -1,17 +1,20 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
+import '../../../../core/media/media_image_loader.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../shared/presentation/visual_expression.dart';
+import '../../../standings/presentation/widgets/standings_card_frame.dart'
+    show StandingsCardPalette, StandingsLiverySurface;
 import '../../application/home_state.dart';
 import '../../domain/home_leader.dart';
 import '../home_formatting.dart';
+import 'home_card_style.dart';
 import 'home_primer_parts.dart';
 
-/// The championship band (`refinement-01` `.champ`): the screen's one inverse
-/// plane (Chalk in Dark, Graphite in Light), holding the two leader entries
-/// separated by the plane's hairline. The two championships stay independent:
-/// their data, failure and freshness never cross.
 class HomeChampionshipBand extends StatelessWidget {
   const HomeChampionshipBand({
     super.key,
@@ -23,70 +26,24 @@ class HomeChampionshipBand extends StatelessWidget {
   final HomeLeaderCard team;
 
   @override
-  Widget build(BuildContext context) {
-    final GvPrimerRoles theme = GvPrimerSurface.of(context).themeRoles;
-    final bool dark = theme.brightness == Brightness.dark;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(GvPrimerLayout.radiusLg),
-        gradient: theme.surface.inverse.toGradient(),
-        boxShadow: dark
-            ? _darkBandShadow
-            : GvPrimerEffects.inversePlaneShadow(Brightness.light),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: <Widget>[
+      GvPrimerSectionTitle(
+        AppLocalizations.of(context).homeChampionshipLeaders,
       ),
-      child: GvPrimerSurface(
-        kind: GvPrimerSurfaceKind.inverse,
-        child: Builder(
-          builder: (BuildContext context) {
-            final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  driver,
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      border: Border(top: BorderSide(color: roles.line.subtle)),
-                    ),
-                    child: team,
-                  ),
-                ],
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  /// `0 20px 36px -26px rgba(0, 0, 0, 0.9)` (Dark `.champ`). Depth only.
-  static const List<BoxShadow> _darkBandShadow = <BoxShadow>[
-    BoxShadow(
-      color: Color(0xE6000000),
-      offset: Offset(0, 20),
-      blurRadius: 36,
-      spreadRadius: -26,
-    ),
-  ];
+      const SizedBox(height: 10),
+      driver,
+      const SizedBox(height: 12),
+      team,
+    ],
+  );
 }
 
-/// One championship-leader entry inside [HomeChampionshipBand].
-///
-/// The representable states stay distinct:
-///
-/// - while the standings materialization is still being read the entry asserts
-///   **nothing**: no leader, no empty result, no unavailability, no figure;
-/// - a **single confirmed leader** shows the confirmed points, the 12° oxide
-///   seam, the authoritative name and the team, and opens that competitor;
-/// - **tied leaders** are announced as tied with the stored names; none is
-///   promoted, and the entry opens the complete standings;
-/// - **no leader yet** (an available table that names none) and an
-///   **unavailable** table each say so in the name position, with no figure.
-///
-/// Every state keeps the standings link, so the entry is never a dead end. A
-/// missing points value is never shown as zero; a stable identifier drives the
-/// route and is never displayed.
+enum HomeLeaderIllustration { portrait, car }
+
+/// The profile action belongs to a unique leader. Standings remain reachable
+/// even when the table is tied, unresolved, or unavailable.
 class HomeLeaderCard extends StatelessWidget {
   const HomeLeaderCard({
     super.key,
@@ -95,54 +52,307 @@ class HomeLeaderCard extends StatelessWidget {
     required this.standingsLabel,
     required this.module,
     required this.format,
+    required this.illustration,
     required this.onOpenStandings,
-    this.onOpenEntity,
-    this.openEntitySemanticLabel,
+    required this.onOpenEntity,
+    required this.openEntitySemanticLabel,
+    this.artwork,
+    this.portrait,
   });
 
-  /// A stable widget key so a test can address exactly this entry.
   final String cardKey;
-
-  /// The localized championship name, announced before anything else.
   final String championshipLabel;
-
-  /// The standings link label ("View drivers' standings").
   final String standingsLabel;
-
   final HomeLeaderModule module;
   final HomeFormatter format;
+  final HomeLeaderIllustration illustration;
   final VoidCallback onOpenStandings;
-  final void Function(String entityId)? onOpenEntity;
-  final String Function(String name)? openEntitySemanticLabel;
+  final ValueChanged<String> onOpenEntity;
+  final String Function(String name) openEntitySemanticLabel;
+  final MediaImageRequest? artwork;
+
+  /// The leader's portrait at the width its frame needs (portrait cards);
+  /// takes precedence over [artwork] for the framed image.
+  final GvPortraitResolver? portrait;
 
   @override
   Widget build(BuildContext context) {
-    final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    return Padding(
-      padding: const EdgeInsets.only(top: 14, bottom: 2),
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final GvPrimerRoles roles = context.gvPrimer;
+    final Widget heading = Padding(
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+      child: Semantics(
+        header: true,
+        child: Text(
+          championshipLabel,
+          style: homeTextStyle(
+            size: 13,
+            weight: 680,
+            height: 1.22,
+            color: roles.text.secondary,
+          ),
+        ),
+      ),
+    );
+    final Widget standings = HomeTextLink(
+      key: ValueKey<String>('$cardKey-standings'),
+      label: standingsLabel,
+      accent: true,
+      expand: true,
+      onActivate: onOpenStandings,
+    );
+
+    final HomeLeader leader = module.leader;
+    if (leader is HomeSingleLeader) {
+      return _IllustratedLeader(
+        key: ValueKey((leader.entityId, artwork?.cacheKey, portrait == null)),
+        heading: heading,
+        standings: standings,
+        illustration: illustration,
+        artwork: artwork,
+        portrait: portrait,
+        leader: leader,
+        points: format.points(leader.points),
+        buildProfileTarget: (child) => _target(
+          label: <String>[
+            leader.name,
+            ?leader.teamName,
+            l10n.standingsPositionSemantics('1'),
+            l10n.standingsPointsSemantics(format.pointsNumber(leader.points)),
+            if (leader.provisional == true) l10n.standingsProvisionalBadge,
+            openEntitySemanticLabel(leader.name),
+          ].join(', '),
+          onActivate: () => onOpenEntity(leader.entityId),
+          child: child,
+        ),
+      );
+    }
+
+    final Widget summary;
+    if (leader is HomeTiedLeaders) {
+      summary = _fallback(
+        roles,
+        l10n.homeTiedLeaders,
+        names: leader.names,
+        points: leader.points,
+      );
+    } else if (module.availability.isResolving) {
+      summary = SizedBox(
+        key: ValueKey<String>('$cardKey-resolving'),
+        height: 36,
+      );
+    } else {
+      summary = _fallback(
+        roles,
+        module.availability.isUnavailable
+            ? l10n.homeLeaderUnavailable
+            : l10n.homeNoLeaderYet,
+      );
+    }
+
+    return DecoratedBox(
+      decoration: homePanelDecoration(roles),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Semantics(
-            header: true,
-            child: Text(
-              championshipLabel,
-              style: homeTextStyle(
-                weight: 600,
-                height: 1.3,
-                color: roles.text.secondary,
+          heading,
+          summary,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: standings,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _fallback(
+    GvPrimerRoles roles,
+    String title, {
+    List<String> names = const <String>[],
+    double? points,
+  }) {
+    final String? namesLabel = names.isEmpty ? null : names.join(' · ');
+    final String? pointsLabel = points == null ? null : format.points(points);
+    return _target(
+      label: <String>[
+        title,
+        ?namesLabel,
+        if (points != null)
+          format.l10n.standingsPointsSemantics(format.pointsNumber(points)),
+      ].join(', '),
+      onActivate: onOpenStandings,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    title,
+                    style: homeTextStyle(
+                      size: 17,
+                      weight: 780,
+                      height: 1.15,
+                      color: roles.text.primary,
+                    ),
+                  ),
+                  if (namesLabel != null)
+                    Text(
+                      namesLabel,
+                      style: homeTextStyle(
+                        size: 13,
+                        color: roles.text.secondary,
+                      ),
+                    ),
+                  if (pointsLabel != null)
+                    Text(
+                      pointsLabel,
+                      style: homeTextStyle(
+                        size: 13,
+                        weight: 700,
+                        color: roles.text.primary,
+                      ),
+                    ),
+                ],
               ),
             ),
+            const SizedBox(width: 8),
+            const HomeChevron(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _target({
+    required String label,
+    required VoidCallback onActivate,
+    required Widget child,
+  }) => GvPrimerFocusTarget(
+    key: ValueKey<String>(cardKey),
+    onActivate: onActivate,
+    role: GvPrimerTargetRole.link,
+    semanticLabel: label,
+    geometry: GvPrimerFocusGeometry.leaderRow,
+    child: ExcludeSemantics(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: GvPrimerLayout.minTarget),
+        child: Align(alignment: AlignmentDirectional.centerStart, child: child),
+      ),
+    ),
+  );
+}
+
+class _IllustratedLeader extends StatefulWidget {
+  const _IllustratedLeader({
+    super.key,
+    required this.heading,
+    required this.standings,
+    required this.illustration,
+    required this.artwork,
+    required this.portrait,
+    required this.leader,
+    required this.points,
+    required this.buildProfileTarget,
+  });
+
+  final Widget heading;
+  final Widget standings;
+  final HomeLeaderIllustration illustration;
+  final MediaImageRequest? artwork;
+  final GvPortraitResolver? portrait;
+  final HomeSingleLeader leader;
+  final String points;
+  final Widget Function(Widget) buildProfileTarget;
+
+  @override
+  State<_IllustratedLeader> createState() => _IllustratedLeaderState();
+}
+
+/// A unique leader (discovery level): name, team, P1 and points beside a
+/// waist-up portrait or the season car, on a calmer team glow. The body is
+/// the entity link (with its chevron); the strip below is the standings link.
+class _IllustratedLeaderState extends State<_IllustratedLeader> {
+  static const double _portraitBody = 104;
+  static const double _carAspectRatio = 4.5;
+  bool _hasArtwork = false;
+
+  bool get _portrait => widget.illustration == HomeLeaderIllustration.portrait;
+
+  void _available(bool visible) {
+    if (_hasArtwork != visible) setState(() => _hasArtwork = visible);
+  }
+
+  /// The widest line of the copy column at the ambient text scale, so the
+  /// image takes every remaining pixel instead of a fixed fraction.
+  double _copyWidth(BuildContext context) {
+    final TextScaler scaler = MediaQuery.textScalerOf(context);
+    final TextDirection direction = Directionality.of(context);
+    double measure(String text, TextStyle style) {
+      final TextPainter painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: direction,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final double width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    final (String given, String surname) = _portrait
+        ? splitDisplayName(widget.leader.name)
+        : ('', widget.leader.name);
+    final double points =
+        18 +
+        8 +
+        measure('P1', GvExpressionType.figure(14, weight: 640)) +
+        8 +
+        measure(widget.points, GvExpressionType.figure(18, weight: 660));
+    return <double>[
+      measure(surname, GvExpressionType.display(_portrait ? 26 : 24)),
+      if (given.isNotEmpty) measure(given, GvExpressionType.given(14.5)),
+      if (_portrait && widget.leader.teamName != null)
+        measure(widget.leader.teamName!, GvExpressionType.meta(12.5)),
+      points,
+    ].reduce(math.max);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final GvPrimerRoles roles = context.gvPrimer;
+    final StandingsCardPalette palette = expressionPalette(
+      roles,
+      GvTeamAccent.parse(widget.leader.teamColor),
+      GvExpression.discovery,
+    );
+    final double copyWidth = _copyWidth(context);
+    return StandingsLiverySurface(
+      palette: palette,
+      focalPoint: Alignment(_portrait ? 0.74 : 0.62, _portrait ? -0.2 : 0.35),
+      focalGlowStrength: _hasArtwork ? 0.95 : 0.55,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              final double width = constraints.maxWidth;
+              return _portrait
+                  ? _portraitBodyFor(context, roles, palette, width, copyWidth)
+                  : _carBodyFor(context, roles, palette, width, copyWidth);
+            },
           ),
-          const SizedBox(height: 4),
-          _body(context),
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: HomeTextLink(
-              label: standingsLabel,
-              accent: true,
-              expand: true,
-              onActivate: onOpenStandings,
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: homePanelColor(roles).withValues(alpha: 0.72),
+              border: Border(top: BorderSide(color: palette.frame)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: widget.standings,
             ),
           ),
         ],
@@ -150,253 +360,286 @@ class HomeLeaderCard extends StatelessWidget {
     );
   }
 
-  Widget _body(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    return switch (module.leader) {
-      HomeSingleLeader(
-        :final String entityId,
-        :final String name,
-        :final double points,
-        :final String? teamName,
-        :final bool? provisional,
-      ) =>
-        _target(
-          semanticLabel: <String>[
-            name,
-            ?teamName,
-            l10n.standingsPointsSemantics(format.pointsNumber(points)),
-            if (provisional == true) l10n.standingsProvisionalBadge,
-            ?openEntitySemanticLabel?.call(name),
-          ].join(', '),
-          onTap: onOpenEntity == null ? null : () => onOpenEntity!(entityId),
-          child: _LeaderBody(
-            points: format.pointsNumber(points),
-            unit: homeTemplateParts(l10n.homePointsValue).after.trim(),
-            name: name,
-            detail: teamName,
-            badge: provisional == true ? l10n.standingsProvisionalBadge : null,
+  /// The portrait spans the heading and the body on the trailing side; the
+  /// copy keeps the leading column. When even the measured copy cannot fit
+  /// beside a minimum portrait, the portrait sits under the copy at the end.
+  Widget _portraitBodyFor(
+    BuildContext context,
+    GvPrimerRoles roles,
+    StandingsCardPalette palette,
+    double width,
+    double copyWidth,
+  ) {
+    const double chevron = 25 + 10 + 8;
+    final double art = (width * (width < 320 ? 0.38 : 0.40)).clamp(
+      104.0,
+      168.0,
+    );
+    final bool side = width - art - 14 - 6 >= copyWidth + chevron * 0.5;
+    final Widget copy = _copy(context, roles, palette);
+    final Widget image = _artwork(art);
+    if (!side) {
+      // The copy takes the full width; the portrait follows at the end.
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          widget.heading,
+          widget.buildProfileTarget(
+            SizedBox(
+              width: width,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 4, 10, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Expanded(child: copy),
+                        const HomeChevron(),
+                      ],
+                    ),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: SizedBox(width: art, height: 112, child: image),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
+        ],
+      );
+    }
+    return Stack(
+      children: <Widget>[
+        PositionedDirectional(
+          end: 10,
+          top: 6,
+          bottom: 0,
+          width: art,
+          child: image,
         ),
-      HomeTiedLeaders(:final List<String> names, :final double? points) =>
-        _target(
-          semanticLabel: <String>[
-            l10n.homeTiedLeaders,
-            if (names.isNotEmpty) names.join(', '),
-            if (points != null)
-              l10n.standingsPointsSemantics(format.pointsNumber(points)),
-          ].join(', '),
-          onTap: onOpenStandings,
-          child: _LeaderBody(
-            points: points == null ? null : format.pointsNumber(points),
-            unit: homeTemplateParts(l10n.homePointsValue).after.trim(),
-            name: l10n.homeTiedLeaders,
-            // Only stored names are summarised; an unresolved identity
-            // contributes nothing rather than an identifier.
-            detail: names.isEmpty ? null : names.join(' · '),
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            // The figure stands in the middle of its slot, so the heading may
+            // run over the slot's empty leading part.
+            Padding(
+              padding: EdgeInsetsDirectional.only(end: art * 0.62),
+              child: widget.heading,
+            ),
+            widget.buildProfileTarget(
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  minWidth: width,
+                  minHeight: _portraitBody,
+                ),
+                child: Stack(
+                  children: <Widget>[
+                    const PositionedDirectional(
+                      top: 2,
+                      end: 10,
+                      child: HomeChevron(),
+                    ),
+                    Padding(
+                      padding: EdgeInsetsDirectional.fromSTEB(
+                        14,
+                        4,
+                        art + 16,
+                        14,
+                      ),
+                      child: copy,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
-      HomeLeaderUnavailable() when module.availability.isResolving => SizedBox(
-        key: ValueKey<String>('$cardKey-resolving'),
-        height: 36,
-      ),
-      HomeLeaderUnavailable() => () {
-        final String title = module.availability.isUnavailable
-            ? l10n.homeLeaderUnavailable
-            : l10n.homeNoLeaderYet;
-        return _target(
-          semanticLabel: title,
-          onTap: onOpenStandings,
-          child: _LeaderBody(name: title, unit: '', muted: true),
-        );
-      }(),
-    };
+      ],
+    );
   }
 
-  Widget _target({
-    required String semanticLabel,
-    required VoidCallback? onTap,
-    required Widget child,
-  }) => GvPrimerFocusTarget(
-    key: ValueKey<String>(cardKey),
-    onActivate: onTap,
-    role: GvPrimerTargetRole.link,
-    semanticLabel: semanticLabel,
-    child: ExcludeSemantics(
-      // A one-line state message still gets a full 48dp target.
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: GvPrimerLayout.minTarget),
-        child: Align(alignment: AlignmentDirectional.bottomStart, child: child),
-      ),
-    ),
-  );
-}
-
-/// Points, unit, seam, name and detail (`.leader__body`). The points and the
-/// holder sit side by side and wrap onto two lines when fewer than 8em remain
-/// for the holder (`flex: 1 1 8em`); without a figure the holder stands alone,
-/// with no seam.
-class _LeaderBody extends StatelessWidget {
-  const _LeaderBody({
-    required this.name,
-    required this.unit,
-    this.points,
-    this.detail,
-    this.badge,
-    this.muted = false,
-  });
-
-  final String? points;
-  final String unit;
-  final String name;
-  final String? detail;
-  final String? badge;
-
-  /// A state message rather than a name ("No leader yet").
-  final bool muted;
-
-  @override
-  Widget build(BuildContext context) {
-    final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    final TextScaler scaler = MediaQuery.textScalerOf(context);
-    final Widget who = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
+  /// The car takes the width the measured copy leaves (up to a generous cap)
+  /// and sits low on the trailing side, level with the points. When too
+  /// little remains, the car gets its own full-width band under the copy.
+  Widget _carBodyFor(
+    BuildContext context,
+    GvPrimerRoles roles,
+    StandingsCardPalette palette,
+    double width,
+    double copyWidth,
+  ) {
+    final double aspect = widget.artwork?.aspectRatio ?? _carAspectRatio;
+    final double room = width - 14 - copyWidth - 16 - 10;
+    final bool side = room >= 150;
+    final double car = side
+        ? math.min(room, math.min(250, width * 0.64))
+        : math.min(width - 28, 300);
+    final double carHeight = car / aspect;
+    final Widget copy = _copy(context, roles, palette);
+    final Widget image = SizedBox(
+      width: car,
+      height: carHeight,
+      child: _artwork(car),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        if (muted)
-          Text(
-            name,
-            style: homeTextStyle(
-              size: 17,
-              weight: 700,
-              height: 1.3,
-              color: roles.text.primary,
+        widget.heading,
+        widget.buildProfileTarget(
+          ConstrainedBox(
+            constraints: BoxConstraints(minWidth: width),
+            child: Stack(
+              children: <Widget>[
+                const PositionedDirectional(
+                  top: 2,
+                  end: 10,
+                  child: HomeChevron(),
+                ),
+                if (side)
+                  PositionedDirectional(end: 10, bottom: 12, child: image),
+                Padding(
+                  padding: EdgeInsetsDirectional.fromSTEB(
+                    14,
+                    4,
+                    10,
+                    side ? 14 : 10,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Padding(
+                        padding: EdgeInsetsDirectional.only(
+                          end: side ? car + 10 : 42,
+                        ),
+                        child: copy,
+                      ),
+                      if (side)
+                        // Keeps the body tall enough for the car beside the
+                        // points line.
+                        SizedBox(height: math.max(0, carHeight - 34))
+                      else ...<Widget>[
+                        const SizedBox(height: 6),
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: image,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _copy(
+    BuildContext context,
+    GvPrimerRoles roles,
+    StandingsCardPalette palette,
+  ) {
+    final Color ink = roles.text.primary;
+    final Color meta = expressionMeta(roles);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        if (_portrait)
+          EditorialName(
+            widget.leader.name,
+            givenStyle: GvExpressionType.given(14.5).copyWith(color: ink),
+            surnameStyle: GvExpressionType.display(26).copyWith(color: ink),
           )
         else
-          HomeDisplayText(
-            name,
-            size: 24,
-            cap: 34,
-            weight: 800,
-            width: 84,
-            height: 1.08,
-            tracking: -0.015,
-            color: roles.text.primary,
+          Text(
+            widget.leader.name,
+            style: GvExpressionType.display(24).copyWith(color: ink),
           ),
-        if (detail case final String text)
+        if (_portrait && widget.leader.teamName != null)
           Padding(
-            padding: const EdgeInsets.only(top: 2),
+            padding: const EdgeInsets.only(top: 3),
             child: Text(
-              text,
-              style: homeTextStyle(color: roles.text.secondary),
+              widget.leader.teamName!,
+              style: GvExpressionType.meta(12.5).copyWith(color: meta),
             ),
           ),
-        if (badge case final String word)
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: <Widget>[
+            GvPrimerTeamMark(
+              shape: GvPrimerTeamShape.tick,
+              color:
+                  GvTeamAccent.parse(widget.leader.teamColor) ??
+                  roles.line.strong,
+              surface: palette.base,
+              length: 18,
+            ),
+            // A unique Home leader is resolved only from confirmed P1.
+            Text(
+              'P1',
+              style: GvExpressionType.figure(
+                14,
+                weight: 640,
+              ).copyWith(color: ink),
+            ),
+            Text(
+              widget.points,
+              style: GvExpressionType.figure(
+                18,
+                weight: 660,
+              ).copyWith(color: ink),
+            ),
+          ],
+        ),
+        if (widget.leader.provisional == true)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: GvPrimerStatusChip(
-              label: word,
+              label: AppLocalizations.of(context).standingsProvisionalBadge,
               kind: GvPrimerChipKind.known,
               size: GvPrimerChipSize.small,
             ),
           ),
       ],
     );
-    final String? figure = points;
-    if (figure == null) {
-      return Padding(padding: const EdgeInsets.only(bottom: 2), child: who);
+  }
+
+  Widget _artwork(double width) {
+    if (_portrait) {
+      final MediaImageRequest? request = widget.artwork;
+      final GvPortraitResolver? resolve =
+          widget.portrait ?? (request == null ? null : (double _) => request);
+      if (resolve == null) return const SizedBox.shrink();
+      return IgnorePointer(
+        child: GvPortraitFrame(
+          resolve: resolve,
+          framing: GvPortraitFraming.chest,
+          headroom: 0.03,
+          onImageAvailabilityChanged: _available,
+        ),
+      );
     }
-    final TextStyle numberStyle = homeDisplayStyle(
-      scaler,
-      size: 60,
-      cap: 80,
-      weight: 850,
-      width: 112,
-      height: 0.82,
-      tracking: -0.045,
-      tabular: true,
-    ).copyWith(color: roles.text.primary);
-    final TextSpan pointsSpan = TextSpan(
-      children: <InlineSpan>[
-        TextSpan(text: figure, style: numberStyle),
-        if (unit.isNotEmpty)
-          TextSpan(
-            text: ' $unit',
-            style: homeTextStyle(
-              size: scaler.scale(15),
-              weight: 700,
-              height: 1,
-              color: roles.text.secondary,
-            ),
-          ),
-      ],
-    );
-    // Wraps the unit under the figure when even the stacked line is too
-    // narrow (Spanish "460,5 pts" at 320 @200%), rather than clipping it.
-    final Widget pointsBlock = Text.rich(
-      pointsSpan,
-      textScaler: TextScaler.noScaling,
-    );
-    final Widget seamed = CustomPaint(
-      painter: _SeamPainter(roles.fill.brand.fill),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 2, 0, 2),
-        child: who,
+    return IgnorePointer(
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: GvRemoteImage(
+          request: widget.artwork,
+          aspectRatio: widget.artwork?.aspectRatio ?? _carAspectRatio,
+          logicalWidth: width,
+          fit: BoxFit.contain,
+          decorative: true,
+          showPlaceholder: false,
+          borderRadius: BorderRadius.zero,
+          onImageAvailabilityChanged: _available,
+        ),
       ),
     );
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final TextPainter measure = TextPainter(
-          text: pointsSpan,
-          textDirection: Directionality.of(context),
-          textScaler: TextScaler.noScaling,
-        )..layout();
-        final double remaining = constraints.maxWidth - measure.width - 12;
-        measure.dispose();
-        // `flex: 1 1 8em` (border-box, so the seam padding is included).
-        final bool stacked = remaining < GvPrimerLayout.containerEm(scaler, 8);
-        if (stacked) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[pointsBlock, const SizedBox(height: 8), seamed],
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: <Widget>[
-            pointsBlock,
-            const SizedBox(width: 12),
-            Expanded(child: seamed),
-          ],
-        );
-      },
-    );
   }
-}
-
-/// The 3px oxide livery seam (`.leader__who::before`): left 10px, from 6px
-/// above to 2px below the holder, skewed −12° about its top so the slant
-/// grows away from the text. Decoration only.
-class _SeamPainter extends CustomPainter {
-  const _SeamPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const double left = 10;
-    const double top = -6;
-    final double bottom = size.height + 2;
-    final double run = GvLiveryCut.runFor(bottom - top);
-    final Path path = Path()
-      ..moveTo(left, top)
-      ..lineTo(left + 3, top)
-      ..lineTo(left + 3 - run, bottom)
-      ..lineTo(left - run, bottom)
-      ..close();
-    canvas.drawPath(path, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_SeamPainter oldDelegate) => oldDelegate.color != color;
 }

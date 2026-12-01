@@ -1,4 +1,4 @@
-// Step 55C.9: the production Driver Detail in Primer V2 (Dark and Light).
+// Driver Detail V1 in Dark and Light.
 //
 // Presentation only: route, origin season, participation selection, state,
 // refresh and media contracts are the existing ones and are asserted here
@@ -14,14 +14,13 @@ import 'package:go_router/go_router.dart';
 import 'package:gridview/core/api/errors/api_failure.dart';
 import 'package:gridview/core/media/media_image_loader.dart';
 import 'package:gridview/core/preferences/preference_values.dart';
-import 'package:gridview/core/theme/theme.dart';
 import 'package:gridview/core/widgets/widgets.dart';
 import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/widgets/driver_detail_app_bar.dart';
 import 'package:gridview/features/drivers/presentation/widgets/driver_detail_states.dart';
-import 'package:gridview/features/drivers/presentation/widgets/driver_plate.dart';
 import 'package:gridview/features/drivers/presentation/widgets/driver_stint_row.dart';
+import 'package:gridview/features/home/presentation/widgets/home_card_style.dart';
 import 'package:gridview/features/shared/application/entity_detail_state.dart';
 import 'package:gridview/features/shared/domain/entities/driver.dart';
 import 'package:gridview/features/shared/domain/entities/entity_profile.dart';
@@ -176,165 +175,22 @@ DriverProfile _twoSpans(int s, String id) => driverProfileFixture(
 
 void main() {
   group('themes and responsive layouts', () {
-    for (final AppThemePreference theme in <AppThemePreference>[
-      AppThemePreference.dark,
-      AppThemePreference.light,
-    ]) {
-      for (final (String lang, Size size, double scale, bool stacked)
-          in <(String, Size, double, bool)>[
-            ('en', const Size(390, 844), 1, false),
-            ('es', const Size(390, 844), 1, false),
-            ('en', const Size(320, 693), 2, true),
-            ('es', const Size(320, 693), 2, true),
-            // DD-06 Option B (Step 55C.9F): "Verstappen" does not fit beside
-            // the one-digit board at 346 / 360dp, so the plate stacks; it
-            // fits at 375dp, which keeps the wide plate.
-            ('en', const Size(346, 800), 1, true),
-            ('en', const Size(360, 800), 1, true),
-            ('en', const Size(375, 812), 1, false),
-          ]) {
-        testWidgets(
-          '${theme.wire} $lang ${size.width.toInt()} @${(scale * 100).toInt()}% '
-          'lays out without overflow',
-          (WidgetTester tester) async {
-            // Real Archivo metrics: the stacking rule measures the name.
-            await loadArchivo(tester);
-            await _open(
-              tester,
-              size: size,
-              textScale: scale,
-              locale: Locale(lang),
-              theme: theme,
-            );
-            expect(tester.takeException(), isNull);
-            final Rect plate = tester.getRect(
-              find.byKey(const ValueKey<String>('driver-plate')),
-            );
-            final Rect board = tester.getRect(
-              find.byKey(const ValueKey<String>('driver-plate-board')),
-            );
-            final Rect name = tester.getRect(
-              find.byKey(const ValueKey<String>('driver-plate-name')),
-            );
-            // The board runs to the right edge in both layouts.
-            expect(board.right, plate.right);
-            // No word of "Max Verstappen" is ever split: at most two lines.
-            final double nameSize = tester
-                .widget<Text>(
-                  find.byKey(const ValueKey<String>('driver-plate-name')),
-                )
-                .style!
-                .fontSize!;
-            expect(name.height, lessThanOrEqualTo(2 * nameSize * 0.98 + 1));
-            if (stacked) {
-              // The name takes the full width; the board sits below it.
-              expect(board.top, greaterThanOrEqualTo(name.bottom));
-            } else {
-              expect(plate.height, greaterThanOrEqualTo(DriverPlate.minHeight));
-              expect(board.height, plate.height);
-              expect(board.left, greaterThan(name.right));
-            }
-            // Every section is reachable by scrolling and nothing is clipped.
-            await tester.dragUntilVisible(
-              find.byType(GvPrimerLinkRow),
-              find.byKey(const ValueKey<String>('driver-detail-list')),
-              const Offset(0, -300),
-            );
-            expect(tester.takeException(), isNull);
-          },
+    for (final theme in [AppThemePreference.dark, AppThemePreference.light]) {
+      testWidgets('${theme.wire} lays out the compact hero at 390 x 844', (
+        tester,
+      ) async {
+        await loadArchivo(tester);
+        await _open(tester, size: const Size(390, 844), theme: theme);
+        expect(find.text('Max Verstappen').hitTestable(), findsOneWidget);
+        expect(_teamLink.hitTestable(), findsOneWidget);
+        expect(
+          find.descendant(of: _teamLink, matching: find.byType(HomeChevron)),
+          findsOneWidget,
         );
-      }
-    }
-
-    testWidgets('a two-digit board stacks below 30em; one digit does not', (
-      WidgetTester tester,
-    ) async {
-      const DriverPlate one = DriverPlate(
-        name: 'A',
-        seasonLine: '2026 season',
-        number: DriverPlateNumber(label: 'Race number', figure: '1'),
-      );
-      const DriverPlate two = DriverPlate(
-        name: 'A',
-        seasonLine: '2026 season',
-        number: DriverPlateNumber(label: 'Race number', figure: '33'),
-      );
-      const DriverPlate codeOnly = DriverPlate(
-        name: 'A',
-        seasonLine: '2026 season',
-        code: 'VER',
-      );
-      const DriverPlate bare = DriverPlate(name: 'A', seasonLine: 's');
-      const TextScaler s1 = TextScaler.noScaling;
-      expect(one.isStacked(390, s1), isFalse);
-      expect(two.isStacked(390, s1), isTrue);
-      expect(two.isStacked(451, s1), isFalse);
-      expect(codeOnly.isStacked(390, s1), isTrue);
-      expect(bare.isStacked(390, s1), isFalse);
-      expect(one.isStacked(345, s1), isTrue);
-      expect(one.isStacked(390, const TextScaler.linear(2)), isTrue);
-    });
-
-    testWidgets('DD-06 rule B: on in Driver Detail; stacks only a split word', (
-      WidgetTester tester,
-    ) async {
-      await loadArchivo(tester);
-      Future<bool> stacked(double width, {required bool ruleB}) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: buildGridViewDarkTheme(),
-            home: Scaffold(
-              body: SingleChildScrollView(
-                child: SizedBox(
-                  width: width,
-                  child: DriverPlate(
-                    name: 'Max Verstappen',
-                    seasonLine: '2026 season',
-                    nationality: 'Dutch',
-                    number: const DriverPlateNumber(
-                      label: 'Race number',
-                      figure: '1',
-                    ),
-                    code: 'VER',
-                    stackForUnbrokenName: ruleB,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
+        expect(_standingsLink.hitTestable(), findsOneWidget);
         expect(tester.takeException(), isNull);
-        return tester
-                .getRect(
-                  find.byKey(const ValueKey<String>('driver-plate-board')),
-                )
-                .top >=
-            tester
-                .getRect(
-                  find.byKey(const ValueKey<String>('driver-plate-name')),
-                )
-                .bottom;
-      }
-
-      // Driver Detail turns the approved Option B on (Step 55C.9F); the
-      // widget's own default stays the plain container rule.
-      expect(
-        const DriverPlate(name: 'A', seasonLine: 's').stackForUnbrokenName,
-        isFalse,
-      );
-      await _open(tester);
-      expect(
-        tester
-            .widget<DriverPlate>(find.byType(DriverPlate))
-            .stackForUnbrokenName,
-        isTrue,
-      );
-      expect(await stacked(360, ruleB: false), isFalse);
-      expect(await stacked(360, ruleB: true), isTrue);
-      expect(await stacked(390, ruleB: false), isFalse);
-      expect(await stacked(390, ruleB: true), isFalse);
-    });
+      });
+    }
 
     testWidgets('a long name, nationality and constructor wrap, never clip', (
       WidgetTester tester,
@@ -373,7 +229,7 @@ void main() {
         expect(name.overflow, isNull);
         expect(
           find.text('Synthetic Extremely Long Constructor Name Racing Team'),
-          findsOneWidget,
+          findsNWidgets(2),
         );
       }
     });
@@ -925,21 +781,6 @@ void main() {
       (Widget w) => w is Icon && w.icon == Icons.person_outline,
     );
 
-    /// The plate's scrim over a portrait (`.dp__media::after`).
-    Finder scrim() => find.descendant(
-      of: find.byKey(const ValueKey<String>('driver-plate')),
-      matching: find.byWidgetPredicate(
-        (Widget w) =>
-            w is DecoratedBox &&
-            w.decoration is BoxDecoration &&
-            (w.decoration as BoxDecoration).gradient is LinearGradient &&
-            ((w.decoration as BoxDecoration).gradient! as LinearGradient)
-                    .stops
-                    ?.length ==
-                3,
-      ),
-    );
-
     testWidgets('absent, pending and failed media: no icon, plate unmoved', (
       WidgetTester tester,
     ) async {
@@ -959,7 +800,6 @@ void main() {
         find.byKey(const ValueKey<String>('driver-plate-portrait')),
         findsNothing,
       );
-      expect(scrim(), findsNothing);
 
       final Rect pending = await plate(media: true);
       expect(find.byKey(GvRemoteImage.pendingPlaceholderKey), findsOneWidget);
@@ -986,7 +826,7 @@ void main() {
       expect(find.textContaining('portrait-v1'), findsNothing);
     });
 
-    testWidgets('a loaded portrait fades in under the scrim with no flash', (
+    testWidgets('a decoded portrait expands the compact hero', (
       WidgetTester tester,
     ) async {
       final Directory tmp = Directory.systemTemp.createTempSync('gv_dd_media');
@@ -1018,30 +858,53 @@ void main() {
         drivers: FakeDriverRepository(profile: _withMedia),
       );
       unawaited(router.push(_driver));
-      // Every frame until settled: never a placeholder or an icon.
-      for (int i = 0; i < 30; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+      final Finder portrait = find.byKey(
+        const ValueKey<String>('driver-plate-portrait'),
+      );
+      final Finder shown = find.ancestor(
+        of: portrait,
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Opacity && widget.opacity == 1,
+        ),
+      );
+      for (int frame = 0; frame < 40 && shown.evaluate().isEmpty; frame++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
         expect(find.byType(GvImagePlaceholder), findsNothing);
         expect(portraitIcon(), findsNothing);
       }
-      await tester.pumpAndSettle();
+      expect(shown, findsOneWidget);
       expect(
-        find.descendant(
-          of: find.byKey(const ValueKey<String>('driver-plate-portrait')),
-          matching: find.byType(Image),
-        ),
-        findsOneWidget,
+        tester
+            .getRect(find.byKey(const ValueKey<String>('driver-plate')))
+            .height,
+        greaterThan(none.height),
       );
-      expect(scrim(), findsOneWidget);
+      // The waist-up portrait stands beside the identity, inside the plate.
       expect(
-        tester.getRect(find.byKey(const ValueKey<String>('driver-plate'))),
-        none,
+        tester.getRect(portrait).left,
+        greaterThan(
+          tester
+              .getRect(find.byKey(const ValueKey<String>('driver-plate-name')))
+              .left,
+        ),
+      );
+      expect(
+        tester.getRect(portrait).top,
+        greaterThanOrEqualTo(
+          tester
+                  .getRect(find.byKey(const ValueKey<String>('driver-plate')))
+                  .top -
+              0.01,
+        ),
       );
     });
   });
 
   group('accessibility', () {
-    testWidgets('reading order: heading, season, nationality, board', (
+    testWidgets('reading order: heading, season, team, nationality, number', (
       WidgetTester tester,
     ) async {
       final SemanticsHandle handle = tester.ensureSemantics();
@@ -1052,6 +915,7 @@ void main() {
       expect(labels, <String>[
         'Max Verstappen',
         '2026 season',
+        'Oracle Red Bull Racing',
         'Nationality: Dutch',
         'Race number 1 · VER',
       ]);
@@ -1086,8 +950,8 @@ void main() {
         isSemantics(isButton: true, hasTapAction: true),
       );
       expect(find.byTooltip('Back'), findsOneWidget);
-      // The team name is said once, inside the link label.
-      expect(find.bySemanticsLabel('Oracle Red Bull Racing'), findsNothing);
+      // The hero identifies the team and the link carries its action label.
+      expect(find.bySemanticsLabel('Oracle Red Bull Racing'), findsOneWidget);
       // Hidden participation terms are read with their values.
       expect(
         find.bySemanticsLabel(RegExp(r'^Participation\nFrom season start$')),
@@ -1115,10 +979,19 @@ void main() {
       unawaited(router.push(_driver));
       await tester.pumpAndSettle();
       expect(tester.getTopLeft(find.byType(DriverDetailAppBar)).dy, 24);
-      final ListView list = tester.widget(
-        find.byKey(const ValueKey<String>('driver-detail-list')),
+      final Finder body = find.byKey(
+        const ValueKey<String>('driver-detail-list'),
       );
+      final ListView list = tester.widget(body);
       expect((list.padding! as EdgeInsets).bottom, 32 + 48);
+      final Driver profile = driverProfileFixture().driver;
+      await tester.drag(body, const Offset(0, -650));
+      await tester.pumpAndSettle();
+      for (final String value in [profile.placeOfBirth!, profile.biography!]) {
+        final Finder text = find.text(value);
+        expect(text.hitTestable(), findsOneWidget);
+        expect(tester.getBottomLeft(text).dy, lessThanOrEqualTo(844 - 48));
+      }
     });
   });
 }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../home/presentation/widgets/home_card_style.dart';
 
 /// The circuit length split for the dimension line: [figure] is the
 /// locale-formatted number ("7.004" / "7,004"), [unit] what the existing
@@ -51,8 +52,7 @@ class CircuitFact {
   final GvPrimerGlyph? glyph;
 }
 
-/// The physical facts of the sheet: the kicker title, the optional length
-/// and the remaining facts in reading order.
+/// The localized heading, optional length and remaining physical facts.
 @immutable
 class CircuitFactsData {
   const CircuitFactsData({
@@ -66,102 +66,69 @@ class CircuitFactsData {
   final List<CircuitFact> facts;
 }
 
-/// The sheet's lower half (`.ch__facts`): the ruled kicker (a real `h2`;
-/// XS-29 keeps this visual level local), the length as a dimension line
-/// and the other facts as one ruled, wrapping row, ending 20px under the
-/// last fact (`.spec { padding-bottom: 20px }`).
+/// The physical facts use their own panel below the circuit identity.
 class CircuitFacts extends StatelessWidget {
-  const CircuitFacts({super.key, required this.data, required this.narrow});
+  const CircuitFacts({super.key, required this.data});
 
   final CircuitFactsData data;
-
-  /// The sheet's narrow container state (smaller figure, 8px arm gap).
-  final bool narrow;
 
   @override
   Widget build(BuildContext context) {
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
     final CircuitLength? length = data.length;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.fromLTRB(
+        GvPrimerLayout.gutter,
+        24,
+        GvPrimerLayout.gutter,
+        0,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          _Kicker(title: data.title),
-          if (length != null) ...<Widget>[
-            const SizedBox(height: 14),
-            CircuitDimensionLine(length: length, narrow: narrow),
-          ],
-          if (data.facts.isNotEmpty) ...<Widget>[
-            // `.dim + .facts` 16px; `.spec > .facts:first-child` 14px.
-            SizedBox(height: length != null ? 16 : 14),
-            DecoratedBox(
-              key: const ValueKey<String>('circuit-facts-row'),
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: roles.line.subtle)),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.only(top: 14),
-                child: CircuitFactRow(facts: data.facts),
+          GvPrimerSectionTitle(
+            data.title,
+            key: const ValueKey<String>('circuit-facts-kicker'),
+          ),
+          const SizedBox(height: 10),
+          DecoratedBox(
+            decoration: homePanelDecoration(roles),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  final bool narrow =
+                      constraints.maxWidth <=
+                      GvPrimerLayout.containerEm(
+                        MediaQuery.textScalerOf(context),
+                        19,
+                      );
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      if (length != null)
+                        CircuitDimensionLine(length: length, narrow: narrow),
+                      if (length != null && data.facts.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: ColoredBox(
+                            color: roles.line.subtle,
+                            child: const SizedBox(height: 1),
+                          ),
+                        ),
+                      if (data.facts.isNotEmpty)
+                        CircuitFactRow(
+                          key: const ValueKey<String>('circuit-facts-row'),
+                          facts: data.facts,
+                        ),
+                    ],
+                  );
+                },
               ),
             ),
-          ],
+          ),
         ],
       ),
-    );
-  }
-}
-
-/// `.ch__kicker`: 13px weight 700 secondary, a 1px `line.subtle` rule
-/// filling the rest of the line, 12px after the text, centred on it.
-class _Kicker extends StatelessWidget {
-  const _Kicker({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    final TextStyle style = CircuitFactText.term(roles);
-    final Widget text = Semantics(
-      header: true,
-      child: Text(
-        title,
-        key: const ValueKey<String>('circuit-facts-kicker'),
-        style: style,
-      ),
-    );
-    final Widget rule = SizedBox(
-      height: 1,
-      child: ColoredBox(color: roles.line.subtle),
-    );
-    // CSS flex: the text keeps its one-line width and the rule takes what
-    // is left; only when the text alone is wider than the line does it wrap
-    // (and the rule shrinks to nothing).
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final TextPainter painter = TextPainter(
-          text: TextSpan(
-            text: title,
-            style: DefaultTextStyle.of(context).style.merge(style),
-          ),
-          textDirection: TextDirection.ltr,
-          textScaler: MediaQuery.textScalerOf(context),
-        )..layout();
-        final double width = painter.width.ceilToDouble();
-        painter.dispose();
-        final bool fits = width + 12 <= constraints.maxWidth;
-        return Row(
-          children: <Widget>[
-            if (fits)
-              SizedBox(width: width, child: text)
-            else
-              Expanded(child: text),
-            const SizedBox(width: 12),
-            if (fits) Expanded(child: rule),
-          ],
-        );
-      },
     );
   }
 }
@@ -286,7 +253,13 @@ class CircuitDimensionLine extends StatelessWidget {
                 children: <Widget>[
                   Expanded(child: _Arm(start: true, roles: roles)),
                   SizedBox(width: gap),
-                  value,
+                  // At 200% text the unit alone can leave less room than the
+                  // figure needs between the two arms. The figure scales down
+                  // by the few pixels it lacks rather than overflowing; it is
+                  // untouched whenever it fits.
+                  Flexible(
+                    child: FittedBox(fit: BoxFit.scaleDown, child: value),
+                  ),
                   SizedBox(width: gap),
                   Expanded(child: _Arm(start: false, roles: roles)),
                 ],
@@ -520,7 +493,8 @@ class _Fact extends StatelessWidget {
               glyph,
               key: const ValueKey<String>('circuit-direction-glyph'),
               size: CircuitFactRow.glyphSize,
-              color: roles.text.accent,
+              // Neutral descriptive information, not a state.
+              color: roles.text.secondary,
               strokeWidth: 2,
             ),
             const SizedBox(width: CircuitFactRow.glyphGap),

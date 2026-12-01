@@ -167,12 +167,15 @@ void main() {
             matching: find.byType(Scrollable),
           )
           .last;
-      await tester.drag(list, const Offset(0, -120));
+      final Finder card = find.byKey(
+        const ValueKey<String>('driver-standing-lando-norris'),
+      );
+      await tester.scrollUntilVisible(card, 100, scrollable: list);
       await tester.pumpAndSettle();
       final double offset = tester.state<ScrollableState>(list).position.pixels;
       expect(offset, greaterThan(0));
 
-      await tester.tap(find.text('Lando Norris').first);
+      await tester.tap(card);
       await tester.pumpAndSettle();
       expect(find.byType(DriverDetailScreen), findsOneWidget);
       expect(find.text('2024 season'), findsOneWidget);

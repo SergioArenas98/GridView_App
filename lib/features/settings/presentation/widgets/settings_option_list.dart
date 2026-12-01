@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HapticFeedback;
 
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/gv_primer_focus.dart';
@@ -53,7 +54,7 @@ class SettingsOptionList extends StatelessWidget {
 
 /// One selectable option (`settings.css` `.opt`).
 ///
-/// Layout: the 26 × 20 selection mark ([SettingsSelectionMark.option]), 16px,
+/// Layout: the 22 × 22 circular radio mark ([SettingsSelectionMark.option]), 16px,
 /// then the label (17px, 550; 800 when selected) and its explanation (15px,
 /// `text.secondary`, at most 34em wide), at least 64px tall with 18px
 /// vertical padding. The mark is centred on the label's first line.
@@ -160,7 +161,13 @@ class SettingsOption extends StatelessWidget {
       ],
     );
     return GvPrimerFocusTarget(
-      onActivate: onSelected,
+      onActivate: () {
+        // A change of preference is a confirmation worth feeling (a light
+        // selection tick, which the platform's touch-feedback setting
+        // governs); re-choosing the current option is not.
+        if (!selected) HapticFeedback.selectionClick();
+        onSelected();
+      },
       selected: selected,
       geometry: settingsFocusGeometry,
       pressedColor: roles.state.pressedControl,

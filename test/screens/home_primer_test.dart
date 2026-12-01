@@ -6,6 +6,7 @@ import 'package:gridview/core/preferences/preference_values.dart';
 import 'package:gridview/core/theme/theme.dart';
 import 'package:gridview/core/widgets/widgets.dart';
 import 'package:gridview/features/home/presentation/home_screen.dart';
+import 'package:gridview/features/home/presentation/widgets/home_card_style.dart';
 import 'package:gridview/features/shared/domain/entities/calendar_entry.dart';
 import 'package:gridview/features/shared/domain/entities/enums.dart';
 import 'package:gridview/features/shared/domain/entities/home_dashboard.dart';
@@ -228,7 +229,7 @@ void main() {
       expect(chip.label, 'Status unknown');
     });
 
-    testWidgets('a sprint weekend and a race weekend add context chips', (
+    testWidgets('a live sprint weekend keeps race context and live status', (
       WidgetTester tester,
     ) async {
       await _pump(
@@ -248,7 +249,6 @@ void main() {
       expect(chips.map((GvPrimerStatusChip c) => c.kind), <GvPrimerChipKind>[
         GvPrimerChipKind.context,
         GvPrimerChipKind.live,
-        GvPrimerChipKind.context,
       ]);
     });
   });
@@ -259,7 +259,7 @@ void main() {
           (AppThemePreference.dark, GvPrimerRoles.dark),
           (AppThemePreference.light, GvPrimerRoles.light),
         ]) {
-      testWidgets('${pref.wire}: Home paints the Primer page role', (
+      testWidgets('${pref.wire}: Home paints the pilot page surface', (
         WidgetTester tester,
       ) async {
         await _pump(tester, theme: pref);
@@ -271,7 +271,10 @@ void main() {
               )
               .first,
         );
-        expect(scaffold.backgroundColor, roles.surface.page);
+        expect(
+          scaffold.backgroundColor,
+          pref == AppThemePreference.dark ? homeDarkPage : roles.surface.page,
+        );
       });
     }
   });

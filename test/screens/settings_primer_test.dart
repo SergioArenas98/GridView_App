@@ -1,6 +1,7 @@
 // Step 55C.13A: the Settings root and the Language, Theme and Time display
-// screens in Primer V2. The information screens (Data, Acknowledgements,
-// Privacy, About) are Step 55C.13B: settings_information_primer_test.dart.
+// screens in Primer V2, simplified to Preferences plus Whats new, App
+// information and a direct privacy-policy link. The information screens
+// (About, Whats new) are in settings_information_primer_test.dart.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -43,7 +44,12 @@ const String _openFailed = 'That link could not be opened.';
 const ValueKey<String> _language = ValueKey<String>('settings-language');
 const ValueKey<String> _theme = ValueKey<String>('settings-theme');
 const ValueKey<String> _time = ValueKey<String>('settings-time');
-const ValueKey<String> _feedback = ValueKey<String>('settings-feedback');
+const ValueKey<String> _whatsNew = ValueKey<String>('settings-whats-new');
+const ValueKey<String> _about = ValueKey<String>('settings-about');
+const ValueKey<String> _privacy = ValueKey<String>('settings-privacy-policy');
+const ValueKey<String> _privacyUnavailable = ValueKey<String>(
+  'settings-privacy-policy-unavailable',
+);
 const ValueKey<String> _catalogue = ValueKey<String>('settings-catalogue');
 
 ValueKey<Object?> _option(Object value) =>
@@ -242,15 +248,13 @@ void main() {
   });
 
   group('root', () {
-    testWidgets('scenario A: production with a contact keeps the groups, '
-        'values and mail glyph, and no developer section', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('production shows the groups and values, the three application '
+        'rows, and no developer section', (WidgetTester tester) async {
       await _pump(
         tester,
         environment: AppEnvironment.production,
         linkConfig: ExternalLinkConfig(
-          supportContact: ExternalLink.parse('support@example.org'),
+          privacyPolicy: ExternalLink.parse('https://example.org/privacy'),
         ),
       );
       expect(find.byType(SettingsScreen), findsOneWidget);
@@ -258,13 +262,22 @@ void main() {
       expect(find.byType(SettingsAppBar), findsOneWidget);
       expect(find.byType(GvAppBar), findsNothing);
 
-      // The groups, in order.
+      // The groups, in order; the retired ones are gone.
       final List<double> kickers = <String>[
         'Preferences',
-        'Data and application',
-        'Privacy and support',
+        'Application',
       ].map((String t) => tester.getTopLeft(find.text(t)).dy).toList();
       expect(kickers, orderedEquals(<double>[...kickers]..sort()));
+      for (final String retired in <String>[
+        'Data and application',
+        'Privacy and support',
+        'Data and updates',
+        'Acknowledgements',
+        'Privacy and legal',
+        'Send feedback',
+      ]) {
+        expect(find.text(retired), findsNothing, reason: retired);
+      }
       expect(find.text('Developer'), findsNothing);
       expect(find.byKey(_catalogue), findsNothing);
 
@@ -277,60 +290,52 @@ void main() {
       expect(find.text('Dark'), findsOneWidget);
       expect(find.text('Device time'), findsOneWidget);
 
-      // Send feedback: the mail glyph replaces the chevron, once.
-      final Finder feedback = find.byKey(_feedback);
-      final Iterable<GvPrimerIcon> icons = tester.widgetList<GvPrimerIcon>(
-        find.descendant(of: feedback, matching: find.byType(GvPrimerIcon)),
-      );
-      expect(icons.map((GvPrimerIcon i) => i.glyph), <GvPrimerGlyph>[
-        GvPrimerGlyph.mail,
-      ]);
-      expect(
-        find.descendant(
-          of: feedback,
-          matching: find.byType(GvPrimerRowChevron),
-        ),
-        findsNothing,
-      );
-      expect(find.byIcon(Icons.mail_outline), findsNothing);
+      // The application rows, in order, and no mail glyph anywhere.
+      final List<double> tops = <Key>[
+        _whatsNew,
+        _about,
+        _privacy,
+      ].map((Key k) => tester.getTopLeft(find.byKey(k)).dy).toList();
+      expect(tops, orderedEquals(<double>[...tops]..sort()));
       expect(
         tester
             .widgetList<GvPrimerIcon>(find.byType(GvPrimerIcon))
             .where((GvPrimerIcon i) => i.glyph == GvPrimerGlyph.mail),
-        hasLength(1),
+        isEmpty,
       );
     });
 
-    testWidgets('production with no contact omits the feedback row', (
+    testWidgets('production with no policy URL omits the privacy row', (
       WidgetTester tester,
     ) async {
       await _pump(tester, environment: AppEnvironment.production);
-      expect(find.byKey(_feedback), findsNothing);
-      expect(find.text('No contact address is configured.'), findsNothing);
+      expect(find.byKey(_privacy), findsNothing);
+      expect(find.byKey(_privacyUnavailable), findsNothing);
       expect(find.text('Developer'), findsNothing);
-      expect(find.byKey(const ValueKey<String>('settings-privacy')), findsOne);
+      expect(find.byKey(_whatsNew), findsOneWidget);
+      expect(find.byKey(_about), findsOneWidget);
     });
 
-    testWidgets('non-production with no contact shows the static status row '
+    testWidgets('non-production with no policy URL shows the static status row '
         'and the developer catalogue without a decorative icon', (
       WidgetTester tester,
     ) async {
       await _pump(tester, environment: AppEnvironment.staging);
-      final Finder feedback = find.byKey(_feedback);
-      expect(feedback, findsOneWidget);
+      final Finder status = find.byKey(_privacyUnavailable);
+      expect(status, findsOneWidget);
       expect(
-        find.descendant(
-          of: feedback,
-          matching: find.byType(GvPrimerFocusTarget),
-        ),
+        find.descendant(of: status, matching: find.byType(GvPrimerFocusTarget)),
         findsNothing,
       );
       expect(
-        find.descendant(of: feedback, matching: find.byType(GvPrimerIcon)),
+        find.descendant(of: status, matching: find.byType(GvPrimerIcon)),
         findsNothing,
       );
       final Text title = tester.widget<Text>(
-        find.descendant(of: feedback, matching: find.text('Send feedback')),
+        find.descendant(
+          of: status,
+          matching: find.text('No privacy policy is configured in this build.'),
+        ),
       );
       expect(title.style?.color, _roles(tester).text.secondary);
 
@@ -353,35 +358,45 @@ void main() {
       );
     });
 
-    testWidgets('development with a contact shows the working feedback row', (
+    testWidgets('the privacy policy row opens the configured URL externally', (
       WidgetTester tester,
     ) async {
       final RecordingExternalLinkLauncher launcher =
           RecordingExternalLinkLauncher();
       await _pump(
         tester,
+        environment: AppEnvironment.production,
         linkConfig: ExternalLinkConfig(
-          supportContact: ExternalLink.parse('support@example.org'),
+          privacyPolicy: ExternalLink.parse('https://example.org/privacy'),
         ),
         launcher: launcher,
       );
-      expect(find.text('No contact address is configured.'), findsNothing);
-      await tester.tap(find.byKey(_feedback));
+      // An external-link row: never the in-app chevron.
+      expect(
+        find.descendant(
+          of: find.byKey(_privacy),
+          matching: find.byType(GvPrimerRowChevron),
+        ),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(_privacy));
       await tester.pumpAndSettle();
-      expect(launcher.opened.single.scheme, 'mailto');
+      expect(launcher.opened, <Uri>[Uri.parse('https://example.org/privacy')]);
       expect(find.byType(SettingsSnackbarContent), findsNothing);
+      // It stayed on Settings: there is no internal privacy screen.
+      expect(find.byType(SettingsScreen), findsOneWidget);
     });
 
-    testWidgets('a failed feedback hand-off shows the Primer snackbar without '
-        'the address', (WidgetTester tester) async {
+    testWidgets('a failed privacy policy hand-off shows the Primer snackbar '
+        'without the address', (WidgetTester tester) async {
       await _pump(
         tester,
         linkConfig: ExternalLinkConfig(
-          supportContact: ExternalLink.parse('support@example.org'),
+          privacyPolicy: ExternalLink.parse('https://example.org/privacy'),
         ),
         launcher: RecordingExternalLinkLauncher(succeeds: false),
       );
-      await tester.tap(find.byKey(_feedback));
+      await tester.tap(find.byKey(_privacy));
       await tester.pumpAndSettle();
       expect(
         find.descendant(
@@ -391,7 +406,6 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('example.org'), findsNothing);
-      expect(find.textContaining('mailto'), findsNothing);
     });
 
     testWidgets('rows are at least 60dp (48dp target) and speak title, value '
@@ -402,11 +416,9 @@ void main() {
         _language,
         _theme,
         _time,
-        const ValueKey<String>('settings-data'),
-        const ValueKey<String>('settings-acknowledgements'),
-        const ValueKey<String>('settings-about'),
-        const ValueKey<String>('settings-privacy'),
-        _feedback,
+        _whatsNew,
+        _about,
+        _privacyUnavailable,
         _catalogue,
       ]) {
         expect(
@@ -431,10 +443,6 @@ void main() {
           isButton: true,
           hasTapAction: true,
         ),
-      );
-      expect(
-        tester.getSemantics(find.byKey(_feedback)),
-        isSemantics(label: 'Send feedback, No contact address is configured.'),
       );
       // The kicker and the app-bar title are headings; the title names the
       // route.
@@ -546,19 +554,26 @@ void main() {
       });
     }
 
-    testWidgets('the selected option is the filled mark with a check and '
+    testWidgets('the selected option is the radio mark with a dot and '
         'weight 800; the others are outlined at 550', (
       WidgetTester tester,
     ) async {
       await _pump(tester, location: '/settings/theme');
       final Finder dark = find.byKey(_option(AppThemePreference.dark));
       final Finder light = find.byKey(_option(AppThemePreference.light));
+      // Exclusive choices read as radios: a dot, never a check icon.
+      bool selectedMark(Finder option) => tester
+          .widget<SettingsSelectionMark>(
+            find.descendant(
+              of: option,
+              matching: find.byType(SettingsSelectionMark),
+            ),
+          )
+          .selected;
+      expect(selectedMark(dark), isTrue);
+      expect(selectedMark(light), isFalse);
       expect(
         find.descendant(of: dark, matching: find.byType(GvPrimerIcon)),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: light, matching: find.byType(GvPrimerIcon)),
         findsNothing,
       );
       FontWeight? weight(Finder option, String label) => tester
@@ -1007,7 +1022,7 @@ void main() {
                 ? Brightness.dark
                 : Brightness.light,
           );
-          expect(_pageColour(tester), _roles(tester).surface.page);
+          expect(_pageColour(tester), GvAppSurfaces.page(_roles(tester)));
           final Finder screen = route == '/settings'
               ? find.byType(SettingsScreen)
               : find.byWidgetPredicate(
@@ -1114,9 +1129,7 @@ void main() {
     const Map<String, Map<String, int>> twoLines = <String, Map<String, int>>{
       'es 390@200': <String, int>{
         'Predeterminado del sistema': 2,
-        'Datos y actualizaciones': 2,
         'Información de la aplicación': 2,
-        'Privacidad y aviso legal': 2,
       },
       'es 360@175': <String, int>{
         'Predeterminado del sistema': 2,
@@ -1129,9 +1142,7 @@ void main() {
       'es 320@200': <String, int>{
         'Predeterminado del sistema': 2,
         'Hora del dispositivo': 2,
-        'Datos y actualizaciones': 2,
         'Información de la aplicación': 2,
-        'Privacidad y aviso legal': 2,
       },
     };
     final List<(String, double, double, SettingsRowsDensity)> configs =
@@ -1151,11 +1162,8 @@ void main() {
       _language,
       _theme,
       _time,
-      ValueKey<String>('settings-data'),
-      ValueKey<String>('settings-acknowledgements'),
-      ValueKey<String>('settings-about'),
-      ValueKey<String>('settings-privacy'),
-      _feedback,
+      _whatsNew,
+      _about,
     ];
     for (final (String lang, double width, double scale, SettingsRowsDensity d)
         in configs) {
@@ -1167,7 +1175,7 @@ void main() {
           tester,
           environment: AppEnvironment.production,
           linkConfig: ExternalLinkConfig(
-            supportContact: ExternalLink.parse('support@example.org'),
+            privacyPolicy: ExternalLink.parse('https://example.org/privacy'),
           ),
           preferences: AppPreferences.defaults.copyWith(
             theme: AppThemePreference.dark,
@@ -1190,7 +1198,7 @@ void main() {
         final List<Text> values = texts
             .where((Text t) => t.style?.fontSize == SettingsType.rowValue.size)
             .toList();
-        expect(titles, hasLength(5));
+        expect(titles, hasLength(2));
         expect(values, hasLength(3));
         final double valueTracking = d.valueLetterSpacing(
           TextScaler.linear(scale),

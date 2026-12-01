@@ -279,6 +279,7 @@ class GvPrimerStatStrip extends StatelessWidget {
     required this.stats,
     this.style = GvPrimerStatStripStyle.team,
     this.fitContent = false,
+    this.leadFigureSample,
   });
 
   final List<GvPrimerStat> stats;
@@ -298,6 +299,12 @@ class GvPrimerStatStrip extends StatelessWidget {
   /// inside a word and a value is never clipped.
   final bool fitContent;
 
+  /// A value (for example `'88'`) whose width the first cell always reserves,
+  /// so the seam and the following figures keep their position when the lead
+  /// value changes width ("7", "15"). `null` (the default) keeps the cell at
+  /// its content width.
+  final String? leadFigureSample;
+
   /// Seam width (`.tc__cell + .tc__cell::before`, `.ch__seam`).
   static const double seamWidth = 2;
 
@@ -309,6 +316,18 @@ class GvPrimerStatStrip extends StatelessWidget {
           constraints.maxWidth <=
           GvPrimerLayout.containerEm(scaler, style.narrowEm);
       if (stats.isEmpty) return const SizedBox.shrink();
+      final double? leadMin = switch (leadFigureSample) {
+        final String sample => _StatText(
+          GvPrimerStat(
+            label: stats.first.label,
+            value: sample,
+            kind: stats.first.kind,
+          ),
+          scaler,
+          style,
+        ).contentWidths(DefaultTextStyle.of(context).style).$1,
+        null => null,
+      };
       if (fitContent) {
         final List<int> lines = lineLengths(
           stats,
@@ -318,14 +337,20 @@ class GvPrimerStatStrip extends StatelessWidget {
           narrow: narrow,
           ambient: DefaultTextStyle.of(context).style,
         );
-        if (lines.length == 1) return _row(stats, scaler);
+        if (lines.length == 1) return _row(stats, scaler, leadMin);
         final List<Widget> children = <Widget>[];
         int start = 0;
         for (final int length in lines) {
           if (children.isNotEmpty) {
             children.add(SizedBox(height: style.rowGap));
           }
-          children.add(_row(stats.sublist(start, start + length), scaler));
+          children.add(
+            _row(
+              stats.sublist(start, start + length),
+              scaler,
+              start == 0 ? leadMin : null,
+            ),
+          );
           start += length;
         }
         return Column(
@@ -334,12 +359,12 @@ class GvPrimerStatStrip extends StatelessWidget {
         );
       }
       if (!narrow || stats.length == 1) {
-        return _row(stats, scaler);
+        return _row(stats, scaler, leadMin);
       }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          _row(stats.take(1).toList(), scaler),
+          _row(stats.take(1).toList(), scaler, leadMin),
           SizedBox(height: style.rowGap),
           _row(stats.skip(1).toList(), scaler),
         ],
@@ -401,9 +426,21 @@ class GvPrimerStatStrip extends StatelessWidget {
     return candidates.last;
   }
 
-  Widget _row(List<GvPrimerStat> cells, TextScaler scaler) {
+  Widget _row(List<GvPrimerStat> cells, TextScaler scaler, [double? leadMin]) {
     final double gap = style.cellGap;
-    Widget cell(int i) => _StatCell(cells[i], scaler, style);
+    Widget cell(int i) {
+      final Widget content = _StatCell(cells[i], scaler, style);
+      if (i != 0 || leadMin == null) return content;
+      return ConstrainedBox(
+        constraints: BoxConstraints(minWidth: leadMin),
+        child: Align(
+          alignment: AlignmentDirectional.bottomStart,
+          widthFactor: 1,
+          child: content,
+        ),
+      );
+    }
+
     if (style.seamSpansRow) {
       return IntrinsicHeight(
         child: Row(

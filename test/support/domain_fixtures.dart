@@ -381,6 +381,7 @@ ConstructorStandingEntry constructorStandingEntry({
   required int order,
   required double points,
   String? seasonName,
+  String? seasonShortName,
   String? stableName,
   int? position,
   int season = 2026,
@@ -398,6 +399,7 @@ ConstructorStandingEntry constructorStandingEntry({
   ),
   orderIndex: order,
   seasonName: seasonName,
+  seasonShortName: seasonShortName,
   stableName: stableName,
   teamColor: teamColor,
 );

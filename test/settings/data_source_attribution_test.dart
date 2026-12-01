@@ -3,9 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/features/settings/application/data_source_attributions.dart';
-import 'package:gridview/features/settings/application/external_links.dart';
 import 'package:gridview/features/settings/domain/data_source_attribution.dart';
-import 'package:gridview/features/settings/presentation/widgets/data_source_attribution_card.dart';
 
 /// The shipped record, read from the repository exactly as it is bundled.
 Map<String, Object?> _shipped() =>
@@ -142,14 +140,28 @@ void main() {
     });
   });
 
-  test('a link is displayed as host and path, without scheme or slash', () {
-    expect(
-      DataSourceAttributionCard.displayLink(
-        ExternalLink.parse(
-          'https://creativecommons.org/licenses/by-nc-sa/4.0/',
-        )!,
+  test('the shipped Jolpica record keeps the licensor notice the localized '
+      'disclaimer renders', () {
+    // The About screen shows a localized sentence in place of this notice and
+    // leaves the English original here. If the notice changes, that sentence
+    // must be reviewed against it before release.
+    final DataSourceAttributions record = DataSourceAttributions.fromJson(
+      jsonDecode(
+        File('content/attribution/data-sources.json').readAsStringSync(),
       ),
-      'creativecommons.org/licenses/by-nc-sa/4.0',
+    );
+    final DataSourceAttribution jolpica = record.sources.singleWhere(
+      (DataSourceAttribution s) => s.sourceId == 'jolpica',
+    );
+    expect(
+      jolpica.warrantyDisclaimerNotice,
+      'Jolpica F1 does not guarantee uptime, availability or correctness of '
+      'the data.',
+    );
+    expect(jolpica.licenseName, 'CC BY-NC-SA 4.0');
+    expect(
+      jolpica.termsLink!.uri.toString(),
+      'https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md',
     );
   });
 }

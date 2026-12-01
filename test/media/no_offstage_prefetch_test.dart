@@ -10,6 +10,7 @@ import 'package:gridview/core/preferences/preference_values.dart';
 import 'package:gridview/core/preferences/preferences_providers.dart';
 import 'package:gridview/core/theme/gridview_theme.dart';
 import 'package:gridview/core/widgets/widgets.dart';
+import 'package:gridview/features/calendar/presentation/calendar_screen.dart';
 import 'package:gridview/features/explore/presentation/explore_cards.dart';
 import 'package:gridview/features/explore/presentation/explore_screen.dart';
 import 'package:gridview/features/shared/domain/entities/enums.dart';
@@ -93,7 +94,9 @@ void main() {
           driverId: _driverId,
           name: 'P9 Driver',
           order: 0,
-          media: entityMediaOf(<MediaAsset>[_driverPortrait]),
+          media: entityMediaOf(<MediaAsset>[
+            _driverPortrait,
+          ], ownerId: _driverId),
         ),
       ],
     ),
@@ -119,14 +122,15 @@ void main() {
           circuitId: _circuitId,
           name: 'P9 Circuit',
           order: 0,
-          media: entityMediaOf(
-            <MediaAsset>[_circuitLayout],
-            ownerType: MediaEntityType.circuit,
-            ownerId: _circuitId,
-          ),
+          related: relatedGrandPrix(season: season, round: 1),
         ),
       ],
     ),
+    providerOverrides: [
+      calendarCircuitArtProvider.overrideWithValue({
+        (season: 2026, round: 1, circuitId: _circuitId): _circuitLayout,
+      }),
+    ],
   );
 
   group('an unvisited Explore branch', () {
@@ -254,6 +258,8 @@ void main() {
         isEmpty,
         reason: 'circuits are still unvisited',
       );
+      await _selectCategory(tester, 'Circuits');
+      expect(loader.circuitFetches, isNotEmpty);
     });
 
     testWidgets('is not re-fetched when it rebuilds or is revisited', (
@@ -348,7 +354,9 @@ void main() {
                     driverId: _driverId,
                     name: 'P9 Driver',
                     order: 0,
-                    media: entityMediaOf(<MediaAsset>[_driverPortrait]),
+                    media: entityMediaOf(<MediaAsset>[
+                      _driverPortrait,
+                    ], ownerId: _driverId),
                   ),
                 ),
               ),
@@ -479,24 +487,7 @@ final MediaAsset _teamLogo = MediaAsset(
   ),
 );
 
-final MediaAsset _circuitLayout = MediaAsset(
-  id: _circuitMediaId,
-  entityType: MediaEntityType.circuit,
-  entityId: _circuitId,
-  category: MediaCategory.circuitLayout,
-  format: MediaFormat.png,
-  version: 'v1',
-  aspectRatio: 16 / 9,
-  variants: MediaVariants(
-    thumbnail: variant(
-      testMediaUrl('circuits', _circuitId, 'v1', 'thumbnail', extension: 'png'),
-      width: 160,
-      height: 90,
-    ),
-    detail: variant(
-      testMediaUrl('circuits', _circuitId, 'v1', 'detail', extension: 'png'),
-      width: 960,
-      height: 540,
-    ),
-  ),
+const MediaImageRequest _circuitLayout = MediaImageRequest(
+  url: 'https://review.invalid/p9-circuit.png',
+  cacheKey: _circuitMediaId,
 );

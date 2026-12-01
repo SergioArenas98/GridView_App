@@ -7,8 +7,7 @@ import '../../shared/domain/entities/standing_entry.dart';
 import '../../shared/presentation/result_formatting.dart';
 import '../application/standings_state.dart';
 
-/// One standings row reduced to the plain, already-formatted strings the shared
-/// Primer V2 row (`GvPrimerStandingsRow`) renders.
+/// A standings entry reduced to the formatted values used by both card tiers.
 ///
 /// Built once per row per build from a domain read model — no DTO, no Drift row
 /// and no repository ever reaches the widget tree. Nothing is invented here: a
@@ -36,6 +35,9 @@ class StandingsRowView {
   /// The displayed position: the contract value, or the localized unranked
   /// placeholder. Never a zero and never the list index.
   final String position;
+
+  String rankBadge(AppLocalizations l10n) =>
+      position == l10n.standingsUnrankedPosition ? position : 'P$position';
 
   final String name;
 
@@ -199,7 +201,9 @@ StandingsRowView constructorRowView(
   required bool tiedLeaders,
 }) {
   final AppLocalizations l10n = format.l10n;
-  final String name = entry.displayName ?? l10n.standingsNameUnavailable;
+  // Standings are a dense table: the canonical short name when stored; the
+  // official season name stays in discovery and detail contexts.
+  final String name = entry.shortDisplayName ?? l10n.standingsNameUnavailable;
   final String points = format.points(entry.points);
   final String? wins = format.wins(entry.wins);
   final bool provisional = markProvisional && entry.provisional == true;
@@ -208,7 +212,7 @@ StandingsRowView constructorRowView(
     entityId: entry.constructorId,
     position: format.position(entry.position),
     name: name,
-    nameIsFallback: entry.displayName == null,
+    nameIsFallback: entry.shortDisplayName == null,
     points: points,
     details: <String>[?wins],
     provisionalLabel: provisional ? l10n.standingsProvisionalBadge : null,

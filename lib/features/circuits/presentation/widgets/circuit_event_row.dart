@@ -1,32 +1,16 @@
-import 'dart:math' as math;
-
 import 'package:flutter/widgets.dart';
 
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../home/presentation/widgets/home_card_style.dart';
+import '../../../home/presentation/widgets/home_primer_parts.dart'
+    show homeLinkColor;
 
-/// The related Grand Prix as one row link (`.rx`, CI12–CI16): Grand Prix
-/// Detail's identity grammar in miniature (round figure | 12° Red Oxide
-/// seam | event name), then the date, the applicable chips and the arrow
-/// disc. 14px under the season line, 16px padding on the gutter between
-/// `line.subtle` hairlines, at least 96px tall.
+/// One compact event link with the round, date and applicable status chips.
 ///
-/// **Wide** (the section wider than 20em of body text): the round column
-/// on the left, top-aligned; the seam beside it, as tall as the content
-/// but between 48 and 76px; the name and date centred against the 44px
-/// disc; the chips 10px below, spanning under the disc. **Narrow** (200%
-/// text): round, seam (40–76px) and disc share the first line; the name
-/// and date, then the chips, take the full width 14px apart.
-///
-/// The round is the word of `roundLabel` ("Round" / "Ronda", 13px weight
-/// 700, secondary) above its figure (`min(2.75rem, 48px)`, 850, `wdth`
-/// 125, −0.05em, line height 0.82, tabular, 6px below, 2px to the left).
-/// The name is `min(1.1875rem, 30px)` 800 `wdth` 84; unavailable copy is
-/// secondary 650 `wdth` 96 (PD-13a). The date is 14px secondary, 3px below.
-///
-/// Semantics are the current contract (PD-07 / XS-04 kept open): one button
-/// named "Open {name}"; the round, date and chips are not announced. Focus
-/// ring 3px inside (rows); hover `state.hover`, pressed `state.pressed.row`.
+/// Under narrow constraints the round and chevron move to the first line,
+/// leaving the event text and chips the full card width.
+/// The entire card is one focusable button named "Open {name}".
 class CircuitEventRow extends StatelessWidget {
   const CircuitEventRow({
     super.key,
@@ -64,22 +48,25 @@ class CircuitEventRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    final BorderSide hairline = BorderSide(color: roles.line.subtle);
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final TextScaler scaler = MediaQuery.textScalerOf(context);
-        final bool narrow = isNarrow(constraints.maxWidth, scaler);
-        return Padding(
-          padding: const EdgeInsets.only(top: 14),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border(top: hairline, bottom: hairline),
-            ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        GvPrimerLayout.gutter,
+        10,
+        GvPrimerLayout.gutter,
+        0,
+      ),
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final TextScaler scaler = MediaQuery.textScalerOf(context);
+          final bool narrow = isNarrow(constraints.maxWidth, scaler);
+          return DecoratedBox(
+            decoration: homePanelDecoration(roles),
             child: GvPrimerFocusTarget(
               key: const ValueKey<String>('circuit-related-link'),
               onActivate: onOpen,
               semanticLabel: linkLabel,
-              geometry: GvPrimerFocusGeometry.row,
+              geometry: GvPrimerFocusGeometry.leaderRow,
+              fillRadius: homeCardRadius,
               pressedColor: roles.state.pressedRow,
               hoverColor: roles.state.hover,
               child: ExcludeSemantics(
@@ -92,9 +79,9 @@ class CircuitEventRow extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -107,7 +94,7 @@ class CircuitEventRow extends StatelessWidget {
           children: <Widget>[
             Expanded(child: _text(roles, scaler)),
             const SizedBox(width: columnGap),
-            const GvPrimerArrowDisc(),
+            const HomeChevron(),
           ],
         ),
         if (statuses.isNotEmpty) ...<Widget>[
@@ -145,7 +132,7 @@ class CircuitEventRow extends StatelessWidget {
               const SizedBox(width: columnGap),
               const _Seam(minHeight: 40),
               const Spacer(),
-              const Center(child: GvPrimerArrowDisc()),
+              const Center(child: HomeChevron()),
             ],
           ),
         ),
@@ -160,7 +147,7 @@ class CircuitEventRow extends StatelessWidget {
   }
 
   Widget _round(GvPrimerRoles roles, TextScaler scaler) {
-    final double size = GvPrimerTypography.cappedSize(scaler, 44, 48);
+    final double size = GvPrimerTypography.cappedSize(scaler, 34, 44);
     return Column(
       key: const ValueKey<String>('circuit-related-round'),
       mainAxisSize: MainAxisSize.min,
@@ -184,7 +171,7 @@ class CircuitEventRow extends StatelessWidget {
               size: size,
               weight: 850,
               width: 125,
-              height: 0.82,
+              height: 0.94,
               tabularFigures: true,
             ).copyWith(letterSpacing: -0.05 * size, color: roles.text.primary),
           ),
@@ -244,9 +231,7 @@ class CircuitEventRow extends StatelessWidget {
   );
 }
 
-/// The 4px Red Oxide seam (`.rx__seam`), as tall as its row but between
-/// [minHeight] and 76px, top-aligned, skewed −12° about its centre.
-/// Decorative (contrast 2.80 on the page, as Grand Prix Detail).
+/// A steel-blue livery cut between the round and the event name.
 class _Seam extends StatelessWidget {
   const _Seam({required this.minHeight});
 
@@ -257,7 +242,7 @@ class _Seam extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color color = GvPrimerSurface.of(context).roles.fill.brand.fill;
+    final Color color = homeLinkColor(context.gvPrimer).withValues(alpha: 0.56);
     return SizedBox(
       width: width,
       child: Align(
@@ -271,33 +256,15 @@ class _Seam extends StatelessWidget {
             key: const ValueKey<String>('circuit-related-seam'),
             width: width,
             height: double.infinity,
-            child: CustomPaint(painter: _SeamPainter(color)),
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: color,
+                shape: const GvLiveryCut(),
+              ),
+            ),
           ),
         ),
       ),
     );
   }
-}
-
-class _SeamPainter extends CustomPainter {
-  const _SeamPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double shift = math.tan(12 * math.pi / 180) * size.height / 2;
-    canvas.drawPath(
-      Path()
-        ..moveTo(shift, 0)
-        ..lineTo(size.width + shift, 0)
-        ..lineTo(size.width - shift, size.height)
-        ..lineTo(-shift, size.height)
-        ..close(),
-      Paint()..color = color,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_SeamPainter old) => old.color != color;
 }

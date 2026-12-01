@@ -189,7 +189,7 @@ still missing what happened since.
 |---|---|
 | "Couldn't refresh — showing saved data" (Calendar, Grand Prix, Standings); "Update failed" (Home, Explore, profiles) | The refresh of that screen's resource failed in this run. It takes precedence over a stale notice. A manual refresh requests every displayed core resource, so a failed request there is always reported. A failed background manifest check alone shows none: it refreshes no displayed resource, and within the horizon the copy is still current by the server's statement. |
 | "This data may be out of date — showing the last saved version" (Calendar, Grand Prix, Standings); "Showing cached data" (Home's own resource); "Some information may be outdated" (one Home section); "Details may be outdated" (profiles) | The resource's own record (or, in a remote build, the same-season bootstrap record, §3.1) is stale as defined above. |
-| "Last successful check: {time}" / "Comprobado: {time}" (until 2026-10-19 "Updated {time}" / "Actualizado {time}") | Home, Calendar, Standings: the resource's `lastSuccessAt`, the last time this device checked it with the server successfully (a `200` or a `304`). Not when it was published or last changed. |
+| ~~"Last successful check: {time}" / "Comprobado: {time}"~~ (removed from every screen in the visual evolution, 2026-12-01; the strings, `homeUpdated` and `lastUpdatedLabel`, are gone) | The caption showed the resource's `lastSuccessAt`. `lastSuccessAt`, freshness and the stale / failed / offline notices are unchanged; only the visible time is gone. Home and Standings still show "Refreshing…" while a refresh runs. |
 
 Offline, the last valid snapshot stays on screen: a failed request never
 deletes rows or metadata, and its freshness is still read against the stored
@@ -1038,7 +1038,7 @@ owns the Calendar's *presentation* refresh status and nothing else.
 
 ### 12.2 Manual Calendar refresh
 
-Pull-to-refresh and the app-bar refresh action both call
+Pull-to-refresh (the app bars have no refresh action since 2026-12-01) calls
 `CalendarController.refresh()`, which calls the one manual entry point,
 `manualCoreRefreshProvider` -> `AppSyncCoordinator.refreshNow()`.
 

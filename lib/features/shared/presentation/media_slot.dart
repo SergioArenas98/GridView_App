@@ -64,5 +64,13 @@ MediaImageRequest? requestForAsset(
     ),
   );
   if (selection == null) return null;
-  return MediaImageRequest(url: selection.url, cacheKey: selection.cacheKey);
+  final int? width = selection.width;
+  final int? height = selection.height;
+  return MediaImageRequest(
+    url: selection.url,
+    cacheKey: selection.cacheKey,
+    aspectRatio: width != null && height != null && width > 0 && height > 0
+        ? width / height
+        : asset.aspectRatio,
+  );
 }

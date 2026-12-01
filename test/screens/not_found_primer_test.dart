@@ -193,7 +193,7 @@ void main() {
           final Scaffold scaffold = tester.widget(
             _inScreen(find.byType(Scaffold)),
           );
-          expect(scaffold.backgroundColor, roles.surface.page);
+          expect(scaffold.backgroundColor, GvAppSurfaces.page(roles));
           // Detail-size block (D3) with the kind's Material icon (D4) in
           // text.secondary.
           final GvPrimerEmptyState block = tester.widget(

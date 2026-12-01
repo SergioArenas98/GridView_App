@@ -11,22 +11,27 @@ import '../../shared/application/entity_detail_scope.dart';
 import '../../shared/application/entity_detail_state.dart';
 import '../../shared/domain/entities/entity_profile.dart';
 import '../../shared/domain/entities/standing.dart';
+import '../../shared/domain/media/media_presentation.dart';
 import '../../shared/domain/media/media_slot_policy.dart';
 import '../../shared/domain/media/media_variant_selector.dart';
 import '../../shared/presentation/entity_formatting.dart';
 import '../../shared/presentation/media_slot.dart';
+import '../../shared/presentation/season_media_art.dart';
 import '../../shared/presentation/widgets/primer_detail_app_bar.dart';
 import '../../shared/presentation/widgets/primer_detail_notices.dart';
 import '../../shared/presentation/widgets/primer_detail_parts.dart';
 import '../../shared/presentation/widgets/primer_detail_states.dart';
+import '../../standings/presentation/standings_row_view.dart'
+    show StandingsFormatter;
+import '../../standings/presentation/standings_screen.dart'
+    show driverStandingsPortraitsProvider;
 import '../application/driver_detail_providers.dart';
 import 'widgets/driver_championship.dart';
 import 'widgets/driver_detail_states.dart';
-import 'widgets/driver_plate.dart';
+import 'widgets/driver_hero.dart';
 import 'widgets/driver_stint_row.dart';
 
-/// Driver detail for one exact season, in Primer V2 (Step 55C.9; Dark and
-/// Light; frozen reference `light-rollout-b1/dd-*`, DR-01..03).
+/// Driver detail for one exact season, with an illustrated identity hero.
 ///
 /// The route carries only the stable driver id; the season arrives as typed
 /// navigation metadata (a historical Standings origin keeps its own season) or,
@@ -69,7 +74,7 @@ class DriverDetailScreen extends ConsumerWidget {
         ref.read(driverDetailControllerProvider(scope).notifier).retry();
 
     return Scaffold(
-      backgroundColor: context.gvPrimer.surface.page,
+      backgroundColor: GvAppSurfaces.page(context.gvPrimer),
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -104,8 +109,12 @@ class DriverDetailScreen extends ConsumerWidget {
                     retryLabel: l10n.retry,
                     onRetry: retry,
                   ),
-                final EntityDetailReady<DriverProfile> ready => _DriverBody(
-                  ready: ready,
+                final EntityDetailReady<DriverProfile> ready => Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 640),
+                    child: _DriverBody(ready: ready),
+                  ),
                 ),
               },
             ),
@@ -116,23 +125,38 @@ class DriverDetailScreen extends ConsumerWidget {
   }
 }
 
-/// The ready profile: notices, plate, then Season participation,
-/// Championship, Profile and About (the prototype's order; PD-11 / DRV-01
-/// keeps the section order pending), 32px apart, ending 32px above the
-/// bottom inset. One primary scrollable.
-class _DriverBody extends StatelessWidget {
+/// One scrollable contains notices, the hero and the available detail sections.
+class _DriverBody extends ConsumerWidget {
   const _DriverBody({required this.ready});
 
   final EntityDetailReady<DriverProfile> ready;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final EntityFormatter fmt = EntityFormatter(
-      Localizations.localeOf(context).toString(),
-      l10n,
-    );
+    final String locale = Localizations.localeOf(context).toString();
+    final EntityFormatter fmt = EntityFormatter(locale, l10n);
     final DriverProfile profile = ready.profile;
+    final DriverParticipation? relevant = profile.relevantParticipation;
+    final MediaImageRequest? reviewPortrait =
+        relevant == null || relevant.entry.season != ready.season
+        ? null
+        : ref.watch(driverStandingsPortraitsProvider)[(
+            season: ready.season,
+            driverId: profile.driverId,
+            constructorId: relevant.constructorId,
+          )];
+    // The catalog portrait for the exact (season, team) the hero shows. No
+    // relevant participation in this season means no team context: the
+    // existing placeholder, never another season's or team's portrait.
+    final MediaPresentation? catalogPortrait =
+        relevant == null || relevant.entry.season != ready.season
+        ? null
+        : catalogDriverPortrait(
+            watchSeasonMediaCatalog(ref, ready.season),
+            driverId: profile.driverId,
+            constructorId: relevant.constructorId,
+          );
     return ListView(
       key: const ValueKey<String>('driver-detail-list'),
       padding: EdgeInsets.only(
@@ -143,48 +167,48 @@ class _DriverBody extends StatelessWidget {
           notices: detailNotices(ready, l10n),
           blockKey: const ValueKey<String>('driver-detail-notices'),
         ),
-        _plate(context, l10n, fmt, profile),
+        _hero(l10n, fmt, profile, relevant, reviewPortrait, catalogPortrait),
         ..._participation(context, l10n, fmt, profile),
-        ..._championship(context, l10n, fmt, profile.standing),
+        ..._championship(context, l10n, fmt, locale, profile.standing),
         ..._profileFacts(l10n, fmt, profile),
         ..._about(l10n, profile),
       ],
     );
   }
 
-  /// The identity plate. The board shows the relevant span's race number,
-  /// else the permanent number, named by its source (DR-03); the season line
-  /// is the ready state's season (DR-02); the nationality is shown once,
-  /// here (DRV-01 item 2, pending).
-  Widget _plate(
-    BuildContext context,
+  /// The number keeps its source label when only the permanent number exists.
+  DriverHero _hero(
     AppLocalizations l10n,
     EntityFormatter fmt,
     DriverProfile profile,
+    DriverParticipation? relevant,
+    MediaImageRequest? reviewPortrait,
+    MediaPresentation? catalogPortrait,
   ) {
-    final DriverParticipation? relevant = profile.relevantParticipation;
     final String? raceNumber = fmt.count(relevant?.raceNumber);
     final String? permanent = fmt.count(profile.driver.permanentNumber);
-    final DriverPlateNumber? number = raceNumber != null
-        ? DriverPlateNumber(label: l10n.driverRaceNumber, figure: raceNumber)
-        : permanent != null
-        ? DriverPlateNumber(
-            label: l10n.driverPermanentNumber,
-            figure: permanent,
-          )
-        : null;
-    return DriverPlate(
+    return DriverHero(
       name: profile.driver.fullName,
-      seasonLine: l10n.seasonLabel('${ready.season}'),
+      season: l10n.seasonLabel('${ready.season}'),
+      team: _present(relevant?.teamName),
+      teamColor: GvTeamAccent.parse(relevant?.teamColor),
       nationality: _present(profile.driver.nationality),
       nationalityLabel: l10n.fieldNationality,
-      number: number,
+      number: raceNumber != null
+          ? (label: l10n.driverRaceNumber, value: raceNumber)
+          : permanent != null
+          ? (label: l10n.driverPermanentNumber, value: permanent)
+          : null,
       code: _present(profile.driver.shortCode),
       portrait: (BuildContext context, double width) =>
+          reviewPortrait ??
+          seasonArtRequest(
+            context,
+            catalogPortrait,
+            role: MediaDisplayRole.detail,
+            logicalWidth: width,
+          ) ??
           _portrait(context, profile, width),
-      // DD-06 Option B (approved, Step 55C.9F): stack before a name word
-      // would be split beside the board.
-      stackForUnbrokenName: true,
     );
   }
 
@@ -256,7 +280,7 @@ class _DriverBody extends StatelessWidget {
     }
     return <Widget>[
       ..._section(l10n.driverParticipationSection, 'participation'),
-      const SizedBox(height: 10),
+      const SizedBox(height: 4),
       ...rows,
     ];
   }
@@ -268,9 +292,11 @@ class _DriverBody extends StatelessWidget {
     BuildContext context,
     AppLocalizations l10n,
     EntityFormatter fmt,
+    String locale,
     DriverStanding? standing,
   ) {
     if (standing == null) return const <Widget>[];
+    final StandingsFormatter standings = StandingsFormatter(l10n, locale);
     return <Widget>[
       ..._section(l10n.driverChampionshipSection, 'championship'),
       DriverChampionship(
@@ -284,7 +310,7 @@ class _DriverBody extends StatelessWidget {
           ),
           GvPrimerStat(
             label: l10n.fieldPoints,
-            value: fmt.points(standing.points) ?? '',
+            value: standings.points(standing.points),
           ),
         ],
         more: <DriverInlineStat>[
@@ -308,7 +334,7 @@ class _DriverBody extends StatelessWidget {
 
   /// The detail-owned birth facts and permanent number, behind the same
   /// `hasProfileFacts` gate (a permanent number alone never opens it). The
-  /// nationality is in the plate.
+  /// nationality is in the hero.
   List<Widget> _profileFacts(
     AppLocalizations l10n,
     EntityFormatter fmt,
@@ -346,9 +372,9 @@ class _DriverBody extends StatelessWidget {
     ];
   }
 
-  /// A section's 32px gap and its title on the gutter.
+  /// A section's title on the gutter.
   static List<Widget> _section(String title, String id) => <Widget>[
-    const SizedBox(height: 32),
+    const SizedBox(height: 20),
     Padding(
       key: ValueKey<String>('driver-section-$id'),
       padding: const EdgeInsets.symmetric(horizontal: GvPrimerLayout.gutter),

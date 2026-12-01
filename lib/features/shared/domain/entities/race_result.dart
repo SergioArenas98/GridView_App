@@ -17,6 +17,7 @@ class RaceResultEntry {
     required this.constructorId,
     this.driverName,
     this.constructorName,
+    this.constructorColor,
     this.position,
     this.gridPosition,
     this.points,
@@ -42,6 +43,11 @@ class RaceResultEntry {
   /// name.
   final String? driverName;
   final String? constructorName;
+
+  /// The team colour (`#RRGGBB`) of this competitor's constructor for the
+  /// classification's season, projected like the names above: the season's
+  /// branding colour, else the stable identity's, else null.
+  final String? constructorColor;
 
   final int? position;
   final int? gridPosition;

@@ -3,30 +3,16 @@ import 'package:flutter/widgets.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
 
-/// The Grand Prix's circuit as one navigation row (`gpd.css` `.cx`, GP11 +
-/// GP17, DD G-3; Step 55C.12): the "Circuit" kicker, the circuit's name, the
-/// accent "View circuit" action and the arrow disc, 14px padding on the
-/// gutter, at least 72px tall, a `line.subtle` hairline below. It sits flush
-/// under the identity band.
-///
-/// The whole row is one link named [semanticLabel] ("View circuit, Circuit de
-/// Spa-Francorchamps", or the plain action when the name is unresolved); the
-/// visible words are hidden from semantics so they are read once. An
-/// unresolved [name] is simply absent and the row still navigates (G-3).
-/// Focus ring 3px inside (rows); hover `state.hover`, pressed
-/// `state.pressed.row` (XT-5).
+/// The hero footer is one focusable circuit link. If [name] is unresolved,
+/// the action still opens the same destination.
 class GrandPrixCircuitRow extends StatelessWidget {
   const GrandPrixCircuitRow({
     super.key,
-    required this.kicker,
     required this.action,
     required this.semanticLabel,
     required this.onOpen,
     this.name,
   });
-
-  /// "Circuit" / "Circuito".
-  final String kicker;
 
   /// The resolved circuit name, or `null` when it is not known locally.
   final String? name;
@@ -36,17 +22,21 @@ class GrandPrixCircuitRow extends StatelessWidget {
   final String semanticLabel;
   final VoidCallback onOpen;
 
-  /// `min-height: 72px` including the padding.
   static const double minHeight = 72;
 
   @override
   Widget build(BuildContext context) {
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
+    final bool dark = roles.brightness == Brightness.dark;
+    final Color accent = dark
+        ? const Color(0xFFACD3EF)
+        : const Color(0xFF305C7A);
     final TextScaler scaler = MediaQuery.textScalerOf(context);
     final String? circuit = name;
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: roles.line.subtle)),
+        color: GvAppSurfaces.panelHead(roles),
+        border: Border(top: BorderSide(color: roles.line.subtle)),
       ),
       child: GvPrimerFocusTarget(
         key: const ValueKey<String>('gp-circuit-link'),
@@ -62,7 +52,7 @@ class GrandPrixCircuitRow extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: GvPrimerLayout.gutter,
-                vertical: 14,
+                vertical: 12,
               ),
               child: Row(
                 children: <Widget>[
@@ -71,16 +61,7 @@ class GrandPrixCircuitRow extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        Text(
-                          kicker,
-                          style: GvPrimerTypography.archivo(
-                            size: 13,
-                            weight: 600,
-                            height: 1.3,
-                          ).copyWith(color: roles.text.secondary),
-                        ),
                         if (circuit != null) ...<Widget>[
-                          const SizedBox(height: 2),
                           Text(
                             circuit,
                             key: const ValueKey<String>('gp-circuit-name'),
@@ -88,29 +69,44 @@ class GrandPrixCircuitRow extends StatelessWidget {
                             style: GvPrimerTypography.archivo(
                               size: GvPrimerTypography.cappedSize(
                                 scaler,
-                                19,
-                                30,
+                                20,
+                                34,
                               ),
                               weight: 800,
-                              width: 84,
+                              width: 78,
                               height: 1.15,
                             ).copyWith(color: roles.text.primary),
                           ),
+                          const SizedBox(height: 4),
                         ],
-                        const SizedBox(height: 4),
                         Text(
                           action,
                           style: GvPrimerTypography.archivo(
                             size: 14,
                             weight: 700,
                             height: 1.3,
-                          ).copyWith(color: roles.text.accent),
+                          ).copyWith(color: accent),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 16),
-                  const GvPrimerArrowDisc(),
+                  Container(
+                    width: 34,
+                    height: 34,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: dark
+                          ? const Color(0xFF263D54)
+                          : const Color(0xFFE0EBF5),
+                      border: Border.all(color: accent.withValues(alpha: 0.32)),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Transform.flip(
+                      flipX: Directionality.of(context) == TextDirection.rtl,
+                      child: GvPrimerRowChevron(size: 16, color: accent),
+                    ),
+                  ),
                 ],
               ),
             ),

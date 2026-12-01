@@ -17,6 +17,7 @@ class HomeSingleLeader extends HomeLeader {
     required this.entityId,
     required this.name,
     required this.points,
+    this.constructorId,
     this.teamName,
     this.teamColor,
     this.wins,
@@ -31,6 +32,9 @@ class HomeSingleLeader extends HomeLeader {
 
   /// Confirmed championship points. A genuine zero stays zero.
   final double points;
+
+  /// The driver's constructor on this standing, used to match era-specific art.
+  final String? constructorId;
 
   /// The season-specific team association, when the standing named one. Never
   /// guessed from participation entries.
@@ -104,6 +108,7 @@ HomeLeader resolveDriverLeader(List<DriverStandingEntry> leaders) {
     entityId: entry.driverId,
     name: name,
     points: entry.points,
+    constructorId: entry.constructorId,
     teamName: entry.constructorName,
     teamColor: entry.teamColor,
     wins: entry.wins,

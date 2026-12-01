@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/gv_primer_focus.dart';
-import '../../../../core/widgets/gv_primer_icons.dart';
 import '../../../../core/widgets/gv_primer_row_parts.dart';
 import 'settings_group.dart';
 import 'settings_primer_text.dart';
@@ -15,10 +14,6 @@ import 'settings_selection_mark.dart';
 enum SettingsRowTrailing {
   /// The row chevron: the row opens a Settings screen.
   chevron,
-
-  /// The mail glyph: Send feedback (owner decision 55C.13A-4, SETT-04). It
-  /// replaces the chevron; there is no leading icon.
-  mail,
 
   /// Nothing (a row that is not interactive).
   none,
@@ -244,15 +239,6 @@ class _SettingsNavigationRowState extends State<SettingsNavigationRow> {
 
   Widget _trailing(GvPrimerRoles roles) => switch (widget.trailing) {
     SettingsRowTrailing.chevron => const GvPrimerRowChevron(),
-    // `.srow__go--ext` slot: 20px glyph, 2px end margin.
-    SettingsRowTrailing.mail => Padding(
-      padding: const EdgeInsetsDirectional.only(end: 2),
-      child: GvPrimerIcon(
-        GvPrimerGlyph.mail,
-        size: 20,
-        color: roles.text.secondary,
-      ),
-    ),
     SettingsRowTrailing.none => const SizedBox.shrink(),
   };
 }

@@ -152,6 +152,15 @@ Future<void> _open(
   disableAnimations: true,
 );
 
+/// The localized team fallback, wherever the team link wraps it: a narrow row
+/// breaks "Team name unavailable" before its last word to keep the chevron on
+/// that word, so the text is compared with line breaks read as spaces.
+Finder _teamFallback() => find.byWidgetPredicate(
+  (Widget widget) =>
+      widget is Text &&
+      widget.data?.replaceAll('\n', ' ') == 'Team name unavailable',
+);
+
 /// [text] inside the identity band, as opposed to the app-bar title (Primer
 /// V2, Step 55C.12: the band replaced the legacy hero).
 Finder _inHero(String text) => find.descendant(
@@ -247,18 +256,19 @@ void main() {
   });
 
   group('Screen title', () {
-    testWidgets('the app bar names the race instead of a generic label', (
+    testWidgets('the bar does not repeat the name the hero shows', (
       WidgetTester tester,
     ) async {
       await _open(tester);
 
-      expect(_inAppBar('Belgian Grand Prix'), findsOneWidget);
-      expect(_inAppBar('Grand Prix'), findsNothing);
-      // The header keeps its own copy of the name.
+      // The hero carries the race name, so the bar keeps the generic label
+      // until the hero has scrolled away.
+      expect(_inAppBar('Grand Prix'), findsOneWidget);
+      expect(_inAppBar('Belgian Grand Prix'), findsNothing);
       expect(_inHero('Belgian Grand Prix'), findsOneWidget);
     });
 
-    testWidgets('Spanish names the race too, not just "Gran Premio"', (
+    testWidgets('Spanish uses "Gran Premio" while the hero names the race', (
       WidgetTester tester,
     ) async {
       await _open(
@@ -268,8 +278,8 @@ void main() {
         repository: _repo(detail: _detail(round: 22, name: 'Qatar Grand Prix')),
       );
 
-      expect(_inAppBar('Qatar Grand Prix'), findsOneWidget);
-      expect(find.text('Gran Premio'), findsNothing);
+      expect(_inAppBar('Gran Premio'), findsOneWidget);
+      expect(_inHero('Qatar Grand Prix'), findsOneWidget);
     });
 
     testWidgets('the race stays named while its classification is read', (
@@ -302,7 +312,7 @@ void main() {
       expect(_inAppBar('Qatar Grand Prix').hitTestable(), findsOneWidget);
     });
 
-    testWidgets('a failed refresh keeps the saved name in the title', (
+    testWidgets('a failed refresh keeps the saved name in the hero', (
       WidgetTester tester,
     ) async {
       await _open(
@@ -318,7 +328,7 @@ void main() {
         find.text("Couldn't refresh — showing saved data."),
         findsOneWidget,
       );
-      expect(_inAppBar('Belgian Grand Prix'), findsOneWidget);
+      expect(_inHero('Belgian Grand Prix'), findsOneWidget);
     });
 
     testWidgets('a blank stored name falls back to the localized label', (
@@ -359,19 +369,21 @@ void main() {
       }
     });
 
-    test('a ready detail uses its trimmed name in both languages', () {
+    test('past the hero a ready detail uses its trimmed name', () {
       final GrandPrixReady ready = GrandPrixReady(
         view: _detail(name: ' Qatar Grand Prix '),
         freshness: FreshnessState.fresh,
       );
       expect(
-        grandPrixScreenTitle(AppLocalizationsEn(), ready),
+        grandPrixScreenTitle(AppLocalizationsEn(), ready, pastHero: true),
         'Qatar Grand Prix',
       );
       expect(
-        grandPrixScreenTitle(AppLocalizationsEs(), ready),
+        grandPrixScreenTitle(AppLocalizationsEs(), ready, pastHero: true),
         'Qatar Grand Prix',
       );
+      // Before that, the hero names it and the bar stays generic.
+      expect(grandPrixScreenTitle(AppLocalizationsEn(), ready), 'Grand Prix');
     });
   });
 
@@ -1081,7 +1093,7 @@ void main() {
         ),
       );
 
-      expect(find.text('Team name unavailable'), findsWidgets);
+      expect(_teamFallback(), findsWidgets);
       expect(find.text('Max Verstappen'), findsWidgets);
       // The team action is still a labelled button, with no identifier in it.
       expect(find.bySemanticsLabel('Open team'), findsOneWidget);
@@ -1127,7 +1139,7 @@ void main() {
       // The two unavailable slots are distinguishable rather than one repeated
       // word, so the row still reads unambiguously.
       expect(find.text('Driver name unavailable'), findsOneWidget);
-      expect(find.text('Team name unavailable'), findsWidgets);
+      expect(_teamFallback(), findsWidgets);
       // The classification is still fully rendered: position, points, laps.
       expect(find.text('1'), findsWidgets);
       expect(find.text('25 pts'), findsWidgets);
@@ -1190,7 +1202,7 @@ void main() {
       expect(find.text('Max Verstappen'), findsWidgets);
       expect(find.text('Red Bull Racing'), findsWidgets);
       expect(find.text('Driver name unavailable'), findsNothing);
-      expect(find.text('Team name unavailable'), findsNothing);
+      expect(_teamFallback(), findsNothing);
       expect(find.bySemanticsLabel('Open team Red Bull Racing'), findsWidgets);
     });
   });

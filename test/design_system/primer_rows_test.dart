@@ -153,7 +153,7 @@ GvPrimerResultRow resultRow({
 
 void main() {
   group('GP result row', () {
-    testWidgets('winner: kicker, brand-gradient rail with the 12° cut', (
+    testWidgets('winner: kicker, neutral inverted plate with the 12° cut', (
       WidgetTester tester,
     ) async {
       await pumpRows(tester, resultRow(winner: true));
@@ -165,7 +165,9 @@ void main() {
           .single;
       expect(rail.winner, isTrue);
       final Text position = tester.widget<Text>(find.text('1'));
-      expect(position.style!.color, GvPrimerRoles.dark.fill.brand.on);
+      // The numeral is set on the inverted plate in the page colour, not on
+      // an orange fill.
+      expect(position.style!.color, GvPrimerRoles.dark.surface.page);
       // A classified row keeps the band cell and primary figure.
       await pumpRows(tester, resultRow());
       expect(find.text('Winner'), findsNothing);
@@ -376,18 +378,43 @@ void main() {
     testWidgets('the team chevron stays with the last word', (
       WidgetTester tester,
     ) async {
-      await pumpRows(
-        tester,
-        const PrimerResultRowsSpecimen(spanish: true, states: false),
-        size: _es320,
-        scale: 2,
-      );
-      final Finder chevronText = find.byType(GvPrimerTrailingChevronText).first;
-      final Text text = tester.widget<Text>(
-        find.descendant(of: chevronText, matching: find.byType(Text)),
-      );
+      // The primitive itself, in a column whose width is narrowed until the
+      // team line fits but the chevron no longer does (the compact result row
+      // gives the real line more room than it once had, so the row cannot be
+      // relied on to reach that width).
+      Future<Text> pumpAt(double width) async {
+        await pumpRows(
+          tester,
+          Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: width,
+              child: GvPrimerTrailingChevronText(
+                text: 'Red Bull Racing',
+                style: const TextStyle(fontSize: 17, fontFamily: 'Archivo'),
+                chevronColor: GvPrimerRoles.dark.text.secondary,
+              ),
+            ),
+          ),
+          size: _es320,
+        );
+        return tester.widget<Text>(
+          find.descendant(
+            of: find.byType(GvPrimerTrailingChevronText),
+            matching: find.byType(Text),
+          ),
+        );
+      }
+
+      Text text = await pumpAt(300);
+      expect(text.data, 'Red Bull Racing', reason: 'roomy: nothing moves');
+      for (double w = 200; w >= 60; w -= 2) {
+        text = await pumpAt(w);
+        if (text.data!.contains('\n')) break;
+      }
       // "Red Bull Racing" + chevron does not fit: "Racing" moves down with it.
       expect(text.data, 'Red Bull\nRacing');
+      final Finder chevronText = find.byType(GvPrimerTrailingChevronText).first;
       final Rect chevron = tester.getRect(
         find
             .descendant(

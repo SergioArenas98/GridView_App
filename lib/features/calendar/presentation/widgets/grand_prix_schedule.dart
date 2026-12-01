@@ -24,6 +24,8 @@ class GrandPrixScheduleSession {
     this.time,
     this.zone,
     this.secondaryTime,
+    this.focused = false,
+    this.focusLabel,
   }) : assert((time == null) == (zone == null), 'A time needs its zone');
 
   /// The session's stable id, for its key only. Never displayed.
@@ -36,6 +38,11 @@ class GrandPrixScheduleSession {
   /// The chip for [status], or `null` for the plain secondary word
   /// (Scheduled, Completed).
   final GvPrimerChipKind? statusKind;
+
+  /// Visual emphasis for the current or next session. The status still reads
+  /// as delivered, and the row remains a non-interactive timetable entry.
+  final bool focused;
+  final String? focusLabel;
 
   /// The primary clock ("10:30") and its zone label ("UTC").
   final String? time;
@@ -79,10 +86,8 @@ List<(String?, List<T>)> runsByDay<T>(
 }
 
 /// The Sessions section (`gpd.css` `.sec` with `.zones` and `.sched`,
-/// GP12–GP15, S01–S05; Step 55C.12): the section title, the time-zone
-/// facts, then the weekend as a timetable: a day header with a trailing
-/// hairline for each run of consecutive same-day sessions, and one row per
-/// session with the time first in a fixed `7.5rem` column.
+/// GP12–GP15, S01–S05; Step 55C.12): the section title, the time-zone facts
+/// and an inset timetable with a header for each consecutive run of sessions.
 ///
 /// Below `22em` (330px at 100% text; 320dp, or large text) the time moves
 /// above the name. With no sessions the zones stay and the controlled empty
@@ -124,6 +129,10 @@ class GrandPrixSchedule extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
+    const BorderRadius radius = BorderRadius.all(
+      Radius.circular(GvPrimerLayout.radiusMd),
+    );
     return Column(
       key: const ValueKey<String>('gp-schedule'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -151,20 +160,44 @@ class GrandPrixSchedule extends StatelessWidget {
                 constraints.maxWidth,
                 MediaQuery.textScalerOf(context),
               );
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  for (final GrandPrixScheduleDay day in days) ...<Widget>[
-                    if (day.label case final String label) _DayLabel(label),
-                    for (int i = 0; i < day.sessions.length; i++)
-                      _SessionRow(
-                        key: ValueKey<String>('session-${day.sessions[i].id}'),
-                        session: day.sessions[i],
-                        narrow: narrow,
-                        dividerAbove: i > 0,
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: GvPrimerLayout.gutter,
+                ),
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    border: Border.all(color: roles.line.subtle),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: radius,
+                    child: ColoredBox(
+                      color: GvAppSurfaces.panel(roles),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          for (final (int dayIndex, GrandPrixScheduleDay day)
+                              in days.indexed) ...<Widget>[
+                            if (day.label case final String label)
+                              _DayLabel(label, dividerAbove: dayIndex > 0),
+                            for (int i = 0; i < day.sessions.length; i++)
+                              _SessionRow(
+                                key: ValueKey<String>(
+                                  'session-${day.sessions[i].id}',
+                                ),
+                                session: day.sessions[i],
+                                narrow: narrow,
+                                dividerAbove:
+                                    i > 0 ||
+                                    (day.label == null && dayIndex > 0),
+                              ),
+                          ],
+                        ],
                       ),
-                  ],
-                ],
+                    ),
+                  ),
+                ),
               );
             },
           ),
@@ -173,9 +206,7 @@ class GrandPrixSchedule extends StatelessWidget {
   }
 }
 
-/// `.zones`: 6px below the title, 4px above the schedule; each fact a label
-/// and a weight-650 value, wrapping as a unit, 20px apart (4px between
-/// lines).
+/// The time-zone facts wrap as units above the timetable.
 class _Zones extends StatelessWidget {
   const _Zones({required this.zones});
 
@@ -191,7 +222,12 @@ class _Zones extends StatelessWidget {
     );
     return Padding(
       key: const ValueKey<String>('gp-zones'),
-      padding: const EdgeInsets.fromLTRB(GvPrimerLayout.gutter, 6, 16, 4),
+      padding: const EdgeInsets.fromLTRB(
+        GvPrimerLayout.gutter,
+        7,
+        GvPrimerLayout.gutter,
+        11,
+      ),
       child: Wrap(
         spacing: 20,
         runSpacing: 4,
@@ -222,53 +258,48 @@ class _Zones extends StatelessWidget {
   }
 }
 
-/// `.day__label`: 16px above, 2px below, on the gutter; 14px weight 700
-/// secondary, then a `line.subtle` hairline filling the rest, 12px after
-/// the word. A header.
 class _DayLabel extends StatelessWidget {
-  const _DayLabel(this.label);
+  const _DayLabel(this.label, {required this.dividerAbove});
 
   final String label;
+  final bool dividerAbove;
 
   @override
   Widget build(BuildContext context) {
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(GvPrimerLayout.gutter, 16, 16, 2),
-      child: LayoutBuilder(
-        builder: (BuildContext context, BoxConstraints constraints) => Row(
-          children: <Widget>[
-            // The word takes its own width (wrapping only if it must); the
-            // hairline fills the rest of the line.
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: (constraints.maxWidth - 12).clamp(0, double.infinity),
-              ),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  label,
-                  style: GvPrimerTypography.archivo(
-                    size: 14,
-                    weight: 700,
-                    height: 1.3,
-                  ).copyWith(color: roles.text.secondary),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(child: Container(height: 1, color: roles.line.subtle)),
-          ],
+    final BorderSide line = BorderSide(color: roles.line.subtle);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: GvAppSurfaces.panelHead(roles),
+        border: Border(
+          top: dividerAbove ? line : BorderSide.none,
+          bottom: line,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        child: Semantics(
+          header: true,
+          child: Text(
+            label,
+            style: GvPrimerTypography.archivo(
+              size: 14,
+              weight: 750,
+              height: 1.3,
+            ).copyWith(color: _scheduleAccent(roles)),
+          ),
         ),
       ),
     );
   }
 }
 
-/// `.sess`: 10px padding on the gutter, at least 56px; the time column and
-/// the name baseline-aligned (wide) or stacked 4px apart (narrow); a
-/// `line.subtle` hairline above every row of a day but the first, starting
-/// at the name column (wide) or the gutter (narrow). One semantics node.
+Color _scheduleAccent(GvPrimerRoles roles) =>
+    roles.brightness == Brightness.dark
+    ? const Color(0xFFACD3EF)
+    : const Color(0xFF305C7A);
+
+/// Rows retain one semantics node and a shared time column at wider sizes.
 class _SessionRow extends StatelessWidget {
   const _SessionRow({
     super.key,
@@ -284,10 +315,12 @@ class _SessionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
+    final bool dark = roles.brightness == Brightness.dark;
+    final Color accent = _scheduleAccent(roles);
     final TextScaler scaler = MediaQuery.textScalerOf(context);
     final double timeColumn = GrandPrixSchedule.timeColumn(scaler);
-    final Widget time = _time(roles, scaler);
-    final Widget who = _who(roles);
+    final Widget time = _time(roles, scaler, accent);
+    final Widget who = _who(roles, accent);
     final Widget body = narrow
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -305,37 +338,38 @@ class _SessionRow extends StatelessWidget {
     return MergeSemantics(
       child: Stack(
         children: <Widget>[
+          if (session.focused)
+            Positioned.fill(
+              child: DecoratedBox(
+                key: const ValueKey<String>('gp-session-focus'),
+                decoration: BoxDecoration(
+                  color: dark
+                      ? const Color(0xFF20364C)
+                      : const Color(0xFFE5EFF8),
+                  border: BorderDirectional(
+                    start: BorderSide(
+                      color: accent.withValues(alpha: 0.75),
+                      width: 2,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 56),
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: GvPrimerLayout.gutter,
-                vertical: 10,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: body,
             ),
           ),
-          if (dividerAbove)
-            Positioned(
-              top: 0,
-              left: narrow
-                  ? GvPrimerLayout.gutter
-                  : GvPrimerLayout.gutter +
-                        timeColumn +
-                        GrandPrixSchedule.columnGap,
-              right: GvPrimerLayout.gutter,
-              height: 1,
-              child: ColoredBox(color: roles.line.subtle),
-            ),
+          if (dividerAbove) const GvPrimerRowDivider(start: 14, end: 14),
         ],
       ),
     );
   }
 
-  /// `.sess__time`: the 22px tabular clock (capped 28) and its 13px zone on
-  /// one unbreakable line, then the second clock in 13px secondary. Empty
-  /// for a session without a start time: no time is invented.
-  Widget _time(GvPrimerRoles roles, TextScaler scaler) {
+  /// The tabular primary clock and zone, with the second clock below it.
+  Widget _time(GvPrimerRoles roles, TextScaler scaler, Color accent) {
     final String? hm = session.time;
     if (hm == null) {
       // The prototype's empty cell: no height, no text.
@@ -365,7 +399,7 @@ class _SessionRow extends StatelessWidget {
                       tabularFigures: true,
                     ).copyWith(
                       letterSpacing: -0.02 * size,
-                      color: roles.text.primary,
+                      color: session.focused ? accent : roles.text.primary,
                     ),
               ),
               TextSpan(
@@ -385,7 +419,6 @@ class _SessionRow extends StatelessWidget {
           ),
           key: const ValueKey<String>('session-time'),
           textScaler: TextScaler.noScaling,
-          softWrap: false,
         ),
         if (session.secondaryTime case final String second) ...<Widget>[
           const SizedBox(height: 2),
@@ -401,7 +434,7 @@ class _SessionRow extends StatelessWidget {
 
   /// `.sess__who`: the 17px name (weight 750, `wdth` 86) and, 2px below,
   /// the status word in 13px secondary or its small chip.
-  Widget _who(GvPrimerRoles roles) {
+  Widget _who(GvPrimerRoles roles, Color accent) {
     final GvPrimerChipKind? kind = session.statusKind;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -412,29 +445,45 @@ class _SessionRow extends StatelessWidget {
           key: const ValueKey<String>('session-name'),
           style: GvPrimerTypography.archivo(
             size: 17,
-            weight: 750,
+            weight: session.focused ? 820 : 750,
             width: 86,
             height: 1.25,
           ).copyWith(color: roles.text.primary),
         ),
         const SizedBox(height: 2),
-        if (kind == null)
-          Text(
-            session.status,
-            key: const ValueKey<String>('session-status'),
-            style: GvPrimerTypography.archivo(
-              size: 13,
-              weight: 400,
-              height: 1.3,
-            ).copyWith(color: roles.text.secondary),
-          )
-        else
-          GvPrimerStatusChip(
-            key: const ValueKey<String>('session-status'),
-            label: session.status,
-            kind: kind,
-            size: GvPrimerChipSize.small,
-          ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: <Widget>[
+            if (kind == null)
+              Text(
+                session.status,
+                key: const ValueKey<String>('session-status'),
+                style: GvPrimerTypography.archivo(
+                  size: 13,
+                  weight: 400,
+                  height: 1.3,
+                ).copyWith(color: roles.text.secondary),
+              )
+            else
+              GvPrimerStatusChip(
+                key: const ValueKey<String>('session-status'),
+                label: session.status,
+                kind: kind,
+                size: GvPrimerChipSize.small,
+              ),
+            if (session.focusLabel case final String label)
+              Text(
+                label,
+                style: GvPrimerTypography.archivo(
+                  size: 13,
+                  weight: 750,
+                  height: 1.3,
+                ).copyWith(color: accent),
+              ),
+          ],
+        ),
       ],
     );
   }

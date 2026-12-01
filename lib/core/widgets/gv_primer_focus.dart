@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/gv_primer_roles.dart';
 import '../theme/gv_primer_surface.dart';
+import '../theme/tokens/gv_motion.dart';
 import '../theme/tokens/gv_primer_metrics.dart';
 
 /// Where a Primer V2 focus ring sits relative to its control (token map
@@ -354,7 +355,13 @@ class _GvPrimerFocusTargetState extends State<GvPrimerFocusTarget> {
           ? (_pressed ? widget.pressedColor : null) ??
                 (_hovered ? widget.hoverColor : null)
           : null;
-      content = DecoratedBox(
+      // Asymmetric: the pressed fill lands at once (the answer to the touch),
+      // and eases away on release (140ms). Instant under reduced motion.
+      content = AnimatedContainer(
+        duration: _pressed
+            ? Duration.zero
+            : GvMotion.of(context, GvMotion.release),
+        curve: GvMotion.out,
         decoration: BoxDecoration(color: fill, borderRadius: widget.fillRadius),
         child: content,
       );

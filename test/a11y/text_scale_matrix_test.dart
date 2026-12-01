@@ -117,12 +117,11 @@ void main() {
         spanish ? 'Inicio' : 'Home',
         spanish ? 'Calendario' : 'Calendar',
       ]) {
+        // Found by name (the tooltip each tab carries): at large text the
+        // bar shows icons and names only the selected destination.
         final Finder target = find
-            .ancestor(
-              of: find.descendant(
-                of: find.byType(GvPrimerBottomNav),
-                matching: find.text(destination),
-              ),
+            .descendant(
+              of: find.byTooltip(destination),
               matching: find.byType(ConstrainedBox),
             )
             .first;
@@ -288,22 +287,9 @@ void main() {
       ),
       false,
     ),
-    'Settings data': (
-      '/settings/data',
-      (
-        en: <String>['Data and updates', 'GridView'],
-        es: <String>['Datos y actualizaciones', 'GridView'],
-      ),
-      false,
-    ),
-    'Settings acknowledgements': (
-      '/settings/acknowledgements',
-      (en: <String>['GridView'], es: <String>['GridView']),
-      false,
-    ),
-    'Settings privacy': (
-      '/settings/privacy',
-      (en: <String>['GridView'], es: <String>['GridView']),
+    'Settings whats new': (
+      '/settings/whats-new',
+      (en: <String>["What's new", '2.0.0'], es: <String>['Novedades', '2.0.0']),
       false,
     ),
     'Settings about': (

@@ -4,10 +4,9 @@ import 'package:gridview/app/environment/app_environment.dart';
 import 'package:gridview/core/preferences/preference_values.dart';
 import 'package:gridview/features/settings/application/app_info.dart';
 import 'package:gridview/features/settings/application/external_links.dart';
-import 'package:gridview/features/settings/presentation/acknowledgements_screen.dart';
+import 'package:gridview/features/settings/presentation/about_screen.dart';
 import 'package:gridview/features/shared/domain/entities/enums.dart';
 import 'package:gridview/features/shared/domain/entities/media.dart';
-import 'package:gridview/features/shared/domain/fixture_data_identity.dart';
 
 import '../support/router_harness.dart';
 
@@ -38,14 +37,10 @@ Future<void> _pumpSettings(
   double textScale = 1.0,
   Size surfaceSize = _device,
   List<MediaAttribution> mediaAttributions = const <MediaAttribution>[],
-  bool mockData = false,
-  FixtureDataIdentity? fixtureData,
   bool environmentBadge = false,
   EdgeInsets padding = EdgeInsets.zero,
 }) => pumpApp(
   tester,
-  mockData: mockData,
-  fixtureData: fixtureData,
   environmentBadge: environmentBadge,
   padding: padding,
   initialLocation: location,
@@ -64,14 +59,6 @@ Future<void> _pumpSettings(
   // output stable.
   clock: DateTime.utc(2026, 7, 18, 12, 10),
   deviceTimeZone: 'UTC',
-);
-
-/// The frozen capture the reference-phone build carried.
-final FrozenCaptureData _frozenCapture = FrozenCaptureData(
-  capturedAt: DateTime.utc(2026, 10, 7, 22, 41, 45, 852),
-  season: 2026,
-  sourceIds: const <String>{'jolpica'},
-  manifestSha256: 'ab' * 32,
 );
 
 Future<void> _expectGolden(WidgetTester tester, String name) => expectLater(
@@ -114,114 +101,36 @@ void main() {
     await _expectGolden(tester, 'settings_time');
   });
 
-  testWidgets('golden: data and application information', (
-    WidgetTester tester,
-  ) async {
-    await _pumpSettings(tester, location: '/settings/data');
-    await _expectGolden(tester, 'settings_data');
-  });
-
-  // A frozen provider-capture build states its capture date and that it does
-  // not update, instead of the offline explanation's download promise.
-  testWidgets('golden: data and updates in a frozen build, English', (
-    WidgetTester tester,
-  ) async {
-    await _pumpSettings(
-      tester,
-      location: '/settings/data',
-      mockData: true,
-      fixtureData: _frozenCapture,
-    );
-    await _expectGolden(tester, 'settings_data_frozen_en');
-  });
-
-  testWidgets('golden: data and updates in a frozen build, Spanish', (
-    WidgetTester tester,
-  ) async {
-    await _pumpSettings(
-      tester,
-      location: '/settings/data',
-      mockData: true,
-      fixtureData: _frozenCapture,
-      preferences: AppPreferences.defaults.copyWith(
-        language: AppLanguagePreference.spanish,
-      ),
-    );
-    await _expectGolden(tester, 'settings_data_frozen_es');
-  });
-
   // The STAGING badge in its own strip above a long title, on a compact phone
   // at 200% text with a status-bar inset: the case where it used to overlap.
-  testWidgets('golden: acknowledgements with the staging badge at 200% text', (
+  testWidgets('golden: app information with the staging badge at 200% text', (
     WidgetTester tester,
   ) async {
     await _pumpSettings(
       tester,
-      location: '/settings/acknowledgements',
+      location: '/settings/about',
       environment: AppEnvironment.staging,
       environmentBadge: true,
       padding: const EdgeInsets.only(top: 24),
       textScale: 2.0,
       surfaceSize: const Size(320, 640),
     );
-    await _expectGolden(tester, 'settings_acknowledgements_staging_badge');
+    await _expectGolden(tester, 'settings_about_staging_badge');
   });
 
-  testWidgets('golden: application information', (WidgetTester tester) async {
+  // The identity block and the shipped data-source attribution.
+  testWidgets('golden: app information', (WidgetTester tester) async {
     await _pumpSettings(tester, location: '/settings/about');
     await _expectGolden(tester, 'settings_about');
   });
 
-  // The privacy screen with nothing configured — the state a build actually has
-  // today — so the absence of an external-link action is visually pinned.
-  testWidgets('golden: privacy and legal with no configured policy', (
-    WidgetTester tester,
-  ) async {
-    await _pumpSettings(tester, location: '/settings/privacy');
-    await _expectGolden(tester, 'settings_privacy_unconfigured');
-  });
-
-  testWidgets('golden: privacy and legal with a configured policy', (
+  // The media credits are a conditional section after the data sources.
+  testWidgets('golden: app information with media credits', (
     WidgetTester tester,
   ) async {
     await _pumpSettings(
       tester,
-      location: '/settings/privacy',
-      linkConfig: ExternalLinkConfig(
-        privacyPolicy: ExternalLink.parse('https://example.org/privacy'),
-      ),
-    );
-    await _expectGolden(tester, 'settings_privacy_configured');
-  });
-
-  // The shipped data-source attribution, as the screen first opens.
-  testWidgets('golden: acknowledgements data sources', (
-    WidgetTester tester,
-  ) async {
-    await _pumpSettings(tester, location: '/settings/acknowledgements');
-    await _expectGolden(tester, 'settings_acknowledgements_sources');
-  });
-
-  // The media credits follow the data-source attribution, so the two credit
-  // goldens scroll to the state they are named for.
-  testWidgets('golden: acknowledgements empty state', (
-    WidgetTester tester,
-  ) async {
-    await _pumpSettings(tester, location: '/settings/acknowledgements');
-    await scrollToKey(
-      tester,
-      AcknowledgementsScreen,
-      AcknowledgementsScreen.emptyKey,
-    );
-    await _expectGolden(tester, 'settings_acknowledgements_empty');
-  });
-
-  testWidgets('golden: acknowledgements populated', (
-    WidgetTester tester,
-  ) async {
-    await _pumpSettings(
-      tester,
-      location: '/settings/acknowledgements',
+      location: '/settings/about',
       // Deterministic, repository-owned fixtures: no real asset, no network.
       mediaAttributions: const <MediaAttribution>[
         MediaAttribution(
@@ -237,10 +146,45 @@ void main() {
     );
     await scrollToKey(
       tester,
-      AcknowledgementsScreen,
-      AcknowledgementsScreen.creditsKey,
+      AboutSettingsScreen,
+      AboutSettingsScreen.creditsKey,
     );
-    await _expectGolden(tester, 'settings_acknowledgements_populated');
+    await _expectGolden(tester, 'settings_about_credits');
+  });
+
+  testWidgets('golden: what is new, production', (WidgetTester tester) async {
+    await _pumpSettings(
+      tester,
+      location: '/settings/whats-new',
+      environment: AppEnvironment.production,
+    );
+    await _expectGolden(tester, 'settings_whats_new_dark_en');
+  });
+
+  testWidgets('golden: what is new, Spanish light', (
+    WidgetTester tester,
+  ) async {
+    await _pumpSettings(
+      tester,
+      location: '/settings/whats-new',
+      environment: AppEnvironment.production,
+      preferences: AppPreferences.defaults.copyWith(
+        language: AppLanguagePreference.spanish,
+        theme: AppThemePreference.light,
+      ),
+    );
+    await _expectGolden(tester, 'settings_whats_new_light_es');
+  });
+
+  testWidgets('golden: app information, light', (WidgetTester tester) async {
+    await _pumpSettings(
+      tester,
+      location: '/settings/about',
+      preferences: AppPreferences.defaults.copyWith(
+        theme: AppThemePreference.light,
+      ),
+    );
+    await _expectGolden(tester, 'settings_about_light');
   });
 
   // Large text on the narrowest supported width: the case that would expose a
@@ -268,7 +212,7 @@ void main() {
     await _expectGolden(tester, 'settings_time_large_text_narrow');
   });
 
-  // Production with nothing configured: the Developer section and the feedback
+  // Production with nothing configured: the Developer section and the privacy
   // row are both absent, so the omission is pinned visually and cannot regress
   // into a dead control or a self-explaining absence.
   testWidgets('golden: settings root production with nothing configured', (
@@ -276,17 +220,6 @@ void main() {
   ) async {
     await _pumpSettings(tester, environment: AppEnvironment.production);
     await _expectGolden(tester, 'settings_root_production');
-  });
-
-  testWidgets('golden: privacy and legal in production with no policy', (
-    WidgetTester tester,
-  ) async {
-    await _pumpSettings(
-      tester,
-      location: '/settings/privacy',
-      environment: AppEnvironment.production,
-    );
-    await _expectGolden(tester, 'settings_privacy_production');
   });
 
   testWidgets('golden: settings root light theme', (WidgetTester tester) async {

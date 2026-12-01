@@ -46,7 +46,6 @@ void main() {
             <String>[
               'GridView',
               '2026 season',
-              'Refresh Home',
               'Open settings',
               'Next Grand Prix',
               'Weekend sessions',
@@ -62,7 +61,6 @@ void main() {
             '/calendar',
             <String>[
               'Calendar',
-              'Refresh calendar',
               'Open settings',
               '2026 season',
               'British Grand Prix, round 11',
@@ -82,7 +80,8 @@ void main() {
             '/calendar/2026/13',
             <String>[
               'Back',
-              'Belgian Grand Prix',
+              // The bar names the page until the hero's own name scrolls out.
+              'Grand Prix',
               'Upcoming',
               'Sprint weekend',
               'Round 13',
@@ -102,7 +101,6 @@ void main() {
             '/standings/drivers/2026',
             <String>[
               'Standings',
-              'Refresh standings',
               'Open settings',
               '2026 season',
               'Championship',
@@ -188,16 +186,16 @@ void main() {
             ],
           ),
           // Step 55C.10 (Primer V2, prototype order; XS-03 / XS-04 pending):
-          // the banner reads heading → season → stable name → nationality
-          // (shown once; no "Team information" card), Championship before
-          // Drivers (TM-01), each row its link and then its own facts.
+          // the banner reads heading → season → stable name (only when it
+          // differs from the displayed name) → nationality (shown once; no
+          // "Team information" card), Championship before Drivers (TM-01),
+          // each row its link and then its own facts.
           'Team detail': (
             '/constructors/alpine',
             <String>[
               'Team',
               'BWT Alpine Formula One Team',
               '2026 season',
-              'Team: Alpine',
               'Nationality: French',
               'Championship',
               "View constructors' standings",
@@ -225,11 +223,10 @@ void main() {
               'Language',
               'Theme',
               'Time display',
-              'Data and application',
-              'Data and updates',
-              'Acknowledgements',
+              'Application',
+              "What's new",
               'App information',
-              'Privacy and support',
+              'No privacy policy is configured',
             ],
           ),
           'Settings language': (
@@ -252,49 +249,22 @@ void main() {
           ),
           // The information screens merge their whole field list into one
           // node, so the landmarks here are node-granular rather than
-          // field-granular: the order that matters is back, title, the facts,
-          // then the explanatory note.
-          'Settings data': (
-            '/settings/data',
-            <String>[
-              'Back',
-              'Data and updates',
-              'Environment',
-              'GridView keeps the season on your device',
-            ],
-          ),
-          'Settings acknowledgements': (
-            '/settings/acknowledgements',
-            <String>[
-              'Back',
-              'Acknowledgements',
-              'independent application',
-              'Data source',
-              'Data sources',
-              'Jolpica F1',
-              'Source project',
-              'License',
-              'Images',
-            ],
-          ),
-          'Settings privacy': (
-            '/settings/privacy',
-            <String>[
-              'Back',
-              'Privacy and legal',
-              'independent application',
-              'Crash reporting',
-              'Diagnostic components are included',
-              'No privacy policy is configured',
-            ],
+          // field-granular: the order that matters is back, title, then the
+          // content.
+          'Settings whats new': (
+            '/settings/whats-new',
+            <String>['Back', "What's new", 'Coming soon', '2.0.0', '1.2.1'],
           ),
           'Settings about': (
             '/settings/about',
             <String>[
               'Back',
               'App information',
-              'Application',
+              'GridView',
               'independent application',
+              'Data source',
+              'Jolpica F1',
+              'Terms of use',
             ],
           ),
         };
@@ -314,7 +284,7 @@ void main() {
 
     testWidgets('every screen family is covered', (WidgetTester tester) async {
       // A guard against a family being quietly dropped from the table above.
-      expect(families, hasLength(19));
+      expect(families, hasLength(17));
     });
   });
 
@@ -328,8 +298,11 @@ void main() {
         tester.getSemantics(
           find
               .descendant(
-                of: find.byType(GvPrimerBottomNav),
-                matching: find.text('Calendar'),
+                of: find.descendant(
+                  of: find.byType(GvPrimerBottomNav),
+                  matching: find.byTooltip('Calendar'),
+                ),
+                matching: find.byType(GvPrimerFocusTarget),
               )
               .first,
         ),
@@ -339,8 +312,11 @@ void main() {
         tester.getSemantics(
           find
               .descendant(
-                of: find.byType(GvPrimerBottomNav),
-                matching: find.text('Home'),
+                of: find.descendant(
+                  of: find.byType(GvPrimerBottomNav),
+                  matching: find.byTooltip('Home'),
+                ),
+                matching: find.byType(GvPrimerFocusTarget),
               )
               .first,
         ),

@@ -1,13 +1,4 @@
-// Step 55C.11: the production Circuit Detail in Primer V2 (Dark and Light).
-//
-// Presentation only: route, origin season, refresh scope, state, the
-// related-event read model and the media contracts are the existing ones and
-// are asserted here through the real router, providers and fakes. Every
-// value is a test fixture; every name starting "Synthetic" is invented.
-//
-// Not covered here, deliberately: CR-04 / PD-14 / CIR-02. "No Grand Prix this
-// season" is shown exactly as before (no related event in the read model),
-// including when the season's calendar is not materialized.
+// Circuit Detail presentation and state through the real router and providers.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -29,6 +20,7 @@ import 'package:gridview/features/circuits/presentation/widgets/circuit_detail_s
 import 'package:gridview/features/circuits/presentation/widgets/circuit_event_row.dart';
 import 'package:gridview/features/circuits/presentation/widgets/circuit_facts.dart';
 import 'package:gridview/features/circuits/presentation/widgets/circuit_sheet.dart';
+import 'package:gridview/features/home/presentation/widgets/home_card_style.dart';
 import 'package:gridview/features/shared/application/entity_detail_scope.dart';
 import 'package:gridview/features/shared/domain/entities/circuit.dart';
 import 'package:gridview/features/shared/domain/entities/entity_profile.dart';
@@ -604,7 +596,7 @@ void main() {
       expect(find.text('2026 season'), findsNothing);
     });
 
-    testWidgets('no facts: no kicker, the sheet closes 26px under its text', (
+    testWidgets('no facts or art leaves a compact identity panel', (
       WidgetTester tester,
     ) async {
       await _open(
@@ -624,7 +616,7 @@ void main() {
       expect(
         tester.getBottomLeft(find.byType(CircuitSheet)).dy -
             tester.getBottomLeft(_key('circuit-sheet-location')).dy,
-        closeTo(26, 0.5),
+        closeTo(16, 0.5),
       );
       expect(find.byType(CircuitEventRow), findsOneWidget);
     });
@@ -724,9 +716,8 @@ void main() {
       final Text holder = tester.widget(_key('circuit-lap-unavailable'));
       expect(holder.data, 'Driver unavailable');
       expect(holder.style!.color, GvPrimerRoles.dark.text.secondary);
-      // A year-only record: no time, no rule.
+      // A record with only the holder and year leaves out the time.
       expect(find.text('Time'), findsNothing);
-      expect(_key('circuit-lap-rule'), findsNothing);
       expect(find.text('2004'), findsOneWidget);
       expect(find.textContaining('ghost-driver'), findsNothing);
     });
@@ -810,6 +801,47 @@ void main() {
         find.byType(GrandPrixDetailScreen),
       );
       expect((gp.season, gp.round), (2024, 9));
+      await tester.tap(_key('gp-circuit-link'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CircuitDetailScreen), findsOneWidget);
+      await tester.tap(_back);
+      await tester.pumpAndSettle();
+      expect(find.byType(GrandPrixDetailScreen), findsNothing);
+    });
+
+    testWidgets('returns to the originating historical Grand Prix', (
+      WidgetTester tester,
+    ) async {
+      final FakeCircuitRepository circuits = FakeCircuitRepository(
+        profile: (int s, String id) => circuitProfileFixture(
+          season: s,
+          circuitId: id,
+          related: relatedGrandPrix(season: s, round: 9),
+        ),
+      );
+      final GoRouter router = await pumpApp(
+        tester,
+        surfaceSize: const Size(390, 1500),
+        circuits: circuits,
+        currentSeason: 2026,
+      );
+      unawaited(router.push('/calendar/2024/9'));
+      await tester.pumpAndSettle();
+      await tester.tap(_key('gp-circuit-link'));
+      await tester.pumpAndSettle();
+      expect(circuits.detailRefreshes.single.season, 2024);
+      expect(find.text('2024 season'), findsOneWidget);
+      await tester.tap(_link);
+      await tester.pumpAndSettle();
+      final GrandPrixDetailScreen gp = tester.widget(
+        find.byType(GrandPrixDetailScreen),
+      );
+      expect((gp.season, gp.round), (2024, 9));
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(CircuitDetailScreen), findsNothing);
+      expect(find.byType(GrandPrixDetailScreen), findsNothing);
+      expect(router.canPop(), isFalse);
     });
 
     testWidgets('an unnamed event keeps navigation, secondary name', (
@@ -886,7 +918,7 @@ void main() {
       expect(tester.getSize(_link).height, greaterThanOrEqualTo(96));
     });
 
-    testWidgets('round figure, 4px seam within 48–76px, 44px disc', (
+    testWidgets('round figure, livery cut and Calendar-style chevron', (
       WidgetTester tester,
     ) async {
       await _open(tester);
@@ -894,23 +926,27 @@ void main() {
       expect(seam.width, 4);
       expect(seam.height, inInclusiveRange(48, 76));
       expect(
-        tester.getSize(find.byType(GvPrimerArrowDisc)),
-        const Size(44, 44),
+        tester.getSize(
+          find.descendant(of: _link, matching: find.byType(HomeChevron)),
+        ),
+        const Size(25, 25),
       );
       expect(find.text('Round'), findsOneWidget);
       expect(find.text('13'), findsOneWidget);
     });
 
-    testWidgets('narrow at 200%: round, seam and disc on the first line', (
+    testWidgets('narrow at 200%: round and chevron above the event name', (
       WidgetTester tester,
     ) async {
       await loadArchivo(tester);
       await _open(tester, size: const Size(320, 2400), textScale: 2);
       final Rect round = tester.getRect(_key('circuit-related-round'));
       final Rect name = tester.getRect(_key('circuit-related-name'));
-      final Rect disc = tester.getRect(find.byType(GvPrimerArrowDisc));
+      final Rect chevron = tester.getRect(
+        find.descendant(of: _link, matching: find.byType(HomeChevron)),
+      );
       expect(name.top, greaterThan(round.bottom));
-      expect(disc.bottom, lessThanOrEqualTo(name.top));
+      expect(chevron.bottom, lessThanOrEqualTo(name.top));
       expect(name.left, round.left);
       expect(tester.takeException(), isNull);
     });
@@ -1000,7 +1036,7 @@ void main() {
         expect(back.geometry.radius, 24);
         expect(
           tester.widget<GvPrimerFocusTarget>(_link).geometry,
-          GvPrimerFocusGeometry.row,
+          GvPrimerFocusGeometry.leaderRow,
         );
         for (final Finder target in <Finder>[_back, _link]) {
           _nodeOf(tester, target).requestFocus();
@@ -1150,49 +1186,51 @@ void main() {
       expect(find.byType(GvImagePlaceholder), findsNothing);
     });
 
-    testWidgets('a diagram reserves 16:9, is labelled, pending is empty', (
+    testWidgets('a pending diagram takes no space and is not announced', (
       WidgetTester tester,
     ) async {
       final SemanticsHandle handle = tester.ensureSemantics();
       await _open(tester, profile: _withMedia);
-      final Size frame = tester.getSize(_key('circuit-media-frame'));
-      expect(frame.width, 358);
-      expect(frame.height, closeTo(358 * 9 / 16, 0.5));
-      expect(find.byKey(GvRemoteImage.pendingPlaceholderKey), findsOneWidget);
-      expect(_key('circuit-media-failed'), findsNothing);
-      expect(find.byType(GvImagePlaceholder), findsNothing);
+      expect(_key('circuit-media-frame'), findsNothing);
+      expect(
+        find.byKey(GvRemoteImage.pendingPlaceholderKey, skipOffstage: false),
+        findsOneWidget,
+      );
       expect(
         find.bySemanticsLabel('Track layout of Circuit de Spa-Francorchamps'),
-        findsOneWidget,
+        findsNothing,
       );
       handle.dispose();
     });
 
-    testWidgets('failure keeps the geometry and shows the route glyph', (
+    testWidgets('failed media keeps the same compact fallback as absent art', (
       WidgetTester tester,
     ) async {
-      await _open(tester, profile: _withMedia);
-      final Rect pending = tester.getRect(_key('circuit-media-frame'));
+      await _open(tester);
       final double facts = tester.getTopLeft(find.text('Circuit facts')).dy;
       await _open(
         tester,
         profile: _withMedia,
         mediaLoader: FakeMediaImageLoader(),
       );
-      expect(find.byKey(GvRemoteImage.failedPlaceholderKey), findsOneWidget);
-      expect(_key('circuit-media-failed'), findsOneWidget);
-      expect(tester.getRect(_key('circuit-media-frame')), pending);
+      expect(
+        find.byKey(GvRemoteImage.failedPlaceholderKey, skipOffstage: false),
+        findsOneWidget,
+      );
+      expect(_key('circuit-media-frame'), findsNothing);
       expect(tester.getTopLeft(find.text('Circuit facts')).dy, facts);
     });
 
-    testWidgets('a photograph is decorative', (WidgetTester tester) async {
+    testWidgets('a photograph cannot fill the layout slot', (
+      WidgetTester tester,
+    ) async {
       final SemanticsHandle handle = tester.ensureSemantics();
       await _open(
         tester,
         profile: (int s, String id) =>
             _withMedia(s, id, category: MediaCategory.hero),
       );
-      expect(find.byType(CircuitMediaFrame), findsOneWidget);
+      expect(find.byType(CircuitMediaFrame), findsNothing);
       expect(find.bySemanticsLabel(RegExp('Track layout')), findsNothing);
       handle.dispose();
     });
@@ -1365,7 +1403,7 @@ void main() {
     testWidgets('interaction targets meet 48dp', (WidgetTester tester) async {
       await _open(tester, size: const Size(320, 2400), textScale: 2);
       expect(tester.getSize(_back), const Size(48, 48));
-      expect(tester.getSize(_link).width, 320);
+      expect(tester.getSize(_link).width, 288);
       expect(tester.getSize(_link).height, greaterThanOrEqualTo(96));
     });
 

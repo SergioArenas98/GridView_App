@@ -44,17 +44,13 @@ abstract final class RoutePaths {
   static const String settingsLanguageRelative = 'language';
   static const String settingsThemeRelative = 'theme';
   static const String settingsTimeRelative = 'time';
-  static const String settingsDataRelative = 'data';
-  static const String settingsAcknowledgementsRelative = 'acknowledgements';
-  static const String settingsPrivacyRelative = 'privacy';
+  static const String settingsWhatsNewRelative = 'whats-new';
   static const String settingsAboutRelative = 'about';
 
   static const String settingsLanguage = '/settings/language';
   static const String settingsTheme = '/settings/theme';
   static const String settingsTime = '/settings/time';
-  static const String settingsData = '/settings/data';
-  static const String settingsAcknowledgements = '/settings/acknowledgements';
-  static const String settingsPrivacy = '/settings/privacy';
+  static const String settingsWhatsNew = '/settings/whats-new';
   static const String settingsAbout = '/settings/about';
 
   // --- Typed location builders --------------------------------------------

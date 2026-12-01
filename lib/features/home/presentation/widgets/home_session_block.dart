@@ -5,25 +5,22 @@ import '../../../../core/theme/theme.dart';
 import '../../../../core/time/session_time.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../calendar/application/grand_prix_detail_providers.dart'
+    show grandPrixCacheProvider;
 import '../../../shared/application/providers.dart';
+import '../../../shared/domain/entities/grand_prix.dart';
+import '../../../shared/domain/entities/grand_prix_view.dart';
 import '../../../shared/domain/entities/session.dart';
 import '../../../shared/presentation/domain_status.dart';
 import '../../application/home_state.dart';
+import '../../domain/home_session_focus.dart';
 import '../home_formatting.dart';
 import '../home_status_kinds.dart';
+import 'home_card_style.dart';
 import 'home_primer_parts.dart';
 
-/// Weekend sessions (`refinement-01` `.sessions`): a full-bleed timing band,
-/// no nested card. The focused (current or next) session is the link, with its
-/// accent label and chevron; the compact ordered window around it follows in
-/// delivered order. Each row: session name opposite the large tabular start
-/// time and its zone, the localized date beneath, the status chip opposite the
-/// label. The band closes with the reader's own time zone.
-///
-/// Times use the one application-wide presentation policy (Device / Event /
-/// Both). A session with no start time shows no time and no date: never
-/// midnight, never zero. Standard, sprint and unrecognised weekends all render
-/// through the same delivered-order path.
+/// An ordered window onto the weekend schedule. The focused row opens the
+/// full Grand Prix and all clock values follow the app's time preference.
 class HomeSessionBlock extends ConsumerWidget {
   const HomeSessionBlock({
     super.key,
@@ -36,134 +33,240 @@ class HomeSessionBlock extends ConsumerWidget {
   final HomeFormatter format;
   final VoidCallback onOpen;
 
-  /// The band switches to one column at or below 15em of its content width.
-  static const double narrowEm = 15;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    final Session? focus = module.sessionFocus?.session;
+    final GvPrimerRoles roles = context.gvPrimer;
+    final HomeSessionFocus? selection = module.sessionFocus;
+    final Session? focus = selection?.session;
+    String? focusLabel = selection == null
+        ? null
+        : format.sessionFocusLabel(selection);
+    if (selection != null &&
+        selection.isNext &&
+        module.focus.sessions.length == 1 &&
+        !_hasMatchingDetail(ref, selection.session)) {
+      focusLabel = l10n.homeNextSessionUnconfirmed;
+    }
     final List<Session> window = module.scheduleWindow.isNotEmpty
         ? module.scheduleWindow
         : <Session>[?focus];
-    final GvPrimerGradient? lighting = roles.bandLighting;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: lighting == null ? roles.surface.band : null,
-        gradient: lighting?.toGradient(),
-        border: Border.symmetric(
-          horizontal: BorderSide(color: roles.line.subtle),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          GvPrimerLayout.gutter,
-          22,
-          GvPrimerLayout.gutter,
-          18,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    final String deviceZone = ref.watch(deviceTimeZoneLabelProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 4,
           children: <Widget>[
             GvPrimerSectionTitle(l10n.homeSessions),
-            const SizedBox(height: 14),
-            if (window.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: HomeReadable(
-                  child: Text(
-                    l10n.homeSessionUnavailable,
-                    style: homeTextStyle(color: roles.text.secondary),
-                  ),
-                ),
-              )
-            else
-              for (final Session session in window)
-                _SessionRow(
-                  key: ValueKey<String>('session-${session.id}'),
-                  module: module,
-                  format: format,
-                  session: session,
-                  focused: focus != null && session.id == focus.id,
-                  onOpen: onOpen,
-                ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: roles.line.subtle)),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: HomeReadable(
-                  child: Text(
-                    '${l10n.fieldDeviceTimeZone}: '
-                    '${ref.watch(deviceTimeZoneLabelProvider)}',
-                    style: homeTextStyle(
-                      size: 13,
-                      height: 1.35,
-                      color: roles.text.secondary,
-                    ),
-                  ),
+            HomeReadable(
+              child: Text(
+                '${l10n.fieldDeviceTimeZone}: $deviceZone',
+                style: homeTextStyle(
+                  size: 12,
+                  height: 1.2,
+                  color: roles.text.secondary,
                 ),
               ),
             ),
           ],
         ),
-      ),
+        const SizedBox(height: 8),
+        if (window.isEmpty)
+          HomeReadable(
+            child: Text(
+              l10n.homeSessionUnavailable,
+              style: homeTextStyle(color: roles.text.secondary),
+            ),
+          )
+        else
+          for (final Session session in window)
+            _SessionRow(
+              key: ValueKey<String>('session-${session.id}'),
+              view: HomeSessionView.of(
+                session: session,
+                module: module,
+                format: format,
+                l10n: l10n,
+                focusLabel: session.id == focus?.id ? focusLabel : null,
+              ),
+              focused: session.id == focus?.id,
+              onOpen: onOpen,
+            ),
+      ],
     );
+  }
+
+  // The Home summary can supply one session without the rest of the weekend.
+  // Use the detail snapshot and its sessions from the same cached view, so a
+  // detail arriving ahead of the Home update cannot confirm an older row.
+  bool _hasMatchingDetail(WidgetRef ref, Session session) {
+    final GrandPrixDetailView? detail = ref
+        .watch(
+          grandPrixCacheProvider((season: module.season, round: module.round)),
+        )
+        .value;
+    if (detail == null || detail.freshness == null) return false;
+    final GrandPrix event = detail.grandPrix;
+    if (event.id != module.focus.grandPrix.id || event.sessions.length != 1) {
+      return false;
+    }
+    final Session cached = event.sessions.single;
+    return cached.id == session.id &&
+        cached.startTime == session.startTime &&
+        cached.status == session.status;
   }
 }
 
 class _SessionRow extends StatelessWidget {
   const _SessionRow({
     super.key,
-    required this.module,
-    required this.format,
-    required this.session,
+    required this.view,
     required this.focused,
     required this.onOpen,
   });
 
-  final HomeEventModule module;
-  final HomeFormatter format;
-  final Session session;
+  final HomeSessionView view;
   final bool focused;
   final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    final HomeSessionView view = HomeSessionView.of(
-      session: session,
-      module: module,
-      format: format,
-      l10n: l10n,
-      focused: focused,
+    final GvPrimerRoles roles = context.gvPrimer;
+    final bool dark = roles.brightness == Brightness.dark;
+    final Color accent = homeLinkColor(roles);
+    final TextStyle meta = homeTextStyle(
+      size: 12,
+      height: 1.2,
+      color: roles.text.secondary,
     );
-
-    final Widget content = LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final bool narrow =
-            constraints.maxWidth <=
-            GvPrimerLayout.containerEm(
-              MediaQuery.textScalerOf(context),
-              HomeSessionBlock.narrowEm,
-            );
-        return _layout(roles, view, narrow);
-      },
+    final Widget? date = view.date == null
+        ? null
+        : Text(view.date!, style: meta);
+    final Widget identity = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          view.name,
+          style: homeTextStyle(
+            size: 15,
+            weight: focused ? 820 : 650,
+            height: 1.15,
+            color: roles.text.primary,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Wrap(
+          spacing: 6,
+          runSpacing: 2,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: <Widget>[
+            if (view.focusLabel case final String label)
+              Text(
+                label,
+                style: meta.copyWith(
+                  color: accent,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            if (view.statusKind != GvPrimerChipKind.known)
+              GvPrimerStatusChip(
+                label: view.statusLabel,
+                kind: view.statusKind,
+                size: GvPrimerChipSize.small,
+              )
+            else if (view.focusLabel == null)
+              Text(view.statusLabel, style: meta),
+          ],
+        ),
+      ],
     );
+    Widget timing(TextAlign align) => Column(
+      crossAxisAlignment: align == TextAlign.start
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.end,
+      children: <Widget>[
+        if (view.time case final String time)
+          HomeDisplayText(
+            time,
+            size: 17,
+            cap: 29,
+            weight: 800,
+            height: 1.12,
+            tabular: true,
+            textAlign: align,
+            color: roles.text.primary,
+          ),
+        if (view.zone case final String zone)
+          Text(zone, textAlign: align, style: meta),
+        if (view.secondaryTime case final String other)
+          Text(other, textAlign: align, style: meta),
+      ],
+    );
+    final Widget content = DecoratedBox(
+      decoration: focused
+          ? BoxDecoration(
+              color: dark ? const Color(0xFF182A3D) : const Color(0xFFE7F1F9),
+              border: Border.all(color: accent.withValues(alpha: 0.34)),
+              borderRadius: BorderRadius.circular(8),
+            )
+          : BoxDecoration(
+              border: Border(bottom: BorderSide(color: roles.line.subtle)),
+            ),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: GvPrimerLayout.minTarget),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final bool stacked =
+                    constraints.maxWidth < 250 ||
+                    MediaQuery.textScalerOf(context).scale(15) > 20;
+                if (stacked) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      identity,
+                      ?date,
+                      timing(TextAlign.start),
+                    ],
+                  );
+                }
 
-    final Widget row = Padding(
-      padding: const EdgeInsets.only(top: 4, bottom: 14),
-      child: content,
+                return Row(
+                  children: <Widget>[
+                    if (date != null) ...<Widget>[
+                      SizedBox(width: 72, child: date),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(flex: 3, child: identity),
+                    if (view.time != null) ...<Widget>[
+                      const SizedBox(width: 8),
+                      Expanded(flex: 2, child: timing(TextAlign.end)),
+                    ],
+                    const SizedBox(width: 7),
+                    SizedBox(
+                      width: 25,
+                      child: focused ? const HomeChevron() : null,
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
     );
     if (!focused) {
       return Semantics(
         container: true,
         label: view.semanticLabel,
-        child: ExcludeSemantics(child: row),
+        child: ExcludeSemantics(child: content),
       );
     }
     return GvPrimerFocusTarget(
@@ -171,159 +274,7 @@ class _SessionRow extends StatelessWidget {
       onActivate: onOpen,
       role: GvPrimerTargetRole.link,
       semanticLabel: view.semanticLabel,
-      child: ExcludeSemantics(child: row),
-    );
-  }
-
-  Widget _layout(GvPrimerRoles roles, HomeSessionView view, bool narrow) {
-    final Widget? label = view.focusLabel == null
-        ? null
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Flexible(
-                child: Text(
-                  view.focusLabel!,
-                  style: homeTextStyle(
-                    size: 13,
-                    weight: 700,
-                    height: 1.35,
-                    color: roles.text.accent,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 2),
-              GvPrimerIcon(
-                GvPrimerGlyph.chevronRight,
-                size: 16,
-                strokeWidth: GvPrimerIconStroke.small,
-                color: roles.text.accent,
-              ),
-            ],
-          );
-    final Widget chip = GvPrimerStatusChip(
-      label: view.statusLabel,
-      kind: view.statusKind,
-    );
-    final Widget name = HomeDisplayText(
-      view.name,
-      size: 24,
-      cap: 34,
-      weight: 750,
-      width: 88,
-      height: 1.1,
-      color: roles.text.primary,
-    );
-    final Widget? time = view.time == null
-        ? null
-        : _Time(view: view, align: narrow ? TextAlign.start : TextAlign.end);
-    final List<Widget> lower = <Widget>[
-      if (view.date case final String date)
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Text(date, style: homeTextStyle(color: roles.text.secondary)),
-        ),
-      if (view.secondaryTime case final String other)
-        Text(other, style: homeTextStyle(color: roles.text.secondary)),
-    ];
-
-    if (narrow) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          ?label,
-          Padding(padding: const EdgeInsets.only(top: 4), child: chip),
-          const SizedBox(height: 4),
-          name,
-          if (time != null)
-            Padding(padding: const EdgeInsets.only(top: 6), child: time),
-          ...lower,
-        ],
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Row(
-          children: <Widget>[
-            Expanded(
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: label ?? const SizedBox.shrink(),
-              ),
-            ),
-            const SizedBox(width: 16),
-            Flexible(child: chip),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: <Widget>[
-            Expanded(child: name),
-            if (time != null) ...<Widget>[
-              const SizedBox(width: 16),
-              // Loose: the time keeps its natural width, but a long zone label
-              // wraps under it instead of clipping or pushing out the name.
-              Flexible(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: time,
-                ),
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 4),
-        ...lower,
-      ],
-    );
-  }
-}
-
-/// The large tabular start time with its zone (`.session__time`).
-class _Time extends StatelessWidget {
-  const _Time({required this.view, required this.align});
-
-  final HomeSessionView view;
-
-  /// End-aligned opposite the name; start-aligned in the one-column layout.
-  final TextAlign align;
-
-  @override
-  Widget build(BuildContext context) {
-    final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    final TextScaler scaler = MediaQuery.textScalerOf(context);
-    return Text.rich(
-      TextSpan(
-        children: <InlineSpan>[
-          TextSpan(
-            text: view.time,
-            style: homeDisplayStyle(
-              scaler,
-              size: 44,
-              cap: 60,
-              weight: 800,
-              width: 118,
-              height: 0.9,
-              tracking: -0.03,
-              tabular: true,
-            ).copyWith(color: roles.text.primary),
-          ),
-          if (view.zone case final String zone)
-            TextSpan(
-              text: ' $zone',
-              style: homeTextStyle(
-                size: scaler.scale(15),
-                weight: 700,
-                height: 1,
-                color: roles.text.secondary,
-              ),
-            ),
-        ],
-      ),
-      textScaler: TextScaler.noScaling,
-      textAlign: align,
+      child: ExcludeSemantics(child: content),
     );
   }
 }
@@ -349,7 +300,7 @@ class HomeSessionView {
   final GvPrimerChipKind statusKind;
   final String semanticLabel;
 
-  /// "Next session" / "Current session" on the focused row only.
+  /// The relevance label on the focused row, when supported by the schedule.
   final String? focusLabel;
 
   /// The primary clock time, its zone label and its localized date; all
@@ -367,7 +318,7 @@ class HomeSessionView {
     required HomeEventModule module,
     required HomeFormatter format,
     required AppLocalizations l10n,
-    required bool focused,
+    required String? focusLabel,
   }) {
     final PresentedTime? shown = format.time.present(
       session.startTime,
@@ -375,9 +326,6 @@ class HomeSessionView {
     );
     final String name = sessionDisplayName(l10n, session);
     final String status = requiredSessionStatusLabel(l10n, session.status);
-    final String? label = focused && module.sessionFocus != null
-        ? format.sessionFocusLabel(module.sessionFocus!)
-        : null;
     final String? secondary = switch (shown?.secondary) {
       final DisplayedTime other => <String>[
         if (shown!.crossesDay) '${other.dayLabel} ·',
@@ -394,13 +342,13 @@ class HomeSessionView {
       name: name,
       statusLabel: status,
       statusKind: homeSessionStatusKind(session.status),
-      focusLabel: label,
+      focusLabel: focusLabel,
       time: shown?.primary.time,
       zone: shown?.primary.zoneLabel,
       date: shown?.primary.dayLabel,
       secondaryTime: secondary,
       semanticLabel: <String>[
-        ?label,
+        ?focusLabel,
         name,
         ?spokenTime,
         ?secondary,

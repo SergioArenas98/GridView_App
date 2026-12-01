@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/gv_app_surfaces.dart';
 import '../theme/gv_primer_effects.dart';
 import '../theme/gv_primer_roles.dart';
 import '../theme/gv_primer_surface.dart';
@@ -353,7 +354,7 @@ class GvPrimerRaceRow extends StatelessWidget {
               child: Text(
                 kicker,
                 style: GvPrimerRowType.kicker.copyWith(
-                  color: roles.text.accent,
+                  color: GvAppSurfaces.link(roles),
                 ),
               ),
             ),

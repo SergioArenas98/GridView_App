@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart';
+
 import '../../../core/time/session_time.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/domain/entities/calendar_entry.dart';
@@ -15,11 +17,12 @@ class HomeFormatter {
   /// [time] is the one application-wide presentation-time policy, supplied by
   /// the caller rather than constructed here, so Home cannot end up applying a
   /// different Device/Event/Both policy from Calendar or Grand Prix.
-  HomeFormatter(this.l10n, String locale, SessionTimePresenter time)
-    : _numbers = ResultFormatter(locale),
+  HomeFormatter(this.l10n, this._locale, SessionTimePresenter time)
+    : _numbers = ResultFormatter(_locale),
       _time = time;
 
   final AppLocalizations l10n;
+  final String _locale;
   final ResultFormatter _numbers;
   final SessionTimePresenter _time;
 
@@ -44,31 +47,35 @@ class HomeFormatter {
   };
 
   /// The label introducing the focused session.
-  String sessionFocusLabel(HomeSessionFocus focus) =>
-      focus.isLive ? l10n.homeCurrentSession : l10n.homeNextSession;
+  String? sessionFocusLabel(HomeSessionFocus focus) =>
+      switch (focus.relevance) {
+        HomeSessionRelevance.live => l10n.homeCurrentSession,
+        HomeSessionRelevance.next => l10n.homeNextSession,
+        HomeSessionRelevance.latest => null,
+      };
 
-  /// A deterministic, localized relative-timing label, or `null` when there is
-  /// nothing truthful to say.
-  ///
-  /// This is **never** the only way to read a session time: the explicit
-  /// localized date and time are always rendered alongside it. Resolution
-  /// coarsens with distance (minutes, then hours, then days) so the label is
-  /// stable between rebuilds and needs no timer — Home adds no second-by-second
-  /// countdown, no polling and no background clock.
-  String? relativeStart(HomeSessionFocus? focus, DateTime now) {
-    if (focus == null) return null;
-    if (focus.isLive) return l10n.homeLiveNow;
-    final DateTime? start = focus.session.startTime;
-    // No start time means no timing claim at all — never midnight, never zero.
-    if (start == null) return null;
-    final Duration remaining = start.difference(now);
-    if (remaining.isNegative) return null;
-    if (remaining.inMinutes < 1) return l10n.homeStartingSoon;
-    if (remaining.inHours < 1) {
-      return l10n.homeStartsInMinutes(remaining.inMinutes);
+  /// The hero's compact calendar dates. Keep the locale's month/day order.
+  String? compactDateRange(String? startDate, String? endDate) {
+    final DateFormat iso = DateFormat('yyyy-MM-dd', 'en');
+    final DateTime? start = iso.tryParseStrict(startDate ?? '', true);
+    final DateTime? end = iso.tryParseStrict(endDate ?? '', true);
+    final DateFormat monthDay = DateFormat.MMMd(_locale);
+    if (start == null) return end == null ? null : monthDay.format(end);
+    if (end == null || start == end) return monthDay.format(start);
+    if (start.year != end.year) {
+      final DateFormat full = DateFormat.yMMMd(_locale);
+      return '${full.format(start)} – ${full.format(end)}';
     }
-    if (remaining.inDays < 1) return l10n.homeStartsInHours(remaining.inHours);
-    return l10n.homeStartsInDays(remaining.inDays);
+
+    final String first = monthDay.format(start);
+    if (start.month == end.month) {
+      final DateFormat day = DateFormat.d(_locale);
+      final String firstDay = day.format(start);
+      if (first.contains(firstDay)) {
+        return first.replaceFirst(firstDay, '$firstDay–${day.format(end)}');
+      }
+    }
+    return '$first – ${monthDay.format(end)}';
   }
 
   /// The circuit / location line for an event, built only from values that

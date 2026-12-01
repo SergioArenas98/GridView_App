@@ -33,7 +33,6 @@ void main() {
   const String teamIdSentinel = 'zzq-team-id-4f7b91';
   const String circuitIdSentinel = 'zzq-circuit-id-4f7b91';
   const String policyUrlSentinel = 'https://zzq-policy-4f7b91.invalid/legal';
-  const String contactSentinel = 'zzq-contact-4f7b91@invalid.test';
 
   /// The humanised form the removed fallbacks used to render, so a regression
   /// to "prettifying" an identifier fails as loudly as printing it raw.
@@ -236,7 +235,7 @@ void main() {
     final SemanticsHandle handle = tester.ensureSemantics();
     for (final String location in <String>[
       '/settings',
-      '/settings/privacy',
+      '/settings/whats-new',
       '/settings/about',
     ]) {
       await pumpApp(
@@ -246,7 +245,6 @@ void main() {
         disableAnimations: true,
         linkConfig: ExternalLinkConfig(
           privacyPolicy: ExternalLink.parse(policyUrlSentinel),
-          supportContact: ExternalLink.parse(contactSentinel),
         ),
       );
 
@@ -257,8 +255,6 @@ void main() {
       );
       expectNeverSurfaced(tester, policyUrlSentinel);
       expectNeverSurfaced(tester, 'zzq-policy-4f7b91');
-      expectNeverSurfaced(tester, contactSentinel);
-      expectNeverSurfaced(tester, 'zzq-contact-4f7b91');
     }
     handle.dispose();
   });

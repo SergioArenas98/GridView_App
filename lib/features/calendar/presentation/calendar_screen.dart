@@ -3,14 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/router/entity_navigation.dart';
 import '../../../app/router/route_paths.dart';
+import '../../../core/media/media_image_loader.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/application/providers.dart';
 import '../../shared/domain/entities/calendar_entry.dart';
 import '../../shared/domain/entities/resource_key.dart';
+import '../../shared/domain/entities/season_media.dart';
+import '../../shared/domain/media/media_variant_selector.dart';
 import '../../shared/domain/relevant_event.dart';
 import '../../shared/presentation/domain_status.dart';
+import '../../shared/presentation/season_media_art.dart';
 import '../application/calendar_providers.dart';
 import '../application/calendar_state.dart';
 import 'widgets/calendar_event_row.dart';
@@ -18,9 +22,8 @@ import 'widgets/calendar_header.dart';
 import 'widgets/calendar_scroll_anchor.dart';
 import 'widgets/calendar_status_block.dart';
 
-/// The Calendar branch root, in Primer V2 (Step 55C.2, Calendar Stage 1): the
-/// locally resolved current season's events, read from Drift in their persisted
-/// (round) order, as a running order of race rows.
+/// The Calendar branch root shows the locally resolved current season's
+/// events in their persisted round order.
 ///
 /// The title row and the season row are pinned above the list; the last-check
 /// caption and the notices scroll with the rows (CT-03). The screen never
@@ -126,14 +129,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     };
 
     return Scaffold(
-      backgroundColor: roles.surface.page,
+      backgroundColor: GvAppSurfaces.page(roles),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             CalendarHeader(
               season: season == null ? null : l10n.seasonLabel('$season'),
-              onRefresh: _refresh,
               onOpenSettings: () => context.openSettings(),
             ),
             Expanded(child: body),
@@ -143,6 +145,17 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     );
   }
 }
+
+/// The featured row's largest circuit map width (`CalendarEventRow`).
+const double _featuredMapWidth = 156;
+
+/// Optional, verified circuit artwork for an exact event edition. The
+/// review harness can supply it without bundling artwork with the app;
+/// production falls back to the persisted season media catalog (ADR 0032 D8).
+final calendarCircuitArtProvider =
+    Provider<
+      Map<({int season, int round, String circuitId}), MediaImageRequest>
+    >((Ref ref) => const {});
 
 /// Space above the scrolling content (`.cal { padding-top: 12px }`) and below
 /// it (24px; the shell already reserves the navigation's height and inset).
@@ -176,6 +189,11 @@ class _CalendarList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final List<CalendarEntry> events = state.events;
     final RelevantEvent? relevant = state.relevant;
+    final artwork = ref.watch(calendarCircuitArtProvider);
+    final SeasonMediaCatalog? catalog = watchSeasonMediaCatalog(
+      ref,
+      state.season,
+    );
     final int relevantIndex = relevant == null
         ? -1
         : events.indexWhere((CalendarEntry e) => e.id == relevant.event.id);
@@ -226,8 +244,6 @@ class _CalendarList extends ConsumerWidget {
           itemBuilder: (BuildContext context, int item) {
             if (item < _leading) {
               return CalendarStatusBlock(
-                lastSuccessAt: state.lastSuccessAt,
-                refreshing: state.refreshing,
                 failed: failed,
                 stale: stale,
                 showMock: ref.watch(usesMockDataProvider),
@@ -240,6 +256,7 @@ class _CalendarList extends ConsumerWidget {
             final int index = item - _leading;
             final CalendarEntry entry = events[index];
             final bool isRelevant = index == relevantIndex;
+            final String circuitId = entry.grandPrix.circuitId;
             final Widget row = CalendarEventRow(
               key: ValueKey<String>('calendar-event-${entry.round}'),
               entry: entry,
@@ -248,16 +265,45 @@ class _CalendarList extends ConsumerWidget {
                   : (relevant!.inProgress
                         ? CalendarRowEmphasis.current
                         : CalendarRowEmphasis.next),
-              // Hairlines run between ordinary rows only: none above the first
-              // round, and none on or under the emphasised row.
-              dividerAbove: index > 0 && index - 1 != relevantIndex,
+              // Ordinary rounds form panels that the relevant card breaks.
+              first: index == 0 || index == relevantIndex + 1,
+              last: index == events.length - 1 || index == relevantIndex - 1,
+              artwork: isRelevant && entry.circuit?.id == circuitId
+                  ? artwork[(
+                          season: entry.season,
+                          round: entry.round,
+                          circuitId: circuitId,
+                        )] ??
+                        (entry.season == state.season
+                            ? seasonArtRequest(
+                                context,
+                                catalogGrandPrixLayout(
+                                  catalog,
+                                  round: entry.round,
+                                  circuitId: circuitId,
+                                ),
+                                role: MediaDisplayRole.thumbnail,
+                                logicalWidth: _featuredMapWidth,
+                              )
+                            : null)
+                  : null,
               onOpen: () => context.openEntity(
                 RoutePaths.grandPrix(season: entry.season, round: entry.round),
               ),
             );
             // The anchored row carries the global key the one-time initial
             // positioning scrolls to.
-            return isRelevant ? KeyedSubtree(key: anchorKey, child: row) : row;
+            return Padding(
+              padding: EdgeInsets.fromLTRB(
+                GvPrimerLayout.gutter,
+                0,
+                GvPrimerLayout.gutter,
+                isRelevant || index == relevantIndex - 1 ? 12 : 0,
+              ),
+              child: isRelevant
+                  ? KeyedSubtree(key: anchorKey, child: row)
+                  : row,
+            );
           },
         ),
       ),
@@ -283,8 +329,6 @@ class _CalendarEmpty extends ConsumerWidget {
         padding: _contentPadding,
         children: <Widget>[
           CalendarStatusBlock(
-            lastSuccessAt: state.lastSuccessAt,
-            refreshing: state.refreshing,
             failed: state.refreshError != null,
             stale: state.isStale,
             showMock: ref.watch(usesMockDataProvider),

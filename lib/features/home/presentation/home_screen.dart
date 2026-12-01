@@ -1,21 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../app/router/entity_navigation.dart';
 import '../../../app/router/route_paths.dart';
+import '../../../core/media/media_image_loader.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/time/session_time_scope.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/application/providers.dart';
 import '../../shared/domain/entities/calendar_entry.dart';
+import '../../shared/domain/entities/season_media.dart';
+import '../../shared/domain/media/media_variant_selector.dart';
 import '../../shared/presentation/domain_status.dart';
+import '../../shared/presentation/season_media_art.dart';
 import '../../shared/presentation/widgets/mock_data_banner.dart';
+import '../../standings/presentation/standings_screen.dart'
+    show constructorStandingsArtProvider, driverStandingsPortraitsProvider;
 import '../application/home_providers.dart';
 import '../application/home_state.dart';
 import '../application/home_ui_state.dart';
+import '../domain/home_leader.dart';
 import '../domain/home_module_availability.dart';
 import '../domain/home_temporal_state.dart';
 import 'home_formatting.dart';
@@ -28,7 +34,7 @@ import 'widgets/home_notices.dart';
 import 'widgets/home_session_block.dart';
 import 'widgets/home_upcoming_list.dart';
 
-/// Home: the season-focused dashboard, in Primer V2 (Step 55C.1).
+/// Home: the season-focused dashboard.
 ///
 /// Every module reads a Drift-backed domain read model through
 /// [homeStateProvider] — no DTO, Dio object or Drift row reaches this tree.
@@ -89,7 +95,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     HomeHeader header({String? season, String? caption}) => HomeHeader(
       season: season,
       caption: caption,
-      onRefresh: _refresh,
       onOpenSettings: () => context.openSettings(),
     );
 
@@ -116,7 +121,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       HomeReady() => _HomeDashboard(
         header: header(
           season: l10n.seasonLabel('${state.seasonYear}'),
-          caption: _freshnessCaption(context, l10n, state),
+          caption: state.refreshing ? l10n.standingsRefreshingLabel : null,
         ),
         state: state,
         controller: _controller,
@@ -125,35 +130,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     };
 
     return Scaffold(
-      backgroundColor: roles.surface.page,
+      backgroundColor: GvAppSurfaces.page(roles),
       body: SafeArea(child: body),
-    );
-  }
-
-  /// The header caption. Home publishes **no** screen-wide "updated" time:
-  /// its modules come from independently synchronised resources. An exact
-  /// time is shown only for the Home resource itself, and only when it has
-  /// synchronised under its own key (a bootstrap-materialized representation
-  /// shows none). While a refresh runs the caption says so instead.
-  String? _freshnessCaption(
-    BuildContext context,
-    AppLocalizations l10n,
-    HomeReady state,
-  ) {
-    if (state.refreshing) return l10n.standingsRefreshingLabel;
-    final DateTime? updated = state.homeProvenance.lastSuccessAt;
-    if (updated == null) return null;
-    return l10n.homeUpdated(
-      DateFormat.Hm(
-        Localizations.localeOf(context).languageCode,
-      ).format(updated.toLocal()),
     );
   }
 }
 
-/// Section rhythm (`.home`): 16px top, 32px between sections, 24px at the end
-/// (the shell already reserves the navigation's height and inset).
-const double _sectionGap = 32;
+const double _sectionGap = 20;
+
+/// The Home hero's circuit diagram width (`HomeHero`).
+const double _heroDiagramWidth = HomeHero.diagramMaxWidth;
+
+/// Review overrides may supply verified geometry for an exact event edition;
+/// production falls back to the persisted season media catalog (ADR 0032 D8).
+final homeCircuitArtProvider =
+    Provider<
+      Map<({int season, int round, String circuitId}), MediaImageRequest>
+    >((Ref ref) => const {});
 
 EdgeInsets get _gutter =>
     const EdgeInsets.symmetric(horizontal: GvPrimerLayout.gutter);
@@ -177,10 +170,74 @@ class _HomeDashboard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final HomeFormatter format = _formatter(context, ref);
-    final DateTime now = ref.watch(clockProvider)();
     final int season = state.seasonYear;
     final bool showMock = ref.watch(usesMockDataProvider);
     final List<HomeNoticeSpec> notices = homeReadyNotices(state, l10n);
+    final SeasonMediaCatalog? catalog = watchSeasonMediaCatalog(ref, season);
+    // A leader card is half the championship band; its art never exceeds it.
+    final double leaderArtWidth = MediaQuery.sizeOf(context).width / 2;
+    final MediaImageRequest? driverPortrait =
+        switch (state.driverLeader.leader) {
+          HomeSingleLeader(:final entityId, constructorId: final String team) =>
+            ref.watch(driverStandingsPortraitsProvider)[(
+                  season: season,
+                  driverId: entityId,
+                  constructorId: team,
+                )] ??
+                seasonArtRequest(
+                  context,
+                  catalogDriverPortrait(
+                    catalog,
+                    driverId: entityId,
+                    constructorId: team,
+                  ),
+                  role: MediaDisplayRole.thumbnail,
+                  logicalWidth: leaderArtWidth,
+                ),
+          _ => null,
+        };
+    // The same portrait, resolved at the width the framed slot needs.
+    final GvPortraitResolver? driverPortraitResolver =
+        switch (state.driverLeader.leader) {
+          HomeSingleLeader(:final entityId, constructorId: final String team)
+              when driverPortrait != null =>
+            (double width) =>
+                ref.read(driverStandingsPortraitsProvider)[(
+                  season: season,
+                  driverId: entityId,
+                  constructorId: team,
+                )] ??
+                seasonArtRequest(
+                  context,
+                  catalogDriverPortrait(
+                    catalog,
+                    driverId: entityId,
+                    constructorId: team,
+                  ),
+                  role: width > 200
+                      ? MediaDisplayRole.detail
+                      : MediaDisplayRole.card,
+                  logicalWidth: width,
+                ),
+          _ => null,
+        };
+    final MediaImageRequest? constructorArt = switch (state.teamLeader.leader) {
+      HomeSingleLeader(:final entityId) =>
+        ref.watch(constructorStandingsArtProvider)[(
+              season: season,
+              constructorId: entityId,
+            )] ??
+            seasonArtRequest(
+              context,
+              catalogConstructorArt(catalog, constructorId: entityId),
+              role: MediaDisplayRole.thumbnail,
+              logicalWidth: leaderArtWidth,
+            ),
+      _ => null,
+    };
+
+    void openConstructors() =>
+        _goToBranch(context, RoutePaths.standingsConstructors(season));
 
     void openGrandPrix(int round) =>
         context.openEntity(RoutePaths.grandPrix(season: season, round: round));
@@ -210,29 +267,44 @@ class _HomeDashboard extends ConsumerWidget {
               padding: _gutter.copyWith(top: 16),
               child: HomeNotices(notices: notices),
             ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
 
-          // --- Featured Grand Prix ------------------------------------------
           Padding(
             padding: _gutter,
             child: HomeHero(
               module: state.event,
               format: format,
-              now: now,
+              artwork:
+                  ref.watch(homeCircuitArtProvider)[(
+                    season: season,
+                    round: state.event.round,
+                    circuitId: state.event.focus.grandPrix.circuitId,
+                  )] ??
+                  seasonArtRequest(
+                    context,
+                    catalogGrandPrixLayout(
+                      state.event.season == season ? catalog : null,
+                      round: state.event.round,
+                      circuitId: state.event.focus.grandPrix.circuitId,
+                    ),
+                    role: MediaDisplayRole.thumbnail,
+                    logicalWidth: _heroDiagramWidth,
+                  ),
               onOpen: () => openGrandPrix(state.event.round),
             ),
           ),
           const SizedBox(height: _sectionGap),
 
-          // --- Weekend sessions (full-bleed band) ----------------------------
-          HomeSessionBlock(
-            module: state.event,
-            format: format,
-            onOpen: () => openGrandPrix(state.event.round),
+          Padding(
+            padding: _gutter,
+            child: HomeSessionBlock(
+              module: state.event,
+              format: format,
+              onOpen: () => openGrandPrix(state.event.round),
+            ),
           ),
           const SizedBox(height: _sectionGap),
 
-          // --- Championship band ----------------------------------------------
           Padding(
             padding: _gutter,
             child: HomeChampionshipBand(
@@ -242,6 +314,9 @@ class _HomeDashboard extends ConsumerWidget {
                 standingsLabel: l10n.driverViewStandings,
                 module: state.driverLeader,
                 format: format,
+                illustration: HomeLeaderIllustration.portrait,
+                artwork: driverPortrait,
+                portrait: driverPortraitResolver,
                 onOpenStandings: () =>
                     _goToBranch(context, RoutePaths.standingsDrivers(season)),
                 onOpenEntity: (String id) =>
@@ -254,10 +329,9 @@ class _HomeDashboard extends ConsumerWidget {
                 standingsLabel: l10n.teamViewStandings,
                 module: state.teamLeader,
                 format: format,
-                onOpenStandings: () => _goToBranch(
-                  context,
-                  RoutePaths.standingsConstructors(season),
-                ),
+                illustration: HomeLeaderIllustration.car,
+                artwork: constructorArt,
+                onOpenStandings: openConstructors,
                 onOpenEntity: (String id) => context.openEntity(
                   RoutePaths.constructor(id),
                   season: season,

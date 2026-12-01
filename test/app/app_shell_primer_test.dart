@@ -46,8 +46,10 @@ const Map<String, Type> _branches = <String, Type>{
 
 final Finder _nav = find.byType(GvPrimerBottomNav);
 
-Finder _tab(String label) => find.ancestor(
-  of: find.descendant(of: _nav, matching: find.text(label)),
+/// A destination's target, found by its name (the tooltip each tab carries,
+/// whether the bar shows labels or only icons).
+Finder _tab(String label) => find.descendant(
+  of: find.descendant(of: _nav, matching: find.byTooltip(label)),
   matching: find.byType(GvPrimerFocusTarget),
 );
 
@@ -175,10 +177,13 @@ void main() {
         final GvPrimerRoles roles = GvPrimerSurface.of(
           tester.element(_nav),
         ).roles;
-        final Container bar = tester.widget(
-          find.descendant(of: _nav, matching: find.byType(Container)).first,
+        final DecoratedBox bar = tester.widget(
+          find.descendant(of: _nav, matching: find.byType(DecoratedBox)).first,
         );
-        expect((bar.decoration! as BoxDecoration).color, roles.nav.bar);
+        expect(
+          (bar.decoration as BoxDecoration).color,
+          GvAppSurfaces.header(roles),
+        );
         expect(
           tester
               .widget<Scaffold>(
@@ -190,16 +195,13 @@ void main() {
                     .first,
               )
               .backgroundColor,
-          roles.surface.page,
+          GvAppSurfaces.page(roles),
         );
-        expect(
-          tester.widget<Text>(find.text('Home')).style!.color,
-          roles.nav.selectedLabel,
-        );
-        expect(
-          tester.widget<Text>(find.text('Explore')).style!.color,
-          roles.nav.unselected,
-        );
+        TextStyle styleOf(String t) => tester
+            .widget<Text>(find.descendant(of: _nav, matching: find.text(t)))
+            .style!;
+        expect(styleOf('Home').color, roles.text.primary);
+        expect(styleOf('Explore').color, roles.text.secondary);
       });
     }
   });
@@ -300,7 +302,7 @@ void main() {
       });
     }
 
-    testWidgets('320 @200%: the stacked bar keeps the body above it', (
+    testWidgets('320 @200%: the single-row bar keeps the body above it', (
       WidgetTester tester,
     ) async {
       await _open(
@@ -315,17 +317,12 @@ void main() {
     });
   });
 
-  group('selected-label fallback (S-3)', () {
-    Text label(WidgetTester tester, String text) => tester.widget<Text>(
-      find.descendant(of: _nav, matching: find.text(text)),
-    );
-    double? wdth(Text t) => t.style!.fontVariations
-        ?.where((ui.FontVariation v) => v.axis == 'wdth')
-        .map((ui.FontVariation v) => v.value)
-        .firstOrNull;
+  group('icon-only form at large text', () {
+    Text caption(WidgetTester tester) =>
+        tester.widget<Text>(find.byKey(const ValueKey<String>('nav-caption')));
 
-    testWidgets('Standings selected in the 2 × 2 bar: wdth 62, weight 700, '
-        'one line', (WidgetTester tester) async {
+    testWidgets('the selected destination is named in full, in one word, and '
+        'the others keep their names', (WidgetTester tester) async {
       await _open(
         tester,
         location: '/standings',
@@ -333,11 +330,10 @@ void main() {
         size: const Size(320, 693),
         textScale: 2,
       );
-      final Text t = label(tester, 'Clasificaciones');
-      expect(t.style!.fontWeight, FontWeight.w700);
-      expect(wdth(t), 62);
+      expect(caption(tester).data, 'Clasificaciones');
+      expect(caption(tester).style!.fontWeight, FontWeight.w800);
       final RenderParagraph p = tester.renderObject(
-        find.descendant(of: _nav, matching: find.text('Clasificaciones')),
+        find.byKey(const ValueKey<String>('nav-caption')),
       );
       expect(
         p
@@ -347,29 +343,21 @@ void main() {
             .map((TextBox b) => b.top)
             .toSet(),
         hasLength(1),
-        reason: 'the selected label never breaks inside the word',
+        reason: 'the selected name never breaks inside the word',
       );
+      // Inactive destinations are icon-only but still named and selectable.
+      for (final String l in <String>['Inicio', 'Calendario', 'Explorar']) {
+        expect(find.byTooltip(l), findsOneWidget, reason: l);
+      }
     });
 
-    testWidgets('Explore selected in the 2 × 2 bar uses the fallback too', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        location: '/explore',
-        size: const Size(320, 693),
-        textScale: 2,
-      );
-      expect(label(tester, 'Explore').style!.fontWeight, FontWeight.w700);
-      expect(wdth(label(tester, 'Explore')), 62);
-    });
-
-    testWidgets('Home and Calendar keep the regular selected label', (
+    testWidgets('each destination names itself when selected', (
       WidgetTester tester,
     ) async {
       for (final (String location, String text) in <(String, String)>[
         ('/', 'Inicio'),
         ('/calendar', 'Calendario'),
+        ('/explore', 'Explorar'),
       ]) {
         await _open(
           tester,
@@ -378,17 +366,21 @@ void main() {
           size: const Size(320, 693),
           textScale: 2,
         );
-        expect(label(tester, text).style!.fontWeight, FontWeight.w800);
-        expect(wdth(label(tester, text)), 72);
+        expect(caption(tester).data, text);
       }
     });
 
-    testWidgets('one regular row at 390 @100%: no fallback', (
+    testWidgets('one labelled row at 390 @100%: every label, no caption', (
       WidgetTester tester,
     ) async {
       await _open(tester, location: '/standings');
-      expect(label(tester, 'Standings').style!.fontWeight, FontWeight.w800);
-      expect(wdth(label(tester, 'Standings')), isNull);
+      expect(find.byKey(const ValueKey<String>('nav-caption')), findsNothing);
+      for (final String l in _en) {
+        expect(
+          find.descendant(of: _nav, matching: find.text(l)),
+          findsOneWidget,
+        );
+      }
     });
   });
 

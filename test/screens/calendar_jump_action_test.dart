@@ -11,6 +11,7 @@ import 'package:gridview/core/preferences/preference_values.dart';
 import 'package:gridview/core/widgets/widgets.dart';
 import 'package:gridview/features/calendar/presentation/calendar_screen.dart';
 import 'package:gridview/features/calendar/presentation/grand_prix_detail_screen.dart';
+import 'package:gridview/features/calendar/presentation/widgets/calendar_event_row.dart';
 import 'package:gridview/features/calendar/presentation/widgets/calendar_header.dart';
 import 'package:gridview/features/calendar/presentation/widgets/calendar_scroll_anchor.dart';
 import 'package:gridview/features/calendar/presentation/widgets/calendar_status_block.dart';
@@ -162,7 +163,7 @@ ScrollPosition _position(WidgetTester tester) =>
 Finder _row(int round) => find.byKey(ValueKey<String>('calendar-event-$round'));
 
 final Finder _highlighted = find.byWidgetPredicate(
-  (Widget w) => w is GvPrimerRaceRow && w.highlighted,
+  (Widget w) => w is CalendarEventRow && w.emphasis != CalendarRowEmphasis.none,
 );
 
 Rect _visibleArea(WidgetTester tester) {
@@ -267,8 +268,14 @@ void main() {
       expect(_label(tester), 'Go to next Grand Prix');
       await tester.tap(_action);
       await tester.pumpAndSettle();
-      final GvPrimerRaceRow row = tester.widget<GvPrimerRaceRow>(_highlighted);
-      expect(row.highlightLabel, 'Next');
+      expect(
+        tester.widget<CalendarEventRow>(_highlighted).emphasis,
+        CalendarRowEmphasis.next,
+      );
+      expect(
+        find.descendant(of: _highlighted, matching: find.text('Next')),
+        findsOneWidget,
+      );
       _expectStartsInView(tester, _row(18), 'round 18');
     });
 
@@ -284,8 +291,12 @@ void main() {
       await tester.pumpAndSettle();
       // The row agrees: emphasised, without the "Next" kicker.
       expect(
-        tester.widget<GvPrimerRaceRow>(_highlighted).highlightLabel,
-        isNull,
+        tester.widget<CalendarEventRow>(_highlighted).emphasis,
+        CalendarRowEmphasis.current,
+      );
+      expect(
+        find.descendant(of: _highlighted, matching: find.text('Next')),
+        findsNothing,
       );
       _expectStartsInView(tester, _row(18), 'round 18');
     });
