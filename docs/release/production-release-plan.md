@@ -159,7 +159,7 @@ Steps marked **[PR]** are reviewable repository changes.
 | R1 | **Not used:** no internal tester list (owner decision, 2026-11-05) | — |
 | R2 | **Not used:** no internal testing release (owner decision, 2026-11-05) | — |
 | R3 | **[record]** Owner checks the Play-delivered upgrade on the live Production release (§8) | R5 and availability to the owner's account; before R6 |
-| R4 | **[approval]** Release notes, which describe race results only (ADR 0028 D12); D-T1 **decided 2026-11-05: versionCode 7 is not retained** | P3 |
+| R4 | **[approval]** Release notes, which describe race results only (ADR 0028 D12); update the in-app What's new history (`release_history.dart`, see `play-store-baseline.md` Rules); D-T1 **decided 2026-11-05: versionCode 7 is not retained** | P3 |
 | R5 | **[approval]** Submit the signed AAB directly to Production and start the planned 20% rollout after Google review | A2, A0, A0b artifact checks, P3, R4, AU-7, AU-8 |
 | R6 | **[approval]** Increase to 100% after the owner checks the live update and the monitoring window passes | R5, R3 and live A0b checks |
 | R7 | **[approval]** Data safety final state F, Ads = **No**, once no 1.x artifact is distributed on any non-internal track | R6, D-T1, Alpha retired (§5.1) |

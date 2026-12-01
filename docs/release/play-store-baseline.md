@@ -31,6 +31,12 @@ Confirmed in Play Console on 2026-10-20 (read-only, developer account
 
 ## Rules
 
+- **Update the in-app What's new history for every public version.** In the
+  change that prepares a release, promote the draft `upcoming` entry in
+  `lib/features/settings/domain/release_history.dart` to `published`, set its
+  `version` to the `pubspec.yaml` version name, add the `date` only once the
+  publication date is confirmed, and write the English and Spanish notes from
+  what users can actually see. A development or staging build is not a release.
 - Do not prepare a release until every PENDING value above is confirmed.
 - The next release must use a versionCode strictly greater than the highest
   value registered in Play Console.

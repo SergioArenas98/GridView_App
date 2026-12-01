@@ -185,7 +185,7 @@ below record how the set grew.
 
 ### Suites and baselines
 
-**90** committed baselines from **six** suites, each the only owner of a
+**85** committed baselines from **six** suites, each the only owner of a
 `matchesGoldenFile` assertion in the repository:
 
 | Suite | File | Baselines | Directory |
@@ -194,7 +194,7 @@ below record how the set grew.
 | Screens | `test/screens/screen_golden_test.dart` | 40 | `test/screens/goldens/` |
 | Light theme | `test/screens/light_theme_golden_test.dart` | 8 | `test/screens/goldens/` |
 | Global UI (navigation, environment strip, fixture banner, cropped) | `test/screens/global_ui_golden_test.dart` | 10 | `test/screens/goldens/` |
-| Settings | `test/settings/settings_golden_test.dart` | 20 | `test/settings/goldens/` |
+| Settings (root, selections, What's new, App information) | `test/settings/settings_golden_test.dart` | 15 | `test/settings/goldens/` |
 | Media | `test/media/media_golden_test.dart` | 7 | `test/media/goldens/` |
 
 Both workflows that run goldens list exactly these six files in this order:
@@ -2198,17 +2198,18 @@ none may be described as passed.
 ### Golden accounting
 
 Three quantities that are easy to run together. They currently coincide at
-**90** (2026-11-22; they were 71 at Phase 8C-3), but they are different
-measurements:
+**85** (2026-12-01, after the Settings simplification removed five Settings
+screens' baselines and added the What's new and App information ones; they were
+90 on 2026-11-22 and 71 at Phase 8C-3), but they are different measurements:
 
 | Quantity | Value |
 |---|---|
-| Committed golden PNG baselines under `test/**/goldens/` | **90** |
-| Golden test declarations | **90** |
-| Golden cases executed and passing (canonical Linux) | **90** |
+| Committed golden PNG baselines under `test/**/goldens/` | **85** |
+| Golden test declarations | **85** |
+| Golden cases executed and passing (canonical Linux) | **85** after the canonical re-render (pending, see the release notes) |
 
 Across **six** suites; the per-suite table is in "Canonical goldens
-(Primer V2)" above (5 + 40 + 8 + 10 + 20 + 7).
+(Primer V2)" above (5 + 40 + 8 + 10 + 15 + 7).
 
 Counting `matchesGoldenFile` **call sites** gives a different and misleading
 number (53), because several suites route through a shared helper. Count

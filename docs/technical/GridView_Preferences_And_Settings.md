@@ -328,11 +328,19 @@ rather than to a default tab. **Settings remains a secondary screen.**
 ├── /settings/language          language selection
 ├── /settings/theme             theme selection
 ├── /settings/time              time-display selection
-├── /settings/data              data and updates (read-only)
-├── /settings/acknowledgements  credits (read-only)
-├── /settings/privacy           privacy and legal (read-only + optional action)
-└── /settings/about             application information (read-only)
+├── /settings/whats-new         release history (read-only, offline)
+└── /settings/about             application information and credits (read-only)
 ```
+
+The root lists **Preferences** (Language, Theme, Time display) and
+**Application** (What's new, App information, Privacy policy). Privacy policy is
+an action, not a route: it hands the hosted policy URL to the browser (§5.4).
+The retired `/settings/data`, `/settings/acknowledgements` and `/settings/privacy`
+paths are kept as redirects (to What's new, App information and Settings) so an
+old link never lands on the not-found page. Send feedback and the standalone Data
+and updates, Acknowledgements and Privacy and legal screens were removed in the
+Settings simplification; GridView is an independent enthusiast project and the
+hosted privacy policy carries the legal detail.
 
 Each preference row shows its own current value in localized copy and pushes a
 focused selection screen. Selection screens expose **radio-group semantics**, so
@@ -375,67 +383,57 @@ Either way there is never a tappable control that cannot open anything.
 
 The Developer section (component catalogue) exists only outside production.
 
-### 5.4 Privacy and legal
+### 5.4 Privacy policy
 
-The screen reports each platform service from the build's **real configuration**,
-so it cannot claim a service that is not running.
-
-| Row | Source | dev / staging | production |
-|---|---|---|---|
-| Crash reporting | `DiagnosticsPolicy` | Disabled | **Configured** |
-| Performance monitoring | `DiagnosticsPolicy` | Disabled | **Configured** |
-| App reporting this session | `ObservabilityActivation` | *(not shown)* | Starting → Active / Not confirmed |
-| Advertising | constant | Disabled | Disabled |
-
-The earlier claim that all three rows read *disabled* was true only before Phase
-8C-1 added the diagnostics integration; a production build now discloses a
-configured diagnostics policy. The session row appears only where a policy
-exists to qualify, and is hidden when there is nothing to report. See
-`GridView_Observability.md` §7 for why a failed activation reads *Not confirmed*
-rather than *Disabled*.
-
-Privacy-policy behaviour:
+The Settings root has one **Privacy policy** row that opens the hosted policy
+(`PRIVACY_POLICY_URL`) in the device's default browser through the shared
+`ExternalLinkLauncher`. A launch failure is reported through the localized
+snackbar, never the URL. There is no in-app privacy screen: the hosted policy,
+the Google Play privacy-policy link and the Data safety declaration are the
+legal disclosures, and the in-app copy that restated the diagnostics
+configuration was removed because it duplicated them and could drift.
 
 | Environment | Policy configured | Rendered |
 |---|---|---|
-| dev / staging | yes | Tappable "open policy" row |
-| dev / staging | no | Localized status paragraph explaining the absence |
-| production | yes | Tappable "open policy" row |
+| dev / staging | yes | "Privacy policy" external-link row |
+| dev / staging | no | Static, localized status row |
+| production | yes | "Privacy policy" external-link row |
 | production | no | **Nothing** — no row, no status |
 
 `PRIVACY_POLICY_URL` has **no default**, because inventing one would be a false
 claim that a policy is hosted.
 
-### 5.5 Feedback and contact
-
-Feedback is an **action**, not a route. `SUPPORT_CONTACT` defaults to the address
-already published in the application's privacy policy, so in a normal build the
-row is a working `mailto` action rather than a dead end. With no valid contact,
-production omits the row entirely and dev/staging state the status.
+**A production build without a policy URL is a release blocker**, not a quiet
+omission: the row is hidden only so a user never sees a dead control, and
+`test/release/production_defines_test.dart` fails if
+`config/dart_defines/production.json` lacks a valid HTTPS `PRIVACY_POLICY_URL`.
 
 `ExternalLink` is an **allow-list by construction**: a link is either a validated
 `https` URL (non-empty host, no embedded credentials, never cleartext `http`) or
 a validated `mailto` address, and nothing else can be launched. **No URL that
-arrives in API content is ever opened.** A launch failure is reported through a
-localized snackbar **without exposing the URL** or any platform exception.
+arrives in API content is ever opened.**
 
-### 5.6 Acknowledgements
+### 5.5 What's new
 
-A pure read of locally persisted media metadata and the actually-configured data
-source — it issues no request, so it works offline once the content manifest has
-synchronised. Credits are deduplicated across size variants, and an asset with no
-attribution simply does not appear: an absent credit is never rendered as a
-credit for "unknown". Only the configured data source is acknowledged; no
-third-party Formula 1 provider is named, because none is configured.
+An offline, vertically scrolling release history, newest first, read from the
+repository-owned `lib/features/settings/domain/release_history.dart` (English and
+Spanish written together). Only genuinely public releases are listed; a drafted
+`upcoming` entry has no version or date and is shown **outside production only**,
+labelled as a draft. `test/settings/release_history_test.dart` is its schema.
+Updating it is part of every public release (`docs/release/play-store-baseline.md`,
+"Rules").
 
-The stored credits are injectable through the test harness, so the populated
-state is covered from repository-owned fixtures without opening Drift.
+### 5.6 App information
 
-### 5.7 The Data screen is deliberately incurious
-
-It reports environment, data source, API version and current season, and
-**never** a base URL, query parameter, ETag, request id, resource key, entity
-id, token or namespace. Opening Settings performs **no refresh**.
+The installed version (never guessed), the independence statement and a compact
+attribution section. Data-source credit is rendered from the repository-owned
+record `content/attribution/data-sources.json` (name and link, licence and link,
+modification notice, non-endorsement, supplied notices, terms link) with no
+description of ingestion, publication or refresh. Media credits are a conditional
+**Images** section shown only when the locally persisted metadata holds any:
+deduplicated across size variants, an asset with no attribution never appears, and
+a withdrawn asset stops appearing once its metadata is gone. A pure read: no
+request, so it works offline.
 
 ---
 

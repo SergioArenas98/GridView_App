@@ -551,7 +551,8 @@ existing Riverpod state (`standingsStateProvider`, `standingsUiStateProvider`,
   resource); either alone keeps its existing string; VS-4 icons.
 - **Semantics.** RK-1 implemented: an unranked row reads "Unranked" / "Sin
   clasificar" (`positionUnranked`); the visible "—" is unchanged. Header
-  reading order: title, Refresh, Settings, season, selector.
+  reading order: title, Settings, season, selector (the app-bar Refresh
+  action was removed 2026-12-01; pull-to-refresh remains).
 - **Shared fix (55C.5).** `GvPrimerStandingsRow.detailsLine`: a details part
   stays unbroken while it fits one line; a part wider than a whole line keeps
   its ordinary spaces, so "Red Bull Racing" wraps between words in the
@@ -610,9 +611,7 @@ superseded by VS-4). Detail screens are not migrated.
   reference and so no slot; a future collection with media would reflow
   once when it loads.
 - **Status (N-1, N-2, VS-4; DD EF-2).** Only the selected collection's own
-  state, in order: "Last successful check: HH:mm" from that resource's own
-  `lastSuccessAt` (kept while a refresh runs; absent for a
-  bootstrap-materialized collection; never another resource's time); the
+  state, in order: no last-check time (removed 2026-12-01); the
   progress line while it refreshes (2px `line.subtle` track, 40%
   `text.accent` sweep, static at 30% under reduced motion; PD-05 open); the
   fixture banner; the notices. Failure alone `exploreUpdateFailed`; stale
@@ -1309,10 +1308,11 @@ SF-13 to SF-18 (Step 55C.13B).
   device persistence and the cross-screen accessibility checks. Not
   production readiness.
 
-Tests: `test/screens/settings_information_primer_test.dart`. Review
-evidence: `node tool/primer_review/capture_settings_55c13b_refs.mjs`, then
-`flutter test tool/primer_review/capture_settings_55c13b_test.dart`
-(`build/primer-review/55c13b/`).
+Tests: `test/screens/settings_information_primer_test.dart`. The review
+harness for these screens (`capture_settings_55c13b_*`) was retired with the
+Settings simplification, which removed the Data and updates, Acknowledgements and
+Privacy and legal screens it captured (see
+`GridView_Preferences_And_Settings.md` §5.1).
 
 ## 6p. NotFoundScreen (Step 55C.14; visually approved and canonical goldens Step 55C.14F)
 
