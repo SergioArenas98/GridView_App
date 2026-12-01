@@ -108,7 +108,7 @@ incremental change to Phase 8. It requires, at minimum:
 - test ad identifiers for dev and staging, never production units outside
   production;
 - placement, layout-reservation and startup-impact design consistent with
-  `GridView_UI_UX_Design.md` §19 and the PRD §17 constraints;
+  [Original UI/UX brief, §19](https://github.com/SergioArenas98/GridView_App/blob/4cb87f0b923a7ef6faa1e9d259c61943a1b8642a/docs/product/GridView_UI_UX_Design.md#19-advertisement-design-guidance) and the PRD §17 constraints;
 - initialization after the first frame, with a demonstrated startup measurement
   rather than an assertion.
 
@@ -143,6 +143,6 @@ satisfied nor waived.
 - `GridView_PRD.md` §17 (unchanged; permissive wording)
 - `GridView_Implementation_Plan.md` §13.6, §13.9, §25
 - `GridView_Environments.md` — Advertising
-- `GridView_UI_UX_Design.md` §19
+- [Original UI/UX brief, §19](https://github.com/SergioArenas98/GridView_App/blob/4cb87f0b923a7ef6faa1e9d259c61943a1b8642a/docs/product/GridView_UI_UX_Design.md#19-advertisement-design-guidance)
 - `GridView_Design_System.md` — component inventory
 - `GridView_Preferences_And_Settings.md` §6.1 — Settings privacy reporting

@@ -456,7 +456,7 @@ The user should be able to open a driver's page from the standings.
 - The standings clearly identify the leader.
 - Selecting a driver opens the corresponding detail page.
 - Cached standings remain visible when a remote update fails.
-- The application indicates when the standings were last updated.
+- The standings indicate when saved data is stale or a refresh failed.
 
 ### 9.8 Constructors' Championship standings
 
@@ -483,19 +483,11 @@ The user should be able to open a team page from the standings.
 
 ### 9.9 Basic settings
 
-Settings are not a primary product section, but the application must provide the controls necessary to support a usable experience.
-
-Initial settings may include:
-
-- Application language.
-- Light, dark or system theme.
-- Time display preferences when necessary.
-- Privacy and legal information.
-- Data source or update information.
-- Application version.
-- Feedback or contact option.
-
-Settings should not occupy a primary navigation position unless later UI/UX work demonstrates that this is the clearest solution.
+Settings is a secondary screen. It provides language, light/dark/system
+theme and time-display choices. Application entries provide offline release
+history, installed version and attribution, and a direct link to the hosted
+privacy policy.
+[Implemented Settings](../technical/GridView_Preferences_And_Settings.md#5-settings)
 
 ---
 
@@ -511,7 +503,7 @@ Users must be able to reach the following areas with minimal effort:
 - Drivers and teams.
 - Circuits.
 
-The App Flow and UI/UX documents will determine whether drivers and teams share a section, whether circuits are accessed through the calendar or receive their own navigation entry, and where settings should be located.
+Home, Calendar, Standings and Explore are the primary sections. Explore groups drivers, teams and circuits. The app bars open Settings above the shell. [User flows](GridView_App_Flow.md)
 
 Navigation requirements:
 
@@ -538,7 +530,7 @@ The product requires:
 - Driver and team participation by season.
 - Circuit information.
 - Stable identifiers for entities.
-- Information about when data was last updated.
+- Contextual notices when saved data is stale or a refresh fails.
 - Legally usable images, logos, circuit layouts and other visual material.
 
 The product must not present uncertain, missing or outdated information as confirmed fact.
@@ -826,7 +818,7 @@ External APIs may experience delays, failures or incomplete records.
 Mitigation:
 
 - Cache valid responses.
-- Show update timestamps.
+- Explain stale data and refresh failures through contextual notices.
 - Support partial and degraded states.
 - Avoid blocking the whole application.
 

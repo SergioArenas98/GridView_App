@@ -12,7 +12,7 @@
 - Related documents:
   - `GridView_PRD.md`
   - `GridView_App_Flow.md`
-  - `GridView_UI_UX_Design.md`
+  - [Implemented design system](GridView_Design_System.md)
 - Product phase: Complete reconstruction of the existing application
 - Document date: 2026-07-17
 

@@ -18,9 +18,20 @@ Workflows (see `../../docs/technical/GridView_TRD.md` section 34):
   Flutter format/analyze/test + dev debug APK, edge API
   typecheck/lint/format/test, and a gitleaks secret scan. Uses no private
   secrets and builds only debug artifacts with standard debug signing.
+  The canonical golden freshness job checks all six suites for zero drift.
+- `render-canonical-goldens.yml` - manual Linux rendering of the canonical
+  baselines, with a downloadable artifact for visual review.
+  See the [golden policy](../../docs/testing/README.md#canonical-goldens-primer-v2).
 - `main.yml` (planned) - staging artifacts.
 - `release_candidate.yml` (planned) - production configuration validation
   and signed AAB build.
+
+## Code scanning
+
+GitHub manages CodeQL through the repository's default setup. It analyzes
+GitHub Actions and JavaScript/TypeScript with the default query suite. The
+Visual Evolution V1 archive removed the repository's Python prototypes, so
+Python analysis was removed from the repository setting in PR #127.
 
 ## Pinned toolchains
 
