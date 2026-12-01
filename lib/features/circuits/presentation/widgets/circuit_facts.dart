@@ -253,7 +253,13 @@ class CircuitDimensionLine extends StatelessWidget {
                 children: <Widget>[
                   Expanded(child: _Arm(start: true, roles: roles)),
                   SizedBox(width: gap),
-                  value,
+                  // At 200% text the unit alone can leave less room than the
+                  // figure needs between the two arms. The figure scales down
+                  // by the few pixels it lacks rather than overflowing; it is
+                  // untouched whenever it fits.
+                  Flexible(
+                    child: FittedBox(fit: BoxFit.scaleDown, child: value),
+                  ),
                   SizedBox(width: gap),
                   Expanded(child: _Arm(start: false, roles: roles)),
                 ],
@@ -487,7 +493,8 @@ class _Fact extends StatelessWidget {
               glyph,
               key: const ValueKey<String>('circuit-direction-glyph'),
               size: CircuitFactRow.glyphSize,
-              color: roles.text.accent,
+              // Neutral descriptive information, not a state.
+              color: roles.text.secondary,
               strokeWidth: 2,
             ),
             const SizedBox(width: CircuitFactRow.glyphGap),

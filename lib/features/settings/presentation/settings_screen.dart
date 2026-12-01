@@ -12,6 +12,7 @@ import '../../shared/application/providers.dart';
 import '../application/external_links.dart';
 import '../domain/preference_labels.dart';
 import 'widgets/settings_app_bar.dart';
+import 'widgets/settings_external_link_row.dart';
 import 'widgets/settings_group.dart';
 import 'widgets/settings_navigation_row.dart';
 import 'widgets/settings_snackbar.dart';
@@ -30,10 +31,10 @@ import 'widgets/settings_snackbar.dart';
 /// Developer section exists only outside production, so the component catalogue
 /// stays unreachable in production builds.
 ///
-/// Groups, order and conditional rows are unchanged; only the presentation
-/// moved to Primer V2: flat rows with inset hairlines, kicker headings, the
-/// label-and-value preference rows with the small 12° mark, the mail glyph on
-/// Send feedback, and no decorative icon on the catalogue row.
+/// Three preference rows, then three application rows: What's new, App
+/// information and the privacy policy, which opens in the browser. Flat rows
+/// with inset hairlines, kicker headings and the label-and-value preference
+/// rows with the small 12° mark.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key, this.environmentOverride});
 
@@ -50,9 +51,9 @@ class SettingsScreen extends ConsumerWidget {
     final AppEnvironment environment =
         environmentOverride ?? ref.watch(appEnvironmentProvider);
     final AppPreferences preferences = ref.watch(appPreferencesProvider);
-    final ExternalLink? contact = ref
+    final ExternalLink? policy = ref
         .watch(externalLinkConfigProvider)
-        .supportContact;
+        .privacyPolicy;
 
     // Awaited by the row, so it can take keyboard focus back after Back.
     Future<void> open(String location) => context.push<void>(location);
@@ -96,18 +97,12 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
             SettingsGroup(
-              title: l10n.settingsSectionDataApp,
+              title: l10n.settingsSectionApplication,
               children: <Widget>[
                 SettingsNavigationRow(
-                  key: const ValueKey<String>('settings-data'),
-                  title: l10n.settingsDataAndUpdates,
-                  onActivate: () => open(RoutePaths.settingsData),
-                ),
-                SettingsNavigationRow(
-                  key: const ValueKey<String>('settings-acknowledgements'),
-                  title: l10n.settingsAcknowledgements,
-                  onActivate: () => open(RoutePaths.settingsAcknowledgements),
-                  divider: true,
+                  key: const ValueKey<String>('settings-whats-new'),
+                  title: l10n.settingsWhatsNew,
+                  onActivate: () => open(RoutePaths.settingsWhatsNew),
                 ),
                 SettingsNavigationRow(
                   key: const ValueKey<String>('settings-about'),
@@ -115,38 +110,28 @@ class SettingsScreen extends ConsumerWidget {
                   onActivate: () => open(RoutePaths.settingsAbout),
                   divider: true,
                 ),
-              ],
-            ),
-            SettingsGroup(
-              title: l10n.settingsSectionPrivacySupport,
-              children: <Widget>[
-                SettingsNavigationRow(
-                  key: const ValueKey<String>('settings-privacy'),
-                  title: l10n.settingsPrivacyAndLegal,
-                  onActivate: () => open(RoutePaths.settingsPrivacy),
-                ),
-                // Feedback is an action rather than a route.
+                // The privacy policy is hosted, so this is an action rather
+                // than a route: it hands the configured https URL to the
+                // browser and says so plainly if that fails.
                 //
-                // With a configured contact it is a normal row with the mail
-                // glyph in place of the chevron. With none, production omits it
-                // entirely — a row that explains its own absence reads as a
-                // fault to a user who cannot act on it — while dev and staging
-                // state the status, which is useful to whoever is building.
-                // Either way there is never a control that cannot open anything.
-                if (contact != null)
-                  SettingsNavigationRow(
-                    key: const ValueKey<String>('settings-feedback'),
-                    title: l10n.settingsFeedback,
-                    trailing: SettingsRowTrailing.mail,
-                    onActivate: () =>
-                        openSettingsExternalLink(context, ref, contact),
+                // With none configured, production omits the row entirely: a
+                // row that explains its own absence reads as a fault to a user
+                // who cannot act on it. Dev and staging state the status,
+                // which is useful to whoever is building.
+                if (policy != null)
+                  SettingsExternalLinkRow(
+                    key: const ValueKey<String>('settings-privacy-policy'),
+                    title: l10n.settingsPrivacyPolicy,
                     divider: true,
+                    onActivate: () =>
+                        openSettingsExternalLink(context, ref, policy),
                   )
                 else if (showsConfigurationStatus(environment))
                   SettingsNavigationRow(
-                    key: const ValueKey<String>('settings-feedback'),
-                    title: l10n.settingsFeedback,
-                    description: l10n.settingsFeedbackUnavailable,
+                    key: const ValueKey<String>(
+                      'settings-privacy-policy-unavailable',
+                    ),
+                    title: l10n.settingsPrivacyPolicyUnavailable,
                     trailing: SettingsRowTrailing.none,
                     divider: true,
                   ),

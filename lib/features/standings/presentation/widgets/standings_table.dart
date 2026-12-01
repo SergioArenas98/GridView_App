@@ -23,6 +23,7 @@ class StandingsList extends StatelessWidget {
     required this.rows,
     required this.onOpen,
     required this.cardBuilder,
+    this.gapBefore,
   });
 
   final String keyPrefix;
@@ -35,6 +36,10 @@ class StandingsList extends StatelessWidget {
   final void Function(String entityId) onOpen;
   final Widget Function(int index, StandingsRowView row, VoidCallback onOpen)
   cardBuilder;
+
+  /// Space above row [index]; null keeps the standard card rhythm. The
+  /// Drivers table uses it to join its classification rows into one panel.
+  final double Function(int index)? gapBefore;
 
   /// List items before the first row: the status block.
   static const int _leading = 1;
@@ -61,7 +66,7 @@ class StandingsList extends StatelessWidget {
             key: key,
             padding: EdgeInsets.fromLTRB(
               GvPrimerLayout.gutter,
-              index == 0 ? 2 : 12,
+              gapBefore?.call(index) ?? (index == 0 ? 2 : 12),
               GvPrimerLayout.gutter,
               0,
             ),

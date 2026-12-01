@@ -4,8 +4,8 @@ import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import 'home_primer_parts.dart';
 
-const Color homeDarkPage = Color(0xFF0B121E);
-const Color homeDarkHeader = Color(0xFF101926);
+const Color homeDarkPage = gvDarkPage;
+const Color homeDarkHeader = gvDarkHeader;
 const Color _darkPanel = Color(0xFF141F2E);
 const BorderRadius homeCardRadius = BorderRadius.all(Radius.circular(14));
 

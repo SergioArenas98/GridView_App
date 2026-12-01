@@ -5,6 +5,7 @@ import '../../../app/router/entity_navigation.dart';
 import '../../../app/router/route_paths.dart';
 import '../../../core/media/media_image_loader.dart';
 import '../../../core/theme/gv_team_accent.dart';
+import '../../../core/widgets/widgets.dart' show GvPortraitFrame;
 import '../../../l10n/app_localizations.dart';
 import '../../calendar/presentation/calendar_screen.dart'
     show calendarCircuitArtProvider;
@@ -16,9 +17,12 @@ import '../../shared/domain/media/media_variant_selector.dart';
 import '../../shared/presentation/entity_formatting.dart';
 import '../../shared/presentation/media_slot.dart';
 import '../../shared/presentation/season_media_art.dart';
+import '../../shared/presentation/visual_expression.dart';
 import '../../standings/presentation/standings_screen.dart'
     show constructorStandingsArtProvider, driverStandingsPortraitsProvider;
-import 'widgets/explore_entity_row.dart';
+import 'widgets/explore_circuit_tile.dart';
+import 'widgets/explore_driver_tile.dart';
+import 'widgets/explore_team_tile.dart';
 
 MediaImageRequest? _identityArtwork(
   BuildContext context, {
@@ -27,6 +31,7 @@ MediaImageRequest? _identityArtwork(
   required String ownerId,
   required List<MediaCategory> preference,
   required Size size,
+  bool heightFromAsset = false,
 }) {
   final MediaPresentation? asset = media?.preferred(preference);
   if (asset == null || asset.entityType != type || asset.ownerId != ownerId) {
@@ -37,7 +42,13 @@ MediaImageRequest? _identityArtwork(
     asset: asset,
     role: MediaDisplayRole.thumbnail,
     logicalWidth: size.width,
-    logicalHeight: size.height,
+    // A portrait is requested at the height its own source needs at that
+    // width, never at an assumed full-length figure: a square bust must not
+    // be measured as if it were 2.9 times taller than it is, which would skip
+    // every adequate variant and fetch the largest file for a small frame.
+    logicalHeight: heightFromAsset && (asset.aspectRatio ?? 0) > 0
+        ? size.width / asset.aspectRatio!
+        : size.height,
   );
 }
 
@@ -77,31 +88,45 @@ class ExploreDriverCardRow extends ConsumerWidget {
     final String? number = fmt.count(card.raceNumber);
     final String? nationality = EntityFormatter.joinDetails([card.nationality]);
     final String? constructorId = card.constructorId;
-    final MediaImageRequest? portrait = constructorId == null
+    final MediaImageRequest? review = constructorId == null
         ? null
         : ref.watch(driverStandingsPortraitsProvider)[(
-                season: card.season,
-                driverId: card.driverId,
-                constructorId: constructorId,
-              )] ??
-              seasonArtRequest(
-                context,
-                catalogDriverPortrait(
-                  watchSeasonMediaCatalog(ref, card.season),
-                  driverId: card.driverId,
-                  constructorId: constructorId,
-                ),
-                role: MediaDisplayRole.thumbnail,
-                logicalWidth: ExploreCardKind.driver.artSize.width,
-                logicalHeight: ExploreCardKind.driver.artSize.height,
-              );
-    return ExploreEntityRow(
+            season: card.season,
+            driverId: card.driverId,
+            constructorId: constructorId,
+          )];
+    final MediaPresentation? seasonPortrait = constructorId == null
+        ? null
+        : catalogDriverPortrait(
+            watchSeasonMediaCatalog(ref, card.season),
+            driverId: card.driverId,
+            constructorId: constructorId,
+          );
+    // Review override, then the season catalog, then the driver's own
+    // identity portrait; each resolved at the width the frame needs.
+    MediaImageRequest? portrait(double width) =>
+        review ??
+        seasonArtRequest(
+          context,
+          seasonPortrait,
+          role: width > 200 ? MediaDisplayRole.detail : MediaDisplayRole.card,
+          logicalWidth: width,
+        ) ??
+        _identityArtwork(
+          context,
+          media: card.media,
+          type: MediaEntityType.driver,
+          ownerId: card.driverId,
+          preference: MediaSlotPolicy.driverPortrait,
+          size: Size(width, width / GvPortraitFrame.fullLengthAspect),
+          heightFromAsset: true,
+        );
+    return ExploreDriverTile(
       key: ValueKey<String>('explore-driver-${card.driverId}'),
       name: card.name,
-      subtitle: EntityFormatter.joinDetails([card.teamName]),
-      supportingText: nationality,
-      figure: number,
-      accent: GvTeamAccent.parse(card.teamColor),
+      team: EntityFormatter.joinDetails([card.teamName]),
+      teamColor: GvTeamAccent.parse(card.teamColor),
+      number: number,
       semanticLabel: _label(<String?>[
         card.name,
         card.teamName,
@@ -114,16 +139,7 @@ class ExploreDriverCardRow extends ConsumerWidget {
           points: card.points,
         ),
       ]),
-      media:
-          portrait ??
-          _identityArtwork(
-            context,
-            media: card.media,
-            type: MediaEntityType.driver,
-            ownerId: card.driverId,
-            preference: MediaSlotPolicy.driverPortrait,
-            size: ExploreCardKind.driver.artSize,
-          ),
+      portrait: portrait,
       onOpen: () => context.openEntity(
         RoutePaths.driver(card.driverId),
         season: card.season,
@@ -132,7 +148,7 @@ class ExploreDriverCardRow extends ConsumerWidget {
   }
 }
 
-/// One team in the Explore teams collection.
+/// One team in the Explore teams collection: the car-led discovery card.
 class ExploreTeamCardRow extends ConsumerWidget {
   const ExploreTeamCardRow({super.key, required this.card});
 
@@ -146,11 +162,22 @@ class ExploreTeamCardRow extends ConsumerWidget {
     final String? lineup = card.lineup.isEmpty
         ? null
         : card.lineup
-              .map((TeamLineupMember m) => m.shortCode ?? m.name)
+              // Surnames for every member: consistent and recognisable,
+              // where three-letter codes exist for only some drivers.
+              .map((TeamLineupMember m) => splitDisplayName(m.name).$2)
               .join(' · ');
     final String? powerUnit = EntityFormatter.joinDetails([card.powerUnit]);
     final String name =
         EntityFormatter.joinDetails([card.shortName]) ?? card.displayName;
+    final String? official = EntityFormatter.joinDetails([card.seasonName]);
+    // Season context: the official season name and, after a rebrand, the
+    // stable identity; then the power unit. Only values that differ.
+    final List<String> seasonContext = <String>[
+      if (official != null && official != name) official,
+      if (card.stableName != name && card.stableName != official)
+        card.stableName,
+      if (powerUnit != null) '${l10n.fieldPowerUnit} $powerUnit',
+    ];
     final MediaImageRequest? car =
         ref.watch(constructorStandingsArtProvider)[(
           season: card.season,
@@ -163,21 +190,15 @@ class ExploreTeamCardRow extends ConsumerWidget {
             constructorId: card.constructorId,
             preference: MediaSlotPolicy.seasonTeamRow,
           ),
-          role: MediaDisplayRole.thumbnail,
-          logicalWidth: ExploreCardKind.team.artSize.width,
-          logicalHeight: ExploreCardKind.team.artSize.height,
+          role: MediaDisplayRole.card,
+          logicalWidth: ExploreTeamTile.carMaxWidth,
         );
-    return ExploreEntityRow(
+    return ExploreTeamTile(
       key: ValueKey<String>('explore-team-${card.constructorId}'),
       name: name,
-      supportingText: powerUnit ?? lineup,
-      supportingLabel: powerUnit != null
-          ? l10n.fieldPowerUnit
-          : lineup == null
-          ? null
-          : l10n.teamLineupSection,
-      accent: GvTeamAccent.parse(card.teamColor),
-      kind: ExploreCardKind.team,
+      context: seasonContext,
+      lineup: lineup,
+      teamColor: GvTeamAccent.parse(card.teamColor),
       semanticLabel: _label(<String?>[
         card.displayName,
         ..._spokenStanding(
@@ -189,18 +210,16 @@ class ExploreTeamCardRow extends ConsumerWidget {
         if (powerUnit != null) '${l10n.fieldPowerUnit} $powerUnit',
         for (final TeamLineupMember driver in card.lineup) driver.name,
       ]),
-      media:
-          car ??
-          _identityArtwork(
-            context,
-            media: card.media,
-            type: MediaEntityType.constructor,
-            ownerId: card.constructorId,
-            // The production read model supplies a stable team mark. A car
-            // needs an explicit matching season via the review catalogue.
-            preference: const <MediaCategory>[MediaCategory.logo],
-            size: ExploreCardKind.team.artSize,
-          ),
+      car: car,
+      // The stable identity's own mark; a car needs an explicit season.
+      logo: _identityArtwork(
+        context,
+        media: card.media,
+        type: MediaEntityType.constructor,
+        ownerId: card.constructorId,
+        preference: const <MediaCategory>[MediaCategory.logo],
+        size: const Size(ExploreTeamTile.logoSize, ExploreTeamTile.logoSize),
+      ),
       onOpen: () => context.openEntity(
         RoutePaths.constructor(card.constructorId),
         season: card.season,
@@ -238,9 +257,8 @@ class ExploreCircuitCardRow extends ConsumerWidget {
                   round: event.round,
                   circuitId: card.circuitId,
                 ),
-                role: MediaDisplayRole.thumbnail,
-                logicalWidth: ExploreCardKind.circuit.artSize.width,
-                logicalHeight: ExploreCardKind.circuit.artSize.height,
+                role: MediaDisplayRole.card,
+                logicalWidth: ExploreCircuitTile.layoutMaxWidth,
               );
     final String? location = EntityFormatter.joinDetails(<String?>[
       card.locality,
@@ -248,20 +266,19 @@ class ExploreCircuitCardRow extends ConsumerWidget {
     ], separator: ', ');
     final String? length = fmt.kilometres(card.lengthMeters);
 
-    return ExploreEntityRow(
+    return ExploreCircuitTile(
       key: ValueKey<String>('explore-circuit-${card.circuitId}'),
       name: card.name,
-      subtitle: location,
-      figure: length,
-      kind: ExploreCardKind.circuit,
+      location: location,
+      length: length,
       semanticLabel: _label(<String?>[
         card.name,
         location,
         length,
         event?.name,
       ]),
-      media: layout,
-      artLabel: l10n.circuitLayoutImage(card.name),
+      layout: layout,
+      layoutLabel: l10n.circuitLayoutImage(card.name),
       onOpen: () => context.openEntity(
         RoutePaths.circuit(card.circuitId),
         season: card.season,

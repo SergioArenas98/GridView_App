@@ -10,12 +10,21 @@ import 'media_load_outcome.dart';
 /// entity, a Drift row or a DTO. The [cacheKey] is built by the selector, which
 /// is the layer that knows the asset, its version and the variant.
 class MediaImageRequest {
-  const MediaImageRequest({required this.url, required this.cacheKey});
+  const MediaImageRequest({
+    required this.url,
+    required this.cacheKey,
+    this.aspectRatio,
+  });
 
   /// Already accepted by `MediaUrlPolicy`. The loader does not re-validate.
   final String url;
 
   final String cacheKey;
+
+  /// The selected variant's measured width / height, when the catalog states
+  /// both. Layout metadata only: it takes no part in identity or caching, and
+  /// `null` means "unknown", never a guess.
+  final double? aspectRatio;
 
   @override
   bool operator ==(Object other) =>

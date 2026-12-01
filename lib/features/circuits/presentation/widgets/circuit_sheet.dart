@@ -5,11 +5,16 @@ import 'package:flutter/material.dart';
 import '../../../../core/media/media_image_loader.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
-import '../../../home/presentation/widgets/home_card_style.dart';
 import '../../../home/presentation/widgets/home_primer_parts.dart'
     show homeLinkColor;
+import '../../../shared/presentation/visual_expression.dart';
+import '../../../standings/presentation/widgets/standings_card_frame.dart'
+    show StandingsLiverySurface;
 
-/// The circuit's stable name and location, with room for the complete layout.
+/// The circuit's editorial hero: the permanent identity (name, place) above
+/// the season's verified layout at its own proportions, framed by
+/// registration marks and captioned with the season it belongs to, on a
+/// localized steel-blue glow. Without a layout the hero is the identity alone.
 class CircuitSheet extends StatelessWidget {
   const CircuitSheet({
     super.key,
@@ -17,11 +22,16 @@ class CircuitSheet extends StatelessWidget {
     required this.layoutLabel,
     required this.layout,
     this.location,
+    this.layoutCaption,
   });
 
   final String name;
   final String? location;
   final String layoutLabel;
+
+  /// Marks the layout as season context ("2026 season"), apart from the
+  /// circuit's permanent identity above it.
+  final String? layoutCaption;
   final MediaImageRequest? Function(BuildContext context, double width) layout;
 
   static const double nameMaxEm = 14;
@@ -51,7 +61,6 @@ class CircuitSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    final Color steel = homeLinkColor(roles);
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         GvPrimerLayout.gutter,
@@ -73,65 +82,62 @@ class CircuitSheet extends StatelessWidget {
             key: const ValueKey<String>('circuit-sheet'),
             container: true,
             explicitChildNodes: true,
-            child: DecoratedBox(
-              position: DecorationPosition.foreground,
-              decoration: BoxDecoration(
-                borderRadius: homeCardRadius,
-                border: Border.all(
-                  color: Color.lerp(roles.line.subtle, steel, 0.28)!,
-                ),
+            child: StandingsLiverySurface(
+              palette: expressionPalette(
+                roles,
+                circuitTone,
+                GvExpression.editorial,
               ),
-              child: ClipRRect(
-                borderRadius: homeCardRadius,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    ColoredBox(
-                      color: homePanelColor(roles),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          titleInset,
-                          18,
-                          titleInset,
-                          16,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: <Widget>[
-                            _name(
-                              context,
-                              roles,
-                              scaler,
-                              width - 2 * titleInset,
-                              isNarrow(width, scaler),
-                            ),
-                            if (location case final String place) ...<Widget>[
-                              const SizedBox(height: 8),
-                              Text(
-                                place,
-                                key: const ValueKey<String>(
-                                  'circuit-sheet-location',
-                                ),
-                                style: GvPrimerTypography.archivo(
-                                  size: 15,
-                                  weight: 600,
-                                  height: 1.35,
-                                ).copyWith(color: roles.text.secondary),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
+              focalPoint: request == null
+                  ? const Alignment(0.86, -0.4)
+                  : const Alignment(0.1, 0.45),
+              focalGlowStrength: request == null ? 0.45 : 0.8,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      titleInset,
+                      18,
+                      titleInset,
+                      // Constant: absent, pending and failed art never move
+                      // the page; the decoded frame brings its own spacing.
+                      16,
                     ),
-                    if (request != null)
-                      CircuitMediaFrame(
-                        key: ValueKey<String>(request.cacheKey),
-                        request: request,
-                        width: width - 2 * mapInset,
-                        label: layoutLabel,
-                      ),
-                  ],
-                ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        _name(
+                          context,
+                          roles,
+                          scaler,
+                          width - 2 * titleInset,
+                          isNarrow(width, scaler),
+                        ),
+                        if (location case final String place) ...<Widget>[
+                          const SizedBox(height: 8),
+                          Text(
+                            place,
+                            key: const ValueKey<String>(
+                              'circuit-sheet-location',
+                            ),
+                            style: GvExpressionType.meta(
+                              15,
+                            ).copyWith(color: expressionMeta(roles)),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (request != null)
+                    CircuitMediaFrame(
+                      key: ValueKey<String>(request.cacheKey),
+                      request: request,
+                      width: width - 2 * mapInset,
+                      label: layoutLabel,
+                      caption: layoutCaption,
+                    ),
+                ],
               ),
             ),
           );
@@ -247,20 +253,28 @@ class CircuitSheet extends StatelessWidget {
   }
 }
 
-/// A map panel that appears when the first image frame has decoded.
+/// The layout at its own proportions, shown once the first frame has
+/// decoded, inside registration marks with the season caption below.
+/// Annotations and labels embedded in the image are never cropped or
+/// recoloured.
 class CircuitMediaFrame extends StatefulWidget {
   const CircuitMediaFrame({
     super.key,
     required this.request,
     required this.width,
     required this.label,
+    this.caption,
   });
 
-  static const double horizontalInset = 12;
+  static const double horizontalInset = 8;
+
+  /// Width / height of the season layouts in the catalog (16:9).
+  static const double fallbackAspect = 16 / 9;
 
   final MediaImageRequest request;
   final double width;
   final String label;
+  final String? caption;
 
   @override
   State<CircuitMediaFrame> createState() => _CircuitMediaFrameState();
@@ -277,113 +291,86 @@ class _CircuitMediaFrameState extends State<CircuitMediaFrame>
   Widget build(BuildContext context) {
     super.build(context);
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    final bool dark = roles.brightness == Brightness.dark;
-    final Color steel = homeLinkColor(roles);
-    const double aspectRatio = 3 / 2;
+    final double aspectRatio =
+        widget.request.aspectRatio ?? CircuitMediaFrame.fallbackAspect;
     return Offstage(
       offstage: !_decoded,
-      child: AspectRatio(
-        key: const ValueKey<String>('circuit-media-frame'),
-        aspectRatio: aspectRatio,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: dark ? const Color(0xFF101A28) : const Color(0xFFE5EDF4),
-            border: Border(
-              top: BorderSide(color: steel.withValues(alpha: 0.22)),
-            ),
-          ),
-          child: CustomPaint(
-            painter: _MapBackdrop(
-              plane: dark ? const Color(0xFF192B3D) : const Color(0xFFD6E3EE),
-              accent: steel,
-              rtl: Directionality.of(context) == TextDirection.rtl,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: CircuitMediaFrame.horizontalInset,
-                vertical: 16,
-              ),
-              child: GvRemoteImage(
-                request: widget.request,
-                aspectRatio: aspectRatio,
-                logicalWidth: widget.width,
-                fit: BoxFit.contain,
-                borderRadius: BorderRadius.zero,
-                semanticLabel: widget.label,
-                showPlaceholder: false,
-                onImageAvailabilityChanged: (bool decoded) {
-                  setState(() => _decoded = decoded);
-                  updateKeepAlive();
-                },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          CircuitMediaFrame.horizontalInset,
+          0,
+          CircuitMediaFrame.horizontalInset,
+          12,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            AspectRatio(
+              key: const ValueKey<String>('circuit-media-frame'),
+              aspectRatio: aspectRatio,
+              child: CustomPaint(
+                foregroundPainter: _RegistrationMarks(
+                  color: homeLinkColor(roles).withValues(alpha: 0.42),
+                ),
+                child: GvRemoteImage(
+                  request: widget.request,
+                  aspectRatio: aspectRatio,
+                  logicalWidth: widget.width,
+                  fit: BoxFit.contain,
+                  borderRadius: BorderRadius.zero,
+                  semanticLabel: widget.label,
+                  showPlaceholder: false,
+                  onImageAvailabilityChanged: (bool decoded) {
+                    setState(() => _decoded = decoded);
+                    updateKeepAlive();
+                  },
+                ),
               ),
             ),
-          ),
+            if (widget.caption case final String caption)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 8, top: 4),
+                child: Text(
+                  caption,
+                  key: const ValueKey<String>('circuit-media-caption'),
+                  style: GvExpressionType.label(
+                    11.5,
+                  ).copyWith(color: expressionMeta(roles)),
+                ),
+              ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// The diagram surface uses the shared 12° cut and inset registration marks.
-class _MapBackdrop extends CustomPainter {
-  const _MapBackdrop({
-    required this.plane,
-    required this.accent,
-    required this.rtl,
-  });
+/// Corner registration marks at the image bounds, as on a technical drawing.
+class _RegistrationMarks extends CustomPainter {
+  const _RegistrationMarks({required this.color});
 
-  final Color plane;
-  final Color accent;
-  final bool rtl;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.save();
-    if (rtl) {
-      canvas.translate(size.width, 0);
-      canvas.scale(-1, 1);
-    }
-    final Rect panel = Offset.zero & size;
-    final Rect trailing = Rect.fromLTRB(
-      size.width * 0.57,
-      0,
-      size.width,
-      size.height,
-    );
-    canvas.drawPath(
-      const GvLiveryCut(edges: GvLiveryCutEdges.leading).getOuterPath(trailing),
-      Paint()..color = plane,
-    );
-    canvas.drawLine(
-      trailing.topLeft + Offset(GvLiveryCut.runFor(size.height), 0),
-      trailing.bottomLeft,
-      Paint()..color = accent.withValues(alpha: 0.16),
-    );
-    canvas.restore();
-    canvas.drawRect(
-      panel,
-      Paint()
-        ..shader = RadialGradient(
-          radius: 0.56,
-          colors: <Color>[accent.withValues(alpha: 0.13), Colors.transparent],
-        ).createShader(panel),
-    );
-    final Rect guides = panel.deflate(10);
-    final Paint mark = Paint()..color = accent.withValues(alpha: 0.34);
+    final Paint mark = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    const double arm = 9;
+    final Rect r = Offset.zero & size;
     for (final Offset corner in <Offset>[
-      guides.topLeft,
-      guides.topRight,
-      guides.bottomLeft,
-      guides.bottomRight,
+      r.topLeft,
+      r.topRight,
+      r.bottomLeft,
+      r.bottomRight,
     ]) {
-      final double dx = corner.dx < panel.center.dx ? 9 : -9;
-      final double dy = corner.dy < panel.center.dy ? 9 : -9;
+      final double dx = corner.dx < r.center.dx ? arm : -arm;
+      final double dy = corner.dy < r.center.dy ? arm : -arm;
       canvas.drawLine(corner, corner.translate(dx, 0), mark);
       canvas.drawLine(corner, corner.translate(0, dy), mark);
     }
   }
 
   @override
-  bool shouldRepaint(_MapBackdrop old) =>
-      old.plane != plane || old.accent != accent || old.rtl != rtl;
+  bool shouldRepaint(_RegistrationMarks old) => old.color != color;
 }

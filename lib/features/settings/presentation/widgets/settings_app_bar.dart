@@ -43,7 +43,7 @@ class SettingsAppBar extends StatelessWidget {
         (route?.canPop ?? false) || (route?.impliesAppBarDismissal ?? false);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: roles.surface.page,
+        color: GvAppSurfaces.header(roles),
         border: Border(bottom: BorderSide(color: roles.line.subtle)),
       ),
       child: Padding(
@@ -108,7 +108,7 @@ class SettingsPrimerScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final double bottomInset = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
-      backgroundColor: context.gvPrimer.surface.page,
+      backgroundColor: GvAppSurfaces.page(context.gvPrimer),
       body: SafeArea(
         bottom: false,
         child: Column(

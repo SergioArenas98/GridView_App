@@ -49,7 +49,8 @@ class PrimerDetailAppBar extends StatelessWidget {
     );
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: roles.surface.page,
+        // The same surface and hairline as the root bars (GvPrimerAppBar).
+        color: GvAppSurfaces.header(roles),
         border: Border(bottom: BorderSide(color: roles.line.subtle)),
       ),
       child: Padding(

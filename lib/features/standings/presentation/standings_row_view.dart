@@ -201,7 +201,9 @@ StandingsRowView constructorRowView(
   required bool tiedLeaders,
 }) {
   final AppLocalizations l10n = format.l10n;
-  final String name = entry.displayName ?? l10n.standingsNameUnavailable;
+  // Standings are a dense table: the canonical short name when stored; the
+  // official season name stays in discovery and detail contexts.
+  final String name = entry.shortDisplayName ?? l10n.standingsNameUnavailable;
   final String points = format.points(entry.points);
   final String? wins = format.wins(entry.wins);
   final bool provisional = markProvisional && entry.provisional == true;
@@ -210,7 +212,7 @@ StandingsRowView constructorRowView(
     entityId: entry.constructorId,
     position: format.position(entry.position),
     name: name,
-    nameIsFallback: entry.displayName == null,
+    nameIsFallback: entry.shortDisplayName == null,
     points: points,
     details: <String>[?wins],
     provisionalLabel: provisional ? l10n.standingsProvisionalBadge : null,

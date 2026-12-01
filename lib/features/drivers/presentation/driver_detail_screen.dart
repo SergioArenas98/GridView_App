@@ -7,7 +7,6 @@ import '../../../core/media/media_image_loader.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../home/presentation/widgets/home_card_style.dart' show homeDarkPage;
 import '../../shared/application/entity_detail_scope.dart';
 import '../../shared/application/entity_detail_state.dart';
 import '../../shared/domain/entities/entity_profile.dart';
@@ -75,9 +74,7 @@ class DriverDetailScreen extends ConsumerWidget {
         ref.read(driverDetailControllerProvider(scope).notifier).retry();
 
     return Scaffold(
-      backgroundColor: Theme.of(context).brightness == Brightness.dark
-          ? homeDarkPage
-          : context.gvPrimer.surface.page,
+      backgroundColor: GvAppSurfaces.page(context.gvPrimer),
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -180,7 +177,7 @@ class _DriverBody extends ConsumerWidget {
   }
 
   /// The number keeps its source label when only the permanent number exists.
-  Widget _hero(
+  DriverHero _hero(
     AppLocalizations l10n,
     EntityFormatter fmt,
     DriverProfile profile,

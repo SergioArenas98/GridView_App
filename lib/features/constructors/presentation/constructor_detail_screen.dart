@@ -7,7 +7,6 @@ import '../../../core/media/media_image_loader.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../home/presentation/widgets/home_card_style.dart' show homeDarkPage;
 import '../../shared/application/entity_detail_scope.dart';
 import '../../shared/application/entity_detail_state.dart';
 import '../../shared/domain/entities/entity_profile.dart';
@@ -16,6 +15,7 @@ import '../../shared/domain/entities/season_card.dart';
 import '../../shared/domain/entities/season_entry.dart';
 import '../../shared/domain/entities/season_media.dart';
 import '../../shared/domain/entities/standing.dart';
+import '../../shared/domain/media/media_presentation.dart';
 import '../../shared/domain/media/media_variant_selector.dart';
 import '../../shared/presentation/entity_formatting.dart';
 import '../../shared/presentation/media_slot.dart';
@@ -27,7 +27,7 @@ import '../../shared/presentation/widgets/primer_detail_states.dart';
 import '../../standings/presentation/standings_row_view.dart'
     show StandingsFormatter;
 import '../../standings/presentation/standings_screen.dart'
-    show constructorStandingsArtProvider;
+    show constructorStandingsArtProvider, driverStandingsPortraitsProvider;
 import '../application/team_detail_providers.dart';
 import 'widgets/team_banner.dart';
 import 'widgets/team_lineup.dart';
@@ -78,9 +78,7 @@ class ConstructorDetailScreen extends ConsumerWidget {
         ref.read(teamDetailControllerProvider(scope).notifier).retry();
 
     return Scaffold(
-      backgroundColor: Theme.of(context).brightness == Brightness.dark
-          ? homeDarkPage
-          : context.gvPrimer.surface.page,
+      backgroundColor: GvAppSurfaces.page(context.gvPrimer),
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -181,7 +179,7 @@ class _TeamBody extends ConsumerWidget {
         ),
         _banner(context, l10n, profile, car, catalogLogo),
         ..._championship(context, l10n, fmt, locale, profile.standing),
-        ..._lineup(context, l10n, fmt, profile),
+        ..._lineup(context, ref, l10n, fmt, profile),
         ..._seasonFacts(l10n, profile),
         ..._about(l10n, profile),
       ],
@@ -288,6 +286,7 @@ class _TeamBody extends ConsumerWidget {
   /// names here.
   List<Widget> _lineup(
     BuildContext context,
+    WidgetRef ref,
     AppLocalizations l10n,
     EntityFormatter fmt,
     TeamProfile profile,
@@ -319,6 +318,7 @@ class _TeamBody extends ConsumerWidget {
                   endRound: m.endRound,
                 ),
               ),
+              portrait: _portrait(context, ref, profile, m.driverId),
               onOpen: () => context.openEntity(
                 RoutePaths.driver(m.driverId),
                 season: ready.season,
@@ -327,6 +327,36 @@ class _TeamBody extends ConsumerWidget {
         ],
       ),
     ];
+  }
+
+  /// The driver's portrait for this exact (season, driver, team): the review
+  /// override, then the season media catalog; `null` when neither has one.
+  GvPortraitResolver? _portrait(
+    BuildContext context,
+    WidgetRef ref,
+    TeamProfile profile,
+    String driverId,
+  ) {
+    final MediaImageRequest? review =
+        ref.watch(driverStandingsPortraitsProvider)[(
+          season: ready.season,
+          driverId: driverId,
+          constructorId: profile.constructorId,
+        )];
+    final MediaPresentation? asset = catalogDriverPortrait(
+      watchSeasonMediaCatalog(ref, ready.season),
+      driverId: driverId,
+      constructorId: profile.constructorId,
+    );
+    if (review == null && asset == null) return null;
+    return (double width) =>
+        review ??
+        seasonArtRequest(
+          context,
+          asset,
+          role: MediaDisplayRole.card,
+          logicalWidth: width,
+        );
   }
 
   /// The season's own facts as the spec sheet, only when at least one is

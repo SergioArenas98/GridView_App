@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -62,15 +61,11 @@ List<CalendarNoticeSpec> calendarNotices({
 }
 
 /// The status information at the start of the scrolling content (Stage 1):
-/// the last-check caption (only while refreshing, or when the Calendar
-/// resource has its own successful check), the sample-data banner where it
-/// applies, then the notices. It scrolls with the rows, in the reading order
+/// the sample-data banner where it applies, then the notices. It scrolls with the rows, in the reading order
 /// after the pinned season row and before the first round.
 class CalendarStatusBlock extends StatelessWidget {
   const CalendarStatusBlock({
     super.key,
-    required this.lastSuccessAt,
-    required this.refreshing,
     required this.failed,
     required this.stale,
     required this.showMock,
@@ -79,8 +74,6 @@ class CalendarStatusBlock extends StatelessWidget {
     this.onJump,
   });
 
-  final DateTime? lastSuccessAt;
-  final bool refreshing;
   final bool failed;
   final bool stale;
   final bool showMock;
@@ -97,15 +90,12 @@ class CalendarStatusBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    final DateTime? updated = lastSuccessAt;
     final List<CalendarNoticeSpec> notices = calendarNotices(
       failed: failed,
       stale: stale,
       l10n: l10n,
     );
-    final bool caption = refreshing || updated != null;
-    if (!caption && notices.isEmpty && !showMock) {
+    if (notices.isEmpty && !showMock) {
       return const SizedBox.shrink();
     }
     return Padding(
@@ -113,28 +103,6 @@ class CalendarStatusBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          if (caption)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Semantics(
-                container: true,
-                child: Text(
-                  l10n.lastUpdatedLabel(
-                    refreshing
-                        ? '…'
-                        : DateFormat.Hm(
-                            Localizations.localeOf(context).languageCode,
-                          ).format(updated!.toLocal()),
-                  ),
-                  key: const ValueKey<String>('calendar-freshness'),
-                  style: GvPrimerTypography.archivo(
-                    size: 13,
-                    weight: 400,
-                    height: 1.35,
-                  ).copyWith(color: roles.text.secondary),
-                ),
-              ),
-            ),
           if (showMock)
             const Padding(
               padding: EdgeInsets.only(bottom: 12),

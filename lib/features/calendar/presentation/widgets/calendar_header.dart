@@ -2,23 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import '../../../../core/theme/theme.dart';
+import '../../../../core/widgets/gv_primer_app_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../home/presentation/widgets/home_header.dart'
     show HomeIconButton;
 
-const Color _calendarDarkHeader = Color(0xFF101926);
-
 /// The pinned Calendar header. The title, season and actions stay visible
 /// while the freshness caption, notices and event cards scroll.
 class CalendarHeader extends StatelessWidget {
-  const CalendarHeader({
-    super.key,
-    required this.onRefresh,
-    required this.onOpenSettings,
-    this.season,
-  });
+  const CalendarHeader({super.key, required this.onOpenSettings, this.season});
 
-  final VoidCallback onRefresh;
   final VoidCallback onOpenSettings;
 
   /// "2026 season", or `null` while no season is known.
@@ -28,77 +21,40 @@ class CalendarHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    final bool dark = roles.brightness == Brightness.dark;
-    // Reading order follows the prototype's markup (title, Refresh, Settings,
-    // season), not geometry: the 48dp buttons start above the title's text
-    // box, so a geometric sort would read Refresh first.
+    // Reading order follows the prototype's markup (title, Settings, season),
+    // not geometry: the 48dp button starts above the title's text box.
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: dark ? _calendarDarkHeader : roles.surface.page,
-          border: Border(bottom: BorderSide(color: roles.line.subtle)),
+      child: GvPrimerAppBar(
+        title: Semantics(
+          sortKey: const OrdinalSortKey(0),
+          child: CalendarTitle(l10n.calendarTitle),
         ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(GvPrimerLayout.gutter, 6, 12, 6),
-          child: Row(
-            children: <Widget>[
-              Image.asset(
-                'assets/branding/gridview-mark.png',
-                width: 37,
-                height: 19,
-                fit: BoxFit.contain,
-                excludeFromSemantics: true,
-                color: dark ? null : roles.text.primary,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Semantics(
-                      sortKey: const OrdinalSortKey(0),
-                      child: CalendarTitle(l10n.calendarTitle),
-                    ),
-                    if (season case final String label)
-                      Semantics(
-                        container: true,
-                        sortKey: const OrdinalSortKey(3),
-                        child: Text(
-                          label,
-                          style: GvPrimerTypography.archivo(
-                            size: 13,
-                            weight: 500,
-                            height: 1.3,
-                          ).copyWith(color: roles.text.secondary),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Semantics(
-                sortKey: const OrdinalSortKey(1),
-                child: HomeIconButton(
-                  key: const ValueKey<String>('calendar-refresh'),
-                  icon: Icons.refresh,
-                  label: l10n.calendarRefreshAction,
-                  onPressed: onRefresh,
-                ),
-              ),
-              const SizedBox(width: 4),
-              Semantics(
+        season: season == null
+            ? null
+            : Semantics(
+                container: true,
                 sortKey: const OrdinalSortKey(2),
-                child: HomeIconButton(
-                  icon: Icons.settings_outlined,
-                  label: l10n.settingsOpen,
-                  onPressed: onOpenSettings,
+                child: Text(
+                  season!,
+                  style: GvPrimerTypography.archivo(
+                    size: 13,
+                    weight: 500,
+                    height: 1.3,
+                  ).copyWith(color: roles.text.secondary),
                 ),
               ),
-            ],
+        actions: <Widget>[
+          Semantics(
+            sortKey: const OrdinalSortKey(1),
+            child: HomeIconButton(
+              icon: Icons.settings_outlined,
+              label: l10n.settingsOpen,
+              onPressed: onOpenSettings,
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

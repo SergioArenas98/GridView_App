@@ -130,7 +130,6 @@ class GrandPrixSchedule extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    final bool dark = roles.brightness == Brightness.dark;
     const BorderRadius radius = BorderRadius.all(
       Radius.circular(GvPrimerLayout.radiusMd),
     );
@@ -174,9 +173,7 @@ class GrandPrixSchedule extends StatelessWidget {
                   child: ClipRRect(
                     borderRadius: radius,
                     child: ColoredBox(
-                      color: dark
-                          ? const Color(0xFF161F2D)
-                          : const Color(0xFFF7F9FC),
+                      color: GvAppSurfaces.panel(roles),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
@@ -270,11 +267,10 @@ class _DayLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    final bool dark = roles.brightness == Brightness.dark;
     final BorderSide line = BorderSide(color: roles.line.subtle);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF202A38) : const Color(0xFFEAF0F6),
+        color: GvAppSurfaces.panelHead(roles),
         border: Border(
           top: dividerAbove ? line : BorderSide.none,
           bottom: line,

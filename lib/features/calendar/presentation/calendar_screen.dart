@@ -22,8 +22,6 @@ import 'widgets/calendar_header.dart';
 import 'widgets/calendar_scroll_anchor.dart';
 import 'widgets/calendar_status_block.dart';
 
-const Color _calendarDarkPage = Color(0xFF0B121E);
-
 /// The Calendar branch root shows the locally resolved current season's
 /// events in their persisted round order.
 ///
@@ -131,16 +129,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     };
 
     return Scaffold(
-      backgroundColor: roles.brightness == Brightness.dark
-          ? _calendarDarkPage
-          : roles.surface.page,
+      backgroundColor: GvAppSurfaces.page(roles),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             CalendarHeader(
               season: season == null ? null : l10n.seasonLabel('$season'),
-              onRefresh: _refresh,
               onOpenSettings: () => context.openSettings(),
             ),
             Expanded(child: body),
@@ -151,8 +146,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 }
 
-/// The featured row's circuit map width (`CalendarEventRow`).
-const double _featuredMapWidth = 136;
+/// The featured row's largest circuit map width (`CalendarEventRow`).
+const double _featuredMapWidth = 156;
 
 /// Optional, verified circuit artwork for an exact event edition. The
 /// review harness can supply it without bundling artwork with the app;
@@ -249,8 +244,6 @@ class _CalendarList extends ConsumerWidget {
           itemBuilder: (BuildContext context, int item) {
             if (item < _leading) {
               return CalendarStatusBlock(
-                lastSuccessAt: state.lastSuccessAt,
-                refreshing: state.refreshing,
                 failed: failed,
                 stale: stale,
                 showMock: ref.watch(usesMockDataProvider),
@@ -272,6 +265,9 @@ class _CalendarList extends ConsumerWidget {
                   : (relevant!.inProgress
                         ? CalendarRowEmphasis.current
                         : CalendarRowEmphasis.next),
+              // Ordinary rounds form panels that the relevant card breaks.
+              first: index == 0 || index == relevantIndex + 1,
+              last: index == events.length - 1 || index == relevantIndex - 1,
               artwork: isRelevant && entry.circuit?.id == circuitId
                   ? artwork[(
                           season: entry.season,
@@ -298,11 +294,11 @@ class _CalendarList extends ConsumerWidget {
             // The anchored row carries the global key the one-time initial
             // positioning scrolls to.
             return Padding(
-              padding: const EdgeInsets.fromLTRB(
+              padding: EdgeInsets.fromLTRB(
                 GvPrimerLayout.gutter,
                 0,
                 GvPrimerLayout.gutter,
-                8,
+                isRelevant || index == relevantIndex - 1 ? 12 : 0,
               ),
               child: isRelevant
                   ? KeyedSubtree(key: anchorKey, child: row)
@@ -333,8 +329,6 @@ class _CalendarEmpty extends ConsumerWidget {
         padding: _contentPadding,
         children: <Widget>[
           CalendarStatusBlock(
-            lastSuccessAt: state.lastSuccessAt,
-            refreshing: state.refreshing,
             failed: state.refreshError != null,
             stale: state.isStale,
             showMock: ref.watch(usesMockDataProvider),

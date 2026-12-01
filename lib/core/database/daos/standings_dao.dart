@@ -243,6 +243,7 @@ class StandingsDao extends DatabaseAccessor<GridViewDatabase>
             standing: _constructorFrom(r),
             orderIndex: r.orderIndex,
             seasonName: entry?.fullName ?? entry?.shortName,
+            seasonShortName: entry?.shortName,
             stableName: resolvedDisplayName(identity?.name),
             teamColor: entry?.colorPrimary ?? identity?.colorPrimary,
           );

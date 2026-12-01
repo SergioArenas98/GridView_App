@@ -47,7 +47,7 @@ import 'widgets/grand_prix_schedule.dart';
 /// never blanks the other. [season] and [round] are already validated by the
 /// router. State, providers, routing and refresh scope are unchanged; this
 /// file only presents them.
-class GrandPrixDetailScreen extends ConsumerWidget {
+class GrandPrixDetailScreen extends ConsumerStatefulWidget {
   const GrandPrixDetailScreen({
     super.key,
     required this.season,
@@ -57,52 +57,87 @@ class GrandPrixDetailScreen extends ConsumerWidget {
   final int season;
   final int round;
 
+  /// The scroll offset past which the hero's own name has left the screen.
+  static const double heroNameOffset = 96;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<GrandPrixDetailScreen> createState() =>
+      _GrandPrixDetailScreenState();
+}
+
+class _GrandPrixDetailScreenState extends ConsumerState<GrandPrixDetailScreen> {
+  /// Whether the page has scrolled past the hero's event name.
+  final ValueNotifier<bool> _pastHero = ValueNotifier<bool>(false);
+
+  @override
+  void dispose() {
+    _pastHero.dispose();
+    super.dispose();
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    if (notification.depth == 0 && notification.metrics.axis == Axis.vertical) {
+      _pastHero.value =
+          notification.metrics.pixels > GrandPrixDetailScreen.heroNameOffset;
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final GrandPrixKey key = (season: season, round: round);
+    final GrandPrixKey key = (season: widget.season, round: widget.round);
     final GrandPrixDetailState state = ref.watch(grandPrixStateProvider(key));
     // Mounting the results controller is what makes the result resource
     // eligible; it decides for itself whether a request is warranted.
     ref.watch(grandPrixResultsControllerProvider(key));
 
     return Scaffold(
-      backgroundColor: context.gvPrimer.surface.page,
+      backgroundColor: GvAppSurfaces.page(context.gvPrimer),
       body: SafeArea(
         bottom: false,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            PrimerDetailAppBar(
-              title: grandPrixScreenTitle(l10n, state),
-              backKey: const ValueKey<String>('gp-detail-back'),
+            // The hero names the event; the bar names the screen, and takes
+            // the event's name only once the hero's has scrolled away.
+            ValueListenableBuilder<bool>(
+              valueListenable: _pastHero,
+              builder: (BuildContext context, bool past, Widget? _) =>
+                  PrimerDetailAppBar(
+                    title: grandPrixScreenTitle(l10n, state, pastHero: past),
+                    backKey: const ValueKey<String>('gp-detail-back'),
+                  ),
             ),
             Expanded(
-              child: switch (state) {
-                GrandPrixLoading() => const GrandPrixDetailSkeleton(),
-                GrandPrixNotFound() => _PageMessage(
-                  key: const ValueKey<String>('gp-not-found'),
-                  icon: Icons.event_busy_outlined,
-                  title: l10n.grandPrixNotFoundTitle,
-                  message: l10n.grandPrixNotFoundMessage,
-                  actionLabel: l10n.notFoundGoHome,
-                  onAction: () => context.go(RoutePaths.home),
-                ),
-                GrandPrixFirstLoadError(:final failure) => _PageMessage(
-                  key: const ValueKey<String>('gp-first-load-error'),
-                  glyph: GvPrimerGlyph.alert,
-                  title: l10n.grandPrixErrorTitle,
-                  message: failureMessage(l10n, failure),
-                  actionLabel: l10n.retry,
-                  onAction: () => ref
-                      .read(grandPrixControllerProvider(key).notifier)
-                      .refresh(),
-                ),
-                final GrandPrixReady ready => _GrandPrixBody(
-                  gpKey: key,
-                  state: ready,
-                ),
-              },
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _onScroll,
+                child: switch (state) {
+                  GrandPrixLoading() => const GrandPrixDetailSkeleton(),
+                  GrandPrixNotFound() => _PageMessage(
+                    key: const ValueKey<String>('gp-not-found'),
+                    icon: Icons.event_busy_outlined,
+                    title: l10n.grandPrixNotFoundTitle,
+                    message: l10n.grandPrixNotFoundMessage,
+                    actionLabel: l10n.notFoundGoHome,
+                    onAction: () => context.go(RoutePaths.home),
+                  ),
+                  GrandPrixFirstLoadError(:final failure) => _PageMessage(
+                    key: const ValueKey<String>('gp-first-load-error'),
+                    glyph: GvPrimerGlyph.alert,
+                    title: l10n.grandPrixErrorTitle,
+                    message: failureMessage(l10n, failure),
+                    actionLabel: l10n.retry,
+                    onAction: () => ref
+                        .read(grandPrixControllerProvider(key).notifier)
+                        .refresh(),
+                  ),
+                  final GrandPrixReady ready => _GrandPrixBody(
+                    gpKey: key,
+                    state: ready,
+                  ),
+                },
+              ),
             ),
           ],
         ),
@@ -111,16 +146,22 @@ class GrandPrixDetailScreen extends ConsumerWidget {
   }
 }
 
-/// The app-bar title: the event's own name once it is known locally, so the
-/// race stays identifiable after the header has scrolled away (for example
-/// while reading its classification).
+/// The app-bar title. While the hero (which carries the event's name) is on
+/// screen the bar names the screen ("Grand Prix"), so the name is not shown
+/// twice; once the page has scrolled [pastHero], the bar takes the event's own
+/// name so the race stays identifiable while reading its schedule or
+/// classification.
 ///
 /// Before the detail is available (loading, not found, first-load failure), or
-/// when the stored name is blank, it falls back to the generic localized
-/// "Grand Prix" label. It never derives a name from the stable identifier.
+/// when the stored name is blank, it is always the generic localized "Grand
+/// Prix" label. It never derives a name from the stable identifier.
 @visibleForTesting
-String grandPrixScreenTitle(AppLocalizations l10n, GrandPrixDetailState state) {
-  if (state is GrandPrixReady) {
+String grandPrixScreenTitle(
+  AppLocalizations l10n,
+  GrandPrixDetailState state, {
+  bool pastHero = false,
+}) {
+  if (pastHero && state is GrandPrixReady) {
     final String name = state.view.grandPrix.name.trim();
     if (name.isNotEmpty) return name;
   }

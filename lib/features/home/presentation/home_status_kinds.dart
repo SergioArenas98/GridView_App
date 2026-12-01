@@ -1,5 +1,6 @@
 import '../../../core/widgets/widgets.dart';
 import '../../shared/domain/entities/enums.dart';
+import '../../shared/presentation/primer_status_kinds.dart';
 
 /// Maps Home's domain statuses onto the Primer V2 chip vocabulary (token map
 /// §4.7, VS-1). The localized word always comes from the existing formatter;
@@ -7,14 +8,10 @@ import '../../shared/domain/entities/enums.dart';
 /// never carried by the shape alone. An unknown value is always the dashed
 /// outline and is never promoted to a known state.
 
-GvPrimerChipKind homeEventStatusKind(EventStatus status) => switch (status) {
-  EventStatus.completed => GvPrimerChipKind.completed,
-  EventStatus.inProgress => GvPrimerChipKind.live,
-  EventStatus.upcoming || EventStatus.scheduled => GvPrimerChipKind.known,
-  EventStatus.postponed => GvPrimerChipKind.postponed,
-  EventStatus.cancelled => GvPrimerChipKind.cancelled,
-  EventStatus.unknown => GvPrimerChipKind.unknown,
-};
+/// One event-status vocabulary for every screen: Home delegates to the shared
+/// mapping instead of keeping its own copy.
+GvPrimerChipKind homeEventStatusKind(EventStatus status) =>
+    primerEventStatusKind(status);
 
 GvPrimerChipKind homeSessionStatusKind(SessionStatus status) =>
     switch (status) {
@@ -35,9 +32,5 @@ GvPrimerChipKind homeSessionStatusKind(SessionStatus status) =>
 bool homeFinalResultCoversEvent(EventStatus event, ResultStatus? result) =>
     event == EventStatus.completed && result == ResultStatus.finalResult;
 
-GvPrimerChipKind homeResultStatusKind(ResultStatus status) => switch (status) {
-  ResultStatus.finalResult => GvPrimerChipKind.finalResult,
-  ResultStatus.provisional ||
-  ResultStatus.unavailable => GvPrimerChipKind.known,
-  ResultStatus.unknown => GvPrimerChipKind.unknown,
-};
+GvPrimerChipKind homeResultStatusKind(ResultStatus status) =>
+    primerResultStatusKind(status);

@@ -34,14 +34,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get seeAll => 'See all';
-
-  @override
   String get settingsOpen => 'Open settings';
-
-  @override
-  String get previewDataNotice =>
-      'Preview layout. Live data arrives in a later update.';
 
   @override
   String get eventStateCompleted => 'Completed';
@@ -71,9 +64,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get grandPrixTitle => 'Grand Prix';
 
   @override
-  String get grandPrixCircuit => 'Circuit';
-
-  @override
   String get grandPrixSessions => 'Sessions';
 
   @override
@@ -97,9 +87,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get standingsChampionshipSelector => 'Championship';
-
-  @override
-  String get standingsRefreshAction => 'Refresh standings';
 
   @override
   String get standingsRefreshingLabel => 'Refreshing…';
@@ -138,7 +125,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get standingsUnrankedPosition => '—';
 
   @override
-  String get standingsUnrankedSemantics => 'Position unavailable';
+  String get standingsColumnPosition => 'Pos';
+
+  @override
+  String get standingsColumnDriver => 'Driver';
+
+  @override
+  String get standingsColumnPoints => 'Pts';
 
   @override
   String standingsPositionSemantics(String position) {
@@ -178,9 +171,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get standingsNameUnavailable => 'Name unavailable';
 
   @override
-  String get standingsValueUnavailable => 'Not available';
-
-  @override
   String get exploreTitle => 'Explore';
 
   @override
@@ -193,52 +183,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exploreCircuits => 'Circuits';
 
   @override
-  String get exploreDriversDescription => 'Every driver on the current grid';
-
-  @override
-  String get exploreTeamsDescription => 'Every constructor this season';
-
-  @override
-  String get exploreCircuitsDescription => 'Every circuit on the calendar';
-
-  @override
   String get driverTitle => 'Driver';
-
-  @override
-  String get driverCurrentTeam => 'Current team';
-
-  @override
-  String get driverSeasonStanding => 'Season standing';
-
-  @override
-  String get driverStatistics => 'Statistics';
 
   @override
   String get constructorTitle => 'Team';
 
   @override
-  String get constructorDrivers => 'Current drivers';
-
-  @override
   String get constructorStanding => 'Constructor standing';
 
   @override
-  String get constructorInformation => 'Team information';
-
-  @override
   String get circuitTitle => 'Circuit';
-
-  @override
-  String get circuitInformation => 'Circuit information';
 
   @override
   String get circuitLayout => 'Layout';
 
   @override
   String get circuitRelatedGrandPrix => 'This season\'s Grand Prix';
-
-  @override
-  String get fieldIdentifier => 'Identifier';
 
   @override
   String get fieldNumber => 'Number';
@@ -256,16 +216,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldBase => 'Base';
 
   @override
-  String get fieldCountry => 'Country';
-
-  @override
   String get fieldLength => 'Length';
-
-  @override
-  String get fieldLaps => 'Laps';
-
-  @override
-  String get genericEntityName => 'Profile placeholder';
 
   @override
   String get settingsTitle => 'Settings';
@@ -280,16 +231,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTheme => 'Theme';
 
   @override
-  String get settingsPrivacy => 'Privacy';
-
-  @override
-  String get settingsAcknowledgements => 'Acknowledgements';
-
-  @override
   String get settingsAppInformation => 'App information';
-
-  @override
-  String get settingsVersion => 'Version';
 
   @override
   String get settingsComponentCatalogue => 'Component catalogue';
@@ -314,11 +256,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notFoundGoHome => 'Go to Home';
-
-  @override
-  String homeUpdated(String time) {
-    return 'Last successful check: $time';
-  }
 
   @override
   String get a11yLoading => 'Loading';
@@ -369,9 +306,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get grandPrixErrorTitle => 'Can\'t load this Grand Prix';
 
   @override
-  String get grandPrixResultsAvailable => 'Results are available.';
-
-  @override
   String get eventStateScheduled => 'Scheduled';
 
   @override
@@ -400,11 +334,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get unverifiedDataBanner =>
       'Test data of unverified origin — not live results';
-
-  @override
-  String lastUpdatedLabel(String time) {
-    return 'Last successful check: $time';
-  }
 
   @override
   String get eventStateUnknown => 'Status unknown';
@@ -451,9 +380,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'GridView could not determine the current season. Check your connection and try again.';
 
   @override
-  String get calendarRefreshAction => 'Refresh calendar';
-
-  @override
   String calendarEventSemantics(String name, String round, String status) {
     return '$name, round $round, $status';
   }
@@ -478,17 +404,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get grandPrixResultsErrorTitle => 'Can\'t load results';
 
   @override
-  String grandPrixOpenDriver(String name) {
-    return 'Open driver $name';
-  }
-
-  @override
   String grandPrixOpenConstructor(String name) {
     return 'Open team $name';
   }
-
-  @override
-  String get fieldCircuit => 'Circuit';
 
   @override
   String get fieldLocation => 'Location';
@@ -602,24 +520,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exploreUpdateFailed => 'Update failed';
 
   @override
-  String get exploreCachedNotice => 'Showing saved data';
-
-  @override
-  String exploreOpenDriver(String name) {
-    return 'Open driver $name';
-  }
-
-  @override
-  String exploreOpenTeam(String name) {
-    return 'Open team $name';
-  }
-
-  @override
-  String exploreOpenCircuit(String name) {
-    return 'Open circuit $name';
-  }
-
-  @override
   String get detailNotFoundTitle => 'Not available';
 
   @override
@@ -687,9 +587,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get driverTeamUnavailable => 'Team unavailable';
 
   @override
-  String get driverPortraitPlaceholder => 'Driver portrait unavailable';
-
-  @override
   String get teamLineupSection => 'Drivers';
 
   @override
@@ -714,12 +611,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get teamViewStandings => 'View constructors\' standings';
-
-  @override
-  String get teamLineupUnavailable => 'Line-up unavailable';
-
-  @override
-  String get teamLogoPlaceholder => 'Team logo unavailable';
 
   @override
   String get circuitFactsSection => 'Circuit facts';
@@ -764,9 +655,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String circuitOpenGrandPrix(String name) {
     return 'Open $name';
   }
-
-  @override
-  String get circuitLayoutPlaceholder => 'Circuit layout unavailable';
 
   @override
   String circuitLayoutImage(String circuit) {
@@ -827,9 +715,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get grandPrixNameUnavailable => 'Grand Prix name unavailable';
 
   @override
-  String get homeRefreshAction => 'Refresh Home';
-
-  @override
   String get homeCurrentGrandPrix => 'Current Grand Prix';
 
   @override
@@ -840,42 +725,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeLiveNow => 'Live now';
-
-  @override
-  String get homeStartingSoon => 'Starting soon';
-
-  @override
-  String homeStartsInMinutes(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Starts in $count minutes',
-      one: 'Starts in 1 minute',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String homeStartsInHours(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Starts in $count hours',
-      one: 'Starts in 1 hour',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String homeStartsInDays(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Starts in $count days',
-      one: 'Starts in 1 day',
-    );
-    return '$_temp0';
-  }
 
   @override
   String get homeCurrentSession => 'Current session';
@@ -991,19 +840,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSectionPreferences => 'Preferences';
 
   @override
-  String get settingsSectionDataApp => 'Data and application';
-
-  @override
-  String get settingsSectionPrivacySupport => 'Privacy and support';
-
-  @override
   String get settingsTimeDisplay => 'Time display';
-
-  @override
-  String get settingsDataAndUpdates => 'Data and updates';
-
-  @override
-  String get settingsFeedback => 'Send feedback';
 
   @override
   String get settingsLanguageSystem => 'System default';
@@ -1053,155 +890,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Show the event time and your device time together.';
 
   @override
-  String get settingsDataEnvironment => 'Environment';
-
-  @override
-  String get settingsDataSource => 'Data source';
-
-  @override
-  String get settingsDataSourceRemote => 'GridView service';
-
-  @override
-  String get settingsDataSourceSample => 'Sample data';
-
-  @override
-  String get settingsDataSourceUnavailable => 'Not configured';
-
-  @override
-  String settingsDataSourceFrozen(String date) {
-    return 'Frozen test data captured $date';
-  }
-
-  @override
-  String get settingsDataSourceUnverified => 'Test data of unverified origin';
-
-  @override
-  String get settingsDataApiVersion => 'API version';
-
-  @override
-  String get settingsDataCurrentSeason => 'Current season';
-
-  @override
-  String get settingsDataCurrentSeasonUnresolved => 'Not available yet';
-
-  @override
-  String get settingsDataOfflineExplanation =>
-      'GridView keeps the season on your device, so it opens and works without a connection. New information is downloaded when the app starts and when you refresh.';
-
-  @override
-  String get settingsDataBundledExplanation =>
-      'This build uses data bundled with the app. It does not download updates: nothing new arrives when the app starts or when you refresh.';
-
-  @override
-  String settingsDataFrozenExplanation(String date) {
-    return 'This test build contains a fixed snapshot of data captured $date. It does not update: nothing new is downloaded when the app starts or when you refresh.';
-  }
-
-  @override
-  String get settingsAboutApplication => 'Application';
-
-  @override
-  String get settingsAboutBuild => 'Build';
-
-  @override
   String get settingsAboutUnofficial =>
-      'GridView is an independent application. It is not associated with, endorsed by or affiliated with Formula 1, the FIA or any team.';
-
-  @override
-  String get settingsPrivacyAndLegal => 'Privacy and legal';
-
-  @override
-  String get settingsPrivacyPolicyOpen => 'Read the privacy policy';
+      'GridView is an independent application, not affiliated with Formula 1, the FIA or its teams.';
 
   @override
   String get settingsPrivacyPolicyUnavailable =>
       'No privacy policy is configured in this build.';
 
   @override
-  String get settingsPrivacyCrashReporting => 'Crash reporting';
-
-  @override
-  String get settingsPrivacyPerformance => 'Performance monitoring';
-
-  @override
-  String get settingsPrivacyAdvertising => 'Advertising';
-
-  @override
-  String get settingsPrivacyConfigured => 'Configured';
-
-  @override
-  String get settingsPrivacySessionReporting => 'App reporting this session';
-
-  @override
-  String get settingsPrivacyStarting => 'Starting';
-
-  @override
-  String get settingsPrivacySessionActive => 'Active';
-
-  @override
-  String get settingsPrivacySessionUnconfirmed => 'Not confirmed';
-
-  @override
-  String get settingsPrivacyDiagnosticsNote =>
-      'Diagnostic components are included in every version of the app. In production builds, crash and performance diagnostics are configured and can start collecting as soon as the app opens. The line above describes only whether this app\'s own reporting could be confirmed during this session.';
-
-  @override
-  String get settingsPrivacyDisabled => 'Disabled';
-
-  @override
-  String get settingsAcknowledgementsEmpty => 'No attributions are stored yet.';
-
-  @override
-  String get settingsAcknowledgementsData => 'Data';
-
-  @override
   String get settingsAcknowledgementsMedia => 'Images';
 
   @override
-  String get settingsAcknowledgementsSources => 'Data sources';
-
-  @override
-  String get settingsSourceStatusDormant =>
-      'Not connected yet. GridView does not currently retrieve data from this source automatically.';
-
-  @override
-  String get settingsSourceStatusActive =>
-      'GridView does not retrieve data from this source automatically. Any data from it that GridView shows was captured, reviewed and published by GridView\'s operator, by hand and in batches, so it changes only when a new batch is published and can lag behind the source.';
-
-  @override
-  String get settingsSourceStatusAutomatic =>
-      'GridView\'s service can check this source automatically, on an hourly schedule, and publishes its data only after the data passes GridView\'s checks. While that automatic checking is switched off, GridView\'s operator can publish reviewed batches of it instead. Either way, data from it can lag behind the source, and a published result can later be corrected.';
-
-  @override
-  String settingsSourceStatusFrozen(String date) {
-    return 'This test build contains a fixed snapshot of data from this source, captured $date. It receives no updates.';
-  }
-
-  @override
-  String get settingsSourceModified =>
-      'Where GridView uses data from this source, it transforms, normalizes and combines that data with independently curated information, so what you see is not the original data.';
-
-  @override
-  String settingsSourceLicenseNotice(String source, String license) {
-    return 'Data from $source is licensed under $license.';
-  }
-
-  @override
-  String settingsSourceNotEndorsed(String source) {
-    return '$source has not reviewed or endorsed GridView.';
-  }
-
-  @override
-  String get settingsSourceProject => 'Source project';
-
-  @override
-  String get settingsSourceLicense => 'License';
-
-  @override
   String get settingsSourceTerms => 'Terms of use';
-
-  @override
-  String get settingsSourceNotice => 'Source notice';
 
   @override
   String get settingsSourceCopyright => 'Copyright';
@@ -1214,17 +914,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Data source details could not be loaded.';
 
   @override
-  String get settingsFeedbackUnavailable => 'No contact address is configured.';
-
-  @override
   String get settingsOpenFailed => 'That link could not be opened.';
 
   @override
   String get settingsSaveFailed =>
       'That setting could not be saved. Please try again.';
-
-  @override
-  String get settingsSelected => 'Selected';
 
   @override
   String get mediaCategoryPortrait => 'Portrait';
@@ -1246,4 +940,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mediaCategoryOther => 'Image';
+
+  @override
+  String get settingsWhatsNew => 'What\'s new';
+
+  @override
+  String get settingsPrivacyPolicy => 'Privacy policy';
+
+  @override
+  String get settingsSectionApplication => 'Application';
+
+  @override
+  String get settingsAboutDataSources => 'Data source';
+
+  @override
+  String get whatsNewUpcoming => 'Coming soon';
+
+  @override
+  String get whatsNewDraft => 'Draft, not released yet';
+
+  @override
+  String settingsAboutVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String settingsAboutDataCredit(String source, String license) {
+    return 'Data from $source, adapted by GridView under the $license licence.';
+  }
+
+  @override
+  String settingsAboutDataDisclaimer(String source) {
+    return '$source does not endorse this application or guarantee data uptime, availability or accuracy.';
+  }
 }

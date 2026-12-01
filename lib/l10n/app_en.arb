@@ -40,17 +40,9 @@
       }
     }
   },
-  "seeAll": "See all",
-  "@seeAll": {
-    "description": "Section action that opens the full list."
-  },
   "settingsOpen": "Open settings",
   "@settingsOpen": {
     "description": "Accessibility label for the settings action in the app bar."
-  },
-  "previewDataNotice": "Preview layout. Live data arrives in a later update.",
-  "@previewDataNotice": {
-    "description": "Notice that the screen shows placeholder content."
   },
   "eventStateCompleted": "Completed",
   "@eventStateCompleted": {
@@ -88,10 +80,6 @@
   "@grandPrixTitle": {
     "description": "Grand Prix detail screen title."
   },
-  "grandPrixCircuit": "Circuit",
-  "@grandPrixCircuit": {
-    "description": "Grand Prix detail circuit section title."
-  },
   "grandPrixSessions": "Sessions",
   "@grandPrixSessions": {
     "description": "Grand Prix detail sessions section title."
@@ -123,10 +111,6 @@
   "standingsChampionshipSelector": "Championship",
   "@standingsChampionshipSelector": {
     "description": "Accessibility label for the drivers/constructors championship selector."
-  },
-  "standingsRefreshAction": "Refresh standings",
-  "@standingsRefreshAction": {
-    "description": "Accessibility label for the Standings refresh action."
   },
   "standingsRefreshingLabel": "Refreshing…",
   "@standingsRefreshingLabel": {
@@ -168,9 +152,17 @@
   "@standingsUnrankedPosition": {
     "description": "Displayed instead of a championship position when the standing is unranked. Never a zero."
   },
-  "standingsUnrankedSemantics": "Position unavailable",
-  "@standingsUnrankedSemantics": {
-    "description": "Accessible meaning of an unranked championship position."
+  "standingsColumnPosition": "Pos",
+  "@standingsColumnPosition": {
+    "description": "Short visual heading of the position column in the drivers' classification. Not announced; each row carries its own position semantics."
+  },
+  "standingsColumnDriver": "Driver",
+  "@standingsColumnDriver": {
+    "description": "Visual heading of the driver column in the drivers' classification."
+  },
+  "standingsColumnPoints": "Pts",
+  "@standingsColumnPoints": {
+    "description": "Short visual heading of the points column in the drivers' classification."
   },
   "standingsPositionSemantics": "Position {position}",
   "@standingsPositionSemantics": {
@@ -222,10 +214,6 @@
   "@standingsNameUnavailable": {
     "description": "Fallback shown when a competitor's name is not stored locally. Never replaces identity with an invented name."
   },
-  "standingsValueUnavailable": "Not available",
-  "@standingsValueUnavailable": {
-    "description": "Accessible label for an optional statistic the contract did not supply."
-  },
   "exploreTitle": "Explore",
   "@exploreTitle": {
     "description": "Explore screen title."
@@ -242,57 +230,21 @@
   "@exploreCircuits": {
     "description": "Explore circuits entry / list title."
   },
-  "exploreDriversDescription": "Every driver on the current grid",
-  "@exploreDriversDescription": {
-    "description": "Explore drivers entry-card description."
-  },
-  "exploreTeamsDescription": "Every constructor this season",
-  "@exploreTeamsDescription": {
-    "description": "Explore teams entry-card description."
-  },
-  "exploreCircuitsDescription": "Every circuit on the calendar",
-  "@exploreCircuitsDescription": {
-    "description": "Explore circuits entry-card description."
-  },
   "driverTitle": "Driver",
   "@driverTitle": {
     "description": "Driver detail screen title."
-  },
-  "driverCurrentTeam": "Current team",
-  "@driverCurrentTeam": {
-    "description": "Driver detail current-team section."
-  },
-  "driverSeasonStanding": "Season standing",
-  "@driverSeasonStanding": {
-    "description": "Driver detail season-standing section."
-  },
-  "driverStatistics": "Statistics",
-  "@driverStatistics": {
-    "description": "Driver detail statistics section."
   },
   "constructorTitle": "Team",
   "@constructorTitle": {
     "description": "Constructor (team) detail screen title."
   },
-  "constructorDrivers": "Current drivers",
-  "@constructorDrivers": {
-    "description": "Constructor detail drivers section."
-  },
   "constructorStanding": "Constructor standing",
   "@constructorStanding": {
     "description": "Constructor detail standing section."
   },
-  "constructorInformation": "Team information",
-  "@constructorInformation": {
-    "description": "Constructor detail information section."
-  },
   "circuitTitle": "Circuit",
   "@circuitTitle": {
     "description": "Circuit detail screen title."
-  },
-  "circuitInformation": "Circuit information",
-  "@circuitInformation": {
-    "description": "Circuit detail information section."
   },
   "circuitLayout": "Layout",
   "@circuitLayout": {
@@ -301,10 +253,6 @@
   "circuitRelatedGrandPrix": "This season's Grand Prix",
   "@circuitRelatedGrandPrix": {
     "description": "Circuit detail related-event section."
-  },
-  "fieldIdentifier": "Identifier",
-  "@fieldIdentifier": {
-    "description": "Label for the stable technical id shown on detail screens."
   },
   "fieldNumber": "Number",
   "@fieldNumber": {
@@ -326,21 +274,9 @@
   "@fieldBase": {
     "description": "Constructor base field label."
   },
-  "fieldCountry": "Country",
-  "@fieldCountry": {
-    "description": "Circuit country field label."
-  },
   "fieldLength": "Length",
   "@fieldLength": {
     "description": "Circuit length field label."
-  },
-  "fieldLaps": "Laps",
-  "@fieldLaps": {
-    "description": "Circuit laps field label."
-  },
-  "genericEntityName": "Profile placeholder",
-  "@genericEntityName": {
-    "description": "Fallback display name for an entity that is not in the placeholder catalogue."
   },
   "settingsTitle": "Settings",
   "@settingsTitle": {
@@ -358,21 +294,9 @@
   "@settingsTheme": {
     "description": "Theme setting label."
   },
-  "settingsPrivacy": "Privacy",
-  "@settingsPrivacy": {
-    "description": "Privacy setting label."
-  },
-  "settingsAcknowledgements": "Acknowledgements",
-  "@settingsAcknowledgements": {
-    "description": "Acknowledgements setting label."
-  },
   "settingsAppInformation": "App information",
   "@settingsAppInformation": {
     "description": "App information setting label."
-  },
-  "settingsVersion": "Version",
-  "@settingsVersion": {
-    "description": "Version field label."
   },
   "settingsComponentCatalogue": "Component catalogue",
   "@settingsComponentCatalogue": {
@@ -401,16 +325,6 @@
   "notFoundGoHome": "Go to Home",
   "@notFoundGoHome": {
     "description": "Recovery action returning to Home."
-  },
-  "homeUpdated": "Last successful check: {time}",
-  "@homeUpdated": {
-    "description": "Freshness caption: when this device last checked the content with the server successfully (a 200 or a 304). Not when the content was published or last changed.",
-    "placeholders": {
-      "time": {
-        "type": "String",
-        "example": "12:00"
-      }
-    }
   },
   "a11yLoading": "Loading",
   "@a11yLoading": {
@@ -472,10 +386,6 @@
   "@grandPrixErrorTitle": {
     "description": "Title for the Grand Prix detail error state."
   },
-  "grandPrixResultsAvailable": "Results are available.",
-  "@grandPrixResultsAvailable": {
-    "description": "Shown when a Grand Prix has classified results."
-  },
   "eventStateScheduled": "Scheduled",
   "@eventStateScheduled": {
     "description": "Status for a scheduled Grand Prix."
@@ -517,16 +427,6 @@
   "unverifiedDataBanner": "Test data of unverified origin — not live results",
   "@unverifiedDataBanner": {
     "description": "Banner shown in a fixture build whose bundled data could not be identified as sample or captured data."
-  },
-  "lastUpdatedLabel": "Last successful check: {time}",
-  "@lastUpdatedLabel": {
-    "description": "Caption: when this device last checked the resource with the server successfully (a 200 or a 304). Not when the content was published or last changed.",
-    "placeholders": {
-      "time": {
-        "type": "String",
-        "example": "12:00"
-      }
-    }
   },
   "eventStateUnknown": "Status unknown",
   "@eventStateUnknown": {
@@ -584,10 +484,6 @@
   "@calendarSeasonUnavailableMessage": {
     "description": "Message shown when no current season could be resolved locally."
   },
-  "calendarRefreshAction": "Refresh calendar",
-  "@calendarRefreshAction": {
-    "description": "Accessibility label for the Calendar refresh action."
-  },
   "calendarEventSemantics": "{name}, round {round}, {status}",
   "@calendarEventSemantics": {
     "description": "Accessibility label for a calendar event card.",
@@ -630,16 +526,6 @@
   "@grandPrixResultsErrorTitle": {
     "description": "Title for a recoverable result-section error."
   },
-  "grandPrixOpenDriver": "Open driver {name}",
-  "@grandPrixOpenDriver": {
-    "description": "Accessibility label for navigating from a result row to a driver.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Max Verstappen"
-      }
-    }
-  },
   "grandPrixOpenConstructor": "Open team {name}",
   "@grandPrixOpenConstructor": {
     "description": "Accessibility label for navigating from a result row to a constructor.",
@@ -649,10 +535,6 @@
         "example": "Red Bull"
       }
     }
-  },
-  "fieldCircuit": "Circuit",
-  "@fieldCircuit": {
-    "description": "Circuit field label on the Grand Prix detail."
   },
   "fieldLocation": "Location",
   "@fieldLocation": {
@@ -792,40 +674,6 @@
   "@exploreUpdateFailed": {
     "description": "Non-blocking notice shown with cached cards when a refresh of this collection failed. Deliberately does not claim the device is offline."
   },
-  "exploreCachedNotice": "Showing saved data",
-  "@exploreCachedNotice": {
-    "description": "Notice shown when a collection is rendered from the local database and may be out of date."
-  },
-  "exploreOpenDriver": "Open driver {name}",
-  "@exploreOpenDriver": {
-    "description": "Accessibility label for opening a driver from the Explore drivers list.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Max Verstappen"
-      }
-    }
-  },
-  "exploreOpenTeam": "Open team {name}",
-  "@exploreOpenTeam": {
-    "description": "Accessibility label for opening a team from the Explore teams list.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Oracle Red Bull Racing"
-      }
-    }
-  },
-  "exploreOpenCircuit": "Open circuit {name}",
-  "@exploreOpenCircuit": {
-    "description": "Accessibility label for opening a circuit from the Explore circuits list.",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "example": "Circuit de Monaco"
-      }
-    }
-  },
   "detailNotFoundTitle": "Not available",
   "@detailNotFoundTitle": {
     "description": "Title shown when an entity detail resource definitively reports the entity does not exist."
@@ -916,10 +764,6 @@
   "@driverTeamUnavailable": {
     "description": "Shown when no authoritative team can be resolved for a driver's participation. Never an identifier."
   },
-  "driverPortraitPlaceholder": "Driver portrait unavailable",
-  "@driverPortraitPlaceholder": {
-    "description": "Semantic label for the driver portrait placeholder. Phase 7C downloads no media."
-  },
   "teamLineupSection": "Drivers",
   "@teamLineupSection": {
     "description": "Section title for a team's season line-up."
@@ -957,14 +801,6 @@
   "teamViewStandings": "View constructors' standings",
   "@teamViewStandings": {
     "description": "Action opening the constructors' championship table for the selected season."
-  },
-  "teamLineupUnavailable": "Line-up unavailable",
-  "@teamLineupUnavailable": {
-    "description": "Shown when a team's season line-up cannot be derived from local participation data."
-  },
-  "teamLogoPlaceholder": "Team logo unavailable",
-  "@teamLogoPlaceholder": {
-    "description": "Semantic label for the team logo placeholder. Phase 7C downloads no media."
   },
   "circuitFactsSection": "Circuit facts",
   "@circuitFactsSection": {
@@ -1027,10 +863,6 @@
         "example": "Monaco Grand Prix"
       }
     }
-  },
-  "circuitLayoutPlaceholder": "Circuit layout unavailable",
-  "@circuitLayoutPlaceholder": {
-    "description": "Semantic label for the circuit layout placeholder when no layout media is available."
   },
   "circuitLayoutImage": "Track layout of {circuit}",
   "@circuitLayoutImage": {
@@ -1130,10 +962,6 @@
   "@grandPrixNameUnavailable": {
     "description": "Shown in place of a Grand Prix name when the event's name has not synchronised yet. Never a name derived from the stable identifier."
   },
-  "homeRefreshAction": "Refresh Home",
-  "@homeRefreshAction": {
-    "description": "App-bar action that refreshes the Home dashboard."
-  },
   "homeCurrentGrandPrix": "Current Grand Prix",
   "@homeCurrentGrandPrix": {
     "description": "Hero section title while the featured event's weekend is under way."
@@ -1149,40 +977,6 @@
   "homeLiveNow": "Live now",
   "@homeLiveNow": {
     "description": "Relative-timing label for a session that is authoritatively live."
-  },
-  "homeStartingSoon": "Starting soon",
-  "@homeStartingSoon": {
-    "description": "Relative-timing label for a session starting within the next minute."
-  },
-  "homeStartsInMinutes": "{count, plural, =1{Starts in 1 minute} other{Starts in {count} minutes}}",
-  "@homeStartsInMinutes": {
-    "description": "Relative-timing label, less than an hour away.",
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "example": "45"
-      }
-    }
-  },
-  "homeStartsInHours": "{count, plural, =1{Starts in 1 hour} other{Starts in {count} hours}}",
-  "@homeStartsInHours": {
-    "description": "Relative-timing label, less than a day away.",
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "example": "6"
-      }
-    }
-  },
-  "homeStartsInDays": "{count, plural, =1{Starts in 1 day} other{Starts in {count} days}}",
-  "@homeStartsInDays": {
-    "description": "Relative-timing label, a day or more away.",
-    "placeholders": {
-      "count": {
-        "type": "int",
-        "example": "12"
-      }
-    }
   },
   "homeCurrentSession": "Current session",
   "@homeCurrentSession": {
@@ -1338,25 +1132,9 @@
   "@settingsSectionPreferences": {
     "description": "Settings section for user preferences."
   },
-  "settingsSectionDataApp": "Data and application",
-  "@settingsSectionDataApp": {
-    "description": "Settings section for data and application information."
-  },
-  "settingsSectionPrivacySupport": "Privacy and support",
-  "@settingsSectionPrivacySupport": {
-    "description": "Settings section for privacy and support."
-  },
   "settingsTimeDisplay": "Time display",
   "@settingsTimeDisplay": {
     "description": "Time-display setting label."
-  },
-  "settingsDataAndUpdates": "Data and updates",
-  "@settingsDataAndUpdates": {
-    "description": "Entry to the data-source and update information screen."
-  },
-  "settingsFeedback": "Send feedback",
-  "@settingsFeedback": {
-    "description": "Entry that opens the configured contact address."
   },
   "settingsLanguageSystem": "System default",
   "@settingsLanguageSystem": {
@@ -1414,215 +1192,21 @@
   "@settingsTimeBothDescription": {
     "description": "Explains the both option."
   },
-  "settingsDataEnvironment": "Environment",
-  "@settingsDataEnvironment": {
-    "description": "Label for the build environment."
-  },
-  "settingsDataSource": "Data source",
-  "@settingsDataSource": {
-    "description": "Label for the active data source."
-  },
-  "settingsDataSourceRemote": "GridView service",
-  "@settingsDataSourceRemote": {
-    "description": "The app is reading the real GridView service."
-  },
-  "settingsDataSourceSample": "Sample data",
-  "@settingsDataSourceSample": {
-    "description": "The app is reading bundled sample data."
-  },
-  "settingsDataSourceUnavailable": "Not configured",
-  "@settingsDataSourceUnavailable": {
-    "description": "The data source is not configured in this build."
-  },
-  "settingsDataSourceFrozen": "Frozen test data captured {date}",
-  "@settingsDataSourceFrozen": {
-    "description": "The app is reading a bundled frozen snapshot of captured data, fixed at the capture date.",
-    "placeholders": {
-      "date": {
-        "type": "String",
-        "example": "2026-10-08"
-      }
-    }
-  },
-  "settingsDataSourceUnverified": "Test data of unverified origin",
-  "@settingsDataSourceUnverified": {
-    "description": "The app is reading bundled test data whose origin could not be identified."
-  },
-  "settingsDataApiVersion": "API version",
-  "@settingsDataApiVersion": {
-    "description": "Label for the API version."
-  },
-  "settingsDataCurrentSeason": "Current season",
-  "@settingsDataCurrentSeason": {
-    "description": "Label for the locally resolved season."
-  },
-  "settingsDataCurrentSeasonUnresolved": "Not available yet",
-  "@settingsDataCurrentSeasonUnresolved": {
-    "description": "Shown when no season has been stored locally yet."
-  },
-  "settingsDataOfflineExplanation": "GridView keeps the season on your device, so it opens and works without a connection. New information is downloaded when the app starts and when you refresh.",
-  "@settingsDataOfflineExplanation": {
-    "description": "Explains the offline-first behaviour of a build that reads the GridView service (DATA_SOURCE=remote)."
-  },
-  "settingsDataBundledExplanation": "This build uses data bundled with the app. It does not download updates: nothing new arrives when the app starts or when you refresh.",
-  "@settingsDataBundledExplanation": {
-    "description": "Replaces the offline explanation in a build that serves bundled fixture data (DATA_SOURCE=fixture) that is not a dated frozen capture: sample, synthetic or unverified data. Must not promise downloads or updates, and must not call the data captured."
-  },
-  "settingsDataFrozenExplanation": "This test build contains a fixed snapshot of data captured {date}. It does not update: nothing new is downloaded when the app starts or when you refresh.",
-  "@settingsDataFrozenExplanation": {
-    "description": "Replaces the offline explanation in a test-only build that bundles a frozen snapshot of captured data. Must not promise downloads or updates.",
-    "placeholders": {
-      "date": {
-        "type": "String",
-        "example": "2026-10-07"
-      }
-    }
-  },
-  "settingsAboutApplication": "Application",
-  "@settingsAboutApplication": {
-    "description": "Label for the application name."
-  },
-  "settingsAboutBuild": "Build",
-  "@settingsAboutBuild": {
-    "description": "Label for the build number."
-  },
-  "settingsAboutUnofficial": "GridView is an independent application. It is not associated with, endorsed by or affiliated with Formula 1, the FIA or any team.",
+  "settingsAboutUnofficial": "GridView is an independent application, not affiliated with Formula 1, the FIA or its teams.",
   "@settingsAboutUnofficial": {
     "description": "Mandatory unofficial-application disclosure."
-  },
-  "settingsPrivacyAndLegal": "Privacy and legal",
-  "@settingsPrivacyAndLegal": {
-    "description": "Entry to the privacy and legal screen."
-  },
-  "settingsPrivacyPolicyOpen": "Read the privacy policy",
-  "@settingsPrivacyPolicyOpen": {
-    "description": "Action that opens the configured privacy policy."
   },
   "settingsPrivacyPolicyUnavailable": "No privacy policy is configured in this build.",
   "@settingsPrivacyPolicyUnavailable": {
     "description": "Shown when no privacy policy URL is configured."
   },
-  "settingsPrivacyCrashReporting": "Crash reporting",
-  "@settingsPrivacyCrashReporting": {
-    "description": "Label for the crash-reporting status."
-  },
-  "settingsPrivacyPerformance": "Performance monitoring",
-  "@settingsPrivacyPerformance": {
-    "description": "Label for the performance-monitoring status."
-  },
-  "settingsPrivacyAdvertising": "Advertising",
-  "@settingsPrivacyAdvertising": {
-    "description": "Label for the advertising status."
-  },
-  "settingsPrivacyConfigured": "Configured",
-  "@settingsPrivacyConfigured": {
-    "description": "The build is configured to collect this kind of diagnostics."
-  },
-  "settingsPrivacySessionReporting": "App reporting this session",
-  "@settingsPrivacySessionReporting": {
-    "description": "Label for whether the app's own reporting started during this run."
-  },
-  "settingsPrivacyStarting": "Starting",
-  "@settingsPrivacyStarting": {
-    "description": "The app's reporting for this session is still starting up."
-  },
-  "settingsPrivacySessionActive": "Active",
-  "@settingsPrivacySessionActive": {
-    "description": "The app's reporting started successfully during this session."
-  },
-  "settingsPrivacySessionUnconfirmed": "Not confirmed",
-  "@settingsPrivacySessionUnconfirmed": {
-    "description": "The app's own reporting could not be confirmed this session. Deliberately not 'disabled': it is not evidence that diagnostics collection is off."
-  },
-  "settingsPrivacyDiagnosticsNote": "Diagnostic components are included in every version of the app. In production builds, crash and performance diagnostics are configured and can start collecting as soon as the app opens. The line above describes only whether this app's own reporting could be confirmed during this session.",
-  "@settingsPrivacyDiagnosticsNote": {
-    "description": "Explains that diagnostics ship in all builds, that production builds are configured to collect, and that the session line is only about the app's own reporting."
-  },
-  "settingsPrivacyDisabled": "Disabled",
-  "@settingsPrivacyDisabled": {
-    "description": "A platform service is disabled."
-  },
-  "settingsAcknowledgementsEmpty": "No attributions are stored yet.",
-  "@settingsAcknowledgementsEmpty": {
-    "description": "Empty state for the acknowledgements screen."
-  },
-  "settingsAcknowledgementsData": "Data",
-  "@settingsAcknowledgementsData": {
-    "description": "Section header for the data-source acknowledgement."
-  },
   "settingsAcknowledgementsMedia": "Images",
   "@settingsAcknowledgementsMedia": {
     "description": "Section header for media attributions."
   },
-  "settingsAcknowledgementsSources": "Data sources",
-  "@settingsAcknowledgementsSources": {
-    "description": "Section header for the third-party data-source attributions."
-  },
-  "settingsSourceStatusDormant": "Not connected yet. GridView does not currently retrieve data from this source automatically.",
-  "@settingsSourceStatusDormant": {
-    "description": "Status of a credited data source that GridView does not retrieve data from yet. Must not claim that data from it is being served."
-  },
-  "settingsSourceStatusActive": "GridView does not retrieve data from this source automatically. Any data from it that GridView shows was captured, reviewed and published by GridView's operator, by hand and in batches, so it changes only when a new batch is published and can lag behind the source.",
-  "@settingsSourceStatusActive": {
-    "description": "Status of a credited data source whose data GridView publishes only through operator-run, reviewed batches. Must stay true before the first batch is published (it must not claim that data from the source is being shown) and must not imply automatic or live retrieval."
-  },
-  "settingsSourceStatusAutomatic": "GridView's service can check this source automatically, on an hourly schedule, and publishes its data only after the data passes GridView's checks. While that automatic checking is switched off, GridView's operator can publish reviewed batches of it instead. Either way, data from it can lag behind the source, and a published result can later be corrected.",
-  "@settingsSourceStatusAutomatic": {
-    "description": "Status of a credited data source whose data GridView's service can retrieve automatically on a schedule, or, while that is switched off, publish in operator-run batches; the two never run at once, because a Worker that checks automatically refuses batches. Stated as a capability: an environment may not run the schedule yet. Must stay true before anything from the source is published (it must not claim that data from the source is being shown), and must not claim live or real-time data."
-  },
-  "settingsSourceStatusFrozen": "This test build contains a fixed snapshot of data from this source, captured {date}. It receives no updates.",
-  "@settingsSourceStatusFrozen": {
-    "description": "Status of a credited data source in a test-only build that bundles a frozen snapshot of its data. Must not claim live retrieval.",
-    "placeholders": {
-      "date": {
-        "type": "String",
-        "example": "2026-10-08"
-      }
-    }
-  },
-  "settingsSourceModified": "Where GridView uses data from this source, it transforms, normalizes and combines that data with independently curated information, so what you see is not the original data.",
-  "@settingsSourceModified": {
-    "description": "Licence modification notice (CC BY-NC-SA 4.0 indicate-changes duty) for a credited data source."
-  },
-  "settingsSourceLicenseNotice": "Data from {source} is licensed under {license}.",
-  "@settingsSourceLicenseNotice": {
-    "description": "Licence notice for a credited data source. Source and licence names are shown as published.",
-    "placeholders": {
-      "source": {
-        "type": "String",
-        "example": "Jolpica F1"
-      },
-      "license": {
-        "type": "String",
-        "example": "CC BY-NC-SA 4.0"
-      }
-    }
-  },
-  "settingsSourceNotEndorsed": "{source} has not reviewed or endorsed GridView.",
-  "@settingsSourceNotEndorsed": {
-    "description": "Non-endorsement notice for a credited data source.",
-    "placeholders": {
-      "source": {
-        "type": "String",
-        "example": "Jolpica F1"
-      }
-    }
-  },
-  "settingsSourceProject": "Source project",
-  "@settingsSourceProject": {
-    "description": "Link row that opens a data source's project page."
-  },
-  "settingsSourceLicense": "License",
-  "@settingsSourceLicense": {
-    "description": "Link row that opens a data source's licence."
-  },
   "settingsSourceTerms": "Terms of use",
   "@settingsSourceTerms": {
     "description": "Link row that opens a data source's published terms of use."
-  },
-  "settingsSourceNotice": "Source notice",
-  "@settingsSourceNotice": {
-    "description": "Label for a warranty-disclaimer notice supplied by a data source, shown as published."
   },
   "settingsSourceCopyright": "Copyright",
   "@settingsSourceCopyright": {
@@ -1636,10 +1220,6 @@
   "@settingsSourcesUnavailable": {
     "description": "Shown if the bundled data-source attribution record cannot be read."
   },
-  "settingsFeedbackUnavailable": "No contact address is configured.",
-  "@settingsFeedbackUnavailable": {
-    "description": "Shown when no feedback contact is configured."
-  },
   "settingsOpenFailed": "That link could not be opened.",
   "@settingsOpenFailed": {
     "description": "Non-fatal failure when an external link cannot be opened."
@@ -1647,10 +1227,6 @@
   "settingsSaveFailed": "That setting could not be saved. Please try again.",
   "@settingsSaveFailed": {
     "description": "Non-fatal failure when a preference write fails."
-  },
-  "settingsSelected": "Selected",
-  "@settingsSelected": {
-    "description": "Accessibility state for the chosen option in a settings list."
   },
   "mediaCategoryPortrait": "Portrait",
   "@mediaCategoryPortrait": {
@@ -1679,5 +1255,59 @@
   "mediaCategoryOther": "Image",
   "@mediaCategoryOther": {
     "description": "Media category used when the contract supplies an unrecognised category."
+  },
+  "settingsWhatsNew": "What's new",
+  "@settingsWhatsNew": {
+    "description": "Settings row that opens the release history and title of that screen."
+  },
+  "settingsPrivacyPolicy": "Privacy policy",
+  "@settingsPrivacyPolicy": {
+    "description": "Settings row that opens the hosted privacy policy in the browser."
+  },
+  "settingsSectionApplication": "Application",
+  "@settingsSectionApplication": {
+    "description": "Settings section for application information."
+  },
+  "settingsAboutDataSources": "Data source",
+  "@settingsAboutDataSources": {
+    "description": "Section header for data-source attribution in App information."
+  },
+  "whatsNewUpcoming": "Coming soon",
+  "@whatsNewUpcoming": {
+    "description": "Heading of an unreleased What's new draft."
+  },
+  "whatsNewDraft": "Draft, not released yet",
+  "@whatsNewDraft": {
+    "description": "Caption of an unreleased What's new draft (non-production builds only)."
+  },
+  "settingsAboutVersion": "Version {version}",
+  "@settingsAboutVersion": {
+    "description": "The installed application version, under the application name.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAboutDataCredit": "Data from {source}, adapted by GridView under the {license} licence.",
+  "@settingsAboutDataCredit": {
+    "description": "Attribution and adaptation notice for a credited data source. {source} and {license} are shown as published and become links to the source project and the licence; they are never translated.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "license": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAboutDataDisclaimer": "{source} does not endorse this application or guarantee data uptime, availability or accuracy.",
+  "@settingsAboutDataDisclaimer": {
+    "description": "Localized rendering of the source's non-endorsement and warranty disclaimer. The licensor's original English notice stays in the attribution record.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
   }
 }

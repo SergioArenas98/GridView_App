@@ -65,6 +65,7 @@ class ConstructorStandingEntry {
     required this.standing,
     required this.orderIndex,
     this.seasonName,
+    this.seasonShortName,
     this.stableName,
     this.teamColor,
   });
@@ -78,6 +79,9 @@ class ConstructorStandingEntry {
   /// stored.
   final String? seasonName;
 
+  /// The season entry's canonical short name ("McLaren"), when stored.
+  final String? seasonShortName;
+
   /// The stable constructor identity's name, when the identity row is present.
   final String? stableName;
 
@@ -87,6 +91,10 @@ class ConstructorStandingEntry {
   /// Season branding first, then the stable identity. Never the identifier: a
   /// display name is presentation, never identity.
   String? get displayName => seasonName ?? stableName;
+
+  /// The compact name for dense tables: the season's canonical short name,
+  /// then [displayName].
+  String? get shortDisplayName => seasonShortName ?? displayName;
 
   int get season => standing.season;
   String get constructorId => standing.constructorId;

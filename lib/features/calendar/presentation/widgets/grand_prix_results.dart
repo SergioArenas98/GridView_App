@@ -1,17 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/router/entity_navigation.dart';
 import '../../../../app/router/route_paths.dart';
+import '../../../../core/media/media_image_loader.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../home/domain/home_race_winner.dart';
 import '../../../shared/domain/entities/enums.dart';
 import '../../../shared/domain/entities/race_result.dart';
+import '../../../shared/domain/entities/season_media.dart';
+import '../../../shared/domain/media/media_presentation.dart';
+import '../../../shared/domain/media/media_variant_selector.dart';
 import '../../../shared/presentation/domain_status.dart';
 import '../../../shared/presentation/primer_status_kinds.dart';
 import '../../../shared/presentation/result_formatting.dart';
+import '../../../shared/presentation/season_media_art.dart';
+import '../../../shared/presentation/widgets/portrait_tile.dart';
 import '../../../shared/presentation/widgets/primer_detail_notices.dart';
+import '../../../standings/presentation/standings_screen.dart'
+    show DriverStandingPortraitKey, driverStandingsPortraitsProvider;
 import '../../application/grand_prix_results_state.dart';
 
 /// The result area of Grand Prix Detail (`gpd.css` `.sec` + `.cls`, R01–R15;
@@ -180,7 +189,6 @@ class _ResultSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    final bool dark = roles.brightness == Brightness.dark;
     const BorderRadius radius = BorderRadius.all(
       Radius.circular(GvPrimerLayout.radiusMd),
     );
@@ -192,10 +200,7 @@ class _ResultSurface extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: radius,
-        child: ColoredBox(
-          color: dark ? const Color(0xFF161F2D) : const Color(0xFFF7F9FC),
-          child: child,
-        ),
+        child: ColoredBox(color: GvAppSurfaces.panel(roles), child: child),
       ),
     );
   }
@@ -246,7 +251,7 @@ class _ResultsSkeleton extends StatelessWidget {
 /// resolved driver name. Never for a sprint (GPD-02), a tied or unresolved
 /// P1. Its row gets the gradient cell and the "Winner" kicker, and its label
 /// ends with ", Winner".
-class GrandPrixClassificationSection extends StatelessWidget {
+class GrandPrixClassificationSection extends ConsumerWidget {
   const GrandPrixClassificationSection({
     super.key,
     required this.document,
@@ -257,11 +262,19 @@ class GrandPrixClassificationSection extends StatelessWidget {
   final List<DetailNoticeSpec> notices;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ResultFormatter formatter = ResultFormatter(
       Localizations.localeOf(context).languageCode,
     );
+    // Season-correct portraits: the review override first, then the season
+    // media catalog (ADR 0032 D8); null leaves the initials.
+    final SeasonMediaCatalog? catalog = watchSeasonMediaCatalog(
+      ref,
+      document.season,
+    );
+    final Map<DriverStandingPortraitKey, MediaImageRequest> overrides = ref
+        .watch(driverStandingsPortraitsProvider);
     final HomeRaceWinner? winner = resolveHomeRaceWinner(document);
     final RaceResultEntry? winnerEntry = winner == null ? null : _winnerEntry();
     final String pointsUnit = _pointsUnit(l10n);
@@ -280,9 +293,7 @@ class GrandPrixClassificationSection extends StatelessWidget {
           children: <Widget>[
             DecoratedBox(
               decoration: BoxDecoration(
-                color: roles.brightness == Brightness.dark
-                    ? const Color(0xFF202A38)
-                    : const Color(0xFFEAF0F6),
+                color: GvAppSurfaces.panelHead(roles),
                 border: Border(bottom: BorderSide(color: roles.line.subtle)),
               ),
               child: Padding(
@@ -321,6 +332,8 @@ class GrandPrixClassificationSection extends StatelessWidget {
                 pointsUnit: pointsUnit,
                 winner: identical(entries[i], winnerEntry),
                 dividerAbove: i > 0,
+                catalog: catalog,
+                overrides: overrides,
               ),
           ],
         ),
@@ -360,6 +373,8 @@ class GrandPrixClassificationSection extends StatelessWidget {
     required String pointsUnit,
     required bool winner,
     required bool dividerAbove,
+    required SeasonMediaCatalog? catalog,
+    required Map<DriverStandingPortraitKey, MediaImageRequest> overrides,
   }) {
     final String? resolvedDriver = entry.driverName;
     final String? resolvedTeam = entry.constructorName;
@@ -374,8 +389,24 @@ class GrandPrixClassificationSection extends StatelessWidget {
         entry.fastestLap == true ||
         (fastestLapDriver != null && fastestLapDriver == entry.driverId);
     final String winnerLabel = l10n.homeWinnerLabel;
+    final Color? teamColor = GvTeamAccent.parse(entry.constructorColor);
+    final GvPortraitResolver? portrait = _portraitResolver(
+      context,
+      catalog: catalog,
+      overrides: overrides,
+      entry: entry,
+    );
 
     return GvPrimerResultRow(
+      teamColor: teamColor,
+      portrait: PortraitTile(
+        // An unresolved name has no initials to show.
+        name: resolvedDriver ?? '',
+        tint: portraitTint(context.gvPrimer, teamColor),
+        portrait: portrait,
+        width: 38,
+        height: 46,
+      ),
       key: ValueKey<String>('result-${document.id}-${entry.driverId}'),
       position: entry.position?.toString() ?? '—',
       driverName: driverName,
@@ -421,6 +452,36 @@ class GrandPrixClassificationSection extends StatelessWidget {
         season: document.season,
       ),
     );
+  }
+
+  /// The portrait of [entry]'s exact (season, driver, team), resolved at the
+  /// width its tile needs; `null` when none exists.
+  GvPortraitResolver? _portraitResolver(
+    BuildContext context, {
+    required SeasonMediaCatalog? catalog,
+    required Map<DriverStandingPortraitKey, MediaImageRequest> overrides,
+    required RaceResultEntry entry,
+  }) {
+    final MediaImageRequest? override =
+        overrides[(
+          season: document.season,
+          driverId: entry.driverId,
+          constructorId: entry.constructorId,
+        )];
+    final MediaPresentation? asset = catalogDriverPortrait(
+      catalog,
+      driverId: entry.driverId,
+      constructorId: entry.constructorId,
+    );
+    if (override == null && asset == null) return null;
+    return (double width) =>
+        override ??
+        seasonArtRequest(
+          context,
+          asset,
+          role: MediaDisplayRole.card,
+          logicalWidth: width,
+        );
   }
 
   /// Elapsed time when the entry has one, else the gap to the leader, else

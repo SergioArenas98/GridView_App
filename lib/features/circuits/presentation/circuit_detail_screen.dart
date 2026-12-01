@@ -10,7 +10,6 @@ import '../../../core/widgets/widgets.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../calendar/presentation/calendar_screen.dart'
     show calendarCircuitArtProvider;
-import '../../home/presentation/widgets/home_card_style.dart' show homeDarkPage;
 import '../../shared/application/entity_detail_scope.dart';
 import '../../shared/application/entity_detail_state.dart';
 import '../../shared/domain/entities/circuit.dart';
@@ -83,9 +82,7 @@ class CircuitDetailScreen extends ConsumerWidget {
         ref.read(circuitDetailControllerProvider(scope).notifier).retry();
 
     return Scaffold(
-      backgroundColor: Theme.of(context).brightness == Brightness.dark
-          ? homeDarkPage
-          : context.gvPrimer.surface.page,
+      backgroundColor: GvAppSurfaces.page(context.gvPrimer),
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -190,6 +187,10 @@ class _CircuitBody extends ConsumerWidget {
             profile.circuit.country,
           ], separator: ', '),
           layoutLabel: l10n.circuitLayoutImage(profile.circuit.name),
+          // A season-matched layout is season context, captioned as such.
+          layoutCaption: reviewLayout != null || catalogLayout != null
+              ? l10n.seasonLabel('${ready.season}')
+              : null,
           layout: (BuildContext context, double width) =>
               reviewLayout ??
               seasonArtRequest(

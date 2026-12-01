@@ -3,6 +3,8 @@ export 'gv_app_bar.dart';
 export 'gv_buttons.dart';
 export 'gv_cards.dart';
 export 'gv_image_placeholder.dart';
+export 'gv_nav_palette.dart';
+export 'gv_portrait_frame.dart';
 export 'gv_primer_actions.dart';
 export 'gv_primer_bottom_nav.dart';
 export 'gv_primer_facts.dart';

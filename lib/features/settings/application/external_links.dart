@@ -96,39 +96,29 @@ class RecordingExternalLinkLauncher implements ExternalLinkLauncher {
 
 /// The public, build-time external configuration.
 ///
-/// Both values are public product configuration — a published policy URL and a
-/// published support address — never secrets. An absent or malformed value
-/// simply means the corresponding action is not offered.
+/// The privacy policy URL is public product configuration, never a secret. An
+/// absent or malformed value simply means the action is not offered.
 class ExternalLinkConfig {
-  const ExternalLinkConfig({this.privacyPolicy, this.supportContact});
+  const ExternalLinkConfig({this.privacyPolicy});
 
   /// Reads the compile-time configuration.
   ///
-  /// The support contact defaults to the address already published in the
-  /// application's privacy policy, so the action is never a dead end in a normal
-  /// build; the privacy policy URL has no default, because inventing one would
-  /// be a false claim that a policy is hosted.
+  /// The privacy policy URL has no default, because inventing one would be a
+  /// false claim that a policy is hosted.
   factory ExternalLinkConfig.fromEnvironment() {
     return ExternalLinkConfig(
       privacyPolicy: ExternalLink.parse(
         const String.fromEnvironment('PRIVACY_POLICY_URL'),
       ),
-      supportContact: ExternalLink.parse(
-        const String.fromEnvironment(
-          'SUPPORT_CONTACT',
-          defaultValue: 'gridviewapp1@gmail.com',
-        ),
-      ),
     );
   }
 
   final ExternalLink? privacyPolicy;
-  final ExternalLink? supportContact;
 }
 
 /// Whether an *absent* external configuration may be explained to the reader.
 ///
-/// Outside production a missing policy URL or contact address is useful
+/// Outside production a missing policy URL is useful
 /// information for whoever is building the app, so a localized, non-technical
 /// status is shown — never a build-define key or an internal configuration name.
 ///

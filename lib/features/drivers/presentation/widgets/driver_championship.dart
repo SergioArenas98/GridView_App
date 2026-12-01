@@ -61,6 +61,8 @@ class DriverChampionship extends StatelessWidget {
                   stats: stats,
                   style: GvPrimerStatStripStyle.driver,
                   fitContent: true,
+                  // Positions 1-22 keep the seam and points in one place.
+                  leadFigureSample: '88',
                 ),
               ),
               if (more.isNotEmpty) _InlineStats(stats: more),

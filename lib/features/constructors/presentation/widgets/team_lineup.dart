@@ -4,6 +4,7 @@ import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../home/presentation/widgets/home_card_style.dart'
     show HomeChevron, homePanelColor, homePanelDecoration;
+import '../../../shared/presentation/widgets/portrait_tile.dart';
 
 /// One line-up row's presentation data: a participation span, already
 /// formatted. Every optional part is omitted when absent, never invented.
@@ -18,6 +19,7 @@ class TeamLineupEntry {
     this.number,
     this.code,
     this.span,
+    this.portrait,
   });
 
   /// The participation entry: unique within the line-up, so it keys the row.
@@ -35,6 +37,10 @@ class TeamLineupEntry {
 
   /// The formatted participation span ("Until round 6" or "From season start").
   final String? span;
+
+  /// The season- and team-matched portrait, when the season catalog (or a
+  /// review override) has one. Decorative: the name is the row's label.
+  final GvPortraitResolver? portrait;
 
   bool get hasFigure => number != null || code != null;
 }
@@ -83,6 +89,11 @@ class TeamLineup extends StatelessWidget {
               narrowEm,
             );
         final bool hasFigures = entries.any((TeamLineupEntry e) => e.hasFigure);
+        // One decision for the list: a portrait column on every row when any
+        // driver has a season portrait (initials hold the others' place).
+        final bool hasPortraits = entries.any(
+          (TeamLineupEntry e) => e.portrait != null,
+        );
         return Column(
           key: const ValueKey<String>('team-lineup'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -95,6 +106,7 @@ class TeamLineup extends StatelessWidget {
                 terms: terms,
                 teamColor: teamColor,
                 figureColumn: hasFigures,
+                portraitColumn: hasPortraits,
                 narrow: narrow,
               ),
           ],
@@ -119,6 +131,7 @@ class TeamLineupRow extends StatelessWidget {
     required this.terms,
     this.teamColor,
     this.figureColumn = true,
+    this.portraitColumn = false,
     this.narrow = false,
   });
 
@@ -128,6 +141,13 @@ class TeamLineupRow extends StatelessWidget {
 
   /// Whether the list has a figure column and a seam (not `.lu--plain`).
   final bool figureColumn;
+
+  /// Whether the list has a head-and-shoulders portrait column.
+  final bool portraitColumn;
+
+  /// The portrait tile: inside the 48dp content height of a row.
+  static const double portraitWidth = 40;
+  static const double portraitHeight = 46;
 
   /// The narrow layout (`@container lu (max-width: 20em)`).
   final bool narrow;
@@ -149,7 +169,26 @@ class TeamLineupRow extends StatelessWidget {
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
     final TextScaler scaler = MediaQuery.textScalerOf(context);
     final _RowText text = _RowText(roles, scaler);
-    final Widget body = _body(text);
+    final Widget body = portraitColumn
+        ? Row(
+            children: <Widget>[
+              PortraitTile(
+                key: const ValueKey<String>('team-lineup-portrait'),
+                name: entry.name,
+                tint: Color.lerp(
+                  homePanelColor(roles),
+                  teamColor ?? roles.line.strong,
+                  roles.brightness == Brightness.dark ? 0.24 : 0.14,
+                )!,
+                portrait: entry.portrait,
+                width: TeamLineupRow.portraitWidth,
+                height: TeamLineupRow.portraitHeight,
+              ),
+              const SizedBox(width: columnGap),
+              Expanded(child: _body(text)),
+            ],
+          )
+        : _body(text);
     final Widget? figure = figureColumn && entry.hasFigure
         ? _Figure(entry: entry, terms: terms, text: text, narrow: narrow)
         : null;
@@ -445,12 +484,13 @@ class _RowText {
     height: 1.35,
   ).copyWith(color: roles.text.secondary);
 
-  /// `.lu__span`: the observed boundary in `text.accent` (Ember on Dark,
-  /// Red Oxide on Light), weight 700, tabular.
+  /// `.lu__span`: the participation boundary. Neutral descriptive metadata
+  /// (owner, 2026-12-01: it must not read as a warning): a step stronger
+  /// than the role, never the accent. Tabular.
   TextStyle get span => GvPrimerTypography.archivo(
     size: 14,
-    weight: 700,
+    weight: 600,
     height: 1.35,
     tabularFigures: true,
-  ).copyWith(color: roles.text.accent);
+  ).copyWith(color: Color.lerp(roles.text.primary, roles.text.secondary, 0.35));
 }

@@ -1,13 +1,25 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import '../../../../core/media/media_image_loader.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
+import '../../../shared/presentation/visual_expression.dart';
 import '../../../standings/presentation/widgets/standings_card_frame.dart'
     show StandingsCardPalette, StandingsLiverySurface;
 
-/// Season branding and a season-matched car slot above the team statistics.
+/// The constructor's editorial hero: the season line, a display team name,
+/// the official and stable names, then the season car across the full width
+/// on a localized Focal Glow, seated on a soft contact shadow and crossed by
+/// restrained 12° livery bands.
+///
+/// It is composed around the horizontal car rather than copied from the
+/// driver hero: the car is about four and a half times wider than tall, so the
+/// hero is wide and short, never padded to a portrait's height. Until a car
+/// has decoded the hero keeps its compact identity composition; absent,
+/// pending and failed media never move it.
 class TeamBanner extends StatelessWidget {
   const TeamBanner({
     super.key,
@@ -34,12 +46,16 @@ class TeamBanner extends StatelessWidget {
   final MediaImageRequest? car;
   final MediaImageRequest? logo;
 
-  static const double logoWidth = 44;
+  static const double logoWidth = 40;
 
   @override
   Widget build(BuildContext context) {
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    final StandingsCardPalette palette = StandingsCardPalette(roles, teamColor);
+    final StandingsCardPalette palette = expressionPalette(
+      roles,
+      teamColor,
+      GvExpression.editorial,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         GvPrimerLayout.gutter,
@@ -69,14 +85,11 @@ class TeamBanner extends StatelessWidget {
   ) {
     final double nameSize = GvPrimerTypography.cappedSize(
       MediaQuery.textScalerOf(context),
-      44,
-      60,
+      42,
+      56,
     );
-    final TextStyle detail = GvPrimerTypography.archivo(
-      size: 14,
-      weight: 600,
-      height: 1.3,
-    ).copyWith(color: roles.text.secondary);
+    final Color meta = expressionMeta(roles);
+    final TextStyle detail = GvExpressionType.meta(13.5).copyWith(color: meta);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -86,10 +99,10 @@ class TeamBanner extends StatelessWidget {
           child: Text(
             season,
             key: const ValueKey<String>('team-banner-season'),
-            style: detail.copyWith(fontSize: 13, letterSpacing: 0.3),
+            style: GvExpressionType.meta(13).copyWith(color: meta),
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         Semantics(
           container: true,
           sortKey: const OrdinalSortKey(0),
@@ -100,20 +113,13 @@ class TeamBanner extends StatelessWidget {
             name,
             key: const ValueKey<String>('team-banner-name'),
             textScaler: TextScaler.noScaling,
-            style:
-                GvPrimerTypography.archivo(
-                  size: nameSize,
-                  width: 78,
-                  weight: 850,
-                  height: 1.02,
-                ).copyWith(
-                  color: roles.text.primary,
-                  letterSpacing: -0.02 * nameSize,
-                ),
+            style: GvExpressionType.display(
+              nameSize,
+            ).copyWith(color: roles.text.primary),
           ),
         ),
         if (officialName != name) ...<Widget>[
-          const SizedBox(height: 5),
+          const SizedBox(height: 6),
           ExcludeSemantics(
             child: Text(
               officialName,
@@ -177,36 +183,83 @@ class _TeamBannerSurface extends StatefulWidget {
 }
 
 class _TeamBannerSurfaceState extends State<_TeamBannerSurface> {
-  static const double _carRatio = 2.3;
+  /// Width / height of the trimmed side-profile cars in the season catalog,
+  /// used when the request does not carry the source proportions.
+  static const double _carAspect = 4.5;
   static const double _logoWidth = TeamBanner.logoWidth;
+  static const double _carBottom = 14;
   bool _carVisible = false;
   bool _logoVisible = false;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final double width = (constraints.maxWidth - 20).clamp(0.0, 500.0);
-      final double carHeight = width / _carRatio;
+      final bool dark = widget.palette.base.computeLuminance() < 0.2;
+      final double carWidth = math.min(constraints.maxWidth - 20, 520);
+      final double carHeight =
+          carWidth / (widget.car?.aspectRatio ?? _carAspect);
+      final double carZone = carHeight + _carBottom + 10;
       return StandingsLiverySurface(
         palette: widget.palette,
-        focalPoint: const Alignment(0.45, 0.63),
-        focalGlowStrength: _carVisible ? 0.85 : 0.52,
+        focalPoint: _carVisible
+            ? const Alignment(0.15, 0.62)
+            : const Alignment(0.86, -0.3),
+        focalGlowStrength: _carVisible ? 0.95 : 0.5,
         child: Stack(
           children: <Widget>[
-            if (widget.car != null)
+            // Restrained 12° livery bands behind the car zone.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: _carVisible ? carZone + 24 : 0,
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: _LiveryBandsPainter(
+                    color: widget.palette.edge,
+                    direction: Directionality.of(context),
+                  ),
+                ),
+              ),
+            ),
+            if (widget.car != null) ...<Widget>[
+              // A soft contact shadow under the wheelbase seats the car.
+              if (_carVisible)
+                Positioned(
+                  left: (constraints.maxWidth - carWidth * 0.78) / 2,
+                  width: carWidth * 0.78,
+                  bottom: _carBottom + 2,
+                  height: 4,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(4),
+                        boxShadow: <BoxShadow>[
+                          BoxShadow(
+                            color: Colors.black.withValues(
+                              alpha: dark ? 0.55 : 0.22,
+                            ),
+                            blurRadius: 9,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: 7,
+                bottom: _carBottom,
                 height: carHeight,
                 child: Center(
                   child: SizedBox(
-                    width: width,
+                    width: carWidth,
                     child: _artwork(
                       'team-banner-car',
                       widget.car!,
-                      width,
-                      _carRatio,
+                      carWidth,
+                      widget.car!.aspectRatio ?? _carAspect,
                       _carVisible,
                       (visible) {
                         if (visible != _carVisible) {
@@ -217,6 +270,7 @@ class _TeamBannerSurfaceState extends State<_TeamBannerSurface> {
                   ),
                 ),
               ),
+            ],
             if (widget.logo != null)
               PositionedDirectional(
                 end: 16,
@@ -242,10 +296,10 @@ class _TeamBannerSurfaceState extends State<_TeamBannerSurface> {
               ),
               child: Padding(
                 padding: EdgeInsetsDirectional.fromSTEB(
+                  18,
                   16,
-                  16,
-                  _logoVisible ? _logoWidth + 26 : 16,
-                  _carVisible ? carHeight + 15 : 16,
+                  _logoVisible ? _logoWidth + 28 : 18,
+                  _carVisible ? carZone : 18,
                 ),
                 child: SizedBox(width: double.infinity, child: widget.identity),
               ),
@@ -281,4 +335,59 @@ class _TeamBannerSurfaceState extends State<_TeamBannerSurface> {
       ),
     ),
   );
+}
+
+/// Three parallel bands at the 12° livery angle across the trailing half of
+/// the car zone, fading out at both ends. Decoration only.
+class _LiveryBandsPainter extends CustomPainter {
+  const _LiveryBandsPainter({required this.color, required this.direction});
+
+  final Color color;
+  final TextDirection direction;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    canvas.save();
+    if (direction == TextDirection.rtl) {
+      canvas.translate(size.width, 0);
+      canvas.scale(-1, 1);
+    }
+    final double run = GvLiveryCut.runFor(size.height);
+    final Rect bounds = Offset.zero & size;
+    const List<(double, double, double)> bands = <(double, double, double)>[
+      // (start as a fraction of the width, band width, alpha)
+      (0.56, 26, 0.16),
+      (0.66, 10, 0.12),
+      (0.72, 4, 0.10),
+    ];
+    for (final (double at, double width, double alpha) in bands) {
+      final double x = size.width * at;
+      final Path band = Path()
+        ..moveTo(x + run, 0)
+        ..lineTo(x + run + width, 0)
+        ..lineTo(x + width, size.height)
+        ..lineTo(x, size.height)
+        ..close();
+      canvas.drawPath(
+        band,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[
+              color.withValues(alpha: 0),
+              color.withValues(alpha: alpha),
+              color.withValues(alpha: alpha * 0.4),
+            ],
+            stops: const <double>[0, 0.5, 1],
+          ).createShader(bounds),
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_LiveryBandsPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.direction != direction;
 }

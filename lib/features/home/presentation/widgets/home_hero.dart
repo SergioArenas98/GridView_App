@@ -8,6 +8,9 @@ import '../../../shared/domain/entities/circuit.dart';
 import '../../../shared/domain/entities/enums.dart';
 import '../../../shared/domain/entities/grand_prix.dart';
 import '../../../shared/presentation/domain_status.dart';
+import '../../../shared/presentation/visual_expression.dart';
+import '../../../standings/presentation/widgets/standings_card_frame.dart'
+    show StandingsLiverySurface;
 import '../../application/home_state.dart';
 import '../../domain/home_temporal_state.dart';
 import '../home_formatting.dart';
@@ -29,7 +32,8 @@ class HomeHero extends StatelessWidget {
   final HomeFormatter format;
   final VoidCallback onOpen;
 
-  static const double _diagramWidth = 162;
+  /// The largest layout width (the request is sized for it).
+  static const double diagramMaxWidth = 224;
 
   /// Optional, verified layout for this edition of the event.
   final MediaImageRequest? artwork;
@@ -47,7 +51,6 @@ class HomeHero extends StatelessWidget {
     final bool showStatus =
         event.status != EventStatus.upcoming &&
         event.status != EventStatus.scheduled;
-    final bool dark = roles.brightness == Brightness.dark;
     final Color accent = homeLinkColor(roles);
     final TextStyle meta = homeTextStyle(
       size: 13,
@@ -72,11 +75,12 @@ class HomeHero extends StatelessWidget {
     );
     final bool liveSession = module.sessionFocus?.isLive ?? false;
     final bool raceWeekend = module.phase == HomeTemporalPhase.raceWeekend;
-    final Widget? diagram = artwork != null && circuit != null
+    Widget? diagram(double width) => artwork != null && circuit != null
         ? SizedBox(
-            width: _diagramWidth,
+            width: width,
             child: _CircuitDiagram(
               request: artwork!,
+              width: width,
               label: l10n.circuitLayoutImage(circuit.name),
             ),
           )
@@ -86,151 +90,137 @@ class HomeHero extends StatelessWidget {
       key: const ValueKey<String>('home-hero-open'),
       onOpen: onOpen,
       ringGeometry: GvPrimerFocusGeometry.leaderRow,
-      child: DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: Color.lerp(roles.line.subtle, accent, 0.25)!,
-          ),
-          borderRadius: homeCardRadius,
-        ),
-        child: ClipRRect(
-          borderRadius: homeCardRadius,
-          child: ColoredBox(
-            color: homePanelColor(roles),
-            child: CustomPaint(
-              painter: _EventPlane(
-                fill: dark ? const Color(0xFF1C3249) : const Color(0xFFEAF2F9),
-                edge: accent.withValues(alpha: 0.24),
-                rtl: Directionality.of(context) == TextDirection.rtl,
+      // The event and circuit language shared with Grand Prix and Circuit
+      // Detail: a steel-blue livery surface with the glow behind the layout.
+      child: StandingsLiverySurface(
+        palette: expressionPalette(roles, circuitTone, GvExpression.editorial),
+        focalPoint: artwork == null
+            ? const Alignment(0.86, -0.4)
+            : const Alignment(0.62, 0.55),
+        focalGlowStrength: artwork == null ? 0.45 : 0.8,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 11, 12, 9),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 10,
+                runSpacing: 5,
+                children: <Widget>[
+                  Text(
+                    format.heroTitle(module.phase),
+                    style: meta.copyWith(
+                      color: accent,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: homePanelColor(roles),
+                      border: Border.all(color: accent.withValues(alpha: 0.32)),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      child: HomeReadable(
+                        child: Text(
+                          l10n.roundLabel(event.round.toString()),
+                          style: meta.copyWith(color: roles.text.primary),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 11, 16, 7),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 10,
-                      runSpacing: 5,
-                      children: <Widget>[
-                        Text(
-                          format.heroTitle(module.phase),
-                          style: meta.copyWith(
-                            color: accent,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: homePanelColor(roles),
-                            border: Border.all(
-                              color: accent.withValues(alpha: 0.32),
-                            ),
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 3,
-                            ),
-                            child: HomeReadable(
-                              child: Text(
-                                l10n.roundLabel(event.round.toString()),
-                                style: meta.copyWith(color: roles.text.primary),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    Semantics(
-                      header: true,
-                      child: HomeDisplayText(
-                        event.name,
-                        size: 31,
-                        cap: 43,
-                        weight: 850,
-                        width: 82,
-                        height: 1.04,
-                        tracking: -0.025,
-                        color: roles.text.primary,
-                      ),
-                    ),
-                    if (circuit != null) ...<Widget>[
-                      const SizedBox(height: 3),
-                      HomeReadable(child: Text(circuit.name, style: meta)),
-                    ],
-                    if (raceWeekend || showStatus || liveSession)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: <Widget>[
-                            if (raceWeekend)
-                              GvPrimerStatusChip(
-                                label: l10n.homeRaceWeekend,
-                                kind: GvPrimerChipKind.context,
-                                size: GvPrimerChipSize.small,
-                              ),
-                            if (showStatus)
-                              GvPrimerStatusChip(
-                                label: requiredEventStatusLabel(
-                                  l10n,
-                                  event.status,
-                                ),
-                                kind: homeEventStatusKind(event.status),
-                                size: GvPrimerChipSize.small,
-                              ),
-                            if (liveSession)
-                              Text(
-                                l10n.homeLiveNow,
-                                style: meta.copyWith(color: accent),
-                              ),
-                          ],
-                        ),
-                      ),
-                    const SizedBox(height: 5),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final bool wide =
-                            constraints.maxWidth >= 303 &&
-                            MediaQuery.textScalerOf(context).scale(16) <= 19;
-                        if (wide) {
-                          return Row(
-                            children: <Widget>[
-                              Expanded(child: facts),
-                              const SizedBox(width: 8),
-                              diagram ??
-                                  const SizedBox(
-                                    width: _diagramWidth,
-                                    height:
-                                        _diagramWidth / _CircuitDiagram.ratio,
-                                  ),
-                            ],
-                          );
-                        }
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            facts,
-                            if (diagram != null)
-                              Align(
-                                alignment: AlignmentDirectional.centerEnd,
-                                child: diagram,
-                              ),
-                          ],
-                        );
-                      },
-                    ),
-                  ],
+              const SizedBox(height: 5),
+              Semantics(
+                header: true,
+                child: HomeDisplayText(
+                  event.name,
+                  size: 31,
+                  cap: 43,
+                  weight: 850,
+                  width: 82,
+                  height: 1.04,
+                  tracking: -0.025,
+                  color: roles.text.primary,
                 ),
               ),
-            ),
+              if (circuit != null) ...<Widget>[
+                const SizedBox(height: 3),
+                HomeReadable(child: Text(circuit.name, style: meta)),
+              ],
+              if (raceWeekend || showStatus || liveSession)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[
+                      if (raceWeekend)
+                        GvPrimerStatusChip(
+                          label: l10n.homeRaceWeekend,
+                          kind: GvPrimerChipKind.context,
+                          size: GvPrimerChipSize.small,
+                        ),
+                      if (showStatus)
+                        GvPrimerStatusChip(
+                          label: requiredEventStatusLabel(l10n, event.status),
+                          kind: homeEventStatusKind(event.status),
+                          size: GvPrimerChipSize.small,
+                        ),
+                      if (liveSession)
+                        Text(
+                          l10n.homeLiveNow,
+                          style: meta.copyWith(color: accent),
+                        ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 5),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final double width = constraints.maxWidth;
+                  final double map = width * 0.56 > diagramMaxWidth
+                      ? diagramMaxWidth
+                      : width * 0.56;
+                  // The layout takes half the card beside the dates
+                  // while they keep a readable column; otherwise it
+                  // follows them, at the same size.
+                  final bool wide =
+                      width - map - 8 >=
+                      MediaQuery.textScalerOf(context).scale(120);
+                  final Widget? image = diagram(map);
+                  if (image == null) return facts;
+                  if (wide) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: <Widget>[
+                        Expanded(child: facts),
+                        const SizedBox(width: 8),
+                        image,
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      facts,
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: image,
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ],
           ),
         ),
       ),
@@ -239,12 +229,18 @@ class HomeHero extends StatelessWidget {
 }
 
 class _CircuitDiagram extends StatefulWidget {
-  const _CircuitDiagram({required this.request, required this.label});
+  const _CircuitDiagram({
+    required this.request,
+    required this.width,
+    required this.label,
+  });
 
   final MediaImageRequest request;
+  final double width;
   final String label;
 
-  static const double ratio = 640 / 376;
+  /// Width / height of the season layouts in the catalog (16:9).
+  static const double fallbackRatio = 16 / 9;
 
   @override
   State<_CircuitDiagram> createState() => _CircuitDiagramState();
@@ -262,66 +258,28 @@ class _CircuitDiagramState extends State<_CircuitDiagram> {
   }
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    container: _visible,
-    label: _visible ? widget.label : null,
-    image: _visible ? true : null,
-    child: GvRemoteImage(
-      request: widget.request,
-      aspectRatio: _CircuitDiagram.ratio,
-      logicalWidth: HomeHero._diagramWidth,
-      fit: BoxFit.contain,
-      showPlaceholder: false,
-      borderRadius: BorderRadius.zero,
-      decorative: true,
-      onImageAvailabilityChanged: (bool visible) {
-        if (visible != _visible) setState(() => _visible = visible);
-      },
-    ),
-  );
-}
-
-/// A steel-blue plane with a 12-degree edge. It carries no venue geometry.
-class _EventPlane extends CustomPainter {
-  const _EventPlane({
-    required this.fill,
-    required this.edge,
-    required this.rtl,
-  });
-
-  final Color fill;
-  final Color edge;
-  final bool rtl;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    if (rtl) {
-      canvas.translate(size.width, 0);
-      canvas.scale(-1, 1);
-    }
-    final double top = size.width * 0.68;
-    final double bottom = top - GvLiveryCut.runFor(size.height);
-    canvas.drawPath(
-      Path()
-        ..moveTo(top, 0)
-        ..lineTo(size.width, 0)
-        ..lineTo(size.width, size.height)
-        ..lineTo(bottom, size.height)
-        ..close(),
-      Paint()..color = fill,
+  Widget build(BuildContext context) {
+    final double ratio =
+        widget.request.aspectRatio ?? _CircuitDiagram.fallbackRatio;
+    return Semantics(
+      container: _visible,
+      label: _visible ? widget.label : null,
+      image: _visible ? true : null,
+      child: SizedBox(
+        height: widget.width / ratio,
+        child: GvRemoteImage(
+          request: widget.request,
+          aspectRatio: ratio,
+          logicalWidth: widget.width,
+          fit: BoxFit.contain,
+          showPlaceholder: false,
+          borderRadius: BorderRadius.zero,
+          decorative: true,
+          onImageAvailabilityChanged: (bool visible) {
+            if (visible != _visible) setState(() => _visible = visible);
+          },
+        ),
+      ),
     );
-    canvas.drawLine(
-      Offset(top, 0),
-      Offset(bottom, size.height),
-      Paint()..color = edge,
-    );
-    canvas.restore();
   }
-
-  @override
-  bool shouldRepaint(_EventPlane oldDelegate) =>
-      fill != oldDelegate.fill ||
-      edge != oldDelegate.edge ||
-      rtl != oldDelegate.rtl;
 }

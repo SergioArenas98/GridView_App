@@ -11,14 +11,17 @@ import 'gv_primer_focus.dart';
 import 'gv_primer_livery_cut.dart';
 import 'gv_primer_row_parts.dart';
 import 'gv_primer_status_chip.dart';
+import 'gv_primer_team_mark.dart';
 
 /// A Primer V2 Grand Prix classification row (`gpd.css` R01–R14, with DK-1,
 /// DK-3, DK-6, LT-5, LT-17, VS-1 and XT-5).
 ///
 /// A timing tower: the position sits in a continuous rail cell at the screen
-/// edge (`surface.band`), the confirmed winner's cell is the one decorative
-/// brand-gradient block with its 12° trailing cut; the name, an optional
-/// separate team link and the values follow. The whole row is one link
+/// edge (`surface.band`); the confirmed winner's cell is the one inverted
+/// plate (primary ink, 12° trailing cut) — neutral, because winning is a
+/// sporting fact, not a warning or a brand colour. Then the team's 12° tick
+/// and the driver's portrait tile when supplied, the name, an optional
+/// separate team link and the values. The whole row is one link
 /// ([onOpen], [semanticLabel]); the team line is its own 48px link above it
 /// ([onOpenTeam], [teamSemanticLabel]), focused after the row.
 ///
@@ -51,6 +54,8 @@ class GvPrimerResultRow extends StatelessWidget {
     this.timing,
     this.statuses = const <GvPrimerStatusLabel>[],
     this.dividerAbove = true,
+    this.teamColor,
+    this.portrait,
   }) : assert(!winner || winnerLabel != null, 'A winner row needs its kicker'),
        assert(
          teamName == null || teamSemanticLabel != null,
@@ -101,6 +106,18 @@ class GvPrimerResultRow extends StatelessWidget {
   /// Draws the hairline above the row (not on the first row).
   final bool dividerAbove;
 
+  /// The team's colour, drawn only as the 12° tick before the name; `null`
+  /// leaves the tick out.
+  final Color? teamColor;
+
+  /// The driver's compact portrait tile (decorative), or `null` for none.
+  final Widget? portrait;
+
+  /// The tick and portrait slot geometry.
+  static const double _tickTop = 15;
+  static const double _portraitTop = 10;
+  static const double _lead = 10;
+
   /// Gap between the rail and the name column (`.cl` `column-gap`).
   static const double columnGap = 14;
 
@@ -116,7 +133,6 @@ class GvPrimerResultRow extends StatelessWidget {
     final GvPrimerSurfaceData surface = GvPrimerSurface.of(context);
     final GvPrimerRoles roles = surface.roles;
     final TextScaler scaler = MediaQuery.textScalerOf(context);
-    final double rail = railWidth(scaler);
 
     return GvPrimerFocusTarget(
       onActivate: onOpen,
@@ -133,6 +149,14 @@ class GvPrimerResultRow extends StatelessWidget {
           final bool narrow =
               constraints.maxWidth <=
               GvPrimerLayout.containerEm(scaler, narrowEm);
+          // At extreme text the room per unit of text is what limits the
+          // name, so the decorations give way first: the portrait tile goes
+          // and the rank cell narrows. The driver is still named, the team
+          // still marked, and the timing, gap, points and statuses keep their
+          // place under the name.
+          final bool compact = isCompact(constraints.maxWidth, scaler);
+          final bool showPortrait = portrait != null && !compact;
+          final double rail = compact ? compactRail : railWidth(scaler);
           return Stack(
             children: <Widget>[
               Positioned(
@@ -145,6 +169,7 @@ class GvPrimerResultRow extends StatelessWidget {
                     winner: winner,
                     fill: roles.surface.band,
                     separator: roles.surface.page,
+                    winnerFill: roles.text.primary,
                   ),
                 ),
               ),
@@ -157,11 +182,38 @@ class GvPrimerResultRow extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      SizedBox(width: rail, child: _position(roles, scaler)),
+                      SizedBox(
+                        width: rail,
+                        child: _position(roles, scaler, compact),
+                      ),
+                      if (teamColor != null || showPortrait) ...<Widget>[
+                        const SizedBox(width: _lead),
+                        if (teamColor != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: _tickTop),
+                            child: GvPrimerTeamMark(
+                              shape: GvPrimerTeamShape.tick,
+                              color: teamColor!,
+                              surface: roles.surface.page,
+                              length: 22,
+                            ),
+                          ),
+                        if (teamColor != null && showPortrait)
+                          const SizedBox(width: 10),
+                        if (showPortrait)
+                          Padding(
+                            padding: const EdgeInsets.only(top: _portraitTop),
+                            child: portrait,
+                          ),
+                      ],
                       // The name column starts 8px early so the team link's
                       // own padding lines its text up with the name
                       // (`.cl__team { margin-left: -8px; padding: 13px 8px }`).
-                      const SizedBox(width: columnGap - _teamInset),
+                      SizedBox(
+                        width: teamColor != null || showPortrait
+                            ? 6
+                            : columnGap - _teamInset,
+                      ),
                       Expanded(child: _who(context, roles, scaler, narrow)),
                       if (!narrow && _hasValues) ...<Widget>[
                         const SizedBox(width: columnGap),
@@ -188,12 +240,29 @@ class GvPrimerResultRow extends StatelessWidget {
   bool get _hasValues =>
       points != null || timing != null || statuses.isNotEmpty;
 
-  Widget _position(GvPrimerRoles roles, TextScaler scaler) {
-    final double size = winner
+  /// The rank cell's width in the compact composition.
+  static const double compactRail = GvPrimerLayout.gutter + 34;
+
+  /// Whether the row is too narrow for its text scale to carry the portrait
+  /// and the full rank cell: the width per unit of text scale is under
+  /// [compactRoom].
+  static bool isCompact(double width, TextScaler scaler) =>
+      width / (scaler.scale(16) / 16) < compactRoom;
+
+  /// The row width, per unit of text scale, below which the row is compact.
+  static const double compactRoom = 200;
+
+  Widget _position(GvPrimerRoles roles, TextScaler scaler, bool compact) {
+    final double size = compact
+        ? (winner ? 26 : 22)
+        : winner
         ? GvPrimerTypography.cappedSize(scaler, 30, 36)
         : GvPrimerTypography.cappedSize(scaler, 24, 30);
     return Padding(
-      padding: EdgeInsets.only(top: winner ? 11 : 13, right: winner ? 18 : 10),
+      padding: EdgeInsets.only(
+        top: winner ? 11 : 13,
+        right: compact ? (winner ? 12 : 8) : (winner ? 18 : 10),
+      ),
       child: ExcludeSemantics(
         child: Text(
           position,
@@ -202,7 +271,7 @@ class GvPrimerResultRow extends StatelessWidget {
           softWrap: false,
           style: GvPrimerRowType.figure(
             size: size,
-          ).copyWith(color: winner ? roles.fill.brand.on : roles.text.primary),
+          ).copyWith(color: winner ? roles.surface.page : roles.text.primary),
         ),
       ),
     );
@@ -248,7 +317,7 @@ class GvPrimerResultRow extends StatelessWidget {
                       child: Text(
                         winnerLabel!,
                         style: GvPrimerRowType.kicker.copyWith(
-                          color: roles.text.accent,
+                          color: roles.text.primary,
                         ),
                       ),
                     ),
@@ -429,11 +498,15 @@ class GvPrimerRailCellPainter extends CustomPainter {
     required this.winner,
     required this.fill,
     required this.separator,
+    this.winnerFill,
   });
 
   final bool winner;
   final Color fill;
   final Color separator;
+
+  /// The confirmed winner's plate; the brand gradient when `null`.
+  final Color? winnerFill;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -446,10 +519,12 @@ class GvPrimerRailCellPainter extends CustomPainter {
       ).getOuterPath(rect);
       canvas.drawPath(
         cell,
-        Paint()
-          ..shader = GvPrimerEffects.brandGradientPlate
-              .toGradient()
-              .createShader(rect),
+        winnerFill != null
+            ? (Paint()..color = winnerFill!)
+            : (Paint()
+                ..shader = GvPrimerEffects.brandGradientPlate
+                    .toGradient()
+                    .createShader(rect)),
       );
       footWidth = size.width - GvLiveryCut.runFor(size.height);
     } else {
@@ -466,6 +541,7 @@ class GvPrimerRailCellPainter extends CustomPainter {
   bool shouldRepaint(GvPrimerRailCellPainter oldDelegate) =>
       oldDelegate.winner != winner ||
       oldDelegate.fill != fill ||
+      oldDelegate.winnerFill != winnerFill ||
       oldDelegate.separator != separator;
 }
 

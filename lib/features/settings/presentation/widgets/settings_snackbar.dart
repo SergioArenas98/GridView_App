@@ -49,9 +49,8 @@ void showSettingsSnackbar(ScaffoldMessengerState messenger, String message) {
 /// (`settingsOpenFailed`). The URL and any platform exception are never
 /// shown.
 ///
-/// Used by every Settings destination outside GridView: Send feedback on the
-/// root, the attribution links and the privacy policy (Step 55C.13B, owner
-/// decision SF-15).
+/// Used by every Settings destination outside GridView: the attribution links
+/// and the privacy policy (Step 55C.13B, owner decision SF-15).
 Future<void> openSettingsExternalLink(
   BuildContext context,
   WidgetRef ref,

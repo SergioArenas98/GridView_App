@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
 
-Color homeLinkColor(GvPrimerRoles roles) => roles.brightness == Brightness.dark
-    ? const Color(0xFFACD3EF)
-    : const Color(0xFF305C7A);
+Color homeLinkColor(GvPrimerRoles roles) => GvAppSurfaces.link(roles);
 
 /// A Primer display style written `min(<size>, <cap>px)`: already scaled by
 /// the reader's text scale and capped, so render it with

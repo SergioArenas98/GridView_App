@@ -35,7 +35,7 @@ class GrandPrixCircuitRow extends StatelessWidget {
     final String? circuit = name;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF202A38) : const Color(0xFFEAF0F6),
+        color: GvAppSurfaces.panelHead(roles),
         border: Border(top: BorderSide(color: roles.line.subtle)),
       ),
       child: GvPrimerFocusTarget(

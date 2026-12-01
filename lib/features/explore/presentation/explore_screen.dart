@@ -6,7 +6,6 @@ import '../../../app/router/entity_navigation.dart';
 import '../../../app/router/route_paths.dart';
 import '../../../core/theme/theme.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../home/presentation/widgets/home_card_style.dart' show homeDarkPage;
 import '../../shared/application/providers.dart';
 import '../../shared/domain/entities/season_card.dart';
 import '../../shared/presentation/widgets/primer_pinned_header_layout.dart';
@@ -15,6 +14,7 @@ import '../application/explore_state.dart';
 import '../application/explore_ui_state.dart';
 import 'explore_cards.dart';
 import 'explore_collection_view.dart';
+import 'widgets/explore_driver_tile.dart';
 import 'widgets/explore_entity_row.dart';
 import 'widgets/explore_header.dart';
 import 'widgets/explore_status.dart';
@@ -157,9 +157,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     };
 
     return Scaffold(
-      backgroundColor: roles.brightness == Brightness.dark
-          ? homeDarkPage
-          : roles.surface.page,
+      backgroundColor: GvAppSurfaces.page(roles),
       body: SafeArea(
         // Step 55C.15R: the header stays pinned unless it would leave the
         // list less than two targets (a short viewport at large text with the
@@ -187,6 +185,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               kind: ExploreCardKind.driver,
               itemBuilder: (SeasonDriverCard card) =>
                   ExploreDriverCardRow(card: card),
+              // Drivers is the discovery grid; teams and circuits keep rows.
+              rowsSliver: (List<SeasonDriverCard> cards) => ExploreDriverGrid(
+                itemCount: cards.length,
+                itemBuilder: (BuildContext context, int index) =>
+                    ExploreDriverCardRow(card: cards[index]),
+              ),
             ),
             ExploreCategory.teams => ExploreCollectionView<SeasonTeamCard>(
               key: const ValueKey<String>('explore-teams'),

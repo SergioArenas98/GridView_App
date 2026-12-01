@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
@@ -63,19 +62,16 @@ List<StandingsNoticeSpec> standingsNotices({
 }
 
 /// The selected table's status (ST15–ST18) at the start of its scrolling
-/// content: the freshness line, the whole-table provisional caption, the
+/// content: the "Refreshing…" line, the whole-table provisional caption, the
 /// sample-data banner where it applies, then the notices.
 ///
 /// Everything here is scoped to one resource (PD-03 / STD-01):
 /// - "Refreshing…" while that table refreshes;
-/// - otherwise "Last successful check: HH:mm" only from that table's **own**
-///   `lastSuccessAt`: never Home's, never the other championship's, and never
-///   a bootstrap time (a bootstrap-materialized table claims no check time);
+/// - no last-check time is shown;
 /// - nothing when neither applies.
 class StandingsStatusBlock extends StatelessWidget {
   const StandingsStatusBlock({
     super.key,
-    required this.lastSuccessAt,
     required this.refreshing,
     required this.failed,
     required this.stale,
@@ -83,7 +79,6 @@ class StandingsStatusBlock extends StatelessWidget {
     this.provisional = false,
   });
 
-  final DateTime? lastSuccessAt;
   final bool refreshing;
   final bool failed;
   final bool stale;
@@ -96,16 +91,7 @@ class StandingsStatusBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    final DateTime? updated = lastSuccessAt;
-    final String? freshness = refreshing
-        ? l10n.standingsRefreshingLabel
-        : updated == null
-        ? null
-        : l10n.lastUpdatedLabel(
-            DateFormat.Hm(
-              Localizations.localeOf(context).languageCode,
-            ).format(updated.toLocal()),
-          );
+    final String? freshness = refreshing ? l10n.standingsRefreshingLabel : null;
     final List<String> lines = <String>[
       ?freshness,
       if (provisional) l10n.standingsProvisionalNotice,

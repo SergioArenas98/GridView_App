@@ -6,10 +6,12 @@ import '../../../app/router/entity_navigation.dart';
 import '../../../app/router/route_paths.dart';
 import '../../../core/media/media_image_loader.dart';
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/widgets.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/application/providers.dart';
 import '../../shared/domain/entities/season_media.dart';
 import '../../shared/domain/entities/standing_entry.dart';
+import '../../shared/domain/media/media_presentation.dart';
 import '../../shared/domain/media/media_variant_selector.dart';
 import '../../shared/presentation/domain_status.dart';
 import '../../shared/presentation/season_media_art.dart';
@@ -18,8 +20,9 @@ import '../application/standings_providers.dart';
 import '../application/standings_state.dart';
 import '../application/standings_ui_state.dart';
 import 'standings_row_view.dart';
-import 'widgets/compact_standings_card.dart';
+import 'widgets/constructor_classification_row.dart';
 import 'widgets/constructor_standings_card.dart';
+import 'widgets/driver_classification_row.dart';
 import 'widgets/driver_standings_card.dart';
 import 'widgets/standings_header.dart';
 import 'widgets/standings_status_block.dart';
@@ -132,9 +135,7 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
     final int? season = state.season;
     final bool showMock = ref.watch(usesMockDataProvider);
     return Scaffold(
-      backgroundColor: context.gvPrimer.brightness == Brightness.dark
-          ? standingsDarkPage
-          : context.gvPrimer.surface.page,
+      backgroundColor: GvAppSurfaces.page(context.gvPrimer),
       body: SafeArea(
         // Step 55C.15R: the header stays pinned unless it would leave the
         // list less than two targets (a short viewport at large text with the
@@ -144,7 +145,6 @@ class _StandingsScreenState extends ConsumerState<StandingsScreen> {
             season: season == null ? null : l10n.seasonLabel('$season'),
             selected: selected,
             onSelect: _select,
-            onRefresh: () => _refresh(selected),
             onOpenSettings: () => context.openSettings(),
           ),
           body: switch (selected) {
@@ -172,13 +172,6 @@ typedef DriverStandingPortraitKey = ({
   String driverId,
   String constructorId,
 });
-
-/// Upper bounds of the standings art boxes (the cards clamp to these), so a
-/// catalog request is never undersized; the selector applies the device ratio.
-const double _leaderPortraitMaxWidth = 185;
-const double _compactPortraitMaxWidth = 132;
-const double _leaderCarMaxWidth = 304;
-const double _compactCarMaxWidth = 152;
 
 /// Review overrides for season- and team-matched driver portraits. Production
 /// slots fall back to the persisted season media catalog (ADR 0032 D8).
@@ -223,7 +216,6 @@ class _DriversTable extends ConsumerWidget {
           onRetry: onRefresh,
         ),
       StandingsEmpty<DriverStandingEntry>(
-        :final DateTime? lastSuccessAt,
         :final bool isStale,
         :final bool refreshing,
         :final StandingsFailure? refreshError,
@@ -232,7 +224,6 @@ class _DriversTable extends ConsumerWidget {
           title: l10n.standingsDriversEmptyTitle,
           message: l10n.standingsDriversEmptyMessage,
           status: StandingsStatusBlock(
-            lastSuccessAt: lastSuccessAt,
             stale: isStale,
             refreshing: refreshing,
             failed: refreshError != null,
@@ -244,7 +235,6 @@ class _DriversTable extends ConsumerWidget {
         :final int season,
         :final List<DriverStandingEntry> rows,
         :final StandingsProvisionalSummary provisional,
-        :final DateTime? lastSuccessAt,
         :final bool isStale,
         :final bool refreshing,
         :final StandingsFailure? refreshError,
@@ -255,7 +245,6 @@ class _DriversTable extends ConsumerWidget {
           controller: controller,
           onRefresh: onRefresh,
           status: StandingsStatusBlock(
-            lastSuccessAt: lastSuccessAt,
             stale: isStale,
             refreshing: refreshing,
             failed: refreshError != null,
@@ -263,30 +252,21 @@ class _DriversTable extends ConsumerWidget {
             provisional: provisional == StandingsProvisionalSummary.provisional,
           ),
           rows: _driverRowViews(format, rows, provisional),
+          // The leader card, then one neutral classification panel.
+          gapBefore: (int index) => switch (index) {
+            0 => 2,
+            1 => 14,
+            _ => 0,
+          },
           cardBuilder: (int index, StandingsRowView row, VoidCallback open) {
             final DriverStandingEntry entry = rows[index];
-            final String? constructorId = entry.constructorId;
-            final MediaImageRequest? portrait = constructorId == null
-                ? null
-                : portraits[(
-                        season: season,
-                        driverId: entry.driverId,
-                        constructorId: constructorId,
-                      )] ??
-                      seasonArtRequest(
-                        context,
-                        catalogDriverPortrait(
-                          catalog,
-                          driverId: entry.driverId,
-                          constructorId: constructorId,
-                        ),
-                        role: index == 0
-                            ? MediaDisplayRole.card
-                            : MediaDisplayRole.thumbnail,
-                        logicalWidth: index == 0
-                            ? _leaderPortraitMaxWidth
-                            : _compactPortraitMaxWidth,
-                      );
+            final GvPortraitResolver? portrait = _portraitResolver(
+              context,
+              review: portraits,
+              catalog: catalog,
+              season: season,
+              entry: entry,
+            );
             return index == 0
                 ? DriverStandingsCard(
                     row: row,
@@ -296,12 +276,14 @@ class _DriversTable extends ConsumerWidget {
                     onOpen: open,
                     portrait: portrait,
                   )
-                : CompactStandingsCard(
+                : DriverClassificationRow(
                     row: row,
+                    team: entry.constructorName,
                     pointsUnit: pointsUnit,
-                    illustration: StandingsIllustration.portrait,
-                    artwork: portrait,
                     onOpen: open,
+                    first: index == 1,
+                    last: index == rows.length - 1,
+                    portrait: portrait,
                   );
           },
           // The table's exact season travels with the entity, so a historical
@@ -311,6 +293,40 @@ class _DriversTable extends ConsumerWidget {
         ),
     };
   }
+}
+
+/// The portrait of [entry]'s exact (season, driver, team), resolved at the
+/// width its frame needs: a review override first, then the season catalog.
+/// `null` when the standing names no team or no image exists.
+GvPortraitResolver? _portraitResolver(
+  BuildContext context, {
+  required Map<DriverStandingPortraitKey, MediaImageRequest> review,
+  required SeasonMediaCatalog? catalog,
+  required int season,
+  required DriverStandingEntry entry,
+}) {
+  final String? constructorId = entry.constructorId;
+  if (constructorId == null) return null;
+  final MediaImageRequest? override =
+      review[(
+        season: season,
+        driverId: entry.driverId,
+        constructorId: constructorId,
+      )];
+  final MediaPresentation? asset = catalogDriverPortrait(
+    catalog,
+    driverId: entry.driverId,
+    constructorId: constructorId,
+  );
+  if (override == null && asset == null) return null;
+  return (double width) =>
+      override ??
+      seasonArtRequest(
+        context,
+        asset,
+        role: width > 200 ? MediaDisplayRole.detail : MediaDisplayRole.card,
+        logicalWidth: width,
+      );
 }
 
 /// Artwork requests must match both the constructor and the standings season.
@@ -345,6 +361,8 @@ class _ConstructorsTable extends ConsumerWidget {
       _ => null,
     };
     final String pointsUnit = _formatter(context).pointsUnit;
+    bool? reserveCarSlot;
+    List<StandingsRowView>? classification;
     return switch (state) {
       StandingsLoading<ConstructorStandingEntry>() => const StandingsSkeleton(),
       StandingsFirstLoadError<ConstructorStandingEntry>(
@@ -357,7 +375,6 @@ class _ConstructorsTable extends ConsumerWidget {
           onRetry: onRefresh,
         ),
       StandingsEmpty<ConstructorStandingEntry>(
-        :final DateTime? lastSuccessAt,
         :final bool isStale,
         :final bool refreshing,
         :final StandingsFailure? refreshError,
@@ -366,7 +383,6 @@ class _ConstructorsTable extends ConsumerWidget {
           title: l10n.standingsConstructorsEmptyTitle,
           message: l10n.standingsConstructorsEmptyMessage,
           status: StandingsStatusBlock(
-            lastSuccessAt: lastSuccessAt,
             stale: isStale,
             refreshing: refreshing,
             failed: refreshError != null,
@@ -378,7 +394,6 @@ class _ConstructorsTable extends ConsumerWidget {
         :final int season,
         :final List<ConstructorStandingEntry> rows,
         :final StandingsProvisionalSummary provisional,
-        :final DateTime? lastSuccessAt,
         :final bool isStale,
         :final bool refreshing,
         :final StandingsFailure? refreshError,
@@ -389,7 +404,6 @@ class _ConstructorsTable extends ConsumerWidget {
           controller: controller,
           onRefresh: onRefresh,
           status: StandingsStatusBlock(
-            lastSuccessAt: lastSuccessAt,
             stale: isStale,
             refreshing: refreshing,
             failed: refreshError != null,
@@ -397,33 +411,63 @@ class _ConstructorsTable extends ConsumerWidget {
             provisional: provisional == StandingsProvisionalSummary.provisional,
           ),
           rows: _constructorRowViews(context, rows, provisional),
+          // The leader card, then one neutral classification panel.
+          gapBefore: (int index) => switch (index) {
+            0 => 2,
+            1 => 14,
+            _ => 0,
+          },
           cardBuilder: (int index, StandingsRowView row, VoidCallback open) {
-            final MediaImageRequest? car =
-                artwork[(season: season, constructorId: row.entityId)] ??
+            MediaImageRequest? carFor(String constructorId, bool leader) =>
+                artwork[(season: season, constructorId: constructorId)] ??
                 seasonArtRequest(
                   context,
-                  catalogConstructorArt(catalog, constructorId: row.entityId),
-                  role: index == 0
+                  catalogConstructorArt(catalog, constructorId: constructorId),
+                  role: leader
                       ? MediaDisplayRole.card
                       : MediaDisplayRole.thumbnail,
-                  logicalWidth: index == 0
-                      ? _leaderCarMaxWidth
-                      : _compactCarMaxWidth,
+                  logicalWidth: leader
+                      ? ConstructorStandingsCard.carMaxWidth
+                      : ConstructorClassificationRow.carMaxWidth,
                 );
-            return index == 0
-                ? ConstructorStandingsCard(
-                    row: row,
-                    pointsUnit: pointsUnit,
-                    artwork: car,
-                    onOpen: open,
-                  )
-                : CompactStandingsCard(
-                    row: row,
-                    pointsUnit: pointsUnit,
-                    illustration: StandingsIllustration.car,
-                    artwork: car,
-                    onOpen: open,
-                  );
+            final MediaImageRequest? car = carFor(row.entityId, index == 0);
+            if (index == 0) {
+              return ConstructorStandingsCard(
+                row: row,
+                pointsUnit: pointsUnit,
+                artwork: car,
+                onOpen: open,
+              );
+            }
+            // One slot decision for the whole classification, so names and
+            // figures align whether or not a given team has a car.
+            final bool reserveCar = reserveCarSlot ??= rows
+                .skip(1)
+                .any(
+                  (ConstructorStandingEntry e) =>
+                      carFor(e.constructorId, false) != null,
+                );
+            final List<StandingsRowView> table = classification ??=
+                _constructorRowViews(
+                  context,
+                  rows,
+                  provisional,
+                ).skip(1).toList(growable: false);
+            return ConstructorClassificationRow(
+              row: row,
+              tableNames: <String>[
+                for (final StandingsRowView r in table) r.name,
+              ],
+              tablePoints: <String>[
+                for (final StandingsRowView r in table) r.points,
+              ],
+              pointsUnit: pointsUnit,
+              car: car,
+              reserveCar: reserveCar,
+              first: index == 1,
+              last: index == rows.length - 1,
+              onOpen: open,
+            );
           },
           onOpen: (String id) =>
               context.openEntity(RoutePaths.constructor(id), season: season),

@@ -98,7 +98,7 @@ class HomeExploreStrip extends StatelessWidget {
     final Widget icon = GvPrimerIcon(
       link.glyph,
       size: 24,
-      color: roles.text.accent,
+      color: homeLinkColor(roles),
     );
     final Widget label = Text(
       link.label,

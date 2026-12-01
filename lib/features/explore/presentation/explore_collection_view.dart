@@ -43,6 +43,7 @@ class ExploreCollectionView<C> extends StatelessWidget {
     required this.kind,
     required this.itemBuilder,
     this.onOffsetCorrected,
+    this.rowsSliver,
   });
 
   final ExploreCollectionState<C> state;
@@ -65,6 +66,10 @@ class ExploreCollectionView<C> extends StatelessWidget {
 
   final ExploreCardKind kind;
   final ExploreRowBuilder<C> itemBuilder;
+
+  /// Builds the rows sliver inside the same gutters (the Drivers discovery
+  /// grid); null keeps the standard card list.
+  final Widget Function(List<C> cards)? rowsSliver;
 
   /// Called after the offset was corrected for a status height change, so the
   /// remembered per-category offset follows (a layout-time correction notifies
@@ -138,13 +143,15 @@ class ExploreCollectionView<C> extends StatelessWidget {
             GvPrimerLayout.gutter,
             _contentPadding.bottom,
           ),
-          sliver: SliverList.separated(
-            itemCount: cards.length,
-            itemBuilder: (BuildContext context, int index) =>
-                itemBuilder(cards[index]),
-            separatorBuilder: (BuildContext context, int index) =>
-                const SizedBox(height: _cardSpacing),
-          ),
+          sliver:
+              rowsSliver?.call(cards) ??
+              SliverList.separated(
+                itemCount: cards.length,
+                itemBuilder: (BuildContext context, int index) =>
+                    itemBuilder(cards[index]),
+                separatorBuilder: (BuildContext context, int index) =>
+                    const SizedBox(height: _cardSpacing),
+              ),
         ),
       ],
     );

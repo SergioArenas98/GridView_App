@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../app/router/entity_navigation.dart';
 import '../../../app/router/route_paths.dart';
@@ -26,7 +25,6 @@ import '../domain/home_leader.dart';
 import '../domain/home_module_availability.dart';
 import '../domain/home_temporal_state.dart';
 import 'home_formatting.dart';
-import 'widgets/home_card_style.dart';
 import 'widgets/home_explore_strip.dart';
 import 'widgets/home_header.dart';
 import 'widgets/home_hero.dart';
@@ -97,7 +95,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     HomeHeader header({String? season, String? caption}) => HomeHeader(
       season: season,
       caption: caption,
-      onRefresh: _refresh,
       onOpenSettings: () => context.openSettings(),
     );
 
@@ -124,7 +121,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       HomeReady() => _HomeDashboard(
         header: header(
           season: l10n.seasonLabel('${state.seasonYear}'),
-          caption: _freshnessCaption(context, l10n, state),
+          caption: state.refreshing ? l10n.standingsRefreshingLabel : null,
         ),
         state: state,
         controller: _controller,
@@ -133,30 +130,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     };
 
     return Scaffold(
-      backgroundColor: roles.brightness == Brightness.dark
-          ? homeDarkPage
-          : roles.surface.page,
+      backgroundColor: GvAppSurfaces.page(roles),
       body: SafeArea(child: body),
-    );
-  }
-
-  /// The header caption. Home publishes **no** screen-wide "updated" time:
-  /// its modules come from independently synchronised resources. An exact
-  /// time is shown only for the Home resource itself, and only when it has
-  /// synchronised under its own key (a bootstrap-materialized representation
-  /// shows none). While a refresh runs the caption says so instead.
-  String? _freshnessCaption(
-    BuildContext context,
-    AppLocalizations l10n,
-    HomeReady state,
-  ) {
-    if (state.refreshing) return l10n.standingsRefreshingLabel;
-    final DateTime? updated = state.homeProvenance.lastSuccessAt;
-    if (updated == null) return null;
-    return l10n.homeUpdated(
-      DateFormat.Hm(
-        Localizations.localeOf(context).languageCode,
-      ).format(updated.toLocal()),
     );
   }
 }
@@ -164,7 +139,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 const double _sectionGap = 20;
 
 /// The Home hero's circuit diagram width (`HomeHero`).
-const double _heroDiagramWidth = 162;
+const double _heroDiagramWidth = HomeHero.diagramMaxWidth;
 
 /// Review overrides may supply verified geometry for an exact event edition;
 /// production falls back to the persisted season media catalog (ADR 0032 D8).
@@ -218,6 +193,31 @@ class _HomeDashboard extends ConsumerWidget {
                   ),
                   role: MediaDisplayRole.thumbnail,
                   logicalWidth: leaderArtWidth,
+                ),
+          _ => null,
+        };
+    // The same portrait, resolved at the width the framed slot needs.
+    final GvPortraitResolver? driverPortraitResolver =
+        switch (state.driverLeader.leader) {
+          HomeSingleLeader(:final entityId, constructorId: final String team)
+              when driverPortrait != null =>
+            (double width) =>
+                ref.read(driverStandingsPortraitsProvider)[(
+                  season: season,
+                  driverId: entityId,
+                  constructorId: team,
+                )] ??
+                seasonArtRequest(
+                  context,
+                  catalogDriverPortrait(
+                    catalog,
+                    driverId: entityId,
+                    constructorId: team,
+                  ),
+                  role: width > 200
+                      ? MediaDisplayRole.detail
+                      : MediaDisplayRole.card,
+                  logicalWidth: width,
                 ),
           _ => null,
         };
@@ -316,6 +316,7 @@ class _HomeDashboard extends ConsumerWidget {
                 format: format,
                 illustration: HomeLeaderIllustration.portrait,
                 artwork: driverPortrait,
+                portrait: driverPortraitResolver,
                 onOpenStandings: () =>
                     _goToBranch(context, RoutePaths.standingsDrivers(season)),
                 onOpenEntity: (String id) =>
