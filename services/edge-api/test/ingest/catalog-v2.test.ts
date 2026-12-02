@@ -24,6 +24,9 @@ import { decodeSubmission } from '../../src/ingest/submission';
 import { ledgerFixture } from '../sync/coordinated/ledger/support';
 import { canonicalJson } from '../../src/ingest/canonical-json';
 import { approvedR0Hash } from '../../src/identity/catalog/batch-admission';
+import { forbidProviderNetwork } from '../support/provider-network';
+
+forbidProviderNetwork('U7 provider network forbidden');
 
 /** The P0 seed content hash (docs/operations/identity-seed-p0/manifest.json). */
 const p0Hash =
@@ -37,18 +40,11 @@ let context: Awaited<ReturnType<typeof ingestContext>>;
 let batch: { manifest: Json; artifact: Json; manifestSha256: string };
 let reviewedBatch: typeof batch;
 
-function forbidProviderNetwork() {
-  vi.stubGlobal('fetch', () => {
-    throw Error('U7 provider network forbidden');
-  });
-}
-
 beforeAll(async () => {
   seed = await prepareSeed(loadCorpus('p0'));
   openCatalog = await prepareActiveCatalogFixture(seed);
 });
 beforeAll(async () => {
-  forbidProviderNetwork();
   const baseline = openCatalog();
   try {
     const lineage = JSON.parse(
@@ -84,11 +80,9 @@ beforeAll(async () => {
     };
   } finally {
     baseline.host.db.close();
-    vi.unstubAllGlobals();
   }
 });
 beforeEach(async () => {
-  forbidProviderNetwork();
   f = openCatalog();
   host = f.host;
   batch = structuredClone(reviewedBatch);
@@ -97,7 +91,6 @@ beforeEach(async () => {
 });
 afterEach(() => {
   host.db.close();
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 function service(

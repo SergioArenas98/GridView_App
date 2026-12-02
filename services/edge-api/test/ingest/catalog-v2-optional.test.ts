@@ -39,6 +39,9 @@ import {
   SEED_VERSION,
   type Json,
 } from './support';
+import { forbidProviderNetwork } from '../support/provider-network';
+
+forbidProviderNetwork('U10 provider network forbidden');
 
 const UNKNOWN = 'synthetic_u10_batch_unknown';
 const OPTIONAL = 'optional-driver-inventory-v1';
@@ -82,9 +85,6 @@ beforeAll(async () => {
   }
 }, 120000);
 beforeEach(async () => {
-  vi.stubGlobal('fetch', () => {
-    throw Error('U10 provider network forbidden');
-  });
   f = openCatalog();
   host = f.host;
   catalogBytes = reviewedExport.slice();
@@ -93,7 +93,6 @@ beforeEach(async () => {
 }, 120000);
 afterEach(() => {
   host.db.close();
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 

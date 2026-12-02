@@ -167,6 +167,24 @@ versus 261.27 s before. Files targeted by fixture reuse were faster in
 this pair, while several unchanged files took longer. This spread limits
 what can be inferred for an ordinary shard from these profiled runs.
 
+### Pre-merge provider-network correction
+
+The independent review of PR #130 found that moving catalogue activation to
+`beforeAll` had placed shared preparation outside the existing forbidden-fetch
+mock. The identity API and recovery suites and both catalogue ingest suites
+now install the guard before any suite hooks. Each case gets a fresh mock
+for its own call assertions. The suite wrapper restores the original globals
+in `finally`, including when fixture creation or teardown fails. Catalogue
+changesets, per-case SQLite hosts and private fixture copies are preserved.
+
+The four shared setup hooks were probed with an in-memory `data:` URL. All
+four resolved before the correction and rejected with the suite-specific
+message after it. An injected initialization failure also verified that
+the original fetch was restored. These temporary probes leave the case
+inventory unchanged. The cached ingest predecessor still reads synthetic
+capture bodies through the generator's injected replay transport.
+[Vitest suite hooks](https://vitest.dev/api/hooks#aroundall).
+
 ## Coverage scope
 
 Linux coverage was collected on the intact tree before editing the affected

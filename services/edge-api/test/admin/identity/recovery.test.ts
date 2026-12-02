@@ -7,6 +7,9 @@ import {
 import { IdentityCatalog } from '../../../src/identity/durable-object';
 import * as originValidation from '../../../src/identity/catalog/validate';
 import { catalogValidatorVersion } from '../../../src/identity/catalog/activation';
+import { forbidProviderNetwork } from '../../support/provider-network';
+
+forbidProviderNetwork('U5 recovery network forbidden');
 
 let openCatalog: Awaited<ReturnType<typeof prepareActiveCatalogFixture>>;
 let f: ReturnType<typeof harness>;
@@ -14,19 +17,12 @@ beforeAll(async () => {
   openCatalog = await prepareActiveCatalogFixture(await syntheticSeed());
 }, 30000);
 beforeEach(() => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(() => {
-      throw Error('U5 recovery network forbidden');
-    }),
-  );
   f = harness(openCatalog);
 }, 30000);
 afterEach(async () => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   await f?.dispose();
-  vi.unstubAllGlobals();
 });
 
 async function preparedActivation() {
