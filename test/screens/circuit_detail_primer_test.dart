@@ -1,4 +1,6 @@
 // Circuit Detail presentation and state through the real router and providers.
+import '../support/runtime_breakdown.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -90,7 +92,7 @@ Future<(GoRouter, FakeCircuitRepository)> _open(
     circuits: circuits,
   );
   unawaited(router.push(location));
-  await tester.pumpAndSettle();
+  await profileAsync('scenario-settle', tester.pumpAndSettle);
   return (router, circuits);
 }
 
@@ -253,7 +255,7 @@ Future<FakeRaceWeekendRepository> _openCr04(
     ),
   );
   if (settle) {
-    await tester.pumpAndSettle();
+    await profileAsync('scenario-settle', tester.pumpAndSettle);
   } else {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -361,7 +363,7 @@ void main() {
       expect(_association(tester), CircuitEventAssociation.resolving);
       // Resolves to a confirmed absence once the record arrives.
       metadata.live[ResourceKey.calendar(2026)]!.add(_calendarRecord(2026));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(_relatedState(tester), 'B');
     });
 
@@ -469,7 +471,7 @@ void main() {
         settle: false,
       );
       profiles.add(circuitProfileFixture(circuitId: 'spa-francorchamps'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(_relatedState(tester), 'A');
 
       // An authoritative calendar replacement deletes the event.
@@ -479,12 +481,12 @@ void main() {
           withRelated: false,
         ),
       );
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(_relatedState(tester), 'B');
 
       // A later sync adds it back.
       profiles.add(circuitProfileFixture(circuitId: 'spa-francorchamps'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(_relatedState(tester), 'A');
     });
 
@@ -498,14 +500,14 @@ void main() {
       addTearDown(calendar.close);
       await _openCr04(tester, metadata: metadata, settle: false);
       calendar.add(null);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(_relatedState(tester), 'C');
       calendar.add(_calendarRecord(2026));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(_relatedState(tester), 'B');
       // A data reset clears the record: back to unknown, never a stale claim.
       calendar.add(null);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(_relatedState(tester), 'C');
     });
 
@@ -796,16 +798,16 @@ void main() {
         ),
       );
       await tester.tap(_link);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       final GrandPrixDetailScreen gp = tester.widget(
         find.byType(GrandPrixDetailScreen),
       );
       expect((gp.season, gp.round), (2024, 9));
       await tester.tap(_key('gp-circuit-link'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(CircuitDetailScreen), findsOneWidget);
       await tester.tap(_back);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(GrandPrixDetailScreen), findsNothing);
     });
 
@@ -826,19 +828,19 @@ void main() {
         currentSeason: 2026,
       );
       unawaited(router.push('/calendar/2024/9'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       await tester.tap(_key('gp-circuit-link'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(circuits.detailRefreshes.single.season, 2024);
       expect(find.text('2024 season'), findsOneWidget);
       await tester.tap(_link);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       final GrandPrixDetailScreen gp = tester.widget(
         find.byType(GrandPrixDetailScreen),
       );
       expect((gp.season, gp.round), (2024, 9));
       router.pop();
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(CircuitDetailScreen), findsNothing);
       expect(find.byType(GrandPrixDetailScreen), findsNothing);
       expect(router.canPop(), isFalse);
@@ -864,7 +866,7 @@ void main() {
         'Open Grand Prix name unavailable',
       );
       await tester.tap(_link);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(GrandPrixDetailScreen), findsOneWidget);
       handle.dispose();
     });
@@ -1005,14 +1007,14 @@ void main() {
       await tester.pump();
       expect(FocusManager.instance.primaryFocus, _nodeOf(tester, _link));
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(GrandPrixDetailScreen), findsOneWidget);
 
       await _open(tester);
       _nodeOf(tester, _back).requestFocus();
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(CircuitDetailScreen), findsNothing);
     });
 
@@ -1040,7 +1042,7 @@ void main() {
         );
         for (final Finder target in <Finder>[_back, _link]) {
           _nodeOf(tester, target).requestFocus();
-          await tester.pumpAndSettle();
+          await profileAsync('scenario-settle', tester.pumpAndSettle);
           final CustomPaint ring = tester
               .widgetList<CustomPaint>(
                 find.descendant(of: target, matching: find.byType(CustomPaint)),
@@ -1140,7 +1142,7 @@ void main() {
       expect(find.text("Can't load this profile"), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.tap(find.byType(GvPrimerButton));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(circuits.detailRefreshCount, 2);
 
       await _open(
@@ -1416,7 +1418,7 @@ void main() {
         padding: const EdgeInsets.only(top: 24, bottom: 48),
       );
       unawaited(router.push(_spa));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(tester.getTopLeft(find.byType(PrimerDetailAppBar)).dy, 24);
       final ListView list = tester.widget(_key('circuit-detail-list'));
       expect((list.padding! as EdgeInsets).bottom, 32 + 48);

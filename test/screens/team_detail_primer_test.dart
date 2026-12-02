@@ -4,6 +4,8 @@
 // state, refresh and media contracts are the existing ones and are asserted
 // here through the real router, providers and fakes. Every value is a test
 // fixture; every name starting "Synthetic" is invented.
+import '../support/runtime_breakdown.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -97,7 +99,7 @@ Future<GoRouter> _open(
     ),
   );
   unawaited(router.push(_team));
-  await tester.pumpAndSettle();
+  await profileAsync('scenario-settle', tester.pumpAndSettle);
   return router;
 }
 
@@ -696,7 +698,7 @@ void main() {
         ),
       );
       await tester.tap(find.text('McLaren Formula 1 Team').first);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       final ConstructorDetailScreen screen = tester.widget(
         find.byType(ConstructorDetailScreen),
       );
@@ -706,7 +708,7 @@ void main() {
 
       // Team → Driver carries the stable driver id and the season.
       await tester.tap(_rowLink(0));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       final DriverDetailScreen driver = tester.widget(
         find.byType(DriverDetailScreen),
       );
@@ -716,9 +718,9 @@ void main() {
       // Back to the team, then its standings link returns to the 2024
       // table it came from (openBranchDestination), never a pushed copy.
       await tester.pageBack();
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       await tester.tap(_standingsLink);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(ConstructorDetailScreen), findsNothing);
       final StandingsScreen standings = tester.widget(
         find.byType(StandingsScreen),
@@ -765,7 +767,7 @@ void main() {
       await tester.pump();
       expect(FocusManager.instance.primaryFocus, _nodeOf(tester, _rowLink(1)));
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(
         tester
             .widget<DriverDetailScreen>(find.byType(DriverDetailScreen))
@@ -778,7 +780,7 @@ void main() {
       _nodeOf(tester, _back).requestFocus();
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(ConstructorDetailScreen), findsNothing);
     });
 
@@ -810,7 +812,7 @@ void main() {
           _standingsLink,
         ]) {
           _nodeOf(tester, target).requestFocus();
-          await tester.pumpAndSettle();
+          await profileAsync('scenario-settle', tester.pumpAndSettle);
           final CustomPaint ring = tester
               .widgetList<CustomPaint>(
                 find.descendant(of: target, matching: find.byType(CustomPaint)),
@@ -905,13 +907,13 @@ void main() {
         constructors: constructors,
       );
       unawaited(router.push(_team));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(PrimerDetailAppBar), findsOneWidget);
       expect(find.byType(PrimerDetailMessage), findsOneWidget);
       expect(find.text("Can't load this profile"), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.tap(find.byType(GvPrimerButton));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(constructors.detailRefreshCount, 2);
     });
   });
@@ -1166,7 +1168,7 @@ void main() {
         padding: const EdgeInsets.only(top: 24, bottom: 48),
       );
       unawaited(router.push(_team));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(tester.getTopLeft(find.byType(PrimerDetailAppBar)).dy, 24);
       final ListView list = tester.widget(_key('team-detail-list'));
       expect((list.padding! as EdgeInsets).bottom, 32 + 48);
@@ -1197,7 +1199,7 @@ void main() {
         ),
       );
       unawaited(router.push('/drivers/max-verstappen'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(PrimerDetailAppBar), findsOneWidget);
       expect(_key('driver-detail-back'), findsOneWidget);
       expect(_key('driver-detail-notices'), findsOneWidget);

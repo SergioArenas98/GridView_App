@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'support/runtime_breakdown.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +19,7 @@ import 'package:intl/date_symbol_data_local.dart';
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   // Session-time rendering needs the IANA timezone database and intl date
   // symbols for the app locales; initialise them once for the whole run.
+  final Stopwatch watch = profileStart();
   ensureTimeZonesInitialized();
   await initializeDateFormatting('en');
   await initializeDateFormatting('es');
@@ -26,6 +28,8 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   if (current is LocalFileComparator) {
     goldenFileComparator = _TolerantGoldenComparator(current.basedir);
   }
+  profileEnd('test-bootstrap', watch);
+  tearDownAll(printProfile);
   await testMain();
 }
 

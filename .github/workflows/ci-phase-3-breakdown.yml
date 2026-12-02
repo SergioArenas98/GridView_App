@@ -1,0 +1,37 @@
+name: Phase 3 Flutter harness timing
+on:
+  push:
+    branches: [ci/testing-runtime-breakdown]
+
+permissions:
+  contents: read
+
+jobs:
+  breakdown:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: fvm
+        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.fvm.outputs.version }}
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: |
+          flutter --version
+          flutter pub get
+          mkdir -p "$RUNNER_TEMP/reports"
+      - name: Profile selected Widget and golden suites
+        run: |
+          flutter test --no-pub --reporter=json test/screens/screen_golden_test.dart test/screens/circuit_detail_primer_test.dart test/screens/grand_prix_detail_primer_test.dart test/screens/explore_primer_test.dart test/screens/driver_detail_primer_test.dart test/screens/team_detail_primer_test.dart test/screens/home_widget_test.dart test/screens/calendar_jump_action_test.dart test/screens/calendar_initial_position_test.dart test/screens/standings_widget_test.dart test/app/environment_badge_layout_test.dart > "$RUNNER_TEMP/reports/flutter-breakdown.jsonl"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flutter-breakdown
+          path: ${{ runner.temp }}/reports/
+          if-no-files-found: error
+          retention-days: 30

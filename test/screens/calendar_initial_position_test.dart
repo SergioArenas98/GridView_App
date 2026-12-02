@@ -1,3 +1,5 @@
+import '../support/runtime_breakdown.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -108,7 +110,7 @@ Future<void> _failCalendarRefresh(WidgetTester tester) async {
           ],
         ),
       );
-  await tester.pumpAndSettle();
+  await profileAsync('scenario-settle', tester.pumpAndSettle);
 }
 
 /// Opens the Calendar for the first time in this branch session from Home,
@@ -138,7 +140,7 @@ Future<void> _openCalendarAfterFailure(
   );
   await _failCalendarRefresh(tester);
   router.go('/calendar');
-  await tester.pumpAndSettle();
+  await profileAsync('scenario-settle', tester.pumpAndSettle);
 }
 
 Finder get _list => find
@@ -330,10 +332,10 @@ void main() {
       expect(offset, greaterThan(0));
 
       await tester.tap(find.byKey(target));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(GrandPrixDetailScreen), findsOneWidget);
       await tester.pageBack();
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       expect(_position(tester).pixels, offset);
     });
@@ -401,7 +403,7 @@ void main() {
               ],
             ),
           );
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       expect(_position(tester).pixels, offset);
     });
@@ -433,7 +435,7 @@ void main() {
       expect(_notice, findsNothing);
 
       held.add(syncedMetadata('calendar:2026', staleAfter: _past));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       expect(_onlyNotice(tester).cause, GvPrimerNoticeCause.stale);
       _expectFullyVisible(tester, _notice, 'late stale notice');
@@ -449,7 +451,7 @@ void main() {
       expect(_position(tester).pixels, 0);
 
       held.add(syncedMetadata('calendar:2026'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       expect(_notice, findsNothing);
       expect(_position(tester).pixels, greaterThan(0));
@@ -464,13 +466,13 @@ void main() {
       await _pump(tester, metadata: heldCalendarRecord(held));
 
       await tester.drag(_list, const Offset(0, -150));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       final double scrolled = _position(tester).pixels;
       expect(scrolled, greaterThan(0));
 
       // A fresh record would otherwise anchor the next event.
       held.add(syncedMetadata('calendar:2026'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       expect(_position(tester).pixels, scrolled);
     });
@@ -513,7 +515,7 @@ void main() {
       addTearDown(controller.dispose);
       final CalendarScrollAnchor anchor = anchorFor(controller);
       await tester.pumpWidget(host(anchor, reveal: true));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       expect(find.text('item 150'), findsOneWidget);
       expect(controller.position.pixels, greaterThan(0));
@@ -536,7 +538,7 @@ void main() {
       final double dragged = controller.position.pixels;
       expect(anchor.userScrolled, isTrue);
 
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(
         controller.position.pixels,
         dragged,
@@ -587,7 +589,7 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       expect(anchor.userScrolled, isFalse);
       expect(second.position.pixels, 400);
@@ -602,17 +604,17 @@ void main() {
       final CalendarScrollAnchor anchor = anchorFor(controller);
       await tester.pumpWidget(host(anchor, reveal: false));
       await tester.drag(find.byType(ListView), const Offset(0, -120));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       final double scrolled = controller.position.pixels;
 
       anchor.revealItem(index: 150, itemCount: 200);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(anchor.decided, isTrue);
       expect(controller.position.pixels, scrolled);
 
       anchor.revealNotice();
       anchor.revealItem(index: 150, itemCount: 200);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(controller.position.pixels, scrolled);
     });
   });

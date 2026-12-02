@@ -1,3 +1,5 @@
+import '../support/runtime_breakdown.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -196,7 +198,7 @@ void main() {
     // The classification sits below the fold; scroll it into view so the
     // golden captures what this screen is really about.
     await tester.drag(find.byType(ListView), const Offset(0, -700));
-    await tester.pumpAndSettle();
+    await profileAsync('scenario-settle', tester.pumpAndSettle);
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/grand_prix_completed_results.png'),
@@ -340,7 +342,7 @@ void main() {
       ),
     );
     await tester.drag(find.byType(ListView).first, const Offset(0, 900));
-    await tester.pumpAndSettle();
+    await profileAsync('scenario-settle', tester.pumpAndSettle);
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/standings_refresh_failure.png'),
@@ -365,7 +367,7 @@ void main() {
       ),
     );
     await tester.drag(find.byType(ListView), const Offset(0, -700));
-    await tester.pumpAndSettle();
+    await profileAsync('scenario-settle', tester.pumpAndSettle);
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/grand_prix_result_error.png'),

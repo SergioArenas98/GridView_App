@@ -1,3 +1,5 @@
+import 'runtime_breakdown.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/core/theme/tokens/gv_primer_typography.dart';
@@ -15,10 +17,12 @@ bool _archivoLoaded = false;
 /// the test file, so it only loads once.
 Future<void> loadArchivo(WidgetTester tester) async {
   if (_archivoLoaded) return;
+  final Stopwatch watch = profileStart();
   await tester.runAsync(() async {
     final FontLoader loader = FontLoader(GvPrimerFonts.archivo)
       ..addFont(rootBundle.load(archivoAsset));
     await loader.load();
   });
+  profileEnd('archivo-font', watch);
   _archivoLoaded = true;
 }

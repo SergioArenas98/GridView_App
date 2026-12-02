@@ -1,3 +1,5 @@
+import '../support/runtime_breakdown.dart';
+
 import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
@@ -145,7 +147,7 @@ Future<void> _publish(WidgetTester tester, {ApiFailureKind? failure}) async {
           ],
         ),
       );
-  await tester.pumpAndSettle();
+  await profileAsync('scenario-settle', tester.pumpAndSettle);
 }
 
 final Finder _action = find.byKey(const ValueKey<String>('calendar-jump'));
@@ -201,13 +203,13 @@ Future<void> _showAction(WidgetTester tester) async {
   await tester.ensureVisible(
     find.byKey(const ValueKey<String>('calendar-jump')),
   );
-  await tester.pumpAndSettle();
+  await profileAsync('scenario-settle', tester.pumpAndSettle);
 }
 
 /// Scrolls to the very top of the content.
 Future<void> _toTop(WidgetTester tester) async {
   _position(tester).jumpTo(0);
-  await tester.pumpAndSettle();
+  await profileAsync('scenario-settle', tester.pumpAndSettle);
 }
 
 String _label(WidgetTester tester) =>
@@ -267,7 +269,7 @@ void main() {
       await _pump(tester, calendar: season, clock: _clockBefore(18));
       expect(_label(tester), 'Go to next Grand Prix');
       await tester.tap(_action);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(
         tester.widget<CalendarEventRow>(_highlighted).emphasis,
         CalendarRowEmphasis.next,
@@ -288,7 +290,7 @@ void main() {
       );
       expect(_label(tester), 'Go to current Grand Prix');
       await tester.tap(_action);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       // The row agrees: emphasised, without the "Next" kicker.
       expect(
         tester.widget<CalendarEventRow>(_highlighted).emphasis,
@@ -313,7 +315,7 @@ void main() {
       );
       await _publish(tester, failure: ApiFailureKind.networkUnavailable);
       router.go('/calendar');
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(GvPrimerNotice), findsOneWidget);
       expect(_action, findsOneWidget);
     });
@@ -329,7 +331,7 @@ void main() {
       );
       await _publish(tester, failure: ApiFailureKind.networkUnavailable);
       router.go('/calendar');
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(GvPrimerNotice), findsOneWidget);
       expect(
         tester.widget<GvPrimerNotice>(find.byType(GvPrimerNotice)).message,
@@ -398,7 +400,7 @@ void main() {
       expect(tester.getRect(_action).height, greaterThanOrEqualTo(48));
 
       await tester.tap(_action);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       // The same row at the same place on screen as the opening without a
       // notice (the notice and the action only add height above the rows).
@@ -414,7 +416,7 @@ void main() {
       await _pump(tester, surfaceSize: const Size(320, 693), textScale: 2);
       await _showAction(tester);
       await tester.tap(_action);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       final Rect row = tester.getRect(_row(13));
       final Rect area = _visibleArea(tester);
@@ -425,7 +427,7 @@ void main() {
     testWidgets('the route stays the Calendar', (WidgetTester tester) async {
       final GoRouter router = await _pumpSeason(tester);
       await tester.tap(_action);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(router.routeInformationProvider.value.uri.path, '/calendar');
       expect(find.byType(CalendarScreen), findsOneWidget);
     });
@@ -434,20 +436,20 @@ void main() {
         'position', (WidgetTester tester) async {
       final GoRouter router = await _pumpSeason(tester);
       await tester.tap(_action);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       final double jumped = _position(tester).pixels;
 
       router.go('/');
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       router.go('/calendar');
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(_position(tester).pixels, jumped);
 
       await tester.tap(find.text('Round 18 Grand Prix'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(GrandPrixDetailScreen), findsOneWidget);
       router.pop();
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(_position(tester).pixels, jumped);
     });
 
@@ -466,7 +468,7 @@ void main() {
 
       // After a jump too.
       await tester.tap(_action);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       final double jumped = _position(tester).pixels;
       await _publish(tester, failure: ApiFailureKind.networkUnavailable);
       expect(_position(tester).pixels, jumped);
@@ -477,7 +479,7 @@ void main() {
     ) async {
       await _pumpSeason(tester);
       await tester.tap(_action);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       final double jumped = _position(tester).pixels;
       // Every later emission leaves the user's chosen position alone.
       await _publish(tester);
@@ -532,11 +534,11 @@ void main() {
       final CalendarScrollAnchor anchor = anchorFor(tester);
       await tester.pumpWidget(host(anchor));
       await tester.drag(find.byType(ListView), const Offset(0, -300));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(anchor.userScrolled, isTrue);
 
       anchor.jumpToItem(index: 150, itemCount: 200);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.text('item 150'), findsOneWidget);
     });
 
@@ -551,7 +553,7 @@ void main() {
 
       await tester.drag(find.byType(ListView), const Offset(0, 200));
       final double dragged = anchor.controller.position.pixels;
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(anchor.controller.position.pixels, dragged);
     });
 
@@ -562,13 +564,13 @@ void main() {
       await tester.pumpWidget(host(anchor));
       expect(anchor.decided, isFalse);
       anchor.jumpToItem(index: 40, itemCount: 200);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       final double jumped = anchor.controller.position.pixels;
       expect(anchor.decided, isTrue);
 
       anchor.revealItem(index: 150, itemCount: 200);
       anchor.revealNotice();
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(anchor.controller.position.pixels, jumped);
     });
   });
@@ -593,7 +595,7 @@ void main() {
         await tester.pump();
         expect(node.hasPrimaryFocus, isTrue);
         await tester.sendKeyEvent(key);
-        await tester.pumpAndSettle();
+        await profileAsync('scenario-settle', tester.pumpAndSettle);
 
         expect(tester.getRect(_row(18)).top, closeTo(reference, 0.5));
         expect(find.byType(GrandPrixDetailScreen), findsNothing);
@@ -694,7 +696,7 @@ void main() {
             }
 
             await tester.tap(_action);
-            await tester.pumpAndSettle();
+            await profileAsync('scenario-settle', tester.pumpAndSettle);
             expect(tester.takeException(), isNull);
             _expectStartsInView(tester, _row(18), name);
             debugPrint(

@@ -1,3 +1,5 @@
+import '../support/runtime_breakdown.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -148,11 +150,11 @@ void main() {
           failed('home:2026', ApiFailureKind.networkUnavailable),
         ],
       );
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       expect(find.text("Can't load Home"), findsOneWidget);
       await tester.tap(find.text('Try again'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(refreshCalls, 1);
     });
 
@@ -165,7 +167,7 @@ void main() {
         dashboardStream: Stream<HomeDashboardView?>.value(null),
       );
       publishSync(tester, seasonContextUnavailable: true);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       expect(find.text('Season not available'), findsOneWidget);
     });
@@ -420,12 +422,12 @@ void main() {
         // The detail and Home streams can emit in either order. An early detail
         // emission must never certify the older summary row as next.
         detail.add(grandPrixDetailFixture(summary.season, summary.round));
-        await tester.pumpAndSettle();
+        await profileAsync('scenario-settle', tester.pumpAndSettle);
         expect(find.text('Next session unconfirmed'), findsOneWidget);
         expect(find.text('Next session'), findsNothing);
 
         dashboard.add(homeDashboardFixture());
-        await tester.pumpAndSettle();
+        await profileAsync('scenario-settle', tester.pumpAndSettle);
         expect(find.text('Next session unconfirmed'), findsNothing);
         expect(
           find.descendant(of: focused, matching: find.text('Sprint')),
@@ -1072,7 +1074,7 @@ void main() {
         expect(find.text('No upcoming events'), findsNothing);
 
         records.emit((String key) => syncedMetadata(key));
-        await tester.pumpAndSettle();
+        await profileAsync('scenario-settle', tester.pumpAndSettle);
 
         expect(find.text('No upcoming events'), findsOneWidget);
         expect(find.text('Upcoming events unavailable'), findsNothing);
@@ -1096,7 +1098,7 @@ void main() {
         expect(find.byType(GvPrimerNotice), findsNothing);
 
         records.emit(unmaterialized(<String>{'calendar:2026'}));
-        await tester.pumpAndSettle();
+        await profileAsync('scenario-settle', tester.pumpAndSettle);
 
         expect(find.text('Upcoming events unavailable'), findsOneWidget);
         expect(find.text('Some information is unavailable'), findsOneWidget);
@@ -1119,7 +1121,7 @@ void main() {
         expect(find.text('Dutch Grand Prix'), findsWidgets);
 
         records.emit((String key) => syncedMetadata(key));
-        await tester.pumpAndSettle();
+        await profileAsync('scenario-settle', tester.pumpAndSettle);
 
         expect(find.text('Dutch Grand Prix'), findsWidgets);
         expect(
@@ -1172,7 +1174,7 @@ void main() {
       expect(calls, 0);
 
       await tester.fling(find.byType(HomeScreen), const Offset(0, 400), 1000);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(calls, 1);
     });
 
@@ -1188,7 +1190,7 @@ void main() {
       expect(find.text('Belgian Grand Prix'), findsWidgets);
       expect(find.text('Max Verstappen'), findsWidgets);
       pending.complete();
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
     });
   });
 
@@ -1311,7 +1313,7 @@ void main() {
       await pumpHome(tester, surfaceSize: _narrow, textScale: 2.0);
       final Finder hero = find.byKey(const ValueKey<String>('home-hero-open'));
       await tester.scrollUntilVisible(hero, 150);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(tester.takeException(), isNull);
       expect(find.text('Belgian Grand Prix'), findsWidgets);
     });

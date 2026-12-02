@@ -1,3 +1,5 @@
+import '../support/runtime_breakdown.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -107,7 +109,7 @@ Future<void> _publish(
 }) async {
   containerOf(tester).read(appSyncStateProvider.notifier).publish(state);
   if (settle) {
-    await tester.pumpAndSettle();
+    await profileAsync('scenario-settle', tester.pumpAndSettle);
   } else {
     await tester.pump();
   }
@@ -432,7 +434,7 @@ void main() {
       );
       expect(_notices(tester), isEmpty, reason: 'drivers is not teams');
       await tester.tap(_segment('Drivers'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(_notices(tester), hasLength(1), reason: 'N-2 on drivers only');
     });
 
@@ -570,9 +572,9 @@ void main() {
         driversStream: (int s) => drift.stream,
       );
       drift.add(_grid(2026));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       await tester.drag(_list, const Offset(0, -500));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(_offset(tester), greaterThan(0));
       // A tile whose top edge is on screen at this position (grid tiles are
       // taller than half this viewport, so "fully visible" is too strict).
@@ -604,7 +606,7 @@ void main() {
         ..._grid(2026),
         driverCard(order: 99, driverId: 'late', name: 'Late Entrant'),
       ]);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(tester.getRect(row), before);
     });
 
@@ -613,10 +615,10 @@ void main() {
     ) async {
       final GoRouter router = await _pump(tester, location: '/explore/teams');
       await tester.tap(find.text('McLaren Formula 1 Team'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
       await tester.pageBack();
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(shellLocation(router), '/explore/teams');
       expect(find.text('McLaren Formula 1 Team'), findsOneWidget);
     });
@@ -799,7 +801,7 @@ void main() {
         ),
       );
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(shellLocation(router), '/explore/teams');
       expect(
         tester.getSemantics(find.bySemanticsLabel('Teams').first),
@@ -815,7 +817,7 @@ void main() {
       ).requestFocus();
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(shellLocation(router), '/explore/circuits');
       handle.dispose();
     });
@@ -831,7 +833,7 @@ void main() {
       ).requestFocus();
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(
         tester
             .widget<DriverDetailScreen>(find.byType(DriverDetailScreen))
@@ -846,7 +848,7 @@ void main() {
       ).requestFocus();
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(
         tester
             .widget<CircuitDetailScreen>(find.byType(CircuitDetailScreen))
@@ -878,7 +880,7 @@ void main() {
       );
       expect(ringVisible(row), isFalse);
       _nodeOf(tester, row).requestFocus();
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(ringVisible(row), isTrue);
 
       final Finder teams = find.ancestor(
@@ -886,7 +888,7 @@ void main() {
         matching: find.byType(GvPrimerFocusTarget),
       );
       _nodeOf(tester, teams).requestFocus();
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(ringVisible(teams), isTrue);
       expect(ringVisible(row), isFalse);
     });
@@ -972,13 +974,13 @@ void main() {
         ],
       );
       await tester.drag(_list, const Offset(0, -300));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       final double before = _offset(tester);
       expect(before, greaterThan(0));
       await containerOf(tester)
           .read(appPreferencesProvider.notifier)
           .setTheme(AppThemePreference.light);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(
         tester
             .widget<Scaffold>(
@@ -1058,9 +1060,9 @@ void main() {
             locale.languageCode == 'es' ? 'Circuitos' : 'Circuits',
           );
           await tester.ensureVisible(circuits);
-          await tester.pumpAndSettle();
+          await profileAsync('scenario-settle', tester.pumpAndSettle);
           await tester.tap(circuits);
-          await tester.pumpAndSettle();
+          await profileAsync('scenario-settle', tester.pumpAndSettle);
           final Finder monza = find.byKey(
             const ValueKey<String>('explore-circuit-monza'),
           );
@@ -1158,7 +1160,7 @@ void main() {
               reason: '$name status',
             );
             tester.state<ScrollableState>(_list).position.jumpTo(0);
-            await tester.pumpAndSettle();
+            await profileAsync('scenario-settle', tester.pumpAndSettle);
             // Step 55C.15R (owner decision D1): at 320 @200% the approved
             // 2 × 2 navigation leaves no room for the first row under the
             // Spanish status block on opening, so "the first row sits right
@@ -1259,7 +1261,7 @@ void main() {
         const ValueKey<String>('explore-driver-driver-6'),
       );
       await tester.scrollUntilVisible(row, 140, scrollable: _list);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       final Rect before = tester.getRect(row);
 
       await _publish(
@@ -1298,9 +1300,9 @@ void main() {
         closeTo(_offset(tester), 0.01),
       );
       await tester.tap(_segment('Teams'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       await tester.tap(_segment('Drivers'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(tester.getRect(row), before);
     });
 
@@ -1358,10 +1360,10 @@ void main() {
         ('Circuits', -220),
       ]) {
         await tester.tap(_segment(label));
-        await tester.pumpAndSettle();
+        await profileAsync('scenario-settle', tester.pumpAndSettle);
         expect(_offset(tester), 0, reason: 'a fresh list starts at the top');
         await tester.drag(_list, Offset(0, drag));
-        await tester.pumpAndSettle();
+        await profileAsync('scenario-settle', tester.pumpAndSettle);
         at[label] = _offset(tester);
         expect(at[label], greaterThan(0));
       }
@@ -1372,7 +1374,7 @@ void main() {
         'Teams',
       ]) {
         await tester.tap(_segment(label));
-        await tester.pumpAndSettle();
+        await profileAsync('scenario-settle', tester.pumpAndSettle);
         expect(_offset(tester), closeTo(at[label]!, 0.5), reason: label);
       }
     });
@@ -1395,10 +1397,10 @@ void main() {
       );
       expect(find.textContaining('Last successful check'), findsNothing);
       await tester.tap(_segment('Teams'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.textContaining('Last successful check'), findsNothing);
       await tester.tap(_segment('Circuits'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(
         find.byKey(const ValueKey<String>('explore-freshness')),
         findsNothing,
@@ -1489,7 +1491,7 @@ void main() {
                     .state<ScrollableState>(_list)
                     .position;
                 p.jumpTo(p.maxScrollExtent);
-                await tester.pumpAndSettle();
+                await profileAsync('scenario-settle', tester.pumpAndSettle);
               }
               expect(tester.takeException(), isNull);
               final Rect last = tester.getRect(
@@ -1549,7 +1551,7 @@ void main() {
       for (int i = 0; i < 3; i++) {
         final ScrollPosition p = tester.state<ScrollableState>(_list).position;
         p.jumpTo(p.maxScrollExtent);
-        await tester.pumpAndSettle();
+        await profileAsync('scenario-settle', tester.pumpAndSettle);
       }
       final Rect nav = tester.getRect(find.byType(GvPrimerBottomNav));
       expect(

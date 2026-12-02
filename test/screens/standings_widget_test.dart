@@ -1,3 +1,5 @@
+import '../support/runtime_breakdown.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -74,14 +76,14 @@ Future<void> _refreshHistorical(
         ).notifier,
       )
       .refresh(championship);
-  await tester.pumpAndSettle();
+  await profileAsync('scenario-settle', tester.pumpAndSettle);
 }
 
 /// The manual refresh gesture: pull the selected table down past the
 /// indicator's trigger distance (a quarter of the viewport).
 Future<void> _pullToRefresh(WidgetTester tester) async {
   await tester.drag(find.byType(ListView).first, const Offset(0, 900));
-  await tester.pumpAndSettle();
+  await profileAsync('scenario-settle', tester.pumpAndSettle);
 }
 
 double _tableOffset(WidgetTester tester) {
@@ -104,12 +106,12 @@ Finder _segment(String label) => find.descendant(
 
 Future<void> _selectConstructors(WidgetTester tester) async {
   await tester.tap(_segment('Constructors'));
-  await tester.pumpAndSettle();
+  await profileAsync('scenario-settle', tester.pumpAndSettle);
 }
 
 Future<void> _selectDrivers(WidgetTester tester) async {
   await tester.tap(_segment('Drivers'));
-  await tester.pumpAndSettle();
+  await profileAsync('scenario-settle', tester.pumpAndSettle);
 }
 
 void main() {
@@ -226,7 +228,7 @@ void main() {
         season: 2024,
         championship: StandingsChampionship.drivers,
       );
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       expect(find.byType(GvPrimerEmptyState), findsOneWidget);
       expect(find.text("Can't load the drivers' standings"), findsOneWidget);
@@ -257,7 +259,7 @@ void main() {
         season: 2024,
         championship: StandingsChampionship.constructors,
       );
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       expect(
         find.text("Can't load the constructors' standings"),
@@ -554,7 +556,7 @@ void main() {
         ),
       );
       await tester.tap(find.text('Name unavailable'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       expect(
         tester
@@ -720,7 +722,7 @@ void main() {
       );
 
       await _pullToRefresh(tester);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       // Non-blocking: no first-load error block, no retry button.
       expect(find.byType(GvPrimerEmptyState), findsNothing);
@@ -795,11 +797,11 @@ void main() {
       await _selectConstructors(tester);
 
       await tester.tap(find.text('McLaren Formula 1 Team'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
 
       await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(StandingsScreen), findsOneWidget);
       expect(find.text('McLaren Formula 1 Team'), findsOneWidget);
     });
@@ -814,7 +816,7 @@ void main() {
         standings: _longTables(),
       );
       await tester.drag(find.byType(ListView), const Offset(0, -200));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       final double scrolled = _tableOffset(tester);
       expect(scrolled, greaterThan(0));
 
@@ -841,7 +843,7 @@ void main() {
       // scope really is recreated — nothing about the selection is persisted to
       // disk in Phase 7B, so the new session must start at Drivers.
       await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       await pumpApp(
         tester,
         initialLocation: '/standings',
@@ -864,7 +866,7 @@ void main() {
       );
 
       await tester.drag(find.byType(ListView), const Offset(0, -300));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       final double drivers = _tableOffset(tester);
       expect(drivers, greaterThan(0));
 
@@ -872,7 +874,7 @@ void main() {
       // The other table starts at the top of its own authoritative order.
       expect(_tableOffset(tester), 0);
       await tester.drag(find.byType(ListView), const Offset(0, -120));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       final double constructors = _tableOffset(tester);
       expect(constructors, greaterThan(0));
       expect(constructors, isNot(closeTo(drivers, 1)));
@@ -894,12 +896,12 @@ void main() {
         standings: _longTables(),
       );
       await tester.drag(find.byType(ListView), const Offset(0, -300));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       final double drivers = _tableOffset(tester);
 
       await _selectConstructors(tester);
       await tester.drag(find.byType(ListView), const Offset(0, -100));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       final double constructors = _tableOffset(tester);
 
       await tapNav(tester, 'Calendar');
@@ -920,18 +922,18 @@ void main() {
         standings: _longTables(),
       );
       await tester.drag(find.byType(ListView), const Offset(0, -300));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       final double before = _tableOffset(tester);
 
       // The first row visible after the drag (geometry depends on the font).
       await tester.tap(
         find.textContaining(RegExp(r'^Driver \d+$')).hitTestable().first,
       );
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(DriverDetailScreen), findsOneWidget);
 
       await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(_tableOffset(tester), closeTo(before, 0.5));
     });
 
@@ -946,7 +948,7 @@ void main() {
         );
         await _selectConstructors(tester);
         await tester.drag(find.byType(ListView), const Offset(0, -150));
-        await tester.pumpAndSettle();
+        await profileAsync('scenario-settle', tester.pumpAndSettle);
         final double before = _tableOffset(tester);
         expect(before, greaterThan(0));
 
@@ -961,11 +963,11 @@ void main() {
               .hitTestable()
               .first,
         );
-        await tester.pumpAndSettle();
+        await profileAsync('scenario-settle', tester.pumpAndSettle);
         expect(find.byType(ConstructorDetailScreen), findsOneWidget);
 
         await tester.binding.handlePopRoute();
-        await tester.pumpAndSettle();
+        await profileAsync('scenario-settle', tester.pumpAndSettle);
         expect(_tableOffset(tester), closeTo(before, 0.5));
       },
     );
@@ -990,16 +992,16 @@ void main() {
         ),
       );
       controller.add(_fullGrid());
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       await tester.drag(find.byType(ListView), const Offset(0, -250));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       final double before = _tableOffset(tester);
       expect(before, greaterThan(0));
 
       // A later emission of the same table.
       controller.add(_fullGrid());
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(_tableOffset(tester), closeTo(before, 0.5));
     });
   });
@@ -1014,7 +1016,7 @@ void main() {
         surfaceSize: _tallSurface,
       );
       await tester.tap(find.text('Max Verstappen'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       expect(find.byType(DriverDetailScreen), findsOneWidget);
       // The stable GridView id, never the display name.
@@ -1035,7 +1037,7 @@ void main() {
         surfaceSize: _tallSurface,
       );
       await tester.tap(find.text('McLaren Formula 1 Team'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
       // The stable id, never the season display name.
@@ -1058,10 +1060,10 @@ void main() {
         surfaceSize: _tallSurface,
       );
       await tester.tap(find.text('Max Verstappen'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(StandingsScreen), findsOneWidget);
       expect(shellLocation(router), '/standings');
     });
@@ -1081,7 +1083,7 @@ void main() {
       );
 
       await tester.fling(find.byType(ListView), const Offset(0, 320), 1000);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       expect(calls, 1);
       // The rows were never replaced by a loader.
@@ -1101,7 +1103,7 @@ void main() {
         onManualRefresh: () async => core++,
       );
       await _pullToRefresh(tester);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
 
       expect(repo.driverRefreshSeasons, <int>[2024]);
       expect(repo.constructorRefreshSeasons, isEmpty);

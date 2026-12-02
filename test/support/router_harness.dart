@@ -1,3 +1,5 @@
+import 'runtime_breakdown.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -276,6 +278,7 @@ Future<GoRouter> pumpApp(
   /// (remote in tests); [mockData] alone controls the fixture banner.
   DataSourceMode? dataSourceMode,
 }) async {
+  final Stopwatch surface = profileStart();
   if (surfaceSize != null) {
     await tester.binding.setSurfaceSize(surfaceSize);
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -288,6 +291,8 @@ Future<GoRouter> pumpApp(
   tester.platformDispatcher.platformBrightnessTestValue = platformBrightness;
   addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
 
+  profileEnd('surface', surface);
+  final Stopwatch fixture = profileStart();
   final DateTime now = clock ?? DateTime.utc(2026, 7, 18, 12, 10);
   final FakeRaceWeekendRepository repo = repository ?? defaultFakeRepository();
   final FakeStandingsRepository standingsRepo =
@@ -296,7 +301,11 @@ Future<GoRouter> pumpApp(
   final FakeConstructorRepository constructorRepo =
       constructors ?? defaultFakeConstructors();
   final FakeCircuitRepository circuitRepo = circuits ?? defaultFakeCircuits();
+  profileEnd('fixture-and-fakes', fixture);
+  final Stopwatch route = profileStart();
   final GoRouter router = buildGridViewRouter(initialLocation: initialLocation);
+  profileEnd('router', route);
+  final Stopwatch preferencesStart = profileStart();
   final AppPreferencesRepository preferenceRepository =
       AppPreferencesRepository(
         store:
@@ -309,7 +318,9 @@ Future<GoRouter> pumpApp(
               },
             ),
       );
-  addTearDown(preferenceRepository.dispose);
+  profileEnd('preferences', preferencesStart);
+  addTearDown(() => profileAsync<void>('preferences-cleanup', preferenceRepository.dispose));
+  final Stopwatch mount = profileStart();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -411,7 +422,11 @@ Future<GoRouter> pumpApp(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  profileEnd('mount-providers-and-widget', mount);
+  final Stopwatch settling = profileStart();
+  final int frames = await tester.pumpAndSettle();
+  profileEnd('harness-settle', settling);
+  profileEnd('harness-settle-frames', Stopwatch(), count: frames);
   return router;
 }
 

@@ -5,6 +5,8 @@
 // asserted here through the real router, providers and fakes. Every value is
 // a test fixture; every name starting "Synthetic" is invented
 // (`test/support/grand_prix_review_fixtures.dart`).
+import '../support/runtime_breakdown.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -214,7 +216,7 @@ Future<GoRouter> _open(
     ),
   );
   unawaited(router.push(_belgium));
-  await tester.pumpAndSettle();
+  await profileAsync('scenario-settle', tester.pumpAndSettle);
   return router;
 }
 
@@ -484,7 +486,7 @@ void main() {
       );
       expect(tester.getSize(_circuit).height, greaterThanOrEqualTo(72));
       await tester.tap(_circuit);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       final CircuitDetailScreen screen = tester.widget(
         find.byType(CircuitDetailScreen),
       );
@@ -508,7 +510,7 @@ void main() {
       expect(_key('gp-circuit-name'), findsNothing);
       expect(find.bySemanticsLabel('View circuit'), findsOneWidget);
       await tester.tap(_circuit);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(CircuitDetailScreen), findsOneWidget);
       handle.dispose();
     });
@@ -518,9 +520,9 @@ void main() {
     ) async {
       await _open(tester);
       await tester.tap(_circuit);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       await tester.pageBack();
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(GrandPrixDetailScreen), findsOneWidget);
       expect(find.byType(CircuitDetailScreen), findsNothing);
     });
@@ -1322,7 +1324,7 @@ void main() {
           ),
         );
         unawaited(router.push(_belgium));
-        await tester.pumpAndSettle();
+        await profileAsync('scenario-settle', tester.pumpAndSettle);
         expect(_key(key), findsOneWidget);
         expect(
           tester.getSemantics(find.text(title)),
@@ -1393,7 +1395,7 @@ void main() {
             ),
           );
           unawaited(router.push(_belgium));
-          await tester.pumpAndSettle();
+          await profileAsync('scenario-settle', tester.pumpAndSettle);
           expect(_key(key), findsOneWidget);
           final Finder inState = find.descendant(
             of: _key(key),
@@ -1627,7 +1629,7 @@ void main() {
         );
         final Finder link = _teamLink('oscar-piastri');
         _nodeOf(tester, link).requestFocus();
-        await tester.pumpAndSettle();
+        await profileAsync('scenario-settle', tester.pumpAndSettle);
         final Finder ring = find
             .descendant(of: link, matching: find.byType(CustomPaint))
             .evaluate()
@@ -1673,7 +1675,7 @@ void main() {
         );
         expect(beside.dx, lessThan(columnRight(tester, 'oscar-piastri')));
         await tester.tapAt(beside);
-        await tester.pumpAndSettle();
+        await profileAsync('scenario-settle', tester.pumpAndSettle);
         expect(find.byType(DriverDetailScreen), findsOneWidget);
         expect(find.byType(ConstructorDetailScreen), findsNothing);
         expect(
@@ -1693,7 +1695,7 @@ void main() {
         // Every point of the link opens the team only: its edges and centre.
         final Rect fresh = tester.getRect(_teamLink('oscar-piastri'));
         await tester.tapAt(fresh.centerRight - const Offset(2, 0));
-        await tester.pumpAndSettle();
+        await profileAsync('scenario-settle', tester.pumpAndSettle);
         expect(find.byType(ConstructorDetailScreen), findsOneWidget);
         expect(find.byType(DriverDetailScreen), findsNothing);
       }
@@ -1725,7 +1727,7 @@ void main() {
           );
         }
         await tester.sendKeyEvent(key);
-        await tester.pumpAndSettle();
+        await profileAsync('scenario-settle', tester.pumpAndSettle);
         expect(
           find.byType(ConstructorDetailScreen),
           team ? findsOneWidget : findsNothing,
@@ -1764,7 +1766,7 @@ void main() {
       );
       // Driver row: the name area opens the driver only.
       await tester.tap(find.text('Max Verstappen'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(DriverDetailScreen), findsOneWidget);
       expect(find.byType(ConstructorDetailScreen), findsNothing);
       final DriverDetailScreen driver = tester.widget(
@@ -1775,7 +1777,7 @@ void main() {
 
       await _open(tester, detail: _completed(), results: <RaceResult>[_race()]);
       await tester.tap(_teamLink('max-verstappen'));
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
       expect(find.byType(DriverDetailScreen), findsNothing);
       final ConstructorDetailScreen team = tester.widget(
@@ -1823,7 +1825,7 @@ void main() {
       }
       // Enter on the focused team link opens the team only.
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pumpAndSettle();
+      await profileAsync('scenario-settle', tester.pumpAndSettle);
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
       expect(find.byType(DriverDetailScreen), findsNothing);
     });
@@ -1867,7 +1869,7 @@ void main() {
           _teamLink('oscar-piastri'),
         ]) {
           _nodeOf(tester, target).requestFocus();
-          await tester.pumpAndSettle();
+          await profileAsync('scenario-settle', tester.pumpAndSettle);
           final CustomPaint ring = tester
               .widgetList<CustomPaint>(
                 find.descendant(of: target, matching: find.byType(CustomPaint)),
@@ -1898,7 +1900,7 @@ void main() {
       // Circuit row, then 23 × (row, team link).
       for (int i = 0; i < 1 + 2 * syntheticFullFieldSize; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-        await tester.pumpAndSettle();
+        await profileAsync('scenario-settle', tester.pumpAndSettle);
       }
       expect(
         FocusManager.instance.primaryFocus,
