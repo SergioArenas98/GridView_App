@@ -10,14 +10,19 @@ Workflows (see `../../docs/technical/GridView_TRD.md` section 34):
   simulate failure. It reads three public resources without secrets or
   provider traffic; failures use GitHub email notifications (ADR 0028 D9).
   See [current operations](../../docs/technical/GridView_Backend_Operations.md).
-- `jolpica-proxy.yml` - offline proxy quality and compatibility checks.
+- `jolpica-proxy.yml` - reusable offline proxy quality and compatibility
+  checks called by Full CI.
 - `jolpica-egress-measure.yml` - bounded manual egress diagnostics, not the
   automatic race-update scheduler; dispatch requires the existing operational
   authorization and consumes provider budget.
-- `pull_request.yml` (active) - runs on pull requests and pushes to master:
-  Flutter format/analyze/test + dev debug APK, edge API
-  typecheck/lint/format/test, and a gitleaks secret scan. Uses no private
-  secrets and builds only debug artifacts with standard debug signing.
+- `pull_request.yml` - Full CI on pull requests, pushes to master, and
+  merge-group candidates. Runs Flutter static checks, Flutter tests, the
+  Android debug build and policies, canonical golden freshness, both Edge
+  test shards and validators, proxy checks and secret scan. The **Full CI**
+  check requires successful lanes and complete Edge shard evidence. See
+  the [Phase 2 measurements](../../docs/testing/GridView_CI_Phase_2.md).
+- `render-canonical-goldens.yml` - manual rendering and review of the
+  Linux canonical golden corpus using the same discovery as the freshness job.
 - `main.yml` (planned) - staging artifacts.
 - `release_candidate.yml` (planned) - production configuration validation
   and signed AAB build.

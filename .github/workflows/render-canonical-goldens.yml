@@ -32,10 +32,24 @@ jobs:
   render:
     name: Render canonical goldens (Linux)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: source
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.inputs.ref || github.ref }}
+          path: source
+          persist-credentials: false
+
+      # Use the workflow's renderer even when the requested ref predates it.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: ci-source
+          persist-credentials: false
 
       - name: Read pinned Flutter version from .fvmrc
         id: fvm
@@ -52,46 +66,16 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # Only the suites that own a golden assertion: the same list, in the same
-      # order, as the golden-freshness job in pull_request.yml.
-      - name: Render every golden
+      - name: Render and collect the canonical corpus
         run: |
-          flutter test \
-            test/design_system/golden_test.dart \
-            test/screens/screen_golden_test.dart \
-            test/screens/light_theme_golden_test.dart \
-            test/screens/global_ui_golden_test.dart \
-            test/settings/settings_golden_test.dart \
-            test/media/media_golden_test.dart \
-            --update-goldens
-
-      - name: Report which baselines would change
-        run: |
-          {
-            echo "=== commit rendered ==="
-            git rev-parse HEAD
-            echo
-            echo "=== Flutter ==="
-            flutter --version
-            echo
-            echo "=== baselines this run would change ==="
-            git status --porcelain -- \
-              test/design_system/goldens \
-              test/screens/goldens \
-              test/settings/goldens \
-              test/media/goldens
-            echo
-            echo "(empty above means the committed baselines are already canonical)"
-          } | tee canonical-goldens-report.txt
+          output="$RUNNER_TEMP/canonical-goldens"
+          python3 ../ci-source/.github/ci/canonical_goldens.py --export "$output"
+          flutter --version >> "$output/canonical-goldens-report.txt"
+          cat "$output/canonical-goldens-report.txt"
 
       - name: Upload the canonical goldens
         uses: actions/upload-artifact@v4
         with:
           name: canonical-goldens
           if-no-files-found: error
-          path: |
-            test/design_system/goldens
-            test/screens/goldens
-            test/settings/goldens
-            test/media/goldens
-            canonical-goldens-report.txt
+          path: ${{ runner.temp }}/canonical-goldens/
