@@ -27,6 +27,7 @@ import '../support/domain_fixtures.dart';
 import '../support/fake_repository.dart';
 import '../support/primer_fonts.dart';
 import '../support/reachability.dart';
+import '../support/responsive_cases.dart';
 import '../support/router_harness.dart';
 
 /// Step 55C.5: the Primer V2 Standings — leader card and ranking rows, the
@@ -336,6 +337,10 @@ void main() {
         findsOneWidget,
       );
       expect(find.byType(GvPrimerStatusChip), findsNothing);
+      expect(
+        find.text('These standings are provisional and may still change.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets(
@@ -379,6 +384,7 @@ void main() {
         findsNothing,
       );
       expect(find.textContaining('Last successful check'), findsNothing);
+      expect(_notices(tester), isEmpty);
     });
 
     testWidgets('while refreshing, "Refreshing…" replaces the time', (
@@ -399,15 +405,6 @@ void main() {
       expect(find.text('Max Verstappen'), findsOneWidget);
       expect(find.byType(GvPrimerSkeleton), findsNothing);
     });
-
-    testWidgets('a failed refresh keeps the rows and shows no time', (
-      WidgetTester tester,
-    ) async {
-      await _pump(tester, metadata: _ownTimes);
-      await _fail(tester, 'standings:drivers:2026');
-      expect(find.textContaining('Last successful check'), findsNothing);
-      expect(find.text('Max Verstappen'), findsOneWidget);
-    });
   });
 
   group('notices (N-1, N-2, VS-4)', () {
@@ -420,6 +417,8 @@ void main() {
       expect(notices, hasLength(1));
       expect(notices.single.cause, GvPrimerNoticeCause.failure);
       expect(notices.single.message, "Couldn't refresh — showing saved data.");
+      expect(find.textContaining('Last successful check'), findsNothing);
+      expect(find.text('Max Verstappen'), findsOneWidget);
     });
 
     testWidgets('stale alone: the existing clock notice', (
@@ -436,6 +435,7 @@ void main() {
         notices.single.message,
         'This data may be out of date — showing the last saved version.',
       );
+      expect(find.text('Max Verstappen'), findsOneWidget);
     });
 
     for (final (Locale locale, String wording) in const <(Locale, String)>[
@@ -935,61 +935,55 @@ void main() {
     );
   });
 
-  group('responsive matrix (EN/ES × 390@100% / 320@200% × Dark/Light)', () {
-    for (final Locale locale in const <Locale>[Locale('en'), Locale('es')]) {
-      for (final (Size size, double scale) in const <(Size, double)>[
-        (Size(390, 844), 1),
-        (Size(320, 693), 2),
-      ]) {
-        for (final AppThemePreference theme in const <AppThemePreference>[
-          AppThemePreference.dark,
-          AppThemePreference.light,
-        ]) {
-          final String name =
-              '${locale.languageCode} ${size.width.toInt()}×'
-              '${size.height.toInt()} @${(scale * 100).toInt()}% ${theme.wire}';
-          testWidgets('$name: header, status and last row all reachable', (
-            WidgetTester tester,
-          ) async {
-            await loadArchivo(tester);
-            await _pump(
-              tester,
-              surfaceSize: size,
-              locale: locale,
-              textScale: scale,
-              theme: theme,
-              metadata: (String key) => syncedMetadata(
-                key,
-                lastSuccessAt: _driversCheck,
-                staleAfter: _past,
-              ),
-            );
-            await _fail(tester, 'standings:drivers:2026');
-            expect(tester.takeException(), isNull);
-            final Rect header = tester.getRect(find.byType(StandingsHeader));
-            final Rect nav = tester.getRect(find.byType(GvPrimerBottomNav));
-            expect(header.bottom, lessThan(nav.top), reason: name);
-            expect(
-              tester.getRect(find.byType(GvPrimerNotice)).top,
-              greaterThanOrEqualTo(header.bottom),
-            );
-            for (int i = 0; i < 3; i++) {
-              final ScrollPosition p = tester
-                  .state<ScrollableState>(_list)
-                  .position;
-              p.jumpTo(p.maxScrollExtent);
-              await tester.pumpAndSettle();
-            }
-            expect(tester.takeException(), isNull);
-            final Rect last = tester.getRect(
-              find.byKey(
-                const ValueKey<String>('driver-standing-reserve-entrant'),
-              ),
-            );
-            expect(last.bottom, lessThanOrEqualTo(nav.top), reason: name);
-          });
+  group('responsive matrix (full compact and paired reference)', () {
+    for (final (
+          Locale locale,
+          Size size,
+          double scale,
+          AppThemePreference theme,
+        )
+        in responsiveCases) {
+      final String name =
+          '${locale.languageCode} ${size.width.toInt()}×'
+          '${size.height.toInt()} @${(scale * 100).toInt()}% ${theme.wire}';
+      testWidgets('$name: header, status and last row all reachable', (
+        WidgetTester tester,
+      ) async {
+        await loadArchivo(tester);
+        await _pump(
+          tester,
+          surfaceSize: size,
+          locale: locale,
+          textScale: scale,
+          theme: theme,
+          metadata: (String key) => syncedMetadata(
+            key,
+            lastSuccessAt: _driversCheck,
+            staleAfter: _past,
+          ),
+        );
+        await _fail(tester, 'standings:drivers:2026');
+        expect(tester.takeException(), isNull);
+        final Rect header = tester.getRect(find.byType(StandingsHeader));
+        final Rect nav = tester.getRect(find.byType(GvPrimerBottomNav));
+        expect(header.bottom, lessThan(nav.top), reason: name);
+        expect(
+          tester.getRect(find.byType(GvPrimerNotice)).top,
+          greaterThanOrEqualTo(header.bottom),
+        );
+        for (int i = 0; i < 3; i++) {
+          final ScrollPosition p = tester
+              .state<ScrollableState>(_list)
+              .position;
+          p.jumpTo(p.maxScrollExtent);
+          await tester.pumpAndSettle();
         }
-      }
+        expect(tester.takeException(), isNull);
+        final Rect last = tester.getRect(
+          find.byKey(const ValueKey<String>('driver-standing-reserve-entrant')),
+        );
+        expect(last.bottom, lessThanOrEqualTo(nav.top), reason: name);
+      });
     }
   });
 }

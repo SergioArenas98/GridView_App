@@ -22,6 +22,7 @@ import 'package:gridview/features/shared/presentation/not_found_screen.dart';
 import 'package:gridview/features/shared/presentation/widgets/primer_detail_app_bar.dart';
 
 import '../support/primer_fonts.dart';
+import '../support/responsive_cases.dart';
 import '../support/router_harness.dart';
 
 // --- Locations ----------------------------------------------------------------
@@ -545,30 +546,30 @@ void main() {
   });
 
   group('responsive and text scale (14, 15)', () {
-    for (final AppThemePreference theme in _themes) {
-      for (final String lang in <String>['en', 'es']) {
-        for (final _Kind kind in _kinds) {
-          for (final (Size size, double scale) in <(Size, double)>[
-            (const Size(390, 844), 1),
-            (const Size(320, 693), 2),
-          ]) {
-            testWidgets('${theme.name} $lang ${kind.bodyKey} '
-                '${size.width.toInt()}@${(scale * 100).toInt()}%', (
-              WidgetTester tester,
-            ) async {
-              await _open(
-                tester,
-                location: kind.location,
-                theme: theme,
-                locale: Locale(lang),
-                size: size,
-                textScale: scale,
-              );
-              expect(tester.takeException(), isNull);
-              _expectWholeContentReachable(tester, kind.copy[lang]!);
-            });
-          }
-        }
+    for (final (
+          Locale locale,
+          Size size,
+          double scale,
+          AppThemePreference theme,
+        )
+        in responsiveCases) {
+      final String lang = locale.languageCode;
+      for (final _Kind kind in _kinds) {
+        testWidgets('${theme.name} $lang ${kind.bodyKey} '
+            '${size.width.toInt()}@${(scale * 100).toInt()}%', (
+          WidgetTester tester,
+        ) async {
+          await _open(
+            tester,
+            location: kind.location,
+            theme: theme,
+            locale: locale,
+            size: size,
+            textScale: scale,
+          );
+          expect(tester.takeException(), isNull);
+          _expectWholeContentReachable(tester, kind.copy[lang]!);
+        });
       }
     }
 

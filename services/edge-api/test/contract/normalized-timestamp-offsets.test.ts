@@ -10,7 +10,8 @@
  * This is a bound on the offset components only. Every other rule the validator
  * already applied - the calendar date, the local hour, minute and second, the
  * fractional-second form, `Z`, the issue code and the structural path - is
- * unchanged, and the controls below pin that.
+ * unchanged. Shared exact controls also live in
+ * `normalized-timestamp-forms.test.ts`.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -124,13 +125,11 @@ describe('every unrelated rule is unchanged', () => {
   // as **accepted** in `normalized-timestamp-forms.test.ts`, which owns the
   // lexical forms; this file owns the numeric offset bound only.
   it.each([
-    ['a date where a date-time is required', '2026-07-19'],
     ['a non-calendar date', '2026-02-30T13:00:00Z'],
     ['month 13', '2026-13-01T13:00:00Z'],
     ['an hour of 24', '2026-07-19T24:00:00Z'],
     ['a minute of 60', '2026-07-19T13:60:00Z'],
     ['a missing zone designator', '2026-07-19T13:00:00'],
-    ['a space instead of the date-time separator', '2026-07-19 13:00:00Z'],
     ['an empty fractional part', '2026-07-19T13:00:00.Z'],
     ['a one-digit offset hour', '2026-07-19T13:00:00+2:00'],
     ['an offset without a colon', '2026-07-19T13:00:00+0200'],
@@ -141,20 +140,6 @@ describe('every unrelated rule is unchanged', () => {
 
   it('still accepts a leap second, which RFC 3339 represents', () => {
     expect(startTimeCodes('2026-06-30T23:59:60Z')).toEqual([]);
-  });
-
-  it('still reports a non-string as a type failure, not a timestamp failure', () => {
-    expect(
-      validateSession({ ...session, startTime: 1_700_000_000 }, 'v')
-        .filter((issue) => issue.path === 'v.startTime')
-        .map((issue) => issue.code),
-    ).toEqual(['type']);
-  });
-
-  it('still accepts null in the nullable position', () => {
-    expect(
-      validateSession({ ...session, startTime: null, endTime: null }, 'v'),
-    ).toEqual([]);
   });
 
   it('does not normalize or coerce an accepted value', () => {

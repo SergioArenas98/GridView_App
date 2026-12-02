@@ -24,6 +24,7 @@ import 'package:gridview/l10n/app_localizations.dart';
 import '../support/domain_fixtures.dart';
 import '../support/fake_repository.dart';
 import '../support/primer_fonts.dart';
+import '../support/responsive_cases.dart';
 import '../support/router_harness.dart';
 
 /// Step 55C.2.1: the owner-approved production N-6. On the first useful
@@ -617,53 +618,49 @@ void main() {
     });
   });
 
-  group('responsive matrix (EN/ES × 390@100% / 320@200% × Dark/Light)', () {
-    for (final Locale locale in const <Locale>[Locale('en'), Locale('es')]) {
-      for (final (Size size, double scale) in const <(Size, double)>[
-        (Size(390, 844), 1),
-        (Size(320, 693), 2),
-      ]) {
-        for (final AppThemePreference theme in const <AppThemePreference>[
-          AppThemePreference.dark,
-          AppThemePreference.light,
-        ]) {
-          final String name =
-              '${locale.languageCode} ${size.width.toInt()}×'
-              '${size.height.toInt()} @${(scale * 100).toInt()}% ${theme.wire}';
+  group('responsive matrix (full compact and paired reference)', () {
+    for (final (
+          Locale locale,
+          Size size,
+          double scale,
+          AppThemePreference theme,
+        )
+        in responsiveCases) {
+      final String name =
+          '${locale.languageCode} ${size.width.toInt()}×'
+          '${size.height.toInt()} @${(scale * 100).toInt()}% ${theme.wire}';
 
-          testWidgets('$name: the combined notice is visible on opening', (
-            WidgetTester tester,
-          ) async {
-            await _openCalendarAfterFailure(
-              tester,
-              surfaceSize: size,
-              locale: locale,
-              textScale: scale,
-              theme: theme,
-              stale: true,
-            );
-            expect(tester.takeException(), isNull);
-            _expectFullyVisible(tester, _notice, name);
-            expect(_onlyNotice(tester).cause, GvPrimerNoticeCause.failure);
-          });
+      testWidgets('$name: the combined notice is visible on opening', (
+        WidgetTester tester,
+      ) async {
+        await _openCalendarAfterFailure(
+          tester,
+          surfaceSize: size,
+          locale: locale,
+          textScale: scale,
+          theme: theme,
+          stale: true,
+        );
+        expect(tester.takeException(), isNull);
+        _expectFullyVisible(tester, _notice, name);
+        expect(_onlyNotice(tester).cause, GvPrimerNoticeCause.failure);
+      });
 
-          testWidgets('$name: without a notice the next event is in view', (
-            WidgetTester tester,
-          ) async {
-            await _pump(
-              tester,
-              surfaceSize: size,
-              locale: locale,
-              textScale: scale,
-              theme: theme,
-            );
-            expect(tester.takeException(), isNull);
-            expect(_notice, findsNothing);
-            expect(_position(tester).pixels, greaterThan(0), reason: name);
-            _expectStartsInView(tester, _nextRow, name);
-          });
-        }
-      }
+      testWidgets('$name: without a notice the next event is in view', (
+        WidgetTester tester,
+      ) async {
+        await _pump(
+          tester,
+          surfaceSize: size,
+          locale: locale,
+          textScale: scale,
+          theme: theme,
+        );
+        expect(tester.takeException(), isNull);
+        expect(_notice, findsNothing);
+        expect(_position(tester).pixels, greaterThan(0), reason: name);
+        _expectStartsInView(tester, _nextRow, name);
+      });
     }
   });
 }

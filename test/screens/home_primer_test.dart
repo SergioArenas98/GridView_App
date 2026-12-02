@@ -18,6 +18,7 @@ import 'package:gridview/features/sync/domain/sync_plan.dart';
 import '../support/domain_fixtures.dart';
 import '../support/fake_repository.dart';
 import '../support/primer_fonts.dart';
+import '../support/responsive_cases.dart';
 import '../support/router_harness.dart';
 
 /// Step 55C.1: the Primer V2 Home composition — notice policy (N-1, N-2, N-3,
@@ -319,60 +320,52 @@ void main() {
     }
   });
 
-  group('responsive matrix (EN/ES × 390@100% / 320@200% × Dark/Light)', () {
-    for (final Locale locale in const <Locale>[Locale('en'), Locale('es')]) {
-      for (final (Size size, double scale) in const <(Size, double)>[
-        (Size(390, 844), 1),
-        (Size(320, 693), 2),
-      ]) {
-        for (final AppThemePreference theme in const <AppThemePreference>[
-          AppThemePreference.dark,
-          AppThemePreference.light,
-        ]) {
-          final String name =
-              '${locale.languageCode} ${size.width.toInt()}×'
-              '${size.height.toInt()} @${(scale * 100).toInt()}% ${theme.wire}';
-          testWidgets('$name: scrolls end to end without overflow', (
-            WidgetTester tester,
-          ) async {
-            await _pump(
-              tester,
-              surfaceSize: size,
-              locale: locale,
-              textScale: scale,
-              theme: theme,
-              staleKeys: <String>{'standings:drivers:2026'},
-            );
-            await _failHomeRefresh(tester);
-            expect(tester.takeException(), isNull);
+  group('responsive matrix (full compact and paired reference)', () {
+    for (final (
+          Locale locale,
+          Size size,
+          double scale,
+          AppThemePreference theme,
+        )
+        in responsiveCases) {
+      final String name =
+          '${locale.languageCode} ${size.width.toInt()}×'
+          '${size.height.toInt()} @${(scale * 100).toInt()}% ${theme.wire}';
+      testWidgets('$name: scrolls end to end without overflow', (
+        WidgetTester tester,
+      ) async {
+        await _pump(
+          tester,
+          surfaceSize: size,
+          locale: locale,
+          textScale: scale,
+          theme: theme,
+          staleKeys: <String>{'standings:drivers:2026'},
+        );
+        await _failHomeRefresh(tester);
+        expect(tester.takeException(), isNull);
 
-            final Finder scrollable = find
-                .descendant(
-                  of: find.byType(HomeScreen),
-                  matching: find.byType(Scrollable),
-                )
-                .first;
-            final Finder explore = find.byKey(
-              const ValueKey<String>('home-quick-circuits'),
-            );
-            await tester.scrollUntilVisible(
-              explore,
-              300,
-              scrollable: scrollable,
-            );
-            await tester.pumpAndSettle();
-            expect(tester.takeException(), isNull);
-            expect(explore, findsOneWidget);
+        final Finder scrollable = find
+            .descendant(
+              of: find.byType(HomeScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        final Finder explore = find.byKey(
+          const ValueKey<String>('home-quick-circuits'),
+        );
+        await tester.scrollUntilVisible(explore, 300, scrollable: scrollable);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(explore, findsOneWidget);
 
-            // The last target clears the shell's bottom navigation.
-            await tester.drag(scrollable, const Offset(0, -4000));
-            await tester.pumpAndSettle();
-            final Rect last = tester.getRect(explore);
-            final Rect nav = tester.getRect(find.byType(GvPrimerBottomNav));
-            expect(last.bottom, lessThanOrEqualTo(nav.top), reason: name);
-          });
-        }
-      }
+        // The last target clears the shell's bottom navigation.
+        await tester.drag(scrollable, const Offset(0, -4000));
+        await tester.pumpAndSettle();
+        final Rect last = tester.getRect(explore);
+        final Rect nav = tester.getRect(find.byType(GvPrimerBottomNav));
+        expect(last.bottom, lessThanOrEqualTo(nav.top), reason: name);
+      });
     }
   });
 }

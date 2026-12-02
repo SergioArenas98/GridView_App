@@ -19,6 +19,7 @@ import 'package:gridview/features/sync/domain/sync_plan.dart';
 import '../support/domain_fixtures.dart';
 import '../support/fake_repository.dart';
 import '../support/primer_fonts.dart';
+import '../support/responsive_cases.dart';
 import '../support/router_harness.dart';
 
 /// Step 55C.2: the Primer V2 Calendar (Stage 1) — notice policy (N-1, N-2,
@@ -458,53 +459,49 @@ void main() {
     }
   });
 
-  group('responsive matrix (EN/ES × 390@100% / 320@200% × Dark/Light)', () {
-    for (final Locale locale in const <Locale>[Locale('en'), Locale('es')]) {
-      for (final (Size size, double scale) in const <(Size, double)>[
-        (Size(390, 844), 1),
-        (Size(320, 693), 2),
-      ]) {
-        for (final AppThemePreference theme in const <AppThemePreference>[
-          AppThemePreference.dark,
-          AppThemePreference.light,
-        ]) {
-          final String name =
-              '${locale.languageCode} ${size.width.toInt()}×'
-              '${size.height.toInt()} @${(scale * 100).toInt()}% ${theme.wire}';
-          testWidgets('$name: header, notice and last row all reachable', (
-            WidgetTester tester,
-          ) async {
-            await _pump(
-              tester,
-              surfaceSize: size,
-              locale: locale,
-              textScale: scale,
-              theme: theme,
-              stale: true,
-            );
-            await _failCalendarRefresh(tester);
-            expect(tester.takeException(), isNull);
+  group('responsive matrix (full compact and paired reference)', () {
+    for (final (
+          Locale locale,
+          Size size,
+          double scale,
+          AppThemePreference theme,
+        )
+        in responsiveCases) {
+      final String name =
+          '${locale.languageCode} ${size.width.toInt()}×'
+          '${size.height.toInt()} @${(scale * 100).toInt()}% ${theme.wire}';
+      testWidgets('$name: header, notice and last row all reachable', (
+        WidgetTester tester,
+      ) async {
+        await _pump(
+          tester,
+          surfaceSize: size,
+          locale: locale,
+          textScale: scale,
+          theme: theme,
+          stale: true,
+        );
+        await _failCalendarRefresh(tester);
+        expect(tester.takeException(), isNull);
 
-            final Rect header = tester.getRect(find.byType(CalendarHeader));
-            final Rect nav = tester.getRect(find.byType(GvPrimerBottomNav));
-            expect(header.bottom, lessThan(nav.top), reason: name);
+        final Rect header = tester.getRect(find.byType(CalendarHeader));
+        final Rect nav = tester.getRect(find.byType(GvPrimerBottomNav));
+        expect(header.bottom, lessThan(nav.top), reason: name);
 
-            await _toTop(tester);
-            expect(find.byType(GvPrimerNotice), findsOneWidget);
-            expect(
-              tester.getRect(find.byType(GvPrimerNotice)).top,
-              greaterThanOrEqualTo(header.bottom),
-            );
+        await _toTop(tester);
+        expect(find.byType(GvPrimerNotice), findsOneWidget);
+        expect(
+          tester.getRect(find.byType(GvPrimerNotice)).top,
+          greaterThanOrEqualTo(header.bottom),
+        );
 
-            await _toEnd(tester);
-            expect(tester.takeException(), isNull);
-            final Rect last = tester.getRect(
-              find.byKey(const ValueKey<String>('calendar-event-15')),
-            );
-            expect(last.bottom, lessThanOrEqualTo(nav.top), reason: name);
-          });
-        }
-      }
+        await _toEnd(tester);
+        expect(tester.takeException(), isNull);
+        final Rect last = tester.getRect(
+          find.byKey(const ValueKey<String>('calendar-event-15')),
+        );
+        expect(last.bottom, lessThanOrEqualTo(nav.top), reason: name);
+      });
     }
   });
 }

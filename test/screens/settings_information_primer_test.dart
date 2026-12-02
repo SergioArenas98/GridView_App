@@ -34,6 +34,7 @@ import 'package:gridview/features/shared/domain/entities/media.dart';
 import 'package:gridview/features/shared/presentation/widgets/primer_detail_app_bar.dart';
 
 import '../support/primer_fonts.dart';
+import '../support/responsive_cases.dart';
 import '../support/router_harness.dart';
 
 const Size _tall = Size(390, 3200);
@@ -278,10 +279,16 @@ void main() {
         ),
       );
       _expectPrimerChrome(tester);
+      expect(find.text('GridView'), findsOneWidget);
       expect(find.text('Version 3.4.5'), findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.text('GridView')).dy,
+        lessThan(tester.getTopLeft(find.text('Version 3.4.5')).dy + 8),
+      );
       // The build number is no longer shown.
       expect(find.text('99'), findsNothing);
       expect(find.text('Build'), findsNothing);
+      expect(find.text('Application'), findsNothing);
       // One accessibility node: "GridView, Version 3.4.5".
       expect(
         tester.getSemantics(find.text('Version 3.4.5')).label,
@@ -289,7 +296,10 @@ void main() {
       );
       expect(find.byType(SettingsFact), findsNothing);
       expect(
-        find.textContaining('GridView is an independent application'),
+        find.text(
+          'GridView is an independent application, not affiliated with '
+          'Formula 1, the FIA or its teams.',
+        ),
         findsOneWidget,
       );
       // The statement follows the identity block.
@@ -571,6 +581,10 @@ void main() {
       );
       expect(node.label, 'Data source details could not be loaded.');
       expect(node.flagsCollection.isLiveRegion, isTrue);
+      expect(
+        find.text('Data source details could not be loaded.'),
+        findsOneWidget,
+      );
       expect(find.byKey(AboutSettingsScreen.sourcesKey), findsNothing);
       expect(find.text('Data source'), findsOneWidget);
     });
@@ -657,10 +671,13 @@ void main() {
       await _pump(tester, location: '/settings/whats-new');
       _expectPrimerChrome(tester);
       expect(find.byType(WhatsNewScreen), findsOneWidget);
+      expect(find.text("What's new"), findsWidgets);
       expect(find.byKey(WhatsNewScreen.releaseKey(0)), findsOneWidget);
       expect(find.byKey(WhatsNewScreen.releaseKey(1)), findsOneWidget);
       // Production: only the two published releases.
       expect(find.byKey(WhatsNewScreen.releaseKey(2)), findsNothing);
+      expect(find.text('Coming soon'), findsNothing);
+      expect(find.text('Draft, not released yet'), findsNothing);
       // The first release starts 20dp below the app bar; later ones are set
       // apart by a hairline, not a card.
       expect(find.byType(GvContentCard), findsNothing);
@@ -788,74 +805,70 @@ void main() {
       ('whats-new', '/settings/whats-new'),
     ];
     for (final (String name, String location) in routes) {
-      for (final AppThemePreference theme in <AppThemePreference>[
-        AppThemePreference.dark,
-        AppThemePreference.light,
-      ]) {
-        for (final (Locale locale, double width, double scale)
-            in <(Locale, double, double)>[
-              (const Locale('en'), 390, 1),
-              (const Locale('es'), 390, 1),
-              (const Locale('en'), 320, 2),
-              (const Locale('es'), 320, 2),
-            ]) {
-          testWidgets('$name ${theme.name} ${locale.languageCode} '
-              '${width.toInt()} @${(scale * 100).toInt()}%: whole text, '
-              'no overflow, 48dp targets', (WidgetTester tester) async {
-            await _pump(
-              tester,
-              location: location,
-              theme: theme,
-              locale: locale,
-              textScale: scale,
-              size: Size(width, scale > 1 ? 9000 : 4000),
-              sources: name == 'about'
-                  ? _record(<Map<String, Object?>>[
-                      _source(
-                        id: 'jolpica',
-                        name: 'Jolpica F1',
-                        status: 'automatic',
-                        termsUrl:
-                            'https://github.com/jolpica/jolpica-f1/blob/main/'
-                            'TERMS.md',
-                        warranty:
-                            'Jolpica F1 does not guarantee uptime, '
-                            'availability or correctness of the data.',
-                      ),
-                      _source(
-                        name:
-                            'Fundación Internacional de Estadísticas '
-                            'Históricas del Automovilismo',
-                      ),
-                    ])
-                  : null,
-              media: const <MediaAttribution>[
-                MediaAttribution(
-                  category: MediaCategory.circuitLayout,
-                  attribution: 'Second Rights Holder',
-                  license: 'CC BY-SA 4.0',
-                ),
-              ],
-            );
-            final Finder screen = find.byType(Scaffold).last;
-            _expectAllTextVisible(
-              tester,
-              screen,
-              breakable: <String>{
-                // A synthetic overlong provider name: the reference breaks
-                // it (`overflow-wrap: break-word`), never narrower or
-                // smaller.
-                'Fundación Internacional de Estadísticas Históricas del '
-                    'Automovilismo',
-              },
-            );
-            _expectTargets(tester);
-            expect(
-              tester.widget<Scaffold>(screen).backgroundColor,
-              GvAppSurfaces.page(_roles(tester)),
-            );
-          });
-        }
+      for (final (
+            Locale locale,
+            Size size,
+            double scale,
+            AppThemePreference theme,
+          )
+          in responsiveCases) {
+        final double width = size.width;
+        testWidgets('$name ${theme.name} ${locale.languageCode} '
+            '${width.toInt()} @${(scale * 100).toInt()}%: whole text, '
+            'no overflow, 48dp targets', (WidgetTester tester) async {
+          await _pump(
+            tester,
+            location: location,
+            theme: theme,
+            locale: locale,
+            textScale: scale,
+            size: Size(width, scale > 1 ? 9000 : 4000),
+            sources: name == 'about'
+                ? _record(<Map<String, Object?>>[
+                    _source(
+                      id: 'jolpica',
+                      name: 'Jolpica F1',
+                      status: 'automatic',
+                      termsUrl:
+                          'https://github.com/jolpica/jolpica-f1/blob/main/'
+                          'TERMS.md',
+                      warranty:
+                          'Jolpica F1 does not guarantee uptime, '
+                          'availability or correctness of the data.',
+                    ),
+                    _source(
+                      name:
+                          'Fundación Internacional de Estadísticas '
+                          'Históricas del Automovilismo',
+                    ),
+                  ])
+                : null,
+            media: const <MediaAttribution>[
+              MediaAttribution(
+                category: MediaCategory.circuitLayout,
+                attribution: 'Second Rights Holder',
+                license: 'CC BY-SA 4.0',
+              ),
+            ],
+          );
+          final Finder screen = find.byType(Scaffold).last;
+          _expectAllTextVisible(
+            tester,
+            screen,
+            breakable: <String>{
+              // A synthetic overlong provider name: the reference breaks
+              // it (`overflow-wrap: break-word`), never narrower or
+              // smaller.
+              'Fundación Internacional de Estadísticas Históricas del '
+                  'Automovilismo',
+            },
+          );
+          _expectTargets(tester);
+          expect(
+            tester.widget<Scaffold>(screen).backgroundColor,
+            GvAppSurfaces.page(_roles(tester)),
+          );
+        });
       }
     }
 

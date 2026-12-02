@@ -165,7 +165,7 @@ describe.each(sequencerTransports)(
     });
 
     it('rolls back a held season, and the hold keeps drift from republishing it until the release', async () => {
-      const { harness, release, env } = await prePublished();
+      const { harness, release, env, logger } = await prePublished();
       await act(
         harness,
         env,
@@ -184,6 +184,13 @@ describe.each(sequencerTransports)(
       expect(answer.status).toBe(200);
       expect(answer.body.data).toMatchObject({ status: 'applied' });
       expect(rollback).toHaveBeenCalledTimes(1);
+      expect(
+        logger.events.find((event) => event.operatorAction === 'rollback'),
+      ).toMatchObject({
+        operatorOutcome: 'attempted',
+        publicationStatus: 'applied',
+        leaseRelease: 'released',
+      });
       const rolledBack = harness.activeVersion();
       expect(rolledBack).not.toBe(release);
 
@@ -200,6 +207,7 @@ describe.each(sequencerTransports)(
         });
       }
       expect(harness.activeVersion()).toBe(rolledBack);
+      expect((await harness.season()).operatorHold).not.toBeNull();
 
       // Releasing is consent to resume: the rolled-back content returns.
       await act(
@@ -217,7 +225,7 @@ describe.each(sequencerTransports)(
     });
 
     it('still enforces D14: a rollback that drops a classified round is refused, and the hold stays', async () => {
-      const { harness, env } = await prePublished();
+      const { harness, env, logger } = await prePublished();
       harness.server.results.set(1, 'A');
       // Sighted once, so the next check accepts and publishes it (AU-D5).
       await harness.run(tickAfter(1, 4));
@@ -234,6 +242,12 @@ describe.each(sequencerTransports)(
         reason: 'guard-round-coverage-regression',
       });
       expect(rollback).toHaveBeenCalledTimes(1);
+      expect(
+        logger.events.find((event) => event.operatorAction === 'rollback'),
+      ).toMatchObject({
+        operatorOutcome: 'attempted',
+        publicationStatus: 'rejected',
+      });
       expect(harness.activeVersion()).toBe(classified);
       expect((await harness.season()).operatorHold).toMatchObject({
         operationId: OP[0],

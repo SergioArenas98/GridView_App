@@ -26,6 +26,7 @@ import '../support/a11y_harness.dart';
 import '../support/domain_fixtures.dart';
 import '../support/fake_repository.dart';
 import '../support/primer_fonts.dart';
+import '../support/responsive_cases.dart';
 import '../support/router_harness.dart';
 
 /// Step 55C.2.2 (XS-19): the user-initiated "Go to next / current Grand Prix"
@@ -621,90 +622,82 @@ void main() {
     });
   });
 
-  group('responsive matrix (EN/ES × 390@100% / 320@200% × Dark/Light)', () {
-    for (final Locale locale in const <Locale>[Locale('en'), Locale('es')]) {
-      for (final (Size size, double scale) in const <(Size, double)>[
-        (Size(390, 844), 1),
-        (Size(320, 693), 2),
-      ]) {
-        for (final AppThemePreference theme in const <AppThemePreference>[
-          AppThemePreference.dark,
-          AppThemePreference.light,
-        ]) {
-          final String name =
-              '${locale.languageCode} ${size.width.toInt()}×'
-              '${size.height.toInt()} @${(scale * 100).toInt()}% ${theme.wire}';
-          testWidgets('$name: fits, is reachable and jumps', (
-            WidgetTester tester,
-          ) async {
-            await loadArchivo(tester);
-            await _pumpSeason(
-              tester,
-              surfaceSize: size,
-              locale: locale,
-              textScale: scale,
-              theme: theme,
-            );
-            expect(tester.takeException(), isNull);
-            final bool atOpening = _fullyVisible(tester, _action);
-            final String label = _label(tester);
+  group('responsive matrix (full compact and paired reference)', () {
+    for (final (
+          Locale locale,
+          Size size,
+          double scale,
+          AppThemePreference theme,
+        )
+        in responsiveCases) {
+      final String name =
+          '${locale.languageCode} ${size.width.toInt()}×'
+          '${size.height.toInt()} @${(scale * 100).toInt()}% ${theme.wire}';
+      testWidgets('$name: fits, is reachable and jumps', (
+        WidgetTester tester,
+      ) async {
+        await loadArchivo(tester);
+        await _pumpSeason(
+          tester,
+          surfaceSize: size,
+          locale: locale,
+          textScale: scale,
+          theme: theme,
+        );
+        expect(tester.takeException(), isNull);
+        final bool atOpening = _fullyVisible(tester, _action);
+        final String label = _label(tester);
 
-            await _showAction(tester);
-            expect(_fullyVisible(tester, _action), isTrue, reason: name);
-            final Rect rect = tester.getRect(_action);
-            expect(rect.height, greaterThanOrEqualTo(48), reason: name);
-            expect(rect.width, greaterThanOrEqualTo(48), reason: name);
+        await _showAction(tester);
+        expect(_fullyVisible(tester, _action), isTrue, reason: name);
+        final Rect rect = tester.getRect(_action);
+        expect(rect.height, greaterThanOrEqualTo(48), reason: name);
+        expect(rect.width, greaterThanOrEqualTo(48), reason: name);
 
-            // Not obscured: a hit at its centre reaches the action.
-            final HitTestResult hit = tester.hitTestOnBinding(rect.center);
-            final RenderObject target = tester.renderObject(
-              find.descendant(of: _action, matching: find.byType(Text)),
-            );
-            expect(
-              hit.path.any(
-                (HitTestEntry e) =>
-                    e.target == target ||
-                    (e.target is RenderObject &&
-                        _isAncestor(e.target as RenderObject, target)),
-              ),
-              isTrue,
-              reason: name,
-            );
+        // Not obscured: a hit at its centre reaches the action.
+        final HitTestResult hit = tester.hitTestOnBinding(rect.center);
+        final RenderObject target = tester.renderObject(
+          find.descendant(of: _action, matching: find.byType(Text)),
+        );
+        expect(
+          hit.path.any(
+            (HitTestEntry e) =>
+                e.target == target ||
+                (e.target is RenderObject &&
+                    _isAncestor(e.target as RenderObject, target)),
+          ),
+          isTrue,
+          reason: name,
+        );
 
-            // No clipped text.
-            for (final RenderParagraph p
-                in tester.renderObjectList<RenderParagraph>(
-                  find.descendant(of: _action, matching: find.byType(RichText)),
-                )) {
-              expect(p.didExceedMaxLines, isFalse, reason: name);
-              expect(
-                p.size.height,
-                greaterThanOrEqualTo(
-                  p.getMaxIntrinsicHeight(p.size.width) - 0.5,
-                ),
-                reason: name,
-              );
-              expect(
-                p.size.width,
-                greaterThanOrEqualTo(
-                  p.getMinIntrinsicWidth(double.infinity) - 0.5,
-                ),
-                reason: name,
-              );
-            }
-
-            await tester.tap(_action);
-            await tester.pumpAndSettle();
-            expect(tester.takeException(), isNull);
-            _expectStartsInView(tester, _row(18), name);
-            debugPrint(
-              'XS-19 $name: action fully visible at opening: $atOpening; '
-              'label "$label" ${rect.width.toStringAsFixed(0)}×'
-              '${rect.height.toStringAsFixed(0)}',
-            );
-          });
+        // No clipped text.
+        for (final RenderParagraph p
+            in tester.renderObjectList<RenderParagraph>(
+              find.descendant(of: _action, matching: find.byType(RichText)),
+            )) {
+          expect(p.didExceedMaxLines, isFalse, reason: name);
+          expect(
+            p.size.height,
+            greaterThanOrEqualTo(p.getMaxIntrinsicHeight(p.size.width) - 0.5),
+            reason: name,
+          );
+          expect(
+            p.size.width,
+            greaterThanOrEqualTo(p.getMinIntrinsicWidth(double.infinity) - 0.5),
+            reason: name,
+          );
         }
-      }
+
+        await tester.tap(_action);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        _expectStartsInView(tester, _row(18), name);
+        debugPrint(
+          'XS-19 $name: action fully visible at opening: $atOpening; '
+          'label "$label" ${rect.width.toStringAsFixed(0)}×'
+          '${rect.height.toStringAsFixed(0)}',
+        );
+      });
     }
   });
 }

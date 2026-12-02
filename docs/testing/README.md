@@ -8,6 +8,10 @@ baseline and the proposed sequence for improving CI.
 The [test runtime report](GridView_Test_Runtime_Phase_3.md) records the Linux
 coverage baseline, case equivalence and benchmark results from Phase 3.
 
+The [test consolidation report](GridView_Test_Consolidation_Phase_4.md)
+records the retained guarantees, exact case reconciliation and Linux
+measurements for Phase 4.
+
 ## Contract fixtures
 
 The single source of truth for contract fixtures is
