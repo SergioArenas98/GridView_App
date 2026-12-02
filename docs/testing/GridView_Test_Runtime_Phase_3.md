@@ -139,8 +139,8 @@ under test and remains in those paths.
   and authority objects. Existing seed lifecycle tests still drive their own
   setup. Reopening snapshots in these tests requires no filesystem fixtures.
 - The reviewed export and baseline batch for the ingest suite are prepared
-  from the same activated template once. Each case receives its own bytes
-  and deep-cloned JSON. The optional inventory suite still generates its
+  from the same activated template once. Each case receives deep-cloned JSON
+  or a private byte copy where needed. The optional inventory suite generates its
   scenario-specific captures and batches. The shared ingest predecessor is a
   deterministic fixture cloned for each case. Publication, validation, receipt,
   rollback, reconciliation and mutation paths execute per case with fresh

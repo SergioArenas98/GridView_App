@@ -35,9 +35,7 @@ let f: ReturnType<typeof openCatalog>;
 let host: typeof f.host;
 let context: Awaited<ReturnType<typeof ingestContext>>;
 let batch: { manifest: Json; artifact: Json; manifestSha256: string };
-let catalogBytes: Uint8Array;
 let reviewedBatch: typeof batch;
-let reviewedExport: Uint8Array;
 
 function forbidProviderNetwork() {
   vi.stubGlobal('fetch', () => {
@@ -65,7 +63,7 @@ beforeAll(async () => {
       evidence: [],
       lineage,
     };
-    reviewedExport = new TextEncoder().encode(
+    const reviewedExport = new TextEncoder().encode(
       JSON.stringify(
         { ...wrapper, exportHash: await hashIdentityProjection(wrapper) },
         null,
@@ -94,7 +92,6 @@ beforeEach(async () => {
   f = openCatalog();
   host = f.host;
   batch = structuredClone(reviewedBatch);
-  catalogBytes = reviewedExport.slice();
   context = await ingestContext();
   vi.spyOn(Date, 'now').mockReturnValue(context.clock.now().getTime());
 });
