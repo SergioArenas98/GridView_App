@@ -4,7 +4,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, edited]
   push:
-    branches: [master]
+    branches: [ci/testing-ci-phase-2-verification]
   merge_group:
     types: [checks_requested]
 

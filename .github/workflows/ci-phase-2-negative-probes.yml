@@ -1,0 +1,90 @@
+name: Phase 2 negative controls
+on:
+  push:
+    branches: [ci/testing-ci-phase-2-verification]
+permissions:
+  contents: read
+
+jobs:
+  failing-shards:
+    name: Deliberate failure in shard ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - env:
+          SHARD: ${{ matrix.shard }}
+        run: test "$SHARD" = 1
+
+  missing-shard:
+    name: Successful matrix with an omitted report (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - if: matrix.shard == 1
+        run: touch "$RUNNER_TEMP/manifest.json"
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.shard == 1
+        with:
+          name: edge-shard-1
+          path: ${{ runner.temp }}/manifest.json
+          if-no-files-found: error
+
+  detect:
+    name: Verify the production gates reject both negatives
+    if: ${{ always() }}
+    needs: [failing-shards, missing-shard]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: edge-shard-*
+          path: ${{ runner.temp }}/probe
+
+      - name: Confirm GitHub result and artifact failure semantics
+        env:
+          FAILED_MATRIX: ${{ needs.failing-shards.result }}
+          INCOMPLETE_MATRIX: ${{ needs.missing-shard.result }}
+        run: |
+          python3 -B - <<'PY'
+          import json, os, subprocess, sys
+          from pathlib import Path
+          sys.path.insert(0, ".github/ci")
+          from ci_gate import LANES
+
+          candidate = os.environ["GITHUB_SHA"]
+          tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip()
+          assert os.environ["FAILED_MATRIX"] == "failure"
+          assert os.environ["INCOMPLETE_MATRIX"] == "success"
+          outputs = dict(mode="full", candidate=candidate, tree=tree)
+          outputs.update({name: "true" for name in LANES})
+          needs = {name: {"result": "success"} for name in LANES}
+          needs["plan"] = {"result": "success", "outputs": outputs}
+          gate = ["python3", ".github/ci/ci_gate.py", "require-full"]
+
+          def verify_gate(expected_status, message):
+              env = dict(os.environ, CI_NEEDS=json.dumps(needs))
+              result = subprocess.run(gate, env=env, capture_output=True, text=True)
+              assert result.returncode == expected_status, result
+              assert message in result.stdout + result.stderr, result
+              print((result.stdout + result.stderr).strip())
+
+          verify_gate(0, "Full CI jobs passed")
+          needs["edge-api"]["result"] = os.environ["FAILED_MATRIX"]
+          verify_gate(1, "successful jobs: edge-api")
+          needs["edge-api"]["result"] = "success"
+          outputs["candidate"] = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], text=True).strip()
+          verify_gate(1, "current candidate SHA")
+          command = ["python3", ".github/ci/edge_reports.py", "verify", str(Path(os.environ["RUNNER_TEMP"]) / "probe")]
+          result = subprocess.run(command, capture_output=True, text=True)
+          assert result.returncode == 1 and "Missing or unexpected Edge shard artifacts" in result.stderr, result
+          print(result.stderr.strip())
+          PY
