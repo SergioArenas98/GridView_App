@@ -5,6 +5,9 @@ Test strategy and coverage policy: `../technical/GridView_TRD.md` (section 32).
 The [testing and CI audit](GridView_Testing_CI_Audit.md) records the current
 baseline and the proposed sequence for improving CI.
 
+The [test runtime report](GridView_Test_Runtime_Phase_3.md) records the Linux
+coverage baseline, case equivalence and benchmark results from Phase 3.
+
 ## Contract fixtures
 
 The single source of truth for contract fixtures is

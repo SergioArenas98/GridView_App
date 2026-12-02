@@ -17,10 +17,9 @@ import { prepareSeed } from '../../src/identity/catalog/seed';
 import { hashIdentityProjection } from '../../src/identity/discovery/keys';
 import { IdentityCatalog } from '../../src/identity/durable-object';
 import { decodeSubmission } from '../../src/ingest/submission';
-import { sqliteHost } from '../identity/catalog/sqlite-support';
 import {
   installation,
-  setup,
+  prepareActiveCatalogFixture,
   validateAndActivate,
 } from '../identity/catalog/u4-support';
 import { profileProposal } from '../identity/catalog/u6-support';
@@ -40,52 +39,60 @@ import {
   SEED_VERSION,
   type Json,
 } from './support';
+import { forbidProviderNetwork } from '../support/provider-network';
+
+forbidProviderNetwork('U10 provider network forbidden');
 
 const UNKNOWN = 'synthetic_u10_batch_unknown';
 const OPTIONAL = 'optional-driver-inventory-v1';
 type Batch = { manifest: Json; artifact: Json; manifestSha256: string };
 
-let seed: Awaited<ReturnType<typeof prepareSeed>>;
-let host: ReturnType<typeof sqliteHost>;
-let f: Awaited<ReturnType<typeof setup>>;
+let openCatalog: Awaited<ReturnType<typeof prepareActiveCatalogFixture>>;
+let f: ReturnType<typeof openCatalog>;
+let host: typeof f.host;
 let context: Awaited<ReturnType<typeof ingestContext>>;
 let catalogBytes: Uint8Array;
+let reviewedExport: Uint8Array;
 
 // Synthetic corpus preparation and SQLite setup are slow on Windows; this is
 // a test-harness hook limit, not an operational deadline.
 beforeAll(async () => {
-  seed = await prepareSeed(loadCorpus('p0'));
+  openCatalog = await prepareActiveCatalogFixture(
+    await prepareSeed(loadCorpus('p0')),
+  );
+  const baseline = openCatalog();
+  try {
+    const lineage = JSON.parse(
+      await baseline.workflow.exportRevision(baseline.root.revisionId),
+    );
+    const wrapper = {
+      schemaVersion: 1,
+      format: 'gridview-identity-admin-export/1',
+      installationId: installation,
+      revision: lineage.revision,
+      decisions: lineage.decisions,
+      evidence: [],
+      lineage,
+    };
+    reviewedExport = new TextEncoder().encode(
+      JSON.stringify({
+        ...wrapper,
+        exportHash: await hashIdentityProjection(wrapper),
+      }),
+    );
+  } finally {
+    baseline.host.db.close();
+  }
 }, 120000);
 beforeEach(async () => {
-  vi.stubGlobal('fetch', () => {
-    throw Error('U10 provider network forbidden');
-  });
-  host = sqliteHost();
-  f = await setup(host.storage, seed);
-  const lineage = JSON.parse(
-    await f.workflow.exportRevision(f.root.revisionId),
-  );
-  const wrapper = {
-    schemaVersion: 1,
-    format: 'gridview-identity-admin-export/1',
-    installationId: installation,
-    revision: lineage.revision,
-    decisions: lineage.decisions,
-    evidence: [],
-    lineage,
-  };
-  catalogBytes = new TextEncoder().encode(
-    JSON.stringify({
-      ...wrapper,
-      exportHash: await hashIdentityProjection(wrapper),
-    }),
-  );
+  f = openCatalog();
+  host = f.host;
+  catalogBytes = reviewedExport.slice();
   context = await ingestContext();
   vi.spyOn(Date, 'now').mockReturnValue(context.clock.now().getTime());
 }, 120000);
 afterEach(() => {
   host.db.close();
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 

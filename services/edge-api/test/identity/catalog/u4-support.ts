@@ -11,6 +11,7 @@ import { providerMappingRegistry } from '../../../src/providers/mappings';
 import { context, driverInput, driversEnvelope } from '../discovery/support';
 import { hashIdentityProjection } from '../../../src/identity/discovery/keys';
 import { localAuthority } from './u4-authority';
+import { sqliteHost } from './sqlite-support';
 export const installation = '33333333-3333-4333-8333-333333333333';
 /**
  * The default local clock: one fixed instant after the seed's dataset date
@@ -25,15 +26,20 @@ export function seedClock(seed: SeedArtifact): () => number {
       : '2026-11-14T12:00:00.000Z';
   return () => Date.parse(instant);
 }
+function bindCatalog(storage: IdentityStorage, now: () => number) {
+  const a = localAuthority(),
+    cap = a.issue(),
+    workflow = new CatalogWorkflow(storage, installation, a.authority, now),
+    store = new IdentityStore(storage, installation, now);
+  return { workflow, store, cap, ...a };
+}
 export async function setup(
   storage: IdentityStorage,
   seed: SeedArtifact,
   now = seedClock(seed),
 ) {
-  const a = localAuthority(),
-    cap = a.issue(),
-    workflow = new CatalogWorkflow(storage, installation, a.authority, now),
-    store = new IdentityStore(storage, installation, now);
+  const catalog = bindCatalog(storage, now);
+  const { workflow, cap } = catalog;
   const root = await workflow.proposeSeed(
     seed,
     {
@@ -67,7 +73,42 @@ export async function setup(
     },
     cap,
   );
-  return { workflow, store, cap, root, ...a };
+  return { ...catalog, root };
+}
+
+/**
+ * For post-activation tests, capture the real seed workflow once. Each call
+ * initializes its own in-memory schema and applies the saved row changes.
+ * The handle, authority, root object and storage all belong to that case.
+ */
+export async function prepareActiveCatalogFixture(seed: SeedArtifact) {
+  const now = seedClock(seed);
+  const template = sqliteHost();
+  try {
+    bindCatalog(template.storage, now);
+    const session = template.db.createSession();
+    try {
+      const { root } = await setup(template.storage, seed, now);
+      const activation = session.changeset();
+      return () => {
+        const host = sqliteHost();
+        try {
+          const catalog = bindCatalog(host.storage, now);
+          if (!host.db.applyChangeset(activation.slice())) {
+            throw Error('Could not restore the synthetic catalog activation');
+          }
+          return { host, ...catalog, root: structuredClone(root) };
+        } catch (error) {
+          host.db.close();
+          throw error;
+        }
+      };
+    } finally {
+      session.close();
+    }
+  } finally {
+    template.db.close();
+  }
 }
 export async function candidate(
   store: IdentityStore,

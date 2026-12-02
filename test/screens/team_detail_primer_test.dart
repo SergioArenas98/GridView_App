@@ -55,13 +55,6 @@ ResourceSyncState? _stale(String key) =>
 Future<RefreshResult> _offline(String id, int season) async =>
     const RefreshFailure(ApiFailure(kind: ApiFailureKind.networkUnavailable));
 
-/// Unmounts the previous app, so a second scenario in the same test starts
-/// with a fresh `ProviderScope`.
-Future<void> _reset(WidgetTester tester) async {
-  await tester.pumpWidget(const SizedBox.shrink());
-  await tester.pump();
-}
-
 /// Opens Team Detail above Home, as from any origin, so Back exists.
 Future<GoRouter> _open(
   WidgetTester tester, {
@@ -76,7 +69,7 @@ Future<GoRouter> _open(
   MediaImageLoader? mediaLoader,
   int? currentSeason = 2026,
 }) async {
-  await _reset(tester);
+  await unmountTestApp(tester);
   final GoRouter router = await pumpApp(
     tester,
     surfaceSize: size,
@@ -863,7 +856,7 @@ void main() {
       WidgetTester tester,
     ) async {
       final SemanticsHandle handle = tester.ensureSemantics();
-      await _reset(tester);
+      await unmountTestApp(tester);
       final GoRouter router = await pumpApp(
         tester,
         surfaceSize: const Size(390, 844),
@@ -1186,7 +1179,7 @@ void main() {
       expect(find.byType(PrimerDetailAppBar), findsOneWidget);
       expect(find.byType(PrimerDetailNotices), findsOneWidget);
       expect(_key('team-detail-notices'), findsOneWidget);
-      await _reset(tester);
+      await unmountTestApp(tester);
       final GoRouter router = await pumpApp(
         tester,
         surfaceSize: const Size(390, 2400),

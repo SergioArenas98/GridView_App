@@ -49,13 +49,6 @@ ResourceSyncState? _stale(String key) =>
 Future<RefreshResult> _offline(String id, int season) async =>
     const RefreshFailure(ApiFailure(kind: ApiFailureKind.networkUnavailable));
 
-/// Unmounts the previous app, so a second scenario in the same test starts
-/// with a fresh `ProviderScope` (a re-pumped scope keeps its container).
-Future<void> _reset(WidgetTester tester) async {
-  await tester.pumpWidget(const SizedBox.shrink());
-  await tester.pump();
-}
-
 /// Opens Driver Detail above Home, as from any origin, so the back action
 /// exists.
 Future<GoRouter> _open(
@@ -71,7 +64,8 @@ Future<GoRouter> _open(
   MediaImageLoader? mediaLoader,
   bool disableAnimations = false,
 }) async {
-  await _reset(tester);
+  await unmountTestApp(tester);
+  await loadArchivo(tester);
   final GoRouter router = await pumpApp(
     tester,
     surfaceSize: size,
@@ -179,7 +173,6 @@ void main() {
       testWidgets('${theme.wire} lays out the compact hero at 390 x 844', (
         tester,
       ) async {
-        await loadArchivo(tester);
         await _open(tester, size: const Size(390, 844), theme: theme);
         expect(find.text('Max Verstappen').hitTestable(), findsOneWidget);
         expect(_teamLink.hitTestable(), findsOneWidget);
@@ -239,6 +232,7 @@ void main() {
     testWidgets('a historical Standings origin keeps its season everywhere', (
       WidgetTester tester,
     ) async {
+      await loadArchivo(tester);
       final GoRouter router = await pumpApp(
         tester,
         initialLocation: '/standings/drivers/2024',
@@ -283,6 +277,7 @@ void main() {
     testWidgets('a deep link resolves the current season and has no Back', (
       WidgetTester tester,
     ) async {
+      await loadArchivo(tester);
       await pumpApp(
         tester,
         initialLocation: _driver,
@@ -299,6 +294,7 @@ void main() {
     testWidgets('Back returns to the origin and keeps its scroll position', (
       WidgetTester tester,
     ) async {
+      await loadArchivo(tester);
       await pumpApp(
         tester,
         initialLocation: '/standings/drivers/2026',
@@ -330,7 +326,8 @@ void main() {
     ) async {
       // Opened from the Drivers' Standings table, as a user would.
       Future<void> openFromStandings() async {
-        await _reset(tester);
+        await unmountTestApp(tester);
+        await loadArchivo(tester);
         await pumpApp(
           tester,
           initialLocation: '/standings/drivers/2026',
@@ -749,6 +746,7 @@ void main() {
       final FakeDriverRepository drivers = FakeDriverRepository(
         onRefreshDetail: _offline,
       );
+      await loadArchivo(tester);
       final GoRouter router = await pumpApp(
         tester,
         surfaceSize: const Size(320, 693),
@@ -764,7 +762,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(drivers.detailRefreshCount, 2);
 
-      await _reset(tester);
+      await unmountTestApp(tester);
+      await loadArchivo(tester);
       await pumpApp(
         tester,
         initialLocation: _driver,
@@ -848,7 +847,8 @@ void main() {
           .request!
           .cacheKey;
 
-      await _reset(tester);
+      await unmountTestApp(tester);
+      await loadArchivo(tester);
       final GoRouter router = await pumpApp(
         tester,
         surfaceSize: const Size(390, 2400),
@@ -971,6 +971,7 @@ void main() {
     testWidgets('system insets: the bar clears the top, the end the bottom', (
       WidgetTester tester,
     ) async {
+      await loadArchivo(tester);
       final GoRouter router = await pumpApp(
         tester,
         surfaceSize: const Size(390, 844),

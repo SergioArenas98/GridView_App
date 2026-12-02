@@ -151,11 +151,6 @@ ResourceSyncState? _eventStale(String key) =>
 
 // --- Harness ------------------------------------------------------------------
 
-Future<void> _reset(WidgetTester tester) async {
-  await tester.pumpWidget(const SizedBox.shrink());
-  await tester.pump();
-}
-
 /// The label of every live-region node in the whole semantics tree, so a
 /// test can assert that exactly one announcement exists and what it says.
 List<String> _liveRegionLabels(WidgetTester tester) {
@@ -189,7 +184,7 @@ Future<GoRouter> _open(
   String deviceTimeZone = 'UTC',
   bool mockData = false,
 }) async {
-  await _reset(tester);
+  await unmountTestApp(tester);
   await loadArchivo(tester);
   final GoRouter router = await pumpApp(
     tester,
@@ -1257,7 +1252,7 @@ void main() {
       WidgetTester tester,
     ) async {
       final SemanticsHandle handle = tester.ensureSemantics();
-      await _reset(tester);
+      await unmountTestApp(tester);
       final Completer<RefreshResult> never = Completer<RefreshResult>();
       final GoRouter router = await pumpApp(
         tester,
@@ -1307,7 +1302,7 @@ void main() {
               "Can't load this Grand Prix",
             ),
           ]) {
-        await _reset(tester);
+        await unmountTestApp(tester);
         final GoRouter router = await pumpApp(
           tester,
           surfaceSize: const Size(390, 844),
@@ -1377,7 +1372,7 @@ void main() {
           WidgetTester tester,
         ) async {
           final SemanticsHandle handle = tester.ensureSemantics();
-          await _reset(tester);
+          await unmountTestApp(tester);
           final GoRouter router = await pumpApp(
             tester,
             surfaceSize: const Size(390, 844),

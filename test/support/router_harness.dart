@@ -176,6 +176,17 @@ class TestApp extends ConsumerWidget {
   }
 }
 
+/// Unmounts an existing router harness before another scenario in the same
+/// widget test. A first mount needs no empty frames.
+Future<void> unmountTestApp(WidgetTester tester) async {
+  if (tester.binding.rootElement == null ||
+      find.byType(TestApp, skipOffstage: false).evaluate().isEmpty) {
+    return;
+  }
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pump();
+}
+
 /// Pumps the GridView router at [initialLocation] and settles. Wraps the app in
 /// a [ProviderScope] backed by the deterministic [defaultFakeRepository] and a
 /// fixed clock (before the fixtures' `staleAfter`, so content is fresh).
