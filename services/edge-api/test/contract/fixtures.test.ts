@@ -37,7 +37,9 @@ const PROVIDER_ID = /mock-(drv|con|cir)-\d+|"providerIds?"/;
 function checkedFixture(file: string): unknown {
   const body = fixtures.get(file);
   expect(body, `${file} was not loaded`).toBeDefined();
-  expect.soft(PROVIDER_ID.test(JSON.stringify(body))).toBe(false);
+  expect
+    .soft(PROVIDER_ID.test(JSON.stringify(body)), `${file} leaks a provider ID`)
+    .toBe(false);
   return body;
 }
 

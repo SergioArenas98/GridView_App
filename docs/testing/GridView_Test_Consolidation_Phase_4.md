@@ -290,6 +290,15 @@ These are two warm reference runs on the approved starting tree, with a
 median wait of 6:32.5 and median runner time of 25:00.5.
 The Phase 2 comparison of 14:04 to 6:35 remains historical.
 
+The [first green Full CI on PR #131](https://github.com/SergioArenas98/GridView_App/actions/runs/46936997991)
+took 5:44 from Actions run creation, including 3 s initial job queue and
+24:45 aggregate runner time. Flutter was critical at 318 s, with 243 s in
+the test step. Edge used 223 / 130 s for Vitest and 40 / 41 s for
+dependency installation. The Android lane took 311 s, including 79 s of
+Gradle cache setup and 124 s to build the APK. This measures the Actions
+run after GitHub registered it. A delay in registering the PR event was
+visible before the run and is separate from the 3 s initial queue.
+
 The diagnostic workflows persist the ordinary Flutter JSONL, native and
 weighted Vitest JSON, and both coverage formats by job. Download the run
 artifacts with `gh run download RUN_ID -D DESTINATION` while they are
