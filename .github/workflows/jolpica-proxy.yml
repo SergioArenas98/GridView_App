@@ -1,15 +1,7 @@
 name: Jolpica proxy offline checks
 
 on:
-  pull_request:
-    paths:
-      - "services/jolpica-proxy/**"
-      - ".github/workflows/jolpica-proxy.yml"
-  push:
-    branches: [master]
-    paths:
-      - "services/jolpica-proxy/**"
-      - ".github/workflows/jolpica-proxy.yml"
+  workflow_call:
 
 permissions:
   contents: read
