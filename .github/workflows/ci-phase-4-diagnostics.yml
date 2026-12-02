@@ -1,0 +1,141 @@
+name: Phase 4 Linux diagnostics
+on:
+  push:
+    branches: [ci/testing-consolidation-before, ci/testing-consolidation-after]
+
+permissions:
+  contents: read
+
+jobs:
+  flutter:
+    name: Flutter ${{ matrix.measurement }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        measurement: [ordinary, coverage, explicit-1, explicit-2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: fvm
+        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.fvm.outputs.version }}
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: |
+          flutter --version
+          flutter pub get
+          mkdir -p "$RUNNER_TEMP/reports"
+      - name: Ordinary Flutter corpus
+        if: matrix.measurement == 'ordinary'
+        run: flutter test --no-pub --reporter=json > "$RUNNER_TEMP/reports/flutter.jsonl"
+      - name: Explicit Flutter partition
+        if: startsWith(matrix.measurement, 'explicit-')
+        env:
+          MEASUREMENT: ${{ matrix.measurement }}
+        run: |
+          python3 .github/diagnostics/phase4.py plan flutter "${MEASUREMENT##*-}" > "$RUNNER_TEMP/files"
+          mapfile -t files < "$RUNNER_TEMP/files"
+          flutter test --no-pub --reporter=json "${files[@]}" > "$RUNNER_TEMP/reports/flutter.jsonl"
+      - name: Flutter line and branch coverage
+        if: matrix.measurement == 'coverage'
+        run: |
+          flutter test --no-pub --coverage --branch-coverage --reporter=json \
+            --coverage-path="$RUNNER_TEMP/reports/flutter-lcov.info" \
+            > "$RUNNER_TEMP/reports/flutter-coverage.jsonl"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flutter-${{ matrix.measurement }}
+          path: ${{ runner.temp }}/reports/
+          if-no-files-found: error
+          retention-days: 30
+
+  edge:
+    name: Edge ${{ matrix.measurement }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        measurement: [shard-1, shard-2, weighted-1, weighted-2, coverage]
+    defaults:
+      run:
+        working-directory: services/edge-api
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: services/edge-api/package-lock.json
+      - name: Pin npm
+        run: |
+          npm install --global npm@10.9.9
+          node --version
+          test "$(npm --version)" = 10.9.9
+      - name: Install dependencies
+        run: |
+          npm ci
+          mkdir -p "$RUNNER_TEMP/reports"
+      - name: Ordinary Edge shard
+        if: startsWith(matrix.measurement, 'shard-')
+        env:
+          MEASUREMENT: ${{ matrix.measurement }}
+        run: npm test -- --shard="${MEASUREMENT##*-}/2" --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/reports/edge.json"
+      - name: Weighted Edge shard
+        if: startsWith(matrix.measurement, 'weighted-')
+        env:
+          MEASUREMENT: ${{ matrix.measurement }}
+        run: |
+          shard="${MEASUREMENT##*-}"
+          (cd ../.. && python3 .github/diagnostics/phase4.py plan edge "$shard") > "$RUNNER_TEMP/files"
+          mapfile -t files < "$RUNNER_TEMP/files"
+          npm test -- --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/reports/edge.json" "${files[@]}"
+      - name: Install isolated V8 coverage provider
+        if: matrix.measurement == 'coverage'
+        run: |
+          provider="$RUNNER_TEMP/coverage-provider"
+          npm install --prefix "$provider" --no-audit --no-fund --save-exact --legacy-peer-deps @vitest/coverage-v8@4.1.10
+          ln -s "$PWD/node_modules/vitest" "$provider/node_modules/vitest"
+          ln -s "$provider/node_modules/@vitest/coverage-v8" node_modules/@vitest/coverage-v8
+      - name: Edge line, branch and function coverage
+        if: matrix.measurement == 'coverage'
+        run: |
+          npm test -- --maxWorkers=4 --reporter=default --reporter=json \
+            --outputFile="$RUNNER_TEMP/reports/edge-coverage.json" --coverage --coverage.reportOnFailure \
+            --coverage.include='src/**/*.{ts,mjs}' --coverage.include='scripts/**/*.{ts,mjs}' \
+            --coverage.exclude='**/*.d.ts' --coverage.reporter=json-summary --coverage.reporter=lcovonly \
+            --coverage.reportsDirectory="$RUNNER_TEMP/reports/coverage"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: edge-${{ matrix.measurement }}
+          path: ${{ runner.temp }}/reports/
+          if-no-files-found: error
+          retention-days: 30
+
+  verify-edge:
+    needs: edge
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require successful jobs before aggregation
+        env:
+          RESULT: ${{ needs.edge.result }}
+        run: test "$RESULT" = success
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: edge-*
+          path: ${{ runner.temp }}/comparison
+      - name: Require exact, disjoint augmented report coverage
+        run: python3 .github/diagnostics/phase4.py verify-edge "$RUNNER_TEMP/comparison"
