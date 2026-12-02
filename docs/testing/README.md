@@ -12,6 +12,70 @@ The [test consolidation report](GridView_Test_Consolidation_Phase_4.md)
 records the retained guarantees, exact case reconciliation and Linux
 measurements for Phase 4.
 
+The [Phase 5 report](GridView_Testing_CI_Phase_5.md) records the integrated
+baseline and its limits. The [CI governance proposal](GridView_CI_Governance_Phase_5.md)
+covers branch protection, draft routing and the verification required before
+either rollout.
+
+## Testing maintenance policy
+
+New features need meaningful coverage and bug fixes need a regression case
+or an extension to a case that proves the fix. For a test addition or a
+significant test change, give the reviewer a short explanation in the PR.
+
+- Name the requirement and the observable regression the case catches. Say
+  which assertion would fail if the behavior broke.
+- Choose the smallest testing level that can observe the behavior. Use unit
+  tests for isolated logic, widget tests for rendering, interaction,
+  accessibility and navigation, and integration tests for real cross-layer
+  and operational boundaries.
+- Check existing assertions, fixtures and harnesses before adding another
+  case. Extend an equivalent case when that keeps each regression visible.
+  Keep independent checks where different consumers, failure points, inputs
+  or observability make them separate defenses.
+- Justify each expensive dimension in a matrix. Use equivalence classes or
+  pairwise coverage when the interaction warrants it, keep worst cases and
+  explicit historical controls, and keep the full product where behavior
+  depends on higher-order interactions. A reduced matrix should verify its
+  claimed coverage.
+- For an expensive suite, explain the runner and maintenance cost and share
+  fixtures where their state and lifecycle allow it. Protect deterministic
+  clocks, offline transports, transactional boundaries and isolated state.
+
+The reviewer checks the assertion at the layer that can observe the failure,
+reviews the relevant negative path, and checks significant consolidations
+against the affected corpus or a focused negative control. Keep the existing
+Linux zero-drift golden gate, canonical baseline process and 2% ordinary
+cross-platform allowance. Keep historical regression names traceable in a
+retained assertion or in the consolidation register. Review evidence is
+proportional to risk. This policy sets no case quotas or universal coverage
+increase requirement.
+
+Revisit CI cost when two comparable samples of at least five ordinary warm
+runs show a median slowdown of about 20% above the current reference, when
+repeated flakes or stalls disrupt reviews, or when profiling identifies a new
+suite on the critical path. Use the same candidate-tree, cache and clock
+method from the Phase 5 report. Investigate the lane first and keep proposed
+changes bounded by evidence of the delay and retained protection.
+
+### Working with CI
+
+- Use a draft PR for feedback. Full CI runs on drafts today. If selective
+  routing is later approved, treat Fast results as draft feedback and use
+  the newest Full run when marking the PR ready.
+- On a ready PR, verify `Full CI` for the current candidate before merging.
+  After a push, retarget or base advance, wait for current evidence. Check
+  the planner's candidate/tree and the aggregator when either is in doubt.
+- Read the failed lane before rerunning. Fix a regression on the PR. For a
+  runner, network or installation incident, record the run, attempt and
+  affected step. Use **Re-run failed jobs** only for the same candidate when
+  successful shard evidence is still available. Use **Re-run all jobs** if
+  manifests are absent or expired, or when collecting a complete benchmark.
+  Superseded, cancelled and failed attempts remain part of the record.
+- Follow the release requirements in the [implementation plan](../technical/GridView_Implementation_Plan.md#158-release-candidate-gate)
+  for release candidates. Ordinary draft feedback carries no release or
+  deployment authority.
+
 ## Contract fixtures
 
 The single source of truth for contract fixtures is
@@ -101,8 +165,9 @@ flutter analyze
 flutter test
 ```
 
-CI runs all of the above, plus a generated-code-consistency check
-(`dart run build_runner build` then `git diff --exit-code`).
+CI runs those checks and verifies generated localization, Dart code and
+the Drift schema export. Each generation step checks for tracked changes
+and unexpected untracked files within its scope.
 
 ## Design-system tests (Phase 3A)
 
@@ -154,12 +219,11 @@ current. Those are separate concerns and are now checked separately:
 | `flutter test` | any platform | 2% | meaningful visual regressions beyond tolerance |
 | **Canonical golden freshness** | Linux CI only | **zero** | a baseline that no longer matches what the code renders |
 
-The freshness job regenerates every golden on Linux and requires
-`git diff --exit-code` over the four golden directories
-(`test/design_system/goldens`, `test/screens/goldens`, `test/settings/goldens`
-and `test/media/goldens`) to be clean. It also
-self-tests: it modifies a golden, asserts the gate reports it, and restores the
-tree — so a wrong path can never make the check pass vacuously.
+The freshness job discovers the executable golden suites, removes the tracked
+PNG baselines on its disposable Linux checkout, and runs all suites in update
+mode. It requires the complete rendered path set to match the tracked set
+and checks the resulting files for byte drift. It also changes one golden,
+verifies that the check detects the change, then restores the bytes.
 
 **Neither gate may be removed or weakened.**
 
@@ -207,10 +271,11 @@ below record how the set grew.
 | Settings (root, selections, What's new, App information) | `test/settings/settings_golden_test.dart` | 15 | `test/settings/goldens/` |
 | Media | `test/media/media_golden_test.dart` | 7 | `test/media/goldens/` |
 
-Both workflows that run goldens list exactly these six files in this order:
-the golden-freshness job in `.github/workflows/pull_request.yml` and the
-manual `.github/workflows/render-canonical-goldens.yml`. A new golden suite
-must be added to both.
+Both the golden-freshness job in `.github/workflows/pull_request.yml` and the
+manual `.github/workflows/render-canonical-goldens.yml` use the shared
+`.github/ci/canonical_goldens.py` helper to discover suites. Add a new suite as
+a tracked executable test with a `matchesGoldenFile` call and commit its
+approved Linux baselines.
 
 ### Environment
 
@@ -236,7 +301,7 @@ must be added to both.
 | Gate | Where | Allowance |
 |---|---|---|
 | `flutter test` (all suites) | every platform | 2% |
-| Canonical golden freshness (`golden-freshness` job) | Linux CI | zero: regenerates the six suites with `--update-goldens`, requires `git diff --exit-code` over the four golden directories, and self-tests by corrupting `test/screens/goldens/home_pre_event.png` |
+| Canonical golden freshness (`golden-freshness` job) | Linux CI | Zero drift, exact rendered path inventory, and a deliberate byte-change control |
 
 ### Accepted Windows exceptions
 

@@ -1,0 +1,146 @@
+run_id,attempt,job,step,conclusion,started_at,completed_at,duration_s,timing_source
+46940141187,1,Android debug build and policy,Read pinned Flutter version from .fvmrc,success,2026-12-02T18:27:01Z,2026-12-02T18:27:01Z,0,jobs API
+46940141187,1,Android debug build and policy,Run subosito/flutter-action@v2,success,2026-12-02T18:27:01Z,2026-12-02T18:27:32Z,31,jobs API
+46940141187,1,Android debug build and policy,Install dependencies,success,2026-12-02T18:27:32Z,2026-12-02T18:27:36Z,4,jobs API
+46940141187,1,Android debug build and policy,Set up Gradle dependency cache,success,2026-12-02T18:27:36Z,2026-12-02T18:28:43Z,67,jobs API
+46940141187,1,Android debug build and policy,Build dev debug APK,success,2026-12-02T18:29:20Z,2026-12-02T18:31:40Z,140,jobs API
+46940141187,1,Android debug build and policy,Verify Android build policy,success,2026-12-02T18:31:41Z,2026-12-02T18:31:46Z,5,jobs API
+46940141187,1,Android debug build and policy,Post Set up Gradle dependency cache,success,2026-12-02T18:31:46Z,2026-12-02T18:31:47Z,1,jobs API
+46940141187,1,Canonical golden freshness,Read pinned Flutter version from .fvmrc,success,2026-12-02T18:26:59Z,2026-12-02T18:26:59Z,0,jobs API
+46940141187,1,Canonical golden freshness,Run subosito/flutter-action@v2,success,2026-12-02T18:26:59Z,2026-12-02T18:27:29Z,30,jobs API
+46940141187,1,Canonical golden freshness,Install dependencies,success,2026-12-02T18:27:29Z,2026-12-02T18:27:32Z,3,jobs API
+46940141187,1,Canonical golden freshness,Verify complete canonical golden corpus,success,2026-12-02T18:27:32Z,2026-12-02T18:28:05Z,33,jobs API
+46940141187,1,Edge API shard 1/2,Pin npm to the version this lockfile was resolved under,success,2026-12-02T18:27:02Z,2026-12-02T18:27:04Z,2,jobs API
+46940141187,1,Edge API shard 1/2,Install dependencies,success,2026-12-02T18:27:04Z,2026-12-02T18:27:47Z,43,jobs API
+46940141187,1,Edge API shard 1/2,Run Vitest shard,success,2026-12-02T18:27:47Z,2026-12-02T18:33:20Z,333,jobs API
+46940141187,1,Edge API shard 2/2,Pin npm to the version this lockfile was resolved under,success,2026-12-02T18:27:01Z,2026-12-02T18:27:04Z,3,jobs API
+46940141187,1,Edge API shard 2/2,Install dependencies,success,2026-12-02T18:27:04Z,2026-12-02T18:27:53Z,49,jobs API
+46940141187,1,Edge API shard 2/2,Run Vitest shard,success,2026-12-02T18:28:37Z,2026-12-02T18:31:26Z,169,jobs API
+46940141187,1,Flutter static and generated checks,Read pinned Flutter version from .fvmrc,success,2026-12-02T18:27:04Z,2026-12-02T18:27:05Z,1,jobs API
+46940141187,1,Flutter static and generated checks,Run subosito/flutter-action@v2,success,2026-12-02T18:27:05Z,2026-12-02T18:27:39Z,34,jobs API
+46940141187,1,Flutter static and generated checks,Install dependencies,success,2026-12-02T18:27:40Z,2026-12-02T18:27:42Z,2,jobs API
+46940141187,1,Flutter tests,Read pinned Flutter version from .fvmrc,success,2026-12-02T18:26:58Z,2026-12-02T18:26:58Z,0,jobs API
+46940141187,1,Flutter tests,Run subosito/flutter-action@v2,success,2026-12-02T18:26:58Z,2026-12-02T18:27:21Z,23,jobs API
+46940141187,1,Flutter tests,Install dependencies,success,2026-12-02T18:27:21Z,2026-12-02T18:27:23Z,2,jobs API
+46940141187,1,Flutter tests,Run complete Flutter suite,success,2026-12-02T18:27:23Z,2026-12-02T18:31:23Z,240,jobs API
+46940141187,1,Full CI,Require success for every Full CI lane on this candidate,success,2026-12-02T18:33:34Z,2026-12-02T18:33:34Z,0,jobs API
+46940141187,1,Full CI,Require complete and disjoint Edge file coverage,success,2026-12-02T18:33:36Z,2026-12-02T18:33:36Z,0,jobs API
+46940141187,1,Jolpica proxy offline checks / proxy,Run npm install --global npm@10.9.9,success,2026-12-02T18:27:06Z,2026-12-02T18:27:10Z,4,jobs API
+46940141187,1,Jolpica proxy offline checks / proxy,Run npm ci,success,2026-12-02T18:27:10Z,2026-12-02T18:27:11Z,1,jobs API
+46940141187,1,Plan CI,Verify CI infrastructure,success,2026-12-02T18:26:46Z,2026-12-02T18:26:47Z,1,jobs API
+46950365873,1,Android debug build and policy,Read pinned Flutter version from .fvmrc,success,2026-12-02T19:19:35Z,2026-12-02T19:19:35Z,0,jobs API
+46950365873,1,Android debug build and policy,Run subosito/flutter-action@v2,success,2026-12-02T19:19:35Z,2026-12-02T19:20:42Z,67,jobs API
+46950365873,1,Android debug build and policy,Install dependencies,success,2026-12-02T19:20:42Z,2026-12-02T19:20:44Z,2,jobs API
+46950365873,1,Android debug build and policy,Set up Gradle dependency cache,success,2026-12-02T19:20:44Z,2026-12-02T19:22:04Z,80,jobs API
+46950365873,1,Android debug build and policy,Build dev debug APK,success,2026-12-02T19:22:13Z,2026-12-02T19:24:33Z,140,jobs API
+46950365873,1,Android debug build and policy,Verify Android build policy,success,2026-12-02T19:24:33Z,2026-12-02T19:24:38Z,5,jobs API
+46950365873,1,Android debug build and policy,Post Set up Gradle dependency cache,success,2026-12-02T19:24:38Z,2026-12-02T19:24:38Z,0,jobs API
+46950365873,1,Canonical golden freshness,Read pinned Flutter version from .fvmrc,success,2026-12-02T19:19:35Z,2026-12-02T19:19:35Z,0,jobs API
+46950365873,1,Canonical golden freshness,Run subosito/flutter-action@v2,success,2026-12-02T19:19:35Z,2026-12-02T19:20:44Z,69,jobs API
+46950365873,1,Canonical golden freshness,Install dependencies,success,2026-12-02T19:20:44Z,2026-12-02T19:20:46Z,2,jobs API
+46950365873,1,Canonical golden freshness,Verify complete canonical golden corpus,success,2026-12-02T19:20:46Z,2026-12-02T19:21:27Z,41,jobs API
+46950365873,1,Edge API shard 1/2,Pin npm to the version this lockfile was resolved under,success,2026-12-02T19:19:35Z,2026-12-02T19:19:37Z,2,jobs API
+46950365873,1,Edge API shard 1/2,Install dependencies,success,2026-12-02T19:19:38Z,2026-12-02T19:20:30Z,52,jobs API
+46950365873,1,Edge API shard 1/2,Run Vitest shard,success,2026-12-02T19:20:30Z,2026-12-02T19:25:20Z,290,jobs API
+46950365873,1,Edge API shard 2/2,Pin npm to the version this lockfile was resolved under,success,2026-12-02T19:19:39Z,2026-12-02T19:19:42Z,3,jobs API
+46950365873,1,Edge API shard 2/2,Install dependencies,success,2026-12-02T19:19:42Z,2026-12-02T19:20:31Z,49,jobs API
+46950365873,1,Edge API shard 2/2,Run Vitest shard,success,2026-12-02T19:21:17Z,2026-12-02T19:24:06Z,169,jobs API
+46950365873,1,Flutter static and generated checks,Read pinned Flutter version from .fvmrc,success,2026-12-02T19:19:34Z,2026-12-02T19:19:34Z,0,jobs API
+46950365873,1,Flutter static and generated checks,Run subosito/flutter-action@v2,success,2026-12-02T19:19:34Z,2026-12-02T19:21:32Z,118,jobs API
+46950365873,1,Flutter static and generated checks,Install dependencies,success,2026-12-02T19:21:32Z,2026-12-02T19:21:33Z,1,jobs API
+46950365873,1,Flutter tests,Read pinned Flutter version from .fvmrc,success,2026-12-02T19:19:35Z,2026-12-02T19:19:35Z,0,jobs API
+46950365873,1,Flutter tests,Run subosito/flutter-action@v2,success,2026-12-02T19:19:35Z,2026-12-02T19:21:03Z,88,jobs API
+46950365873,1,Flutter tests,Install dependencies,success,2026-12-02T19:21:03Z,2026-12-02T19:21:06Z,3,jobs API
+46950365873,1,Flutter tests,Run complete Flutter suite,success,2026-12-02T19:21:06Z,2026-12-02T19:25:34Z,268,jobs API
+46950365873,1,Full CI,Require success for every Full CI lane on this candidate,success,2026-12-02T19:25:49Z,2026-12-02T19:25:49Z,0,jobs API
+46950365873,1,Full CI,Require complete and disjoint Edge file coverage,success,2026-12-02T19:25:51Z,2026-12-02T19:25:51Z,0,jobs API
+46950365873,1,Jolpica proxy offline checks / proxy,Run npm install --global npm@10.9.9,success,2026-12-02T19:19:35Z,2026-12-02T19:19:37Z,2,jobs API
+46950365873,1,Jolpica proxy offline checks / proxy,Run npm ci,success,2026-12-02T19:19:37Z,2026-12-02T19:19:38Z,1,jobs API
+46950365873,1,Plan CI,Verify CI infrastructure,success,2026-12-02T19:19:20Z,2026-12-02T19:19:21Z,1,jobs API
+46950365873,2,Android debug build and policy,Read pinned Flutter version from .fvmrc,success,2026-12-02T19:27:04Z,2026-12-02T19:27:04Z,0,jobs API
+46950365873,2,Android debug build and policy,Run subosito/flutter-action@v2,success,2026-12-02T19:27:04Z,2026-12-02T19:28:13Z,69,jobs API
+46950365873,2,Android debug build and policy,Install dependencies,success,2026-12-02T19:28:13Z,2026-12-02T19:28:15Z,2,jobs API
+46950365873,2,Android debug build and policy,Set up Gradle dependency cache,success,2026-12-02T19:28:15Z,2026-12-02T19:29:16Z,61,jobs API
+46950365873,2,Android debug build and policy,Build dev debug APK,success,2026-12-02T19:29:25Z,2026-12-02T19:31:37Z,132,jobs API
+46950365873,2,Android debug build and policy,Verify Android build policy,success,2026-12-02T19:31:37Z,2026-12-02T19:31:42Z,5,jobs API
+46950365873,2,Android debug build and policy,Post Set up Gradle dependency cache,success,2026-12-02T19:31:42Z,2026-12-02T19:31:42Z,0,jobs API
+46950365873,2,Canonical golden freshness,Read pinned Flutter version from .fvmrc,success,2026-12-02T19:27:01Z,2026-12-02T19:27:01Z,0,jobs API
+46950365873,2,Canonical golden freshness,Run subosito/flutter-action@v2,success,2026-12-02T19:27:01Z,2026-12-02T19:27:34Z,33,jobs API
+46950365873,2,Canonical golden freshness,Install dependencies,success,2026-12-02T19:27:34Z,2026-12-02T19:27:37Z,3,jobs API
+46950365873,2,Canonical golden freshness,Verify complete canonical golden corpus,success,2026-12-02T19:27:37Z,2026-12-02T19:28:08Z,31,jobs API
+46950365873,2,Edge API shard 1/2,Pin npm to the version this lockfile was resolved under,success,2026-12-02T19:27:06Z,2026-12-02T19:27:07Z,1,jobs API
+46950365873,2,Edge API shard 1/2,Install dependencies,success,2026-12-02T19:27:08Z,2026-12-02T19:27:45Z,37,jobs API
+46950365873,2,Edge API shard 1/2,Run Vitest shard,success,2026-12-02T19:27:45Z,2026-12-02T19:31:18Z,213,jobs API
+46950365873,2,Edge API shard 2/2,Pin npm to the version this lockfile was resolved under,success,2026-12-02T19:27:02Z,2026-12-02T19:27:04Z,2,jobs API
+46950365873,2,Edge API shard 2/2,Install dependencies,success,2026-12-02T19:27:04Z,2026-12-02T19:27:34Z,30,jobs API
+46950365873,2,Edge API shard 2/2,Run Vitest shard,success,2026-12-02T19:28:01Z,2026-12-02T19:29:42Z,101,jobs API
+46950365873,2,Flutter static and generated checks,Read pinned Flutter version from .fvmrc,success,2026-12-02T19:26:59Z,2026-12-02T19:26:59Z,0,jobs API
+46950365873,2,Flutter static and generated checks,Run subosito/flutter-action@v2,success,2026-12-02T19:26:59Z,2026-12-02T19:27:17Z,18,jobs API
+46950365873,2,Flutter static and generated checks,Install dependencies,success,2026-12-02T19:27:17Z,2026-12-02T19:27:19Z,2,jobs API
+46950365873,2,Flutter tests,Read pinned Flutter version from .fvmrc,success,2026-12-02T19:27:05Z,2026-12-02T19:27:05Z,0,jobs API
+46950365873,2,Flutter tests,Run subosito/flutter-action@v2,success,2026-12-02T19:27:05Z,2026-12-02T19:27:27Z,22,jobs API
+46950365873,2,Flutter tests,Install dependencies,success,2026-12-02T19:27:27Z,2026-12-02T19:27:30Z,3,jobs API
+46950365873,2,Flutter tests,Run complete Flutter suite,success,2026-12-02T19:27:30Z,2026-12-02T19:31:32Z,242,jobs API
+46950365873,2,Full CI,Require success for every Full CI lane on this candidate,success,2026-12-02T19:31:55Z,2026-12-02T19:31:55Z,0,jobs API
+46950365873,2,Full CI,Require complete and disjoint Edge file coverage,success,2026-12-02T19:31:57Z,2026-12-02T19:31:57Z,0,jobs API
+46950365873,2,Jolpica proxy offline checks / proxy,Run npm install --global npm@10.9.9,success,2026-12-02T19:27:03Z,2026-12-02T19:27:06Z,3,jobs API
+46950365873,2,Jolpica proxy offline checks / proxy,Run npm ci,success,2026-12-02T19:27:06Z,2026-12-02T19:27:07Z,1,jobs API
+46950365873,2,Plan CI,Verify CI infrastructure,success,2026-12-02T19:26:48Z,2026-12-02T19:26:49Z,1,jobs API
+46940141187,2,Android debug build and policy,Read pinned Flutter version from .fvmrc,success,2026-12-02T19:27:09Z,2026-12-02T19:27:09Z,0,jobs API
+46940141187,2,Android debug build and policy,Run subosito/flutter-action@v2,success,2026-12-02T19:27:09Z,2026-12-02T19:27:57Z,48,jobs API
+46940141187,2,Android debug build and policy,Install dependencies,success,2026-12-02T19:27:57Z,2026-12-02T19:28:00Z,3,jobs API
+46940141187,2,Android debug build and policy,Set up Gradle dependency cache,success,2026-12-02T19:28:00Z,2026-12-02T19:29:08Z,68,jobs API
+46940141187,2,Android debug build and policy,Build dev debug APK,,2026-12-02T19:29:15.5240959Z,2026-12-02T19:31:04.2794899Z,108,first/last log line
+46940141187,2,Android debug build and policy,Verify Android build policy,success,2026-12-02T19:31:04Z,2026-12-02T19:31:08Z,4,jobs API
+46940141187,2,Android debug build and policy,Post Set up Gradle dependency cache,success,2026-12-02T19:31:08Z,2026-12-02T19:31:08Z,0,jobs API
+46940141187,2,Canonical golden freshness,Read pinned Flutter version from .fvmrc,success,2026-12-02T19:27:02Z,2026-12-02T19:27:02Z,0,jobs API
+46940141187,2,Canonical golden freshness,Run subosito/flutter-action@v2,success,2026-12-02T19:27:02Z,2026-12-02T19:28:00Z,58,jobs API
+46940141187,2,Canonical golden freshness,Install dependencies,success,2026-12-02T19:28:00Z,2026-12-02T19:28:01Z,1,jobs API
+46940141187,2,Canonical golden freshness,Verify complete canonical golden corpus,success,2026-12-02T19:28:01Z,2026-12-02T19:28:26Z,25,jobs API
+46940141187,2,Edge API shard 1/2,Pin npm to the version this lockfile was resolved under,success,2026-12-02T19:27:07Z,2026-12-02T19:27:10Z,3,jobs API
+46940141187,2,Edge API shard 1/2,Install dependencies,success,2026-12-02T19:27:10Z,2026-12-02T19:27:51Z,41,jobs API
+46940141187,2,Edge API shard 1/2,Run Vitest shard,success,2026-12-02T19:27:51Z,2026-12-02T19:31:45Z,234,jobs API
+46940141187,2,Edge API shard 2/2,Pin npm to the version this lockfile was resolved under,success,2026-12-02T19:27:05Z,2026-12-02T19:27:07Z,2,jobs API
+46940141187,2,Edge API shard 2/2,Install dependencies,success,2026-12-02T19:27:07Z,2026-12-02T19:27:51Z,44,jobs API
+46940141187,2,Edge API shard 2/2,Run Vitest shard,success,2026-12-02T19:28:29Z,2026-12-02T19:31:00Z,151,jobs API
+46940141187,2,Flutter static and generated checks,Read pinned Flutter version from .fvmrc,success,2026-12-02T19:27:07Z,2026-12-02T19:27:07Z,0,jobs API
+46940141187,2,Flutter static and generated checks,Run subosito/flutter-action@v2,success,2026-12-02T19:27:07Z,2026-12-02T19:27:29Z,22,jobs API
+46940141187,2,Flutter static and generated checks,Install dependencies,success,2026-12-02T19:27:29Z,2026-12-02T19:27:31Z,2,jobs API
+46940141187,2,Flutter tests,Read pinned Flutter version from .fvmrc,success,2026-12-02T19:27:04Z,2026-12-02T19:27:04Z,0,jobs API
+46940141187,2,Flutter tests,Run subosito/flutter-action@v2,success,2026-12-02T19:27:04Z,2026-12-02T19:27:50Z,46,jobs API
+46940141187,2,Flutter tests,Install dependencies,success,2026-12-02T19:27:50Z,2026-12-02T19:27:51Z,1,jobs API
+46940141187,2,Flutter tests,Run complete Flutter suite,success,2026-12-02T19:27:51Z,2026-12-02T19:33:26Z,335,jobs API
+46940141187,2,Full CI,Require success for every Full CI lane on this candidate,success,2026-12-02T19:33:37Z,2026-12-02T19:33:37Z,0,jobs API
+46940141187,2,Full CI,Require complete and disjoint Edge file coverage,success,2026-12-02T19:33:38Z,2026-12-02T19:33:38Z,0,jobs API
+46940141187,2,Jolpica proxy offline checks / proxy,Run npm install --global npm@10.9.9,success,2026-12-02T19:27:03Z,2026-12-02T19:27:06Z,3,jobs API
+46940141187,2,Jolpica proxy offline checks / proxy,Run npm ci,success,2026-12-02T19:27:06Z,2026-12-02T19:27:07Z,1,jobs API
+46940141187,2,Plan CI,Verify CI infrastructure,success,2026-12-02T19:26:50Z,2026-12-02T19:26:51Z,1,jobs API
+46950365873,3,Android debug build and policy,Read pinned Flutter version from .fvmrc,success,2026-12-02T19:33:13Z,2026-12-02T19:33:13Z,0,jobs API
+46950365873,3,Android debug build and policy,Run subosito/flutter-action@v2,success,2026-12-02T19:33:13Z,2026-12-02T19:33:53Z,40,jobs API
+46950365873,3,Android debug build and policy,Install dependencies,success,2026-12-02T19:33:53Z,2026-12-02T19:33:56Z,3,jobs API
+46950365873,3,Android debug build and policy,Set up Gradle dependency cache,success,2026-12-02T19:33:56Z,2026-12-02T19:34:57Z,61,jobs API
+46950365873,3,Android debug build and policy,Build dev debug APK,success,2026-12-02T19:35:05Z,2026-12-02T19:37:08Z,123,jobs API
+46950365873,3,Android debug build and policy,Verify Android build policy,success,2026-12-02T19:37:09Z,2026-12-02T19:37:12Z,3,jobs API
+46950365873,3,Android debug build and policy,Post Set up Gradle dependency cache,success,2026-12-02T19:37:12Z,2026-12-02T19:37:12Z,0,jobs API
+46950365873,3,Canonical golden freshness,Read pinned Flutter version from .fvmrc,success,2026-12-02T19:33:09Z,2026-12-02T19:33:09Z,0,jobs API
+46950365873,3,Canonical golden freshness,Run subosito/flutter-action@v2,success,2026-12-02T19:33:09Z,2026-12-02T19:34:10Z,61,jobs API
+46950365873,3,Canonical golden freshness,Install dependencies,success,2026-12-02T19:34:10Z,2026-12-02T19:34:12Z,2,jobs API
+46950365873,3,Canonical golden freshness,Verify complete canonical golden corpus,success,2026-12-02T19:34:12Z,2026-12-02T19:34:50Z,38,jobs API
+46950365873,3,Edge API shard 1/2,Pin npm to the version this lockfile was resolved under,success,2026-12-02T19:33:13Z,2026-12-02T19:33:15Z,2,jobs API
+46950365873,3,Edge API shard 1/2,Install dependencies,success,2026-12-02T19:33:15Z,2026-12-02T19:33:47Z,32,jobs API
+46950365873,3,Edge API shard 1/2,Run Vitest shard,success,2026-12-02T19:33:47Z,2026-12-02T19:36:56Z,189,jobs API
+46950365873,3,Edge API shard 2/2,Pin npm to the version this lockfile was resolved under,success,2026-12-02T19:33:11Z,2026-12-02T19:33:13Z,2,jobs API
+46950365873,3,Edge API shard 2/2,Install dependencies,success,2026-12-02T19:33:13Z,2026-12-02T19:33:46Z,33,jobs API
+46950365873,3,Edge API shard 2/2,Run Vitest shard,success,2026-12-02T19:34:19Z,2026-12-02T19:36:14Z,115,jobs API
+46950365873,3,Flutter static and generated checks,Read pinned Flutter version from .fvmrc,success,2026-12-02T19:33:08Z,2026-12-02T19:33:08Z,0,jobs API
+46950365873,3,Flutter static and generated checks,Run subosito/flutter-action@v2,success,2026-12-02T19:33:08Z,2026-12-02T19:33:55Z,47,jobs API
+46950365873,3,Flutter static and generated checks,Install dependencies,success,2026-12-02T19:33:55Z,2026-12-02T19:33:56Z,1,jobs API
+46950365873,3,Flutter tests,Read pinned Flutter version from .fvmrc,success,2026-12-02T19:33:14Z,2026-12-02T19:33:15Z,1,jobs API
+46950365873,3,Flutter tests,Run subosito/flutter-action@v2,success,2026-12-02T19:33:15Z,2026-12-02T19:34:30Z,75,jobs API
+46950365873,3,Flutter tests,Install dependencies,success,2026-12-02T19:34:30Z,2026-12-02T19:34:33Z,3,jobs API
+46950365873,3,Flutter tests,Run complete Flutter suite,success,2026-12-02T19:34:33Z,2026-12-02T19:38:18Z,225,jobs API
+46950365873,3,Full CI,Require success for every Full CI lane on this candidate,success,2026-12-02T19:38:32Z,2026-12-02T19:38:32Z,0,jobs API
+46950365873,3,Full CI,Require complete and disjoint Edge file coverage,success,2026-12-02T19:38:33Z,2026-12-02T19:38:33Z,0,jobs API
+46950365873,3,Jolpica proxy offline checks / proxy,Run npm install --global npm@10.9.9,success,2026-12-02T19:33:24Z,2026-12-02T19:33:26Z,2,jobs API
+46950365873,3,Jolpica proxy offline checks / proxy,Run npm ci,success,2026-12-02T19:33:26Z,2026-12-02T19:33:27Z,1,jobs API
+46950365873,3,Plan CI,Verify CI infrastructure,success,2026-12-02T19:32:57Z,2026-12-02T19:32:58Z,1,jobs API
