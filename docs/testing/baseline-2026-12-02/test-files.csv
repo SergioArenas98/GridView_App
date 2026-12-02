@@ -1,0 +1,578 @@
+path,suite,primary_level,additional_guarantees,execution,linux_pass,linux_skip,linux_fail,edge_original_ms,edge_baseline_ms,edge_latest_pr_ms,flutter_windows_load_ms,flutter_windows_case_span_ms,flutter_windows_slowest_case_ms,flutter_windows_slowest_case,edge_windows_v8_4_pass,edge_windows_v8_4_skip,edge_windows_v8_4_fail,edge_windows_v8_8_pass,edge_windows_v8_8_skip,edge_windows_v8_8_fail
+services/edge-api/test/admin/cache-purge-coverage.test.ts,edge-api,integration,security/privacy,ordinary,9,0,0,92,88,73,,,,,9,0,0,9,0,0
+services/edge-api/test/admin/coordinated-rollback.test.ts,edge-api,integration,security/privacy;explicit-regression-marker,ordinary,10,0,0,2685,2217,2537,,,,,10,0,0,10,0,0
+services/edge-api/test/admin/identity/api.test.ts,edge-api,integration,security/privacy,ordinary,29,0,0,64277,49937,57899,,,,,29,0,0,29,0,0
+services/edge-api/test/admin/identity/auth.test.ts,edge-api,integration,security/privacy,ordinary,4,0,0,33,28,35,,,,,4,0,0,4,0,0
+services/edge-api/test/admin/identity/boundaries.test.ts,edge-api,integration,security/privacy,ordinary,1,0,0,330,262,226,,,,,1,0,0,1,0,0
+services/edge-api/test/admin/identity/cli.test.mjs,edge-api,infrastructure-and-tooling,security/privacy,ordinary,10,0,0,191,129,189,,,,,10,0,0,10,0,0
+services/edge-api/test/admin/identity/local.test.mjs,edge-api,integration,security/privacy,ordinary,1,0,0,6678,5223,5025,,,,,1,0,0,1,0,0
+services/edge-api/test/admin/identity/recovery.test.ts,edge-api,integration,security/privacy,ordinary,6,0,0,20776,16761,18506,,,,,6,0,0,6,0,0
+services/edge-api/test/admin/reconciliation-rotation.test.ts,edge-api,integration,security/privacy,ordinary,18,0,0,14255,11320,13314,,,,,18,0,0,18,0,0
+services/edge-api/test/admin/reconciliation-routes.test.ts,edge-api,integration,security/privacy,ordinary,94,0,0,221,162,196,,,,,94,0,0,94,0,0
+services/edge-api/test/admin/reconciliation-unbound.test.ts,edge-api,integration,security/privacy,ordinary,6,0,0,94,79,79,,,,,6,0,0,6,0,0
+services/edge-api/test/admin/reconciliation-verification.test.ts,edge-api,integration,security/privacy,ordinary,38,0,0,31569,24708,29303,,,,,38,0,0,38,0,0
+services/edge-api/test/admin/security.test.ts,edge-api,integration,security/privacy,ordinary,5,0,0,62,51,61,,,,,5,0,0,5,0,0
+services/edge-api/test/admin/standings-predecessor-route.test.ts,edge-api,integration,security/privacy,ordinary,9,0,0,303,226,262,,,,,9,0,0,9,0,0
+services/edge-api/test/cache/purge.test.ts,edge-api,unit,,ordinary,2,0,0,24,25,30,,,,,2,0,0,2,0,0
+services/edge-api/test/config/demonstration-worker-config.test.ts,edge-api,configuration-and-build-policy,security/privacy,ordinary,6,0,0,21,20,21,,,,,6,0,0,6,0,0
+services/edge-api/test/config/jolpica-transport.test.ts,edge-api,configuration-and-build-policy,security/privacy,ordinary,33,0,0,15,17,15,,,,,33,0,0,33,0,0
+services/edge-api/test/config/ledger-binding.test.ts,edge-api,configuration-and-build-policy,security/privacy,ordinary,9,0,0,166,169,142,,,,,9,0,0,9,0,0
+services/edge-api/test/config/production-worker-config.test.ts,edge-api,configuration-and-build-policy,security/privacy,ordinary,20,0,0,414,310,480,,,,,20,0,0,20,0,0
+services/edge-api/test/config/provider-mode-admission.test.ts,edge-api,configuration-and-build-policy,security/privacy,ordinary,29,0,0,35,31,33,,,,,29,0,0,29,0,0
+services/edge-api/test/config/staging-automatic-updates.test.ts,edge-api,configuration-and-build-policy,security/privacy,ordinary,7,0,0,424,355,327,,,,,7,0,0,7,0,0
+services/edge-api/test/config/staging-identity-catalog.test.ts,edge-api,configuration-and-build-policy,security/privacy,ordinary,6,0,0,44,30,35,,,,,6,0,0,6,0,0
+services/edge-api/test/config/staging-season-batch-ingest.test.ts,edge-api,configuration-and-build-policy,security/privacy;explicit-regression-marker,ordinary,23,0,0,3837,2727,3433,,,,,23,0,0,23,0,0
+services/edge-api/test/config/wrangler-config.test.ts,edge-api,configuration-and-build-policy,security/privacy,ordinary,17,0,0,239,150,205,,,,,17,0,0,17,0,0
+services/edge-api/test/contract/api-licensing-notice.test.ts,edge-api,contract,,ordinary,14,0,0,11,8,8,,,,,14,0,0,14,0,0
+services/edge-api/test/contract/enums.test.ts,edge-api,contract,,ordinary,3,0,0,4,2,4,,,,,3,0,0,3,0,0
+services/edge-api/test/contract/fixtures.test.ts,edge-api,contract,,ordinary,73,0,0,19,10,19,,,,,73,0,0,73,0,0
+services/edge-api/test/contract/generated-snapshots.test.ts,edge-api,contract,,ordinary,3,0,0,22,13,15,,,,,3,0,0,3,0,0
+services/edge-api/test/contract/normalized-entities.test.ts,edge-api,contract,,ordinary,296,0,0,40,37,36,,,,,296,0,0,296,0,0
+services/edge-api/test/contract/normalized-record-shape.test.ts,edge-api,contract,,ordinary,100,0,0,23,21,18,,,,,100,0,0,100,0,0
+services/edge-api/test/contract/normalized-timestamp-forms.test.ts,edge-api,contract,,ordinary,39,0,0,12,9,9,,,,,39,0,0,39,0,0
+services/edge-api/test/contract/normalized-timestamp-offsets.test.ts,edge-api,contract,,ordinary,40,0,0,12,8,10,,,,,40,0,0,40,0,0
+services/edge-api/test/contract/normalized-uri-syntax.test.ts,edge-api,contract,,ordinary,36,0,0,9,8,10,,,,,36,0,0,36,0,0
+services/edge-api/test/contract/normalized-values.test.ts,edge-api,contract,,ordinary,91,0,0,27,25,21,,,,,91,0,0,91,0,0
+services/edge-api/test/contract/parse.test.ts,edge-api,contract,,ordinary,5,0,0,8,6,7,,,,,5,0,0,5,0,0
+services/edge-api/test/contract/router.test.ts,edge-api,contract,,ordinary,5,0,0,33,25,28,,,,,5,0,0,5,0,0
+services/edge-api/test/contract/season-driver-summary.test.ts,edge-api,contract,,ordinary,17,0,0,32,21,29,,,,,17,0,0,17,0,0
+services/edge-api/test/contract/season-media-catalog.test.ts,edge-api,contract,,ordinary,22,0,0,48,61,53,,,,,22,0,0,22,0,0
+services/edge-api/test/contract/validation.test.ts,edge-api,contract,,ordinary,10,0,0,6,6,7,,,,,10,0,0,10,0,0
+services/edge-api/test/e2e/automatic-updates/app-gate.test.ts,edge-api,end-to-end,,conditional-skip,0,1,0,,,,,,,,0,1,0,0,1,0
+services/edge-api/test/e2e/automatic-updates/controlled-source-export.test.ts,edge-api,end-to-end,,conditional-skip,0,1,0,,,,,,,,0,1,0,0,1,0
+services/edge-api/test/e2e/automatic-updates/controlled-source.test.ts,edge-api,end-to-end,,ordinary,23,0,0,117474,93636,111091,,,,,23,0,0,23,0,0
+services/edge-api/test/e2e/automatic-updates/gate.test.ts,edge-api,end-to-end,,ordinary,21,0,0,41969,32396,39229,,,,,21,0,0,21,0,0
+services/edge-api/test/e2e/automatic-updates/production-first-run-rehearsal.test.mjs,edge-api,end-to-end,,conditional-skip,0,5,0,,,,,,,,0,5,0,0,5,0
+services/edge-api/test/e2e/automatic-updates/staging-first-run-rehearsal.test.ts,edge-api,end-to-end,,conditional-skip,0,4,0,,,,,,,,0,4,0,0,4,0
+services/edge-api/test/environment.test.ts,edge-api,unit,,ordinary,6,0,0,8,6,5,,,,,6,0,0,6,0,0
+services/edge-api/test/identity/catalog/admin.test.ts,edge-api,unit,data-integrity,ordinary,2,0,0,71,75,111,,,,,2,0,0,2,0,0
+services/edge-api/test/identity/catalog/batch-boundary.test.ts,edge-api,unit,data-integrity,ordinary,2,0,0,448,418,408,,,,,2,0,0,2,0,0
+services/edge-api/test/identity/catalog/batch-local.test.mjs,edge-api,integration,data-integrity,ordinary,1,0,0,6738,5620,5536,,,,,0,0,1,1,0,0
+services/edge-api/test/identity/catalog/boundaries.test.ts,edge-api,unit,data-integrity,ordinary,13,0,0,538,447,455,,,,,13,0,0,13,0,0
+services/edge-api/test/identity/catalog/catalog-file-capacity.test.ts,edge-api,unit,data-integrity,ordinary,3,0,0,63,56,65,,,,,3,0,0,3,0,0
+services/edge-api/test/identity/catalog/inventory-policy.test.ts,edge-api,unit,security/privacy;data-integrity,ordinary,11,0,0,95,89,80,,,,,11,0,0,11,0,0
+services/edge-api/test/identity/catalog/local-persistence.test.mjs,edge-api,integration,data-integrity,ordinary,3,0,0,1717,1402,1410,,,,,3,0,0,3,0,0
+services/edge-api/test/identity/catalog/parity.test.ts,edge-api,unit,data-integrity,ordinary,12,0,0,831,722,793,,,,,12,0,0,12,0,0
+services/edge-api/test/identity/catalog/pin-local.test.mjs,edge-api,integration,data-integrity,ordinary,1,0,0,6958,5590,5695,,,,,1,0,0,1,0,0
+services/edge-api/test/identity/catalog/projection.test.ts,edge-api,unit,data-integrity,ordinary,30,0,0,3979,3198,3318,,,,,30,0,0,30,0,0
+services/edge-api/test/identity/catalog/retention.test.ts,edge-api,unit,data-integrity,ordinary,11,0,0,293,256,277,,,,,11,0,0,11,0,0
+services/edge-api/test/identity/catalog/run-context.test.ts,edge-api,unit,data-integrity,ordinary,18,0,0,38904,31163,35345,,,,,18,0,0,18,0,0
+services/edge-api/test/identity/catalog/seed-local.test.mjs,edge-api,integration,data-integrity,ordinary,1,0,0,5473,4575,4553,,,,,1,0,0,1,0,0
+services/edge-api/test/identity/catalog/seed-storage.test.ts,edge-api,unit,data-integrity,ordinary,1,0,0,3156,2672,2958,,,,,1,0,0,1,0,0
+services/edge-api/test/identity/catalog/seed.test.ts,edge-api,unit,data-integrity,ordinary,2,0,0,3689,3147,2892,,,,,2,0,0,2,0,0
+services/edge-api/test/identity/catalog/store.test.ts,edge-api,unit,data-integrity,ordinary,3,0,0,39,35,35,,,,,3,0,0,3,0,0
+services/edge-api/test/identity/catalog/u4-concurrency.test.ts,edge-api,unit,data-integrity;explicit-regression-marker,ordinary,5,0,0,15896,12373,14229,,,,,5,0,0,5,0,0
+services/edge-api/test/identity/catalog/u4-dataset.test.ts,edge-api,unit,data-integrity;explicit-regression-marker,ordinary,1,0,0,489,408,427,,,,,1,0,0,1,0,0
+services/edge-api/test/identity/catalog/u4-export.test.ts,edge-api,unit,data-integrity,ordinary,1,0,0,6735,5439,6050,,,,,1,0,0,0,0,1
+services/edge-api/test/identity/catalog/u4-lifecycle.test.ts,edge-api,unit,data-integrity,ordinary,7,0,0,22397,17632,20472,,,,,7,0,0,7,0,0
+services/edge-api/test/identity/catalog/u4-local.test.mjs,edge-api,integration,data-integrity,ordinary,2,0,0,8930,7002,6944,,,,,2,0,0,2,0,0
+services/edge-api/test/identity/catalog/u4-transactions.test.ts,edge-api,unit,data-integrity,ordinary,3,0,0,7534,6004,6598,,,,,3,0,0,3,0,0
+services/edge-api/test/identity/catalog/u4-validation.test.ts,edge-api,unit,data-integrity,ordinary,6,0,0,18933,15569,17186,,,,,6,0,0,6,0,0
+services/edge-api/test/identity/catalog/validation.test.ts,edge-api,unit,data-integrity,ordinary,27,0,0,5925,4767,5044,,,,,27,0,0,27,0,0
+services/edge-api/test/identity/discovery/boundaries.test.ts,edge-api,unit,data-integrity,ordinary,2,0,0,240,203,148,,,,,2,0,0,2,0,0
+services/edge-api/test/identity/discovery/collector.test.ts,edge-api,unit,data-integrity,ordinary,14,0,0,36,25,27,,,,,14,0,0,14,0,0
+services/edge-api/test/identity/discovery/extractor.test.ts,edge-api,unit,data-integrity,ordinary,34,0,0,68,60,76,,,,,34,0,0,34,0,0
+services/edge-api/test/identity/discovery/keys.test.ts,edge-api,unit,data-integrity,ordinary,11,0,0,14,12,18,,,,,11,0,0,11,0,0
+services/edge-api/test/identity/discovery/parity.test.ts,edge-api,unit,data-integrity,ordinary,25,0,0,60,38,46,,,,,25,0,0,25,0,0
+services/edge-api/test/identity/discovery/shadow.test.ts,edge-api,unit,data-integrity,ordinary,15,0,0,4473,4181,4603,,,,,14,0,1,14,0,1
+services/edge-api/test/identity/discovery/sync-shadow.test.ts,edge-api,unit,data-integrity,ordinary,4,0,0,4512,3702,4034,,,,,4,0,0,4,0,0
+services/edge-api/test/identity/drain-check.test.mjs,edge-api,unit,data-integrity,ordinary,8,0,0,7,6,7,,,,,8,0,0,8,0,0
+services/edge-api/test/identity/integration/capacity.test.mjs,edge-api,integration,data-integrity,ordinary,8,0,0,16471,13730,13688,,,,,8,0,0,8,0,0
+services/edge-api/test/identity/integration/cutover.test.mjs,edge-api,integration,data-integrity,ordinary,8,0,0,22684,17101,18706,,,,,8,0,0,8,0,0
+services/edge-api/test/identity/integration/isolation.test.mjs,edge-api,integration,security/privacy;data-integrity,ordinary,6,0,0,13632,11127,11528,,,,,6,0,0,6,0,0
+services/edge-api/test/identity/integration/optional-inventory.test.mjs,edge-api,integration,data-integrity,ordinary,9,0,0,26032,20082,21710,,,,,9,0,0,9,0,0
+services/edge-api/test/identity/integration/recovery-route.test.mjs,edge-api,integration,data-integrity,ordinary,3,0,0,2633,2191,1952,,,,,3,0,0,3,0,0
+services/edge-api/test/identity/integration/restart.test.mjs,edge-api,integration,data-integrity,ordinary,8,0,0,13507,11194,11339,,,,,8,0,0,8,0,0
+services/edge-api/test/identity/integration/restore.test.mjs,edge-api,integration,data-integrity,ordinary,15,0,0,20944,15768,16701,,,,,15,0,0,15,0,0
+services/edge-api/test/identity/integration/role-split.test.mjs,edge-api,integration,data-integrity,ordinary,12,0,0,12603,9800,9926,,,,,12,0,0,12,0,0
+services/edge-api/test/identity/integration/u11-staging-export.test.mjs,edge-api,integration,data-integrity,conditional-skip,0,2,0,,,,,,,,0,2,0,0,2,0
+services/edge-api/test/identity/parity-compare.test.mjs,edge-api,unit,data-integrity,ordinary,12,0,0,15,11,11,,,,,12,0,0,12,0,0
+services/edge-api/test/ingest/batch-verification.test.ts,edge-api,integration,data-integrity,ordinary,21,0,0,1512,967,1150,,,,,21,0,0,21,0,0
+services/edge-api/test/ingest/catalog-admission-deadline.test.ts,edge-api,integration,data-integrity,ordinary,1,0,0,8,7,6,,,,,1,0,0,1,0,0
+services/edge-api/test/ingest/catalog-v2-optional.test.ts,edge-api,integration,data-integrity,ordinary,11,0,0,43118,33380,40208,,,,,11,0,0,11,0,0
+services/edge-api/test/ingest/catalog-v2.test.ts,edge-api,integration,data-integrity,ordinary,35,0,0,157101,127216,142683,,,,,32,0,3,32,0,3
+services/edge-api/test/ingest/guarded-ingest.test.ts,edge-api,integration,data-integrity;explicit-regression-marker,ordinary,31,0,0,7876,6173,7249,,,,,31,0,0,31,0,0
+services/edge-api/test/ingest/season-ingest-route.test.ts,edge-api,integration,data-integrity,ordinary,8,0,0,281,253,237,,,,,8,0,0,8,0,0
+services/edge-api/test/ingest/season-ingest-worker.test.ts,edge-api,integration,data-integrity,ordinary,6,0,0,1449,1293,1331,,,,,6,0,0,6,0,0
+services/edge-api/test/logging/logger-redaction.test.ts,edge-api,security-and-privacy,security/privacy,ordinary,4,0,0,8,7,8,,,,,4,0,0,4,0,0
+services/edge-api/test/logging/request-log.test.ts,edge-api,security-and-privacy,security/privacy,ordinary,18,0,0,36,33,33,,,,,18,0,0,18,0,0
+services/edge-api/test/media/acquire-e2e.test.ts,edge-api,end-to-end,,ordinary,1,0,0,837,695,768,,,,,1,0,0,1,0,0
+services/edge-api/test/media/acquire.test.ts,edge-api,unit,,ordinary,32,0,0,136,95,126,,,,,32,0,0,32,0,0
+services/edge-api/test/media/alpha.test.ts,edge-api,unit,explicit-regression-marker,ordinary,6,0,0,3660,2686,3158,,,,,6,0,0,6,0,0
+services/edge-api/test/media/cli.test.ts,edge-api,infrastructure-and-tooling,,ordinary,5,0,0,2168,1862,1909,,,,,5,0,0,5,0,0
+services/edge-api/test/media/descriptor-upload.test.ts,edge-api,unit,,ordinary,12,0,0,3376,2770,3076,,,,,12,0,0,12,0,0
+services/edge-api/test/media/input-policy.test.ts,edge-api,unit,security/privacy,ordinary,23,0,0,129,107,113,,,,,23,0,0,23,0,0
+services/edge-api/test/media/inventory-isolation.test.ts,edge-api,unit,security/privacy,ordinary,9,0,0,37,30,45,,,,,9,0,0,9,0,0
+services/edge-api/test/media/process.test.ts,edge-api,unit,,ordinary,47,0,0,3302,2521,2733,,,,,47,0,0,47,0,0
+services/edge-api/test/media/publish-key-collision.test.ts,edge-api,unit,,ordinary,4,0,0,332,268,302,,,,,4,0,0,4,0,0
+services/edge-api/test/media/publish.test.ts,edge-api,unit,,ordinary,28,0,0,4258,3299,3606,,,,,28,0,0,28,0,0
+services/edge-api/test/media/r2-store.test.ts,edge-api,unit,,ordinary,10,0,0,454,452,466,,,,,10,0,0,10,0,0
+services/edge-api/test/media/register.test.ts,edge-api,unit,,ordinary,27,0,0,78,66,58,,,,,27,0,0,27,0,0
+services/edge-api/test/media/rights.test.ts,edge-api,unit,security/privacy,ordinary,24,0,0,11,7,12,,,,,24,0,0,24,0,0
+services/edge-api/test/media/season-media-publication.test.ts,edge-api,unit,,ordinary,13,0,0,108,89,88,,,,,13,0,0,13,0,0
+services/edge-api/test/media/serve.test.ts,edge-api,unit,,ordinary,11,0,0,28,27,26,,,,,11,0,0,11,0,0
+services/edge-api/test/media/source-files.test.ts,edge-api,unit,,ordinary,19,0,0,74,36,35,,,,,19,0,0,19,0,0
+services/edge-api/test/providers/circuit-media-defaults.test.ts,edge-api,unit,,ordinary,6,0,0,7,6,12,,,,,6,0,0,6,0,0
+services/edge-api/test/providers/constructor-media-defaults.test.ts,edge-api,unit,,ordinary,8,0,0,13,14,11,,,,,8,0,0,8,0,0
+services/edge-api/test/providers/coordination/attempt-shape-closure.test.ts,edge-api,unit,,ordinary,16,0,0,7,6,8,,,,,16,0,0,16,0,0
+services/edge-api/test/providers/coordination/candidate-payload-snapshot.test.ts,edge-api,unit,,ordinary,27,0,0,215,136,186,,,,,27,0,0,27,0,0
+services/edge-api/test/providers/coordination/constructor-entry-canonical-identity.test.ts,edge-api,unit,,ordinary,18,0,0,24,21,22,,,,,18,0,0,18,0,0
+services/edge-api/test/providers/coordination/constructor-entry-identity.test.ts,edge-api,unit,,ordinary,6,0,0,11,9,21,,,,,6,0,0,6,0,0
+services/edge-api/test/providers/coordination/contract-containment.test.ts,edge-api,unit,security/privacy,ordinary,15,0,0,40,29,35,,,,,15,0,0,15,0,0
+services/edge-api/test/providers/coordination/coordinated-candidate.test.ts,edge-api,unit,,ordinary,3,0,0,175,182,186,,,,,3,0,0,3,0,0
+services/edge-api/test/providers/coordination/coordinated-guarded-publication.test.ts,edge-api,unit,explicit-regression-marker,ordinary,36,0,0,1871,1278,1696,,,,,36,0,0,36,0,0
+services/edge-api/test/providers/coordination/coordinated-publication-concurrency.test.ts,edge-api,unit,explicit-regression-marker,ordinary,8,0,0,967,723,837,,,,,8,0,0,8,0,0
+services/edge-api/test/providers/coordination/coordinated-run-integrity.test.ts,edge-api,unit,,ordinary,18,0,0,778,615,629,,,,,18,0,0,18,0,0
+services/edge-api/test/providers/coordination/coordination-accounting.test.ts,edge-api,unit,,ordinary,9,0,0,24,21,21,,,,,9,0,0,9,0,0
+services/edge-api/test/providers/coordination/coordination-active-season.test.ts,edge-api,unit,,ordinary,6,0,0,658,711,739,,,,,6,0,0,6,0,0
+services/edge-api/test/providers/coordination/coordination-cancellation.test.ts,edge-api,unit,,ordinary,8,0,0,252,245,241,,,,,8,0,0,8,0,0
+services/edge-api/test/providers/coordination/coordination-consistency.test.ts,edge-api,unit,,ordinary,34,0,0,152,133,192,,,,,34,0,0,34,0,0
+services/edge-api/test/providers/coordination/coordination-containment.test.ts,edge-api,unit,security/privacy,ordinary,16,0,0,267,199,221,,,,,16,0,0,16,0,0
+services/edge-api/test/providers/coordination/coordination-failure.test.ts,edge-api,unit,,ordinary,14,0,0,39,25,31,,,,,14,0,0,14,0,0
+services/edge-api/test/providers/coordination/coordination-plan.test.ts,edge-api,unit,,ordinary,20,0,0,35,20,28,,,,,20,0,0,20,0,0
+services/edge-api/test/providers/coordination/coordination-publication-invariants.test.ts,edge-api,unit,,ordinary,26,0,0,1068,975,1056,,,,,26,0,0,26,0,0
+services/edge-api/test/providers/coordination/coordination-publication.test.ts,edge-api,unit,,ordinary,9,0,0,469,336,362,,,,,9,0,0,9,0,0
+services/edge-api/test/providers/coordination/coordination-selection.test.ts,edge-api,unit,,ordinary,10,0,0,67,60,65,,,,,10,0,0,10,0,0
+services/edge-api/test/providers/coordination/deep-validation-gate.test.ts,edge-api,unit,,ordinary,12,0,0,24,16,18,,,,,12,0,0,12,0,0
+services/edge-api/test/providers/coordination/driver-entry-span.test.ts,edge-api,unit,,ordinary,23,0,0,28,16,21,,,,,23,0,0,23,0,0
+services/edge-api/test/providers/coordination/driver-span-derivation.test.ts,edge-api,unit,explicit-regression-marker,ordinary,27,0,0,171,169,135,,,,,27,0,0,27,0,0
+services/edge-api/test/providers/coordination/event-has-results-derivation.test.ts,edge-api,unit,,ordinary,17,0,0,171,159,184,,,,,17,0,0,17,0,0
+services/edge-api/test/providers/coordination/event-identity.test.ts,edge-api,unit,,ordinary,18,0,0,18,18,23,,,,,18,0,0,18,0,0
+services/edge-api/test/providers/coordination/identity-closure-publication.test.ts,edge-api,unit,explicit-regression-marker,ordinary,16,0,0,975,757,1022,,,,,16,0,0,16,0,0
+services/edge-api/test/providers/coordination/identity-closure.test.ts,edge-api,unit,,ordinary,26,0,0,147,128,109,,,,,26,0,0,26,0,0
+services/edge-api/test/providers/coordination/late-answers.test.ts,edge-api,unit,,ordinary,2,0,0,6,4,4,,,,,2,0,0,2,0,0
+services/edge-api/test/providers/coordination/multi-attempt-accounting.test.ts,edge-api,unit,,ordinary,42,0,0,37,25,26,,,,,42,0,0,42,0,0
+services/edge-api/test/providers/coordination/outcome-normalization.test.ts,edge-api,unit,,ordinary,26,0,0,31,22,31,,,,,26,0,0,26,0,0
+services/edge-api/test/providers/coordination/outcome-shape-closure.test.ts,edge-api,unit,,ordinary,18,0,0,17,17,22,,,,,18,0,0,18,0,0
+services/edge-api/test/providers/coordination/participation-integrity.test.ts,edge-api,unit,,ordinary,35,0,0,35,20,34,,,,,35,0,0,35,0,0
+services/edge-api/test/providers/coordination/payload-contract.test.ts,edge-api,unit,,ordinary,24,0,0,37,25,24,,,,,24,0,0,24,0,0
+services/edge-api/test/providers/coordination/plan-boundary-containment.test.ts,edge-api,unit,security/privacy,ordinary,29,0,0,30,24,25,,,,,29,0,0,29,0,0
+services/edge-api/test/providers/coordination/provisional-eligibility-closure.test.ts,edge-api,unit,,ordinary,23,0,0,14,12,12,,,,,23,0,0,23,0,0
+services/edge-api/test/providers/coordination/race-result-identity.test.ts,edge-api,unit,,ordinary,17,0,0,182,128,152,,,,,17,0,0,17,0,0
+services/edge-api/test/providers/coordination/season-identity-integrity.test.ts,edge-api,unit,,ordinary,12,0,0,316,312,330,,,,,12,0,0,12,0,0
+services/edge-api/test/providers/coordination/session-event-identity.test.ts,edge-api,unit,,ordinary,17,0,0,183,145,164,,,,,17,0,0,17,0,0
+services/edge-api/test/providers/coordination/standings-round-coherence.test.ts,edge-api,unit,explicit-regression-marker,ordinary,31,0,0,452,344,413,,,,,31,0,0,31,0,0
+services/edge-api/test/providers/driver-media-defaults.test.ts,edge-api,unit,,ordinary,8,0,0,11,14,11,,,,,8,0,0,8,0,0
+services/edge-api/test/providers/jolpica-proxy-compatibility.test.mjs,edge-api,unit,,ordinary,2,0,0,90,81,68,,,,,2,0,0,2,0,0
+services/edge-api/test/providers/jolpica-transport.test.ts,edge-api,unit,,ordinary,30,0,0,79,59,69,,,,,30,0,0,30,0,0
+services/edge-api/test/providers/jolpica/calendar-adapter.test.ts,edge-api,integration,,ordinary,75,0,0,102,87,93,,,,,75,0,0,75,0,0
+services/edge-api/test/providers/jolpica/circuits-adapter.test.ts,edge-api,unit,,ordinary,90,0,0,131,110,113,,,,,90,0,0,90,0,0
+services/edge-api/test/providers/jolpica/driver-inventory.test.ts,edge-api,integration,explicit-regression-marker,ordinary,53,0,0,3382,2670,3022,,,,,53,0,0,53,0,0
+services/edge-api/test/providers/jolpica/participants-adapter.test.ts,edge-api,unit,,ordinary,131,0,0,302,241,264,,,,,131,0,0,131,0,0
+services/edge-api/test/providers/jolpica/resource-port.test.ts,edge-api,unit,,ordinary,14,0,0,9,8,19,,,,,14,0,0,14,0,0
+services/edge-api/test/providers/jolpica/results-adapter.test.ts,edge-api,unit,,ordinary,106,0,0,249,193,212,,,,,106,0,0,106,0,0
+services/edge-api/test/providers/jolpica/standings-adapter.test.ts,edge-api,unit,,ordinary,118,0,0,343,289,311,,,,,118,0,0,118,0,0
+services/edge-api/test/providers/mappings/circuit-dataset-2026.test.ts,edge-api,unit,,ordinary,45,0,0,68,58,75,,,,,45,0,0,45,0,0
+services/edge-api/test/providers/mappings/constructor-dataset-2026.test.ts,edge-api,unit,,ordinary,36,0,0,43,32,40,,,,,36,0,0,36,0,0
+services/edge-api/test/providers/mappings/driver-dataset-2026.test.ts,edge-api,unit,,ordinary,39,0,0,67,52,48,,,,,39,0,0,39,0,0
+services/edge-api/test/providers/mappings/event-dataset-2026.test.ts,edge-api,unit,,ordinary,17,0,0,38,27,34,,,,,17,0,0,17,0,0
+services/edge-api/test/providers/mappings/event-mapping.test.ts,edge-api,unit,,ordinary,38,0,0,28,26,20,,,,,38,0,0,38,0,0
+services/edge-api/test/providers/mappings/mapping-acknowledgement.test.ts,edge-api,unit,,ordinary,6,0,0,7,6,7,,,,,6,0,0,6,0,0
+services/edge-api/test/providers/mappings/mapping-boundary.test.ts,edge-api,unit,,ordinary,14,0,0,16,11,16,,,,,14,0,0,14,0,0
+services/edge-api/test/providers/mappings/mapping-closed-shape.test.ts,edge-api,unit,,ordinary,14,0,0,12,8,12,,,,,14,0,0,14,0,0
+services/edge-api/test/providers/mappings/mapping-containment.test.ts,edge-api,unit,security/privacy,ordinary,25,0,0,199,151,166,,,,,25,0,0,25,0,0
+services/edge-api/test/providers/mappings/mapping-coverage.test.ts,edge-api,unit,explicit-regression-marker,ordinary,6,0,0,23,16,18,,,,,6,0,0,6,0,0
+services/edge-api/test/providers/mappings/mapping-document-uniqueness.test.ts,edge-api,unit,,ordinary,8,0,0,9,7,9,,,,,8,0,0,8,0,0
+services/edge-api/test/providers/mappings/mapping-key-parity.test.ts,edge-api,unit,,ordinary,82,0,0,18,8,16,,,,,82,0,0,82,0,0
+services/edge-api/test/providers/mappings/mapping-registry-validation.test.ts,edge-api,unit,,ordinary,18,0,0,12,25,13,,,,,18,0,0,18,0,0
+services/edge-api/test/providers/mappings/mapping-resolution.test.ts,edge-api,unit,explicit-regression-marker,ordinary,13,0,0,10,8,8,,,,,13,0,0,13,0,0
+services/edge-api/test/providers/mappings/mapping-scope.test.ts,edge-api,unit,,ordinary,14,0,0,14,18,13,,,,,14,0,0,14,0,0
+services/edge-api/test/providers/mappings/mapping-unicode-bounds.test.ts,edge-api,unit,,ordinary,13,0,0,11,8,12,,,,,13,0,0,13,0,0
+services/edge-api/test/providers/provider-http-client.test.ts,edge-api,unit,,ordinary,40,0,0,135,113,112,,,,,40,0,0,40,0,0
+services/edge-api/test/providers/provider-neutrality.test.ts,edge-api,unit,,ordinary,23,0,0,2854,2418,2546,,,,,23,0,0,23,0,0
+services/edge-api/test/providers/provider-rate-limiter.test.ts,edge-api,security-and-privacy,security/privacy,ordinary,24,0,0,47,42,48,,,,,24,0,0,24,0,0
+services/edge-api/test/providers/provider-refusal-evidence.test.ts,edge-api,integration,,ordinary,10,0,0,76,73,65,,,,,10,0,0,10,0,0
+services/edge-api/test/providers/provider-source.test.ts,edge-api,unit,,ordinary,6,0,0,7,6,7,,,,,6,0,0,6,0,0
+services/edge-api/test/providers/quota-model.test.ts,edge-api,unit,,ordinary,21,0,0,10,13,18,,,,,21,0,0,21,0,0
+services/edge-api/test/providers/refusal-logging-policy.test.mjs,edge-api,unit,security/privacy,ordinary,2,0,0,59,49,42,,,,,2,0,0,2,0,0
+services/edge-api/test/providers/reservation-engine.test.ts,edge-api,unit,,ordinary,16,0,0,31,25,46,,,,,16,0,0,16,0,0
+services/edge-api/test/providers/reservation-outcome-decoding.test.ts,edge-api,unit,,ordinary,43,0,0,42,31,32,,,,,43,0,0,43,0,0
+services/edge-api/test/providers/reservation-pacer.test.ts,edge-api,unit,,ordinary,14,0,0,16,20,12,,,,,14,0,0,14,0,0
+services/edge-api/test/providers/reservation-state-integrity.test.ts,edge-api,unit,explicit-regression-marker,ordinary,22,0,0,14,8,8,,,,,22,0,0,22,0,0
+services/edge-api/test/publication/canonical/canonical-instant-arithmetic.test.ts,edge-api,integration,data-integrity,ordinary,14,0,0,9,9,11,,,,,14,0,0,14,0,0
+services/edge-api/test/publication/canonical/canonical-instant.test.ts,edge-api,integration,data-integrity,ordinary,10,0,0,13,8,10,,,,,10,0,0,10,0,0
+services/edge-api/test/publication/canonical/canonical-number.test.ts,edge-api,integration,data-integrity,ordinary,7,0,0,8,6,6,,,,,7,0,0,7,0,0
+services/edge-api/test/publication/canonical/canonical-ordering.test.ts,edge-api,integration,data-integrity,ordinary,8,0,0,9,7,8,,,,,8,0,0,8,0,0
+services/edge-api/test/publication/canonical/canonical-serialization.test.ts,edge-api,integration,data-integrity,ordinary,17,0,0,39,20,30,,,,,17,0,0,17,0,0
+services/edge-api/test/publication/canonical/canonical-surrogate-safety.test.ts,edge-api,integration,data-integrity,ordinary,20,0,0,35,40,39,,,,,20,0,0,20,0,0
+services/edge-api/test/publication/canonical/home-freshness-projection.test.ts,edge-api,integration,data-integrity,ordinary,8,0,0,11,6,8,,,,,8,0,0,8,0,0
+services/edge-api/test/publication/canonical/hostile-array-classification.test.ts,edge-api,integration,data-integrity,ordinary,13,0,0,19,10,14,,,,,13,0,0,13,0,0
+services/edge-api/test/publication/canonical/snapshot-revision.test.ts,edge-api,integration,data-integrity,ordinary,11,0,0,259,286,258,,,,,11,0,0,11,0,0
+services/edge-api/test/publication/current-season-alias-invalidation.test.ts,edge-api,integration,data-integrity,ordinary,17,0,0,143,121,110,,,,,17,0,0,17,0,0
+services/edge-api/test/publication/cutover/activation.test.ts,edge-api,integration,data-integrity,ordinary,17,0,0,617,517,503,,,,,17,0,0,17,0,0
+services/edge-api/test/publication/cutover/admin-boundary.test.ts,edge-api,integration,data-integrity,ordinary,13,0,0,174,176,167,,,,,13,0,0,13,0,0
+services/edge-api/test/publication/cutover/checkpoint.test.ts,edge-api,integration,data-integrity,ordinary,15,0,0,16,12,15,,,,,15,0,0,15,0,0
+services/edge-api/test/publication/cutover/composition.test.ts,edge-api,integration,data-integrity,ordinary,7,0,0,78,103,68,,,,,7,0,0,7,0,0
+services/edge-api/test/publication/cutover/concurrent-seed.test.ts,edge-api,integration,data-integrity,ordinary,13,0,0,1340,1056,1158,,,,,13,0,0,13,0,0
+services/edge-api/test/publication/cutover/default-off.test.ts,edge-api,integration,data-integrity,ordinary,13,0,0,11,13,10,,,,,13,0,0,13,0,0
+services/edge-api/test/publication/cutover/genesis.test.ts,edge-api,integration,data-integrity,ordinary,26,0,0,65,56,61,,,,,26,0,0,26,0,0
+services/edge-api/test/publication/cutover/migration.test.ts,edge-api,integration,data-integrity,ordinary,38,0,0,1898,1336,1598,,,,,38,0,0,38,0,0
+services/edge-api/test/publication/cutover/provenance-retry.test.ts,edge-api,integration,data-integrity,ordinary,11,0,0,684,524,606,,,,,11,0,0,11,0,0
+services/edge-api/test/publication/cutover/resumption.test.ts,edge-api,integration,data-integrity,ordinary,14,0,0,644,526,550,,,,,14,0,0,14,0,0
+services/edge-api/test/publication/cutover/seed-retry.test.ts,edge-api,integration,data-integrity,ordinary,14,0,0,950,747,658,,,,,14,0,0,14,0,0
+services/edge-api/test/publication/guard/participation-guard.test.ts,edge-api,integration,data-integrity;explicit-regression-marker,ordinary,31,0,0,25,18,30,,,,,31,0,0,31,0,0
+services/edge-api/test/publication/guard/predecessor.test.ts,edge-api,integration,data-integrity,ordinary,15,0,0,26,34,27,,,,,15,0,0,15,0,0
+services/edge-api/test/publication/guard/standings-predecessor.test.ts,edge-api,integration,data-integrity,ordinary,80,0,0,468,403,442,,,,,80,0,0,80,0,0
+services/edge-api/test/publication/publication-failure-containment.test.ts,edge-api,integration,security/privacy;data-integrity,ordinary,24,0,0,712,600,570,,,,,24,0,0,24,0,0
+services/edge-api/test/publication/publication-metadata.test.ts,edge-api,integration,data-integrity,ordinary,24,0,0,12,10,13,,,,,24,0,0,24,0,0
+services/edge-api/test/publication/publication.test.ts,edge-api,integration,data-integrity,ordinary,5,0,0,31,38,33,,,,,5,0,0,5,0,0
+services/edge-api/test/publication/rollback-active-season.test.ts,edge-api,integration,data-integrity,ordinary,8,0,0,52,66,57,,,,,8,0,0,8,0,0
+services/edge-api/test/publication/rollback-cache-invalidation.test.ts,edge-api,integration,data-integrity,ordinary,10,0,0,126,92,89,,,,,10,0,0,10,0,0
+services/edge-api/test/publication/sequenced/default-off.test.ts,edge-api,integration,data-integrity,ordinary,8,0,0,64,59,54,,,,,8,0,0,8,0,0
+services/edge-api/test/publication/sequenced/freshness-horizon.test.ts,edge-api,integration,data-integrity,ordinary,21,0,0,619,533,561,,,,,21,0,0,21,0,0
+services/edge-api/test/publication/sequenced/freshness-policy-deployment.test.ts,edge-api,integration,security/privacy;data-integrity,ordinary,1,0,0,255,203,195,,,,,1,0,0,1,0,0
+services/edge-api/test/publication/sequenced/genesis-publication.test.ts,edge-api,integration,data-integrity,ordinary,13,0,0,718,604,679,,,,,13,0,0,13,0,0
+services/edge-api/test/publication/sequenced/integration-review.test.ts,edge-api,integration,data-integrity;explicit-regression-marker,ordinary,39,0,0,2094,1774,2052,,,,,39,0,0,39,0,0
+services/edge-api/test/publication/sequenced/ordinary-publication.test.ts,edge-api,integration,data-integrity,ordinary,10,0,0,726,558,713,,,,,10,0,0,10,0,0
+services/edge-api/test/publication/sequenced/publication-guard.test.ts,edge-api,integration,data-integrity;explicit-regression-marker,ordinary,50,0,0,3303,2266,2841,,,,,50,0,0,50,0,0
+services/edge-api/test/publication/sequenced/publication-instant-rule.test.ts,edge-api,integration,data-integrity,ordinary,29,0,0,60,42,71,,,,,29,0,0,29,0,0
+services/edge-api/test/publication/sequenced/publication-instant.test.ts,edge-api,integration,data-integrity,ordinary,34,0,0,1872,1561,1741,,,,,34,0,0,34,0,0
+services/edge-api/test/publication/sequenced/rollback-provenance.test.ts,edge-api,integration,data-integrity,ordinary,13,0,0,476,451,393,,,,,13,0,0,13,0,0
+services/edge-api/test/publication/sequenced/router-authority.test.ts,edge-api,integration,security/privacy;data-integrity,ordinary,6,0,0,431,434,435,,,,,6,0,0,6,0,0
+services/edge-api/test/publication/sequenced/season-media.test.ts,edge-api,integration,data-integrity,ordinary,24,0,0,1410,1195,1263,,,,,24,0,0,24,0,0
+services/edge-api/test/publication/sequenced/uncertain-finalize.test.ts,edge-api,integration,data-integrity,ordinary,32,0,0,2700,1959,2290,,,,,32,0,0,32,0,0
+services/edge-api/test/publication/sequencer/cancellation-cleanup.test.ts,edge-api,integration,data-integrity,ordinary,14,0,0,20,16,19,,,,,14,0,0,14,0,0
+services/edge-api/test/publication/sequencer/candidate-version.test.ts,edge-api,integration,data-integrity,ordinary,8,0,0,8,12,7,,,,,8,0,0,8,0,0
+services/edge-api/test/publication/sequencer/cutover-recovery.test.ts,edge-api,integration,data-integrity,ordinary,30,0,0,41,37,32,,,,,30,0,0,30,0,0
+services/edge-api/test/publication/sequencer/cutover.test.ts,edge-api,integration,data-integrity,ordinary,16,0,0,15,16,17,,,,,16,0,0,16,0,0
+services/edge-api/test/publication/sequencer/durable-object-port.test.ts,edge-api,integration,data-integrity,ordinary,8,0,0,41,38,38,,,,,8,0,0,8,0,0
+services/edge-api/test/publication/sequencer/expected-predecessor.test.ts,edge-api,integration,data-integrity,ordinary,23,0,0,21,15,18,,,,,23,0,0,23,0,0
+services/edge-api/test/publication/sequencer/finalize.test.ts,edge-api,integration,data-integrity,ordinary,19,0,0,21,16,24,,,,,19,0,0,19,0,0
+services/edge-api/test/publication/sequencer/genesis.test.ts,edge-api,integration,data-integrity,ordinary,31,0,0,60,39,56,,,,,31,0,0,31,0,0
+services/edge-api/test/publication/sequencer/inertness.test.ts,edge-api,integration,data-integrity,ordinary,13,0,0,51,43,50,,,,,13,0,0,13,0,0
+services/edge-api/test/publication/sequencer/instant-totality.test.ts,edge-api,integration,data-integrity,ordinary,12,0,0,18,13,14,,,,,12,0,0,12,0,0
+services/edge-api/test/publication/sequencer/manifest-commitment.test.ts,edge-api,integration,data-integrity,ordinary,6,0,0,14,18,17,,,,,6,0,0,6,0,0
+services/edge-api/test/publication/sequencer/pending-cleanup.test.ts,edge-api,integration,data-integrity,ordinary,18,0,0,38,33,30,,,,,18,0,0,18,0,0
+services/edge-api/test/publication/sequencer/persistence-capacity.test.ts,edge-api,integration,data-integrity,ordinary,10,0,0,32,30,29,,,,,10,0,0,10,0,0
+services/edge-api/test/publication/sequencer/prepare.test.ts,edge-api,integration,data-integrity,ordinary,25,0,0,26,21,26,,,,,25,0,0,25,0,0
+services/edge-api/test/publication/sequencer/transport-decoding.test.ts,edge-api,integration,data-integrity,ordinary,77,0,0,45,28,37,,,,,77,0,0,77,0,0
+services/edge-api/test/publication/version-inventory-containment.test.ts,edge-api,integration,security/privacy;data-integrity,ordinary,18,0,0,350,251,295,,,,,18,0,0,18,0,0
+services/edge-api/test/publication/version-inventory.test.ts,edge-api,integration,data-integrity,ordinary,12,0,0,90,69,86,,,,,12,0,0,12,0,0
+services/edge-api/test/publication/version-transitions.test.ts,edge-api,integration,data-integrity,ordinary,25,0,0,226,151,178,,,,,25,0,0,25,0,0
+services/edge-api/test/publication/withdrawn-route-invalidation.test.ts,edge-api,integration,data-integrity,ordinary,15,0,0,146,127,124,,,,,15,0,0,15,0,0
+services/edge-api/test/recovery/kv-snapshot.test.mjs,edge-api,integration,data-integrity,ordinary,7,0,0,7,9,8,,,,,7,0,0,7,0,0
+services/edge-api/test/recovery/pitr.test.ts,edge-api,integration,data-integrity,ordinary,10,0,0,49,35,42,,,,,10,0,0,10,0,0
+services/edge-api/test/routes/caching.test.ts,edge-api,integration,,ordinary,5,0,0,90,61,63,,,,,5,0,0,5,0,0
+services/edge-api/test/routes/public-routes.test.ts,edge-api,integration,,ordinary,36,0,0,200,179,168,,,,,36,0,0,36,0,0
+services/edge-api/test/routes/status-authority.test.ts,edge-api,integration,security/privacy,ordinary,6,0,0,451,314,374,,,,,6,0,0,6,0,0
+services/edge-api/test/scripts/attribution-rules.test.mjs,edge-api,infrastructure-and-tooling,,ordinary,10,0,0,11,18,9,,,,,10,0,0,10,0,0
+services/edge-api/test/scripts/automation-monitor-workflow.test.ts,edge-api,infrastructure-and-tooling,,ordinary,4,0,0,5,5,11,,,,,4,0,0,4,0,0
+services/edge-api/test/scripts/automation-monitor.test.mjs,edge-api,infrastructure-and-tooling,,ordinary,10,0,0,40,26,27,,,,,10,0,0,10,0,0
+services/edge-api/test/scripts/driver-entry-rules.test.mjs,edge-api,infrastructure-and-tooling,,ordinary,11,0,0,9,7,8,,,,,11,0,0,11,0,0
+services/edge-api/test/scripts/event-mapping-content.test.mjs,edge-api,infrastructure-and-tooling,,ordinary,64,0,0,26,25,21,,,,,64,0,0,64,0,0
+services/edge-api/test/scripts/jolpica-egress-measure.test.mjs,edge-api,infrastructure-and-tooling,,ordinary,24,0,0,223,150,176,,,,,24,0,0,24,0,0
+services/edge-api/test/scripts/jolpica-refusal-facts-parity.test.mjs,edge-api,infrastructure-and-tooling,,ordinary,15,0,0,46,38,48,,,,,15,0,0,15,0,0
+services/edge-api/test/scripts/media-content-rules.test.mjs,edge-api,infrastructure-and-tooling,,ordinary,18,0,0,26,18,21,,,,,18,0,0,18,0,0
+services/edge-api/test/scripts/provider-mapping-document-set.test.mjs,edge-api,infrastructure-and-tooling,,ordinary,12,0,0,9,6,8,,,,,12,0,0,12,0,0
+services/edge-api/test/scripts/provider-mapping-parity.test.mjs,edge-api,infrastructure-and-tooling,,ordinary,83,0,0,18,14,14,,,,,83,0,0,83,0,0
+services/edge-api/test/scripts/provider-mapping-rules.test.mjs,edge-api,infrastructure-and-tooling,,ordinary,22,0,0,33,20,26,,,,,22,0,0,22,0,0
+services/edge-api/test/scripts/season-driver-summary-contract.test.mjs,edge-api,infrastructure-and-tooling,,ordinary,5,0,0,10,5,5,,,,,5,0,0,5,0,0
+services/edge-api/test/scripts/staging-observability-command.test.mjs,edge-api,infrastructure-and-tooling,,ordinary,27,0,0,43,41,48,,,,,27,0,0,27,0,0
+services/edge-api/test/season-batch/bounded-read.test.mjs,edge-api,integration,data-integrity,ordinary,9,0,0,18,17,12,,,,,9,0,0,9,0,0
+services/edge-api/test/season-batch/catalog-v2.test.ts,edge-api,integration,data-integrity,ordinary,23,0,0,32262,25056,28546,,,,,23,0,0,23,0,0
+services/edge-api/test/season-batch/cli.test.mjs,edge-api,infrastructure-and-tooling,data-integrity,ordinary,24,0,0,2651,2233,2173,,,,,24,0,0,24,0,0
+services/edge-api/test/season-batch/dormancy.test.ts,edge-api,integration,data-integrity,ordinary,4,0,0,23,26,22,,,,,4,0,0,4,0,0
+services/edge-api/test/season-batch/fixtures-cli.test.mjs,edge-api,infrastructure-and-tooling,data-integrity,ordinary,37,0,0,15591,12423,13610,,,,,37,0,0,37,0,0
+services/edge-api/test/season-batch/fixtures.test.ts,edge-api,integration,data-integrity,ordinary,34,0,0,1086,885,928,,,,,34,0,0,34,0,0
+services/edge-api/test/season-batch/generate.test.ts,edge-api,integration,data-integrity,ordinary,33,0,0,2639,1975,2351,,,,,33,0,0,33,0,0
+services/edge-api/test/season-batch/submission-cli.test.mjs,edge-api,infrastructure-and-tooling,data-integrity,ordinary,9,0,0,1162,945,980,,,,,9,0,0,9,0,0
+services/edge-api/test/season-batch/submission.test.ts,edge-api,integration,data-integrity,ordinary,8,0,0,952,806,930,,,,,8,0,0,8,0,0
+services/edge-api/test/season-batch/tracked-data.test.ts,edge-api,configuration-and-build-policy,data-integrity,ordinary,11,0,0,48,50,51,,,,,11,0,0,11,0,0
+services/edge-api/test/season-batch/u11-parity-accounting.test.ts,edge-api,infrastructure-and-tooling,data-integrity,conditional-skip,0,3,0,,,,,,,,0,3,0,0,3,0
+services/edge-api/test/season-batch/units.test.ts,edge-api,integration,data-integrity,ordinary,19,0,0,480,342,421,,,,,19,0,0,19,0,0
+services/edge-api/test/snapshots/cross-layer-chronology.test.ts,edge-api,unit,,ordinary,5,0,0,12,10,8,,,,,5,0,0,5,0,0
+services/edge-api/test/snapshots/season-chronology.test.ts,edge-api,unit,,ordinary,17,0,0,23,19,29,,,,,17,0,0,17,0,0
+services/edge-api/test/status.test.ts,edge-api,unit,,ordinary,4,0,0,34,30,32,,,,,4,0,0,4,0,0
+services/edge-api/test/storage/kv.test.ts,edge-api,integration,data-integrity,ordinary,1,0,0,4,3,4,,,,,1,0,0,1,0,0
+services/edge-api/test/storage/quota-source-isolation.test.ts,edge-api,integration,security/privacy;data-integrity,ordinary,22,0,0,16,14,15,,,,,22,0,0,22,0,0
+services/edge-api/test/sync/baseline/whole-season-trace.test.ts,edge-api,integration,data-integrity,ordinary,5,0,0,210,191,170,,,,,5,0,0,5,0,0
+services/edge-api/test/sync/coordinated-runtime.test.ts,edge-api,integration,data-integrity,ordinary,17,0,0,469,341,393,,,,,17,0,0,17,0,0
+services/edge-api/test/sync/coordinated/composition.test.ts,edge-api,integration,data-integrity,ordinary,16,0,0,162,150,156,,,,,16,0,0,16,0,0
+services/edge-api/test/sync/coordinated/entry-points/binding.test.ts,edge-api,integration,data-integrity,ordinary,17,0,0,1219,1025,1058,,,,,17,0,0,17,0,0
+services/edge-api/test/sync/coordinated/entry-points/budget.test.ts,edge-api,integration,data-integrity,ordinary,36,0,0,13499,10851,12737,,,,,36,0,0,36,0,0
+services/edge-api/test/sync/coordinated/entry-points/calendar-single-get.test.ts,edge-api,integration,data-integrity,ordinary,16,0,0,545,388,439,,,,,16,0,0,16,0,0
+services/edge-api/test/sync/coordinated/entry-points/egress-identity.test.ts,edge-api,integration,data-integrity,ordinary,19,0,0,570,429,503,,,,,19,0,0,19,0,0
+services/edge-api/test/sync/coordinated/entry-points/inventory-mode.test.ts,edge-api,integration,data-integrity,ordinary,6,0,0,431,349,447,,,,,6,0,0,6,0,0
+services/edge-api/test/sync/coordinated/entry-points/proxy-transport.test.ts,edge-api,integration,data-integrity,ordinary,11,0,0,1809,1793,1697,,,,,11,0,0,11,0,0
+services/edge-api/test/sync/coordinated/entry-points/rate-limit.test.ts,edge-api,integration,security/privacy;data-integrity,ordinary,8,0,0,2825,2262,2482,,,,,8,0,0,8,0,0
+services/edge-api/test/sync/coordinated/entry-points/runs.test.ts,edge-api,integration,data-integrity,ordinary,24,0,0,7187,5710,6741,,,,,24,0,0,24,0,0
+services/edge-api/test/sync/coordinated/entry-points/stops.test.ts,edge-api,integration,data-integrity,ordinary,14,0,0,3103,2446,2857,,,,,14,0,0,14,0,0
+services/edge-api/test/sync/coordinated/identity-context.test.ts,edge-api,integration,data-integrity,ordinary,16,0,0,32638,25929,29693,,,,,16,0,0,16,0,0
+services/edge-api/test/sync/coordinated/identity-verification.test.ts,edge-api,integration,data-integrity,ordinary,3,0,0,12096,9964,11093,,,,,3,0,0,3,0,0
+services/edge-api/test/sync/coordinated/ledger/backlog.test.ts,edge-api,integration,data-integrity,ordinary,11,0,0,66,44,49,,,,,11,0,0,11,0,0
+services/edge-api/test/sync/coordinated/ledger/commit.test.ts,edge-api,integration,data-integrity,ordinary,13,0,0,25,21,20,,,,,13,0,0,13,0,0
+services/edge-api/test/sync/coordinated/ledger/dormancy.test.ts,edge-api,integration,data-integrity,ordinary,7,0,0,37,33,30,,,,,7,0,0,7,0,0
+services/edge-api/test/sync/coordinated/ledger/durable-object.test.ts,edge-api,integration,data-integrity,ordinary,17,0,0,63,41,47,,,,,17,0,0,17,0,0
+services/edge-api/test/sync/coordinated/ledger/lease.test.ts,edge-api,integration,data-integrity,ordinary,14,0,0,20,14,13,,,,,14,0,0,14,0,0
+services/edge-api/test/sync/coordinated/ledger/operator.test.ts,edge-api,integration,data-integrity;explicit-regression-marker,ordinary,52,0,0,47,31,44,,,,,52,0,0,52,0,0
+services/edge-api/test/sync/coordinated/ledger/reconciliation.test.ts,edge-api,integration,data-integrity,ordinary,4,0,0,11,12,12,,,,,4,0,0,4,0,0
+services/edge-api/test/sync/coordinated/ledger/resolver.test.ts,edge-api,integration,data-integrity,ordinary,14,0,0,8,7,7,,,,,14,0,0,14,0,0
+services/edge-api/test/sync/coordinated/ledger/rotation.test.ts,edge-api,integration,data-integrity,ordinary,31,0,0,865,614,640,,,,,31,0,0,31,0,0
+services/edge-api/test/sync/coordinated/ledger/schema.test.ts,edge-api,integration,data-integrity,ordinary,76,0,0,29,24,20,,,,,76,0,0,76,0,0
+services/edge-api/test/sync/coordinated/ledger/verification.test.ts,edge-api,integration,data-integrity,ordinary,49,0,0,216,163,176,,,,,49,0,0,49,0,0
+services/edge-api/test/sync/coordinated/observation/defects.test.ts,edge-api,integration,data-integrity,ordinary,7,0,0,2447,1950,2188,,,,,7,0,0,7,0,0
+services/edge-api/test/sync/coordinated/observation/dormancy.test.ts,edge-api,integration,data-integrity,ordinary,4,0,0,99,81,62,,,,,4,0,0,4,0,0
+services/edge-api/test/sync/coordinated/observation/fail-closed.test.ts,edge-api,integration,data-integrity;explicit-regression-marker,ordinary,16,0,0,4271,3565,3676,,,,,16,0,0,16,0,0
+services/edge-api/test/sync/coordinated/observation/genesis.test.ts,edge-api,integration,data-integrity,ordinary,12,0,0,1618,1437,1567,,,,,12,0,0,12,0,0
+services/edge-api/test/sync/coordinated/observation/heartbeat.test.ts,edge-api,integration,data-integrity;explicit-regression-marker,ordinary,16,0,0,2907,2334,2603,,,,,16,0,0,16,0,0
+services/edge-api/test/sync/coordinated/observation/observe.test.ts,edge-api,integration,data-integrity;explicit-regression-marker,ordinary,16,0,0,6591,5493,6278,,,,,16,0,0,16,0,0
+services/edge-api/test/sync/coordinated/observation/outcomes.test.ts,edge-api,integration,data-integrity,ordinary,23,0,0,15,10,10,,,,,23,0,0,23,0,0
+services/edge-api/test/sync/coordinated/observation/revisions.test.ts,edge-api,integration,data-integrity,ordinary,8,0,0,96,71,63,,,,,8,0,0,8,0,0
+services/edge-api/test/sync/coordinated/operator/attention.test.ts,edge-api,integration,data-integrity,ordinary,23,0,0,4744,4036,4358,,,,,23,0,0,23,0,0
+services/edge-api/test/sync/coordinated/operator/comparison.test.ts,edge-api,integration,data-integrity,ordinary,14,0,0,22,20,23,,,,,14,0,0,14,0,0
+services/edge-api/test/sync/coordinated/operator/operator.test.ts,edge-api,integration,data-integrity,ordinary,4,0,0,82,53,57,,,,,4,0,0,4,0,0
+services/edge-api/test/sync/coordinated/outcome/dormancy.test.ts,edge-api,integration,data-integrity,ordinary,3,0,0,120,99,84,,,,,3,0,0,3,0,0
+services/edge-api/test/sync/coordinated/outcome/publish.test.ts,edge-api,integration,data-integrity;explicit-regression-marker,ordinary,36,0,0,13448,11127,12726,,,,,36,0,0,36,0,0
+services/edge-api/test/sync/coordinated/outcome/stops.test.ts,edge-api,integration,data-integrity;explicit-regression-marker,ordinary,34,0,0,14436,11384,13333,,,,,34,0,0,34,0,0
+services/edge-api/test/sync/coordinated/outcome/stops.units.test.ts,edge-api,integration,data-integrity;explicit-regression-marker,ordinary,9,0,0,10,9,8,,,,,9,0,0,9,0,0
+services/edge-api/test/sync/coordinated/outcome/units.test.ts,edge-api,integration,data-integrity;explicit-regression-marker,ordinary,35,0,0,165,147,177,,,,,35,0,0,35,0,0
+services/edge-api/test/sync/coordinated/policy/cadence.test.ts,edge-api,integration,data-integrity,ordinary,14,0,0,9,8,8,,,,,14,0,0,14,0,0
+services/edge-api/test/sync/coordinated/policy/dormancy.test.ts,edge-api,integration,data-integrity,ordinary,3,0,0,110,127,108,,,,,3,0,0,3,0,0
+services/edge-api/test/sync/coordinated/policy/invariants.test.ts,edge-api,integration,data-integrity,ordinary,42,0,0,1025,755,861,,,,,42,0,0,42,0,0
+services/edge-api/test/sync/coordinated/policy/observations.test.ts,edge-api,integration,data-integrity,ordinary,11,0,0,236,122,169,,,,,11,0,0,11,0,0
+services/edge-api/test/sync/coordinated/policy/planner.test.ts,edge-api,integration,data-integrity,ordinary,25,0,0,25,19,23,,,,,25,0,0,25,0,0
+services/edge-api/test/sync/coordinated/policy/rescheduled.test.ts,edge-api,integration,data-integrity,ordinary,13,0,0,129,107,106,,,,,13,0,0,13,0,0
+services/edge-api/test/sync/coordinated/policy/stops.test.ts,edge-api,integration,data-integrity,ordinary,14,0,0,12,10,9,,,,,14,0,0,14,0,0
+services/edge-api/test/sync/coordinated/policy/transitions.test.ts,edge-api,integration,data-integrity,ordinary,46,0,0,26,32,25,,,,,46,0,0,46,0,0
+services/edge-api/test/sync/coordinated/run-budget.test.ts,edge-api,integration,data-integrity,ordinary,8,0,0,12,7,8,,,,,8,0,0,8,0,0
+services/edge-api/test/sync/coordinated/run.test.ts,edge-api,integration,data-integrity,ordinary,5,0,0,547,431,501,,,,,5,0,0,5,0,0
+services/edge-api/test/sync/failure-separation.test.ts,edge-api,integration,data-integrity,ordinary,9,0,0,83,102,93,,,,,9,0,0,9,0,0
+services/edge-api/test/sync/legacy-quota-recovery.test.ts,edge-api,integration,data-integrity,ordinary,7,0,0,52,39,38,,,,,7,0,0,7,0,0
+services/edge-api/test/sync/not-attempted-accounting.test.ts,edge-api,integration,data-integrity,ordinary,12,0,0,67,59,67,,,,,12,0,0,12,0,0
+services/edge-api/test/sync/provider-accounting.test.ts,edge-api,integration,data-integrity,ordinary,11,0,0,74,70,80,,,,,11,0,0,11,0,0
+services/edge-api/test/sync/publication-rejection-classification.test.ts,edge-api,integration,data-integrity,ordinary,9,0,0,46,48,48,,,,,9,0,0,9,0,0
+services/edge-api/test/sync/quota-refresh.test.ts,edge-api,integration,data-integrity,ordinary,19,0,0,67,68,61,,,,,19,0,0,19,0,0
+services/edge-api/test/sync/scheduled-handler.test.ts,edge-api,integration,data-integrity,ordinary,4,0,0,49,52,57,,,,,4,0,0,4,0,0
+services/edge-api/test/sync/synchronization.test.ts,edge-api,integration,data-integrity,ordinary,6,0,0,78,75,67,,,,,6,0,0,6,0,0
+services/jolpica-proxy/test/http-integration.test.mjs,proxy,integration,proxy,path-filtered,,,,,,,,,,,,,,,,
+services/jolpica-proxy/test/lifecycle.test.mjs,proxy,unit,proxy,path-filtered,,,,,,,,,,,,,,,,
+services/jolpica-proxy/test/policy.test.mjs,proxy,unit,proxy,path-filtered,,,,,,,,,,,,,,,,
+test/a11y/identifier_leak_test.dart,flutter,accessibility,accessibility;security/privacy;explicit-regression-marker,ordinary,7,0,0,,,,54052,6066,3221,Home surfaces no stable identifier,,,,,,
+test/a11y/reduced_motion_screens_test.dart,flutter,accessibility,accessibility,ordinary,6,0,0,,,,54592,7361,2976,"Standings (Primer V2 selector, Steps 55C.5 and 55C.7) the selector plate lands at once, with reduced motion",,,,,,
+test/a11y/screen_semantics_test.dart,flutter,accessibility,accessibility,ordinary,33,0,0,,,,55532,20709,3918,B1 reading order Settings about reads its landmarks in order,,,,,,
+test/a11y/text_scale_matrix_test.dart,flutter,accessibility,accessibility,ordinary,60,0,0,,,,56484,27801,3898,full 2.0 matrix on the highest-risk screens Standings at 200% — 390dp es dark,,,,,,
+test/app/app_boot_test.dart,flutter,integration,,ordinary,3,0,0,,,,56702,3463,3422,app boots into the Home branch with the pill navigation,,,,,,
+test/app/app_shell_primer_test.dart,flutter,widget,accessibility,ordinary,27,0,0,,,,57677,27073,4023,"destinations each destination is announced once, with no duplicate label nodes",,,,,,
+test/app/bootstrap_orchestration_test.dart,flutter,integration,,ordinary,15,0,0,,,,58418,308,100,ordering the four startup steps run in the documented order,,,,,,
+test/app/environment_badge_layout_test.dart,flutter,widget,,ordinary,93,0,0,,,,59782,41980,3930,"the STAGING badge clears the title: Home, compact 320x568, es, 1.0x text",,,,,,
+test/app/environment_badge_test.dart,flutter,widget,,ordinary,5,0,0,,,,60151,12899,4457,a production build shows no environment badge,,,,,,
+test/app/environment_primer_test.dart,flutter,widget,accessibility,ordinary,20,0,0,,,,61089,19053,6685,"environment badge and strip dark: continuous text.secondary pill (D3), Archivo 13/700 in text.primary, strip on the page surface",,,,,,
+test/app/legacy_cleanup_scheduling_test.dart,flutter,widget,,ordinary,1,0,0,,,,5533,665,665,"legacy cleanup runs after the first frame, not before",,,,,,
+test/app/oversized_focus_test.dart,flutter,widget,,ordinary,13,0,0,,,,4691,15284,6699,"Standings leader card, 320 @200% (pinned header) dark en: Tab reveals the card top and ring; the next stop is the next row; Shift+Tab returns to the header",,,,,,
+test/app/short_viewport_primer_test.dart,flutter,widget,explicit-regression-marker,ordinary,34,0,0,,,,4000,27687,7457,"Standings 320×480 @200% dark DEV bottom inset 0.0: no overflow; header, banner and rows reachable",,,,,,
+test/app/startup_non_blocking_test.dart,flutter,integration,,ordinary,5,0,0,,,,5046,9669,6167,the navigation shell is built before any remote work completes,,,,,,
+test/app/system_overlay_test.dart,flutter,widget,,ordinary,11,0,0,,,,4869,19131,5781,"GridViewApp applies the Primer system-bar style development dark: one region, and the platform is asked for the Primer style",,,,,,
+test/application/calendar_controller_test.dart,flutter,controller,,ordinary,17,0,0,,,,4060,12502,1534,ownership a manual refresh runs the application coordinator exactly once,,,,,,
+test/application/calendar_state_test.dart,flutter,unit,,ordinary,33,0,0,,,,4133,473,72,loading no resolved season and nothing settled is loading,,,,,,
+test/application/circuit_event_association_test.dart,flutter,unit,,ordinary,14,0,0,,,,3039,240,81,"A. a stored related event is linked, whatever the calendar 1. calendar materialized",,,,,,
+test/application/entity_detail_controller_test.dart,flutter,controller,,ordinary,19,0,0,,,,3459,1203,464,"season context an origin season is used exactly, never the current one",,,,,,
+test/application/entity_detail_state_test.dart,flutter,unit,,ordinary,18,0,0,,,,3702,309,64,season context an unresolved season while resolving is loading,,,,,,
+test/application/explore_controller_test.dart,flutter,controller,,ordinary,14,0,0,,,,4237,1121,431,no automatic requests creating the controller produces no request,,,,,,
+test/application/explore_state_test.dart,flutter,unit,,ordinary,15,0,0,,,,3212,253,90,materialization own metadata + rows is ready with its own freshness,,,,,,
+test/application/grand_prix_controller_test.dart,flutter,controller,,ordinary,4,0,0,,,,3863,2139,1315,a successful detail refresh yields ordered sessions,,,,,,
+test/application/grand_prix_detail_state_test.dart,flutter,unit,,ordinary,7,0,0,,,,2845,138,60,loading with no cache and no emission,,,,,,
+test/application/grand_prix_results_controller_test.dart,flutter,controller,,ordinary,14,0,0,,,,3185,7145,1534,detail on demand opening a route triggers exactly one detail request,,,,,,
+test/application/grand_prix_results_state_test.dart,flutter,unit,,ordinary,13,0,0,,,,4395,259,69,nothing stored an upcoming event that expects nothing is unavailable,,,,,,
+test/application/home_controller_test.dart,flutter,controller,,ordinary,20,0,0,,,,3769,13973,1380,"manual refresh a 304 is a success, not a failure",,,,,,
+test/application/home_state_test.dart,flutter,unit,,ordinary,46,0,0,,,,3862,458,56,first load no dashboard emission yet is loading,,,,,,
+test/application/production_isolation_test.dart,flutter,configuration-and-build-policy,security/privacy,ordinary,22,0,0,,,,3292,1247,606,a misconfigured production build fails every repository refresh cleanly,,,,,,
+test/application/standings_controller_test.dart,flutter,controller,,ordinary,24,0,0,,,,3360,16541,1771,current-season manual refresh forcing eligibility keeps the persisted validators,,,,,,
+test/application/standings_state_test.dart,flutter,unit,,ordinary,28,0,0,,,,4051,428,71,materialization direct metadata plus rows is ready,,,,,,
+test/contract/api_failure_test.dart,flutter,contract,,ordinary,3,0,0,,,,4573,123,94,maps upstream failure to a retryable server-unavailable category,,,,,,
+test/contract/dto_parsing_test.dart,flutter,contract,,ordinary,37,0,0,,,,3916,900,97,every manifested fixture has a DTO parser,,,,,,
+test/contract/mapping_test.dart,flutter,contract,,ordinary,10,0,0,,,,4693,198,64,sprint and standard weekends share one model sprint weekend carries sprint sessions,,,,,,
+test/contract/season_media_contract_test.dart,flutter,contract,,ordinary,10,0,0,,,,3728,249,107,"SeasonMediaCatalogDto decoding decodes the populated catalog, reusing MediaAssetDto",,,,,,
+test/data/remote/dio_gridview_api_test.dart,flutter,unit,data-integrity,ordinary,19,0,0,,,,3055,613,349,path and query construction every endpoint builds the OpenAPI path and query,,,,,,
+test/data/remote/fixture_gridview_api_test.dart,flutter,unit,data-integrity,ordinary,9,0,0,,,,2699,207,66,fetchHome serves the featured Grand Prix,,,,,,
+test/data/remote/snapshot_contract_test.dart,flutter,contract,data-integrity,ordinary,4,0,0,,,,3153,1010,739,a missing-source refresh fails and never touches cached rows,,,,,,
+test/data/repositories/bootstrap_repository_test.dart,flutter,repository,data-integrity,ordinary,23,0,0,,,,3527,5858,951,accepted bootstrap an empty database plus a 200 materializes every family,,,,,,
+test/data/repositories/conditional_refresh_test.dart,flutter,repository,data-integrity,ordinary,14,0,0,,,,4245,1800,639,"calendar conditional refresh empty cache + 200 caches, persists ETag and success metadata",,,,,,
+test/data/repositories/entity_metadata_isolation_test.dart,flutter,repository,security/privacy;data-integrity,ordinary,12,0,0,,,,3906,1579,643,drivers a collection 200 creates only its own metadata,,,,,,
+test/data/repositories/entity_offline_test.dart,flutter,repository,data-integrity,ordinary,6,0,0,,,,4216,6608,1607,all three collections and details survive a close/reopen,,,,,,
+test/data/repositories/feature_offline_test.dart,flutter,repository,data-integrity,ordinary,9,0,0,,,,4399,11324,2136,the calendar survives a reopen and renders with no network,,,,,,
+test/data/repositories/home_offline_test.dart,flutter,repository,data-integrity,ordinary,11,0,0,,,,3843,14850,2720,"a pre-event, race-weekend and post-race Home all reopen offline",,,,,,
+test/data/repositories/persistence_reopen_test.dart,flutter,repository,data-integrity,ordinary,3,0,0,,,,4002,2802,1274,"synchronized data, ETags and freshness survive a close/reopen",,,,,,
+test/data/repositories/repository_concurrency_test.dart,flutter,repository,data-integrity,ordinary,4,0,0,,,,3457,1099,727,two simultaneous refreshes for the same key make one HTTP request,,,,,,
+test/data/repositories/repository_domain_test.dart,flutter,repository,data-integrity,ordinary,7,0,0,,,,3324,2026,996,a sprint weekend keeps its full ordered session set,,,,,,
+test/data/repositories/split_participation_test.dart,flutter,repository,data-integrity,ordinary,12,0,0,,,,3595,3214,758,persistence every span persists under its own entry id,,,,,,
+test/data/repositories/standings_offline_test.dart,flutter,repository,data-integrity,ordinary,5,0,0,,,,3506,5736,1700,an old season survives a current-season transition,,,,,,
+test/data/repositories/stub_recovery_test.dart,flutter,repository,data-integrity,ordinary,25,0,0,,,,4624,2950,713,driver detail a stub is never returned as detail content,,,,,,
+test/data/sync/refresh_coordinator_test.dart,flutter,unit,data-integrity,ordinary,4,0,0,,,,3679,128,81,RefreshCoordinator two refreshes for the same key run the action once,,,,,,
+test/data/sync/resource_sync_test.dart,flutter,unit,data-integrity,ordinary,17,0,0,,,,4282,2760,1284,a modified apply commits full success metadata,,,,,,
+test/data/sync/snapshot_conflict_rule_test.dart,flutter,unit,data-integrity,ordinary,9,0,0,,,,5088,721,484,SnapshotConflict.decide older incoming source is rejectedOlder,,,,,,
+test/database/calendar_dao_test.dart,flutter,database,data-integrity,ordinary,6,0,0,,,,5575,1560,661,calendar is ordered by round and preserves weekend formats,,,,,,
+test/database/competitor_dao_test.dart,flutter,database,data-integrity,ordinary,9,0,0,,,,4916,2060,936,"driver detail composes identity+media, current entry and standing",,,,,,
+test/database/cross_layer_chronology_test.dart,flutter,database,data-integrity,ordinary,5,0,0,,,,3555,2053,1099,a dated round rescheduled after two later rounds,,,,,,
+test/database/due_resources_test.dart,flutter,database,data-integrity,ordinary,11,0,0,,,,4971,1901,749,the due query survives a database close and reopen,,,,,,
+test/database/entity_collection_read_model_test.dart,flutter,database,data-integrity,ordinary,25,0,0,,,,5678,3275,867,drivers collection contains the real current-season identities,,,,,,
+test/database/home_dashboard_dao_test.dart,flutter,database,data-integrity,ordinary,31,0,0,,,,6441,5911,912,materialization and season scoping no Home snapshot means no dashboard at all,,,,,,
+test/database/media_dao_test.dart,flutter,database,data-integrity,ordinary,6,0,0,,,,6715,1111,661,persists an asset with its variants and FK-backed association,,,,,,
+test/database/persistence_reopen_test.dart,flutter,database,data-integrity,ordinary,2,0,0,,,,5161,2731,1754,migrates a v1 on-disk database to v3 and preserves data across reopen,,,,,,
+test/database/persistence_test.dart,flutter,database,data-integrity,ordinary,1,0,0,,,,6871,1504,1504,cached Grand Prix data survives closing and reopening the database,,,,,,
+test/database/resource_key_test.dart,flutter,database,data-integrity,ordinary,2,0,0,,,,6807,202,178,season-scoped keys use the documented canonical form,,,,,,
+test/database/results_dao_test.dart,flutter,database,data-integrity,ordinary,7,0,0,,,,7984,1839,843,round-trips ordered entries with structured timing and fractional points,,,,,,
+test/database/scalar_validation_test.dart,flutter,database,data-integrity,ordinary,9,0,0,,,,7939,1823,958,DAO transactional validation a non-kebab identifier is rejected,,,,,,
+test/database/schema_migration_test.dart,flutter,database,data-integrity,ordinary,11,0,0,,,,9322,2784,828,fresh v3 schema (onCreate) onCreate builds every v2 table,,,,,,
+test/database/season_media_dao_test.dart,flutter,database,data-integrity,ordinary,27,0,0,,,,7948,3597,1050,replacement and reads a populated catalog round-trips with strict lookups,,,,,,
+test/database/snapshot_conflict_test.dart,flutter,database,data-integrity,ordinary,9,0,0,,,,5253,2063,635,1. later-generated but older-source snapshot is rejected,,,,,,
+test/database/standings_dao_test.dart,flutter,database,data-integrity,ordinary,7,0,0,,,,6434,884,499,standings preserve the delivered championship order (via order_index),,,,,,
+test/database/standings_read_model_test.dart,flutter,database,data-integrity,ordinary,10,0,0,,,,4902,1641,705,drivers read model joins the stable driver identity and the season team branding,,,,,,
+test/database/sync_metadata_dao_test.dart,flutter,database,data-integrity,ordinary,3,0,0,,,,5342,1293,822,read returns null for an unknown resource key,,,,,,
+test/database/unresolved_identity_test.dart,flutter,database,data-integrity,ordinary,27,0,0,,,,7152,5053,852,driver standings before the driver identity the standing persists and keeps its stable identifier,,,,,,
+test/database/vertical_slice_dao_test.dart,flutter,database,data-integrity,ordinary,19,0,0,,,,6969,3196,574,schema schema version is 3,,,,,,
+test/design_system/component_behavior_test.dart,flutter,widget,accessibility,ordinary,18,0,0,,,,7530,5842,1912,GvPrimaryButton fires onPressed and is disabled when null,,,,,,
+test/design_system/component_catalogue_test.dart,flutter,widget,accessibility,ordinary,9,0,0,,,,7450,9234,3568,the catalogue loading example keeps its accessible name and announces the English loading state,,,,,,
+test/design_system/golden_test.dart,flutter,golden,explicit-regression-marker,ordinary,5,0,0,,,,4370,6147,4204,golden: status chips,,,,,,
+test/design_system/primer_components_test.dart,flutter,widget,accessibility;explicit-regression-marker,ordinary,26,0,0,,,,5268,23227,8495,catalogue both theme panels render at 320 and 200% text without overflow,,,,,,
+test/design_system/primer_nav_focus_test.dart,flutter,widget,accessibility,ordinary,13,0,0,,,,8788,19305,14920,"navigation focus ring the whole ring is visible with ≥ 3:1 adjacent contrast: both themes, both viewports, insets 0 / 8 / 24, every destination",,,,,,
+test/design_system/primer_navigation_test.dart,flutter,widget,accessibility,ordinary,20,0,0,,,,7043,9808,2989,segmented control semantics: one button per option with the selected flag,,,,,,
+test/design_system/primer_roles_test.dart,flutter,unit,,ordinary,28,0,0,,,,8058,587,103,layer 1: raw values the palette holds exactly the 15 approved primitives,,,,,,
+test/design_system/primer_rows_test.dart,flutter,widget,accessibility,ordinary,37,0,0,,,,8445,27653,3771,"GP result row winner: kicker, neutral inverted plate with the 12° cut",,,,,,
+test/design_system/primer_shared_test.dart,flutter,widget,accessibility,ordinary,27,0,0,,,,4066,14430,3590,"section title 20px heading, capped at 30, coloured by its surface",,,,,,
+test/design_system/primer_stat_strip_fit_test.dart,flutter,widget,accessibility,ordinary,44,0,0,,,,4385,16347,4133,"ordinary values: identical to the default layout dark en 390 @100% 22 pts, 0 wins",,,,,,
+test/design_system/primer_theme_integration_test.dart,flutter,widget,,ordinary,6,0,0,,,,3905,12454,6737,follows the theme preference in the real app explicit preferences pin their Primer roles,,,,,,
+test/design_system/primer_typography_test.dart,flutter,widget,,ordinary,11,0,0,,,,5081,7651,5390,catalogue preview specimens request Archivo at the requested weights,,,,,,
+test/design_system/reduced_motion_test.dart,flutter,widget,accessibility,ordinary,4,0,0,,,,5800,3801,3095,GvSegmentedControl finishes its selection change in the very first frame when animations are disabled,,,,,,
+test/design_system/resilience_test.dart,flutter,widget,,ordinary,4,0,0,,,,6220,3529,2826,rows do not overflow on a narrow phone with long English text,,,,,,
+test/design_system/result_row_test.dart,flutter,widget,accessibility,ordinary,7,0,0,,,,4565,6660,4566,omitted values are simply not rendered,,,,,,
+test/design_system/round5_motion_and_adaptive_test.dart,flutter,widget,,ordinary,7,0,0,,,,5072,5860,4458,reduced motion the navigation plate lands at once when animations are off,,,,,,
+test/design_system/section_header_test.dart,flutter,widget,,ordinary,15,0,0,,,,6479,4604,2534,layout a long en action does not overflow at 1x,,,,,,
+test/design_system/semantics_test.dart,flutter,widget,accessibility,ordinary,9,0,0,,,,5543,3796,2409,GvIconButton exposes its semantic label,,,,,,
+test/design_system/state_semantics_test.dart,flutter,widget,accessibility,ordinary,8,0,0,,,,5246,3493,2366,GvErrorState exposes one live region that actually carries text,,,,,,
+test/design_system/theme_contrast_test.dart,flutter,unit,,ordinary,24,0,0,,,,5349,435,110,dark theme primary and secondary text reach AA on every surface,,,,,,
+test/design_system/touch_target_test.dart,flutter,widget,,ordinary,5,0,0,,,,5548,3102,2318,GvIconButton hit area is at least 48x48,,,,,,
+test/domain/home_leader_test.dart,flutter,unit,,ordinary,16,0,0,,,,4761,189,60,drivers one confirmed position 1 is the leader,,,,,,
+test/domain/home_race_winner_test.dart,flutter,unit,,ordinary,11,0,0,,,,3134,159,66,"no cached classification means no winner, not an error",,,,,,
+test/domain/home_session_focus_test.dart,flutter,unit,,ordinary,20,0,0,,,,3681,370,91,priority a live session wins over an earlier scheduled one,,,,,,
+test/domain/home_temporal_state_test.dart,flutter,unit,,ordinary,18,0,0,,,,3882,378,98,pre-event an upcoming event before its weekend is pre-event,,,,,,
+test/domain/presented_freshness_test.dart,flutter,unit,,ordinary,7,0,0,,,,3654,127,72,presentedFreshness a resource with its own record presents only that record,,,,,,
+test/domain/relevant_event_test.dart,flutter,unit,,ordinary,15,0,0,,,,3788,319,147,relevant-event resolution selects the next upcoming event when none is in progress,,,,,,
+test/domain/season_chronology_test.dart,flutter,unit,,ordinary,19,0,0,,,,4291,244,62,resolveLatestCompletedEvent is the most recently finished event,,,,,,
+test/domain/unknown_status_chronology_test.dart,flutter,unit,,ordinary,18,0,0,,,,4133,301,90,"at the capture instant round 17 is next, round 16 is the latest result, round 1 is not upcoming",,,,,,
+test/e2e/automatic_update_app_gate_test.dart,flutter,end-to-end,,conditional-skip,0,1,0,,,,3924,2,2,"a newly available result, and its correction, reach the app with no manual capture or submission",,,,,,
+test/environment/app_environment_test.dart,flutter,unit,,ordinary,5,0,0,,,,4627,103,63,"AppEnvironment.parse returns production for ""production""",,,,,,
+test/frozen_data/bundled_fixtures_test.dart,flutter,unit,,ordinary,2,0,0,,,,5478,206,179,every bundled fixture loads through FixtureGridViewApi into its DTO,,,,,,
+test/frozen_data/fixture_data_identity_test.dart,flutter,unit,,ordinary,18,0,0,,,,6444,611,211,build-mode separation a build that does not serve fixtures reads nothing,,,,,,
+test/frozen_data/frozen_label_test.dart,flutter,widget,,ordinary,8,0,0,,,,5729,12534,6704,the fixture data banner labels a frozen build with its capture date,,,,,,
+test/l10n/arb_parity_test.dart,flutter,unit,,ordinary,6,0,0,,,,4699,121,33,placeholders match one for one between locales,,,,,,
+test/l10n/participation_span_wording_test.dart,flutter,unit,,ordinary,9,0,0,,,,4565,404,260,every supported locale has approved span copy,,,,,,
+test/legacy/legacy_isolation_test.dart,flutter,configuration-and-build-policy,security/privacy;data-integrity,ordinary,2,0,0,,,,4491,633,519,no application source imports Hive,,,,,,
+test/legacy/legacy_preference_migration_test.dart,flutter,integration,data-integrity,ordinary,34,0,0,,,,5430,687,135,populated legacy storage Spanish + dark carry over and are visible on the first frame,,,,,,
+test/legacy/legacy_storage_cleanup_test.dart,flutter,integration,data-integrity,ordinary,16,0,0,,,,4739,873,134,the fixture is a real Hive box with the legacy cache keys,,,,,,
+test/media/gv_remote_image_test.dart,flutter,widget,accessibility,ordinary,28,0,0,,,,5827,8064,2772,states all resolve to a stable placeholder or an image no media renders the placeholder and requests nothing,,,,,,
+test/media/media_golden_test.dart,flutter,golden,explicit-regression-marker,ordinary,7,0,0,,,,5239,14353,6983,Explore rows with media golden: explore drivers with loaded portraits,,,,,,
+test/media/media_loader_test.dart,flutter,unit,,ordinary,13,0,0,,,,4245,512,195,cache reads a cache hit returns the file without any fetch,,,,,,
+test/media/media_ownership_test.dart,flutter,unit,,ordinary,23,0,0,,,,4869,2856,832,persistence survives a close and reopen media and its ownership are still there,,,,,,
+test/media/media_slot_integration_test.dart,flutter,integration,,ordinary,9,0,0,,,,4943,9325,5597,Explore rows a driver tile sizes its own portrait to its frame,,,,,,
+test/media/media_url_policy_test.dart,flutter,unit,security/privacy,ordinary,23,0,0,,,,4659,345,97,staging and production accept only safe HTTPS accepts an ordinary HTTPS URL,,,,,,
+test/media/no_offstage_prefetch_test.dart,flutter,widget,,ordinary,7,0,0,,,,4272,14223,5473,"an unvisited Explore branch is not built at launch, so it requests nothing",,,,,,
+test/media/season_media_slots_test.dart,flutter,widget,,ordinary,17,0,0,,,,3823,10884,5079,slots read the persisted catalog Explore requests the exact season portrait,,,,,,
+test/media/variant_selector_test.dart,flutter,unit,,ordinary,32,0,0,,,,3799,455,112,physical target is logical size x DPR DPR 1: a 40px row takes the 160px thumbnail,,,,,,
+test/navigation/detail_standings_navigation_test.dart,flutter,widget,accessibility,ordinary,10,0,0,,,,3405,22059,7670,Driver Detail → Drivers' Standings B: from Home it opens the table for the resolved season,,,,,,
+test/navigation/entity_graph_navigation_test.dart,flutter,widget,accessibility,ordinary,16,0,0,,,,3644,23608,6497,entry points Explore → Driver detail,,,,,,
+test/navigation/home_navigation_test.dart,flutter,widget,,ordinary,22,0,0,,,,3931,32360,5461,launch opens Home,,,,,,
+test/navigation/nf02_branch_recovery_test.dart,flutter,widget,explicit-regression-marker,ordinary,12,0,0,,,,4360,19868,6450,"NF-02: recovery from an invalid Standings route direct entry: the first Standings selection after ""Go to Home"" opens valid Standings",,,,,,
+test/navigation/nf03_branch_reentry_test.dart,flutter,widget,explicit-regression-marker,ordinary,15,0,0,,,,3760,21925,6541,"NF-03: re-entering Standings after leaving an invalid page by tab direct entry, leave by Home: the first Standings tap opens valid Standings",,,,,,
+test/navigation/router_test.dart,flutter,widget,accessibility,ordinary,12,0,0,,,,3810,19613,8037,branch switching the pill navigation switches among all four branches,,,,,,
+test/navigation/state_preservation_test.dart,flutter,widget,,ordinary,4,0,0,,,,3318,12977,7959,a branch preserves its selected route across tab switches,,,,,,
+test/observability/async_reporter_rejection_test.dart,flutter,unit,security/privacy,ordinary,9,0,0,,,,2883,193,75,the escape detector itself an unguarded rejected future does escape to the zone,,,,,,
+test/observability/global_error_handlers_test.dart,flutter,unit,security/privacy,ordinary,12,0,0,,,,3428,357,140,a Flutter framework error is reported exactly once,,,,,,
+test/observability/non_blocking_tracer_test.dart,flutter,unit,security/privacy,ordinary,10,0,0,,,,3354,208,78,a start that never completes does not delay the action or the caller,,,,,,
+test/observability/observability_isolation_test.dart,flutter,configuration-and-build-policy,security/privacy,ordinary,14,0,0,,,,3367,1007,518,source boundary exactly one library file imports Firebase,,,,,,
+test/observability/observability_policy_test.dart,flutter,unit,security/privacy,ordinary,11,0,0,,,,3627,207,79,"the non-fatal allowlist reports only unexpected, actionable failures",,,,,,
+test/observability/observability_startup_test.dart,flutter,widget,security/privacy,ordinary,12,0,0,,,,4169,2856,2102,the app renders while activation is still pending,,,,,,
+test/observability/report_context_normalization_test.dart,flutter,unit,security/privacy,ordinary,9,0,0,,,,3351,359,97,"every report writes the complete owned key set a preference non-fatal, then an ordinary one",,,,,,
+test/observability/report_exactly_once_test.dart,flutter,unit,security/privacy,ordinary,5,0,0,,,,3458,1030,729,typed payload validation is reported exactly once InvalidEntityException -> one invalidRemoteContract at the refresh boundary,,,,,,
+test/observability/report_serialization_test.dart,flutter,unit,security/privacy,ordinary,9,0,0,,,,3653,268,105,a held report blocks the next one the second cannot mutate keys before the first records,,,,,,
+test/observability/sync_observation_test.dart,flutter,unit,security/privacy,ordinary,11,0,0,,,,3287,275,124,refresh outcomes a successful refresh reports nothing,,,,,,
+test/observability/sync_run_trace_test.dart,flutter,unit,security/privacy,ordinary,5,0,0,,,,3921,3015,1211,"a manual request during a run is serialised, never concurrent",,,,,,
+test/observability/tracing_test.dart,flutter,unit,security/privacy,ordinary,11,0,0,,,,3721,313,89,"trace names every name is short, prefixed and fixed",,,,,,
+test/preferences/locale_resolution_test.dart,flutter,unit,,ordinary,10,0,0,,,,4765,252,116,the application supports exactly English and Spanish,,,,,,
+test/preferences/preference_values_test.dart,flutter,unit,,ordinary,8,0,0,,,,4926,175,80,"wire tokens every preference persists a stable token, never an enum index",,,,,,
+test/preferences/preferences_repository_test.dart,flutter,unit,,ordinary,15,0,0,,,,4105,331,92,first launch an empty store yields the documented defaults and no diagnostic,,,,,,
+test/preferences/theme_behavior_test.dart,flutter,widget,,ordinary,32,0,0,,,,5569,19226,7764,theme mode resolution dark and light preferences pin their theme,,,,,,
+test/release/production_defines_test.dart,flutter,configuration-and-build-policy,security/privacy,ordinary,4,0,0,,,,3280,64,32,declares only the keys a production release needs,,,,,,
+test/resilience/navigation_resilience_test.dart,flutter,widget,,ordinary,15,0,0,,,,4709,18688,6407,/ renders at 2.0x text scale without overflow,,,,,,
+test/screens/calendar_initial_position_test.dart,flutter,widget,,ordinary,33,0,0,,,,5234,34411,7306,initial positioning chooses notice or next event (N-6) no notice: the next-event anchor is preserved,,,,,,
+test/screens/calendar_jump_action_test.dart,flutter,widget,accessibility,ordinary,33,0,0,,,,4959,39041,7042,"when the action appears and what it says stale notice and a future race: ""Go to next Grand Prix""",,,,,,
+test/screens/calendar_primer_test.dart,flutter,widget,accessibility,ordinary,26,0,0,,,,5424,25393,7719,"notices (N-1, N-2, VS-4) failure + stale of the calendar resource is one combined notice",,,,,,
+test/screens/calendar_widget_test.dart,flutter,widget,accessibility,ordinary,23,0,0,,,,6155,24999,6177,Calendar states shows a skeleton while nothing is cached yet,,,,,,
+test/screens/circuit_detail_primer_test.dart,flutter,widget,accessibility,ordinary,77,0,0,,,,7831,67800,8461,CR-04 related Grand Prix association (Step 55C.11C) 1. event + materialized calendar: A,,,,,,
+test/screens/driver_detail_primer_test.dart,flutter,widget,accessibility;explicit-regression-marker,ordinary,26,0,0,,,,7794,47289,9781,themes and responsive layouts dark lays out the compact hero at 390 x 844,,,,,,
+test/screens/entity_detail_widget_test.dart,flutter,widget,,ordinary,32,0,0,,,,8092,22090,7689,driver detail renders a complete profile with no placeholder data,,,,,,
+test/screens/expired_freshness_notice_test.dart,flutter,widget,,ordinary,24,0,0,,,,8569,22989,8524,remote build after staleAfter (en) Home shows one outdated-information notice,,,,,,
+test/screens/explore_primer_test.dart,flutter,widget,accessibility,ordinary,77,0,0,,,,4793,49242,5907,driver cards puts identity first and keeps standings in the accessible label,,,,,,
+test/screens/explore_widget_test.dart,flutter,widget,accessibility,ordinary,39,0,0,,,,4465,34764,5967,category routing /explore defaults to Drivers,,,,,,
+test/screens/global_ui_golden_test.dart,flutter,golden,,ordinary,10,0,0,,,,3545,13117,5814,bottom navigation (Standings selected) golden: shell_nav_dark,,,,,,
+test/screens/grand_prix_detail_primer_test.dart,flutter,widget,accessibility;explicit-regression-marker,ordinary,70,0,0,,,,5123,65452,5474,"identity band chips, round, season, heading, official name and facts",,,,,,
+test/screens/grand_prix_team_link_test_font_test.dart,flutter,widget,,ordinary,2,0,0,,,,4510,8660,6475,team links keep their measured lines at 390@100%,,,,,,
+test/screens/grand_prix_widget_test.dart,flutter,widget,accessibility;explicit-regression-marker,ordinary,48,0,0,,,,4862,29510,4822,"Grand Prix header and weekend facts shows identity, status, format, location and dates",,,,,,
+test/screens/home_primer_test.dart,flutter,widget,accessibility,ordinary,22,0,0,,,,3536,24369,6018,"notices (N-1, N-2, N-3, VS-4) failure + stale of the Home resource itself is one combined notice",,,,,,
+test/screens/home_review_corrections_test.dart,flutter,widget,accessibility,ordinary,25,0,0,,,,3835,20132,5893,"latest result: no redundant ""Completed"" next to ""Final"" completed + final: the single ""Final"" indicator",,,,,,
+test/screens/home_widget_test.dart,flutter,widget,accessibility;explicit-regression-marker,ordinary,63,0,0,,,,4364,39923,4531,first-load and degraded states a first load with no representation shows the skeleton,,,,,,
+test/screens/light_theme_golden_test.dart,flutter,golden,,ordinary,8,0,0,,,,3553,22715,7230,golden: home light,,,,,,
+test/screens/not_found_primer_test.dart,flutter,widget,accessibility,ordinary,56,0,0,,,,4115,24935,4167,"both kinds in both themes (1, 2, 4) dark not-found-unknown: Primer page, icon and pill",,,,,,
+test/screens/screen_golden_test.dart,flutter,golden,,ordinary,40,0,0,,,,3796,73317,7731,golden: explore drivers populated,,,,,,
+test/screens/screen_skeletons_test.dart,flutter,widget,accessibility,ordinary,37,0,0,,,,3563,19530,5576,renders the skeleton at / without errors,,,,,,
+test/screens/settings_information_primer_test.dart,flutter,widget,accessibility;explicit-regression-marker,ordinary,55,0,0,,,,4035,20559,4449,"App information I1 name and version are one block, then the independence statement",,,,,,
+test/screens/settings_primer_test.dart,flutter,widget,accessibility,ordinary,58,0,0,,,,3911,26125,4932,"root production shows the groups and values, the three application rows, and no developer section",,,,,,
+test/screens/standings_primer_test.dart,flutter,widget,accessibility,ordinary,39,0,0,,,,4441,28416,5448,"ranking rows (S-5, RK-1, RK-4) one featured driver precedes all compact driver cards",,,,,,
+test/screens/standings_widget_test.dart,flutter,widget,accessibility,ordinary,45,0,0,,,,5185,33540,4684,"loading, empty and error states an unmaterialized table shows the structured skeleton",,,,,,
+test/screens/team_detail_primer_test.dart,flutter,widget,accessibility,ordinary,37,0,0,,,,3776,47015,6576,"structure dark: banner, then Championship before Drivers (TM-01), Team details and About",,,,,,
+test/screens/vertical_slice_widget_test.dart,flutter,widget,,ordinary,5,0,0,,,,3253,8379,6642,Home -> Grand Prix detail opens Grand Prix detail from the Home hero,,,,,,
+test/settings/data_source_attribution_test.dart,flutter,unit,,ordinary,8,0,0,,,,3172,213,92,the shipped attribution record is bundled from the path the app reads,,,,,,
+test/settings/external_links_test.dart,flutter,unit,,ordinary,12,0,0,,,,3097,199,84,accepted destinations an https URL is accepted,,,,,,
+test/settings/release_history_test.dart,flutter,unit,,ordinary,7,0,0,,,,2614,166,73,published releases carry a semantic version,,,,,,
+test/settings/settings_golden_test.dart,flutter,golden,,ordinary,15,0,0,,,,3135,24470,4933,golden: settings root dark English,,,,,,
+test/settings/settings_navigation_test.dart,flutter,widget,,ordinary,8,0,0,,,,3104,11637,5919,Settings is secondary opening Settings from Home returns to Home,,,,,,
+test/settings/settings_widget_test.dart,flutter,widget,accessibility,ordinary,44,0,0,,,,3745,14060,3283,Settings root shows every section and the current preference values,,,,,,
+test/sync/app_sync_coordinator_test.dart,flutter,integration,data-integrity,ordinary,27,0,0,,,,4189,9699,1064,"startup an empty cache attempts bootstrap first, and only bootstrap",,,,,,
+test/sync/first_screen_cache_test.dart,flutter,integration,data-integrity,ordinary,8,0,0,,,,4217,2333,990,across a close and reopen a valid empty Home survives reopen and startup does not bootstrap again,,,,,,
+test/sync/home_latest_result_convergence_test.dart,flutter,integration,data-integrity,ordinary,7,0,0,,,,3539,6202,1933,"the run that adopts a newer publication refreshes the cached latest result, and Home clears its notice without opening the Grand Prix",,,,,,
+test/sync/release_convergence_test.dart,flutter,integration,data-integrity,ordinary,11,0,0,,,,2739,6648,2203,a new manifest with an old cached core response is retried on the next launch even when the manifest answers 304 (old 304 and old 200 in the same run),,,,,,
+test/sync/season_media_sync_test.dart,flutter,integration,data-integrity,ordinary,22,0,0,,,,3004,5198,1391,"first launch bootstrap, then exactly one catalog request",,,,,,
+test/sync/season_transition_test.dart,flutter,integration,data-integrity,ordinary,3,0,0,,,,2769,2226,1353,a new current season is adopted without touching the old one,,,,,,
+test/sync/sync_persistence_test.dart,flutter,integration,data-integrity,ordinary,6,0,0,,,,3353,7743,2133,a foreground 304 after reopen reuses the persisted ETag,,,,,,
+test/sync/sync_planner_test.dart,flutter,integration,data-integrity,ordinary,39,0,0,,,,4505,589,93,"due rule a missing metadata row is never synchronized, so it is due",,,,,,
+test/sync/sync_providers_test.dart,flutter,integration,data-integrity,ordinary,10,0,0,,,,4236,5289,1205,provider graph the coordinator publishes its state through the state provider,,,,,,
+test/sync/sync_resource_parser_test.dart,flutter,integration,data-integrity,ordinary,40,0,0,,,,3710,989,577,canonical keys round-trip bootstrap parses to BootstrapSyncResource,,,,,,
+test/time/session_time_test.dart,flutter,unit,,ordinary,22,0,0,,,,4207,272,55,device mode shows the device clock and labels it as the device clock,,,,,,
+tool/primer_review/capture_calendar_55c22_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_calendar_55c2_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_calendar_v1_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_circuit_55c11_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_circuit_detail_v1_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_constructor_detail_v1_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_constructors_v1_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_driver_55c9_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_driver_55c9r_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_driver_detail_v1_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_drivers_v1_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_explore_55c7_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_explore_v1_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_explore_v2_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_gp_55c12_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_grand_prix_detail_v1_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_grand_prix_detail_v2_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_home_55c1_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_home_55c3_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_home_refinement_v1_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_home_refinement_v2_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_home_v1_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_local_media_2026_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_not_found_55c14_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_primer_55b21_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_primer_55b31_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_primer_55b3_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_primer_55b41_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_primer_55b4_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_primer_catalogue_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_primer_viewports_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_settings_55c13a_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_shell_55c15_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_standings_55c5_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_team_55c10_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/capture_team_55c10r_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/compose_circuit_55c11r_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/compose_gp_55c12r_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
+tool/primer_review/xs19_full_season_probe_test.dart,flutter-tool,tooling,visual-capture,opt-in,,,,,,,,,,,,,,,,
