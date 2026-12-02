@@ -39,6 +39,7 @@ import '../support/fake_entity_repository.dart';
 import '../support/media_fixtures.dart';
 import '../support/primer_fonts.dart';
 import '../support/reachability.dart';
+import '../support/responsive_cases.dart';
 import '../support/router_harness.dart';
 
 /// Explore V1 presentation coverage for
@@ -239,7 +240,10 @@ void main() {
       expect(reserve.number, isNull);
       expect(reserve.team, isNull);
       expect(reserve.semanticLabel, 'Reserve Entrant');
+      expect(find.text('Unaffiliated Entrant'), findsOneWidget);
+      expect(find.text('Reserve Entrant'), findsOneWidget);
       expect(find.textContaining('not-synced-team'), findsNothing);
+      expect(find.textContaining('Not Synced Team'), findsNothing);
     });
 
     testWidgets('Spanish: localized number label and spoken points', (
@@ -457,6 +461,7 @@ void main() {
       expect(find.text('Max Verstappen'), findsOneWidget);
       expect(_notices(tester), isEmpty);
       expect(find.textContaining('Last successful check'), findsNothing);
+      expect(find.text('Showing saved data'), findsNothing);
     });
 
     testWidgets('an empty synchronized collection is empty, not missing, and '
@@ -1447,87 +1452,79 @@ void main() {
     );
   });
 
-  group('responsive matrix (EN/ES × 390@100% / 320@200% × Dark/Light × '
-      'categories)', () {
-    for (final Locale locale in const <Locale>[Locale('en'), Locale('es')]) {
-      for (final (Size size, double scale) in const <(Size, double)>[
-        (Size(390, 844), 1),
-        (Size(320, 693), 2),
+  group('responsive matrix (full compact and paired reference)', () {
+    for (final (
+          Locale locale,
+          Size size,
+          double scale,
+          AppThemePreference theme,
+        )
+        in responsiveCases) {
+      for (final (String location, String lastKey) in const <(String, String)>[
+        ('/explore/drivers', 'explore-driver-reserve-entrant'),
+        ('/explore/teams', 'explore-team-red-bull'),
+        ('/explore/circuits', 'explore-circuit-spa-francorchamps'),
       ]) {
-        for (final AppThemePreference theme in const <AppThemePreference>[
-          AppThemePreference.dark,
-          AppThemePreference.light,
-        ]) {
-          for (final (String location, String lastKey)
-              in const <(String, String)>[
-                ('/explore/drivers', 'explore-driver-reserve-entrant'),
-                ('/explore/teams', 'explore-team-red-bull'),
-                ('/explore/circuits', 'explore-circuit-spa-francorchamps'),
-              ]) {
-            final String name =
-                '${locale.languageCode} ${size.width.toInt()}@'
-                '${(scale * 100).toInt()}% ${theme.wire} $location';
-            testWidgets('$name: no overflow; header above the navigation; '
-                'the last row clears the navigation', (
-              WidgetTester tester,
-            ) async {
-              await loadArchivo(tester);
-              await _pump(
-                tester,
-                location: location,
-                surfaceSize: size,
-                locale: locale,
-                textScale: scale,
-                theme: theme,
-              );
-              expect(tester.takeException(), isNull);
-              final Rect header = tester.getRect(find.byType(ExploreHeader));
-              final Rect nav = tester.getRect(find.byType(GvPrimerBottomNav));
-              expect(header.bottom, lessThan(nav.top), reason: name);
-              for (int i = 0; i < 3; i++) {
-                final ScrollPosition p = tester
-                    .state<ScrollableState>(_list)
-                    .position;
-                p.jumpTo(p.maxScrollExtent);
-                await tester.pumpAndSettle();
-              }
-              expect(tester.takeException(), isNull);
-              final Rect last = tester.getRect(
-                find.byKey(ValueKey<String>(lastKey)),
-              );
-              expect(last.bottom, lessThanOrEqualTo(nav.top), reason: name);
-              // Step 55C.15R (owner decision D1): at 320 @200% a circuit row
-              // (≈293px) is taller than the list left by the approved 2 × 2
-              // navigation (251px), so "the whole last row is in view" cannot
-              // hold. The row must still be traversable: every line of its
-              // text and its media slot can be scrolled whole into view, and
-              // its one action (the row) takes a tap. A row that fits keeps
-              // the original whole-row check.
-              final Finder lastRow = find.byKey(ValueKey<String>(lastKey));
-              final Rect area = visibleListArea(
-                tester,
-                scrollable: _list,
-                header: find.byType(ExploreHeader),
-                navigation: find.byType(GvPrimerBottomNav),
-              );
-              // The list's own bottom padding (the gap above the navigation
-              // at the end of the scroll) counts: the row never sits flush.
-              final double bottomGap = nav.top - last.bottom;
-              if (last.height + bottomGap <= area.height) {
-                expect(last.top, greaterThanOrEqualTo(header.bottom));
-              }
-              await expectReachable(
-                tester,
-                target: lastRow,
-                scrollable: _list,
-                header: find.byType(ExploreHeader),
-                navigation: find.byType(GvPrimerBottomNav),
-                reason: '$name last row',
-              );
-              expect(tester.takeException(), isNull);
-            });
+        final String name =
+            '${locale.languageCode} ${size.width.toInt()}@'
+            '${(scale * 100).toInt()}% ${theme.wire} $location';
+        testWidgets('$name: no overflow; header above the navigation; '
+            'the last row clears the navigation', (WidgetTester tester) async {
+          await loadArchivo(tester);
+          await _pump(
+            tester,
+            location: location,
+            surfaceSize: size,
+            locale: locale,
+            textScale: scale,
+            theme: theme,
+          );
+          expect(tester.takeException(), isNull);
+          final Rect header = tester.getRect(find.byType(ExploreHeader));
+          final Rect nav = tester.getRect(find.byType(GvPrimerBottomNav));
+          expect(header.bottom, lessThan(nav.top), reason: name);
+          for (int i = 0; i < 3; i++) {
+            final ScrollPosition p = tester
+                .state<ScrollableState>(_list)
+                .position;
+            p.jumpTo(p.maxScrollExtent);
+            await tester.pumpAndSettle();
           }
-        }
+          expect(tester.takeException(), isNull);
+          final Rect last = tester.getRect(
+            find.byKey(ValueKey<String>(lastKey)),
+          );
+          expect(last.bottom, lessThanOrEqualTo(nav.top), reason: name);
+          // Step 55C.15R (owner decision D1): at 320 @200% a circuit row
+          // (≈293px) is taller than the list left by the approved 2 × 2
+          // navigation (251px), so "the whole last row is in view" cannot
+          // hold. The row must still be traversable: every line of its
+          // text and its media slot can be scrolled whole into view, and
+          // its one action (the row) takes a tap. A row that fits keeps
+          // the original whole-row check.
+          final Finder lastRow = find.byKey(ValueKey<String>(lastKey));
+          final Rect area = visibleListArea(
+            tester,
+            scrollable: _list,
+            header: find.byType(ExploreHeader),
+            navigation: find.byType(GvPrimerBottomNav),
+          );
+          // The list's own bottom padding (the gap above the navigation
+          // at the end of the scroll) counts: the row never sits flush.
+          final double bottomGap = nav.top - last.bottom;
+          if (last.height + bottomGap <= area.height) {
+            expect(last.top, greaterThanOrEqualTo(header.bottom));
+          }
+          await expectReachable(
+            tester,
+            target: lastRow,
+            scrollable: _list,
+            header: find.byType(ExploreHeader),
+            navigation: find.byType(GvPrimerBottomNav),
+            reason: '$name last row',
+          );
+          expect(tester.takeException(), isNull);
+        });
       }
     }
 

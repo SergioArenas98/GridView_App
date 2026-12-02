@@ -261,6 +261,8 @@ void main() {
       // Primer chrome; the retired GvScreenScaffold drew the legacy bar.
       expect(find.byType(SettingsAppBar), findsOneWidget);
       expect(find.byType(GvAppBar), findsNothing);
+      expect(find.text('Settings'), findsWidgets);
+      expect(find.textContaining('Only a dark theme'), findsNothing);
 
       // The groups, in order; the retired ones are gone.
       final List<double> kickers = <String>[
@@ -280,6 +282,7 @@ void main() {
       }
       expect(find.text('Developer'), findsNothing);
       expect(find.byKey(_catalogue), findsNothing);
+      expect(find.text('Component catalogue'), findsNothing);
 
       // Each preference row: label above its current value, small mark.
       expect(find.byType(SettingsSelectionMark), findsNWidgets(3));
@@ -288,6 +291,8 @@ void main() {
         lessThan(tester.getTopLeft(find.text('System default')).dy),
       );
       expect(find.text('Dark'), findsOneWidget);
+      expect(find.text('Theme'), findsOneWidget);
+      expect(find.text('Time display'), findsOneWidget);
       expect(find.text('Device time'), findsOneWidget);
 
       // The application rows, in order, and no mail glyph anywhere.
@@ -297,6 +302,9 @@ void main() {
         _privacy,
       ].map((Key k) => tester.getTopLeft(find.byKey(k)).dy).toList();
       expect(tops, orderedEquals(<double>[...tops]..sort()));
+      expect(find.text("What's new"), findsOneWidget);
+      expect(find.text('App information'), findsOneWidget);
+      expect(find.text('Privacy policy'), findsOneWidget);
       expect(
         tester
             .widgetList<GvPrimerIcon>(find.byType(GvPrimerIcon))
@@ -423,7 +431,7 @@ void main() {
       ]) {
         expect(
           tester.getSize(find.byKey(key)).height,
-          greaterThanOrEqualTo(SettingsNavigationRow.minHeight),
+          greaterThanOrEqualTo(60.0),
           reason: '$key',
         );
       }
@@ -630,6 +638,7 @@ void main() {
       await tester.tap(find.byType(PrimerDetailBackButton));
       await tester.pumpAndSettle();
       expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(find.text('Ajustes'), findsWidgets);
       expect(find.text('Preferencias'), findsOneWidget);
       expect(find.text('Español'), findsOneWidget);
     });

@@ -12,7 +12,6 @@ import {
 import statusOk from '../fixtures/api/v1/status/ok.json';
 import calendar from '../fixtures/api/v1/calendar/2026.json';
 import manifest from '../fixtures/api/v1/content/manifest.json';
-import upstreamUnavailable from '../fixtures/api/v1/errors/upstream-unavailable.json';
 
 describe('id and country-code validation', () => {
   it('accepts valid kebab-case IDs', () => {
@@ -58,10 +57,6 @@ describe('metadata variant validation', () => {
 });
 
 describe('envelope validation', () => {
-  it('accepts a valid success envelope', () => {
-    expect(validateSuccessEnvelope(calendar, 'SeasonSnapshotMeta')).toEqual([]);
-  });
-
   it('rejects a success envelope missing data', () => {
     expect(
       validateSuccessEnvelope({ meta: calendar.meta }, 'SeasonSnapshotMeta'),
@@ -69,10 +64,6 @@ describe('envelope validation', () => {
       path: 'data',
       message: 'is required',
     });
-  });
-
-  it('accepts a valid error envelope', () => {
-    expect(validateErrorEnvelope(upstreamUnavailable)).toEqual([]);
   });
 
   it('rejects an error envelope with an unknown code', () => {

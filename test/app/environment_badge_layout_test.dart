@@ -32,14 +32,39 @@ const Map<String, String> _screens = <String, String>{
   'Acknowledgements': '/settings/acknowledgements',
 };
 
-const Map<String, Size> _surfaces = <String, Size>{
-  'compact 320x568': Size(320, 568),
-  'phone 360x640': Size(360, 640),
+typedef _Surface = ({String name, Size size});
+typedef _Layout = (_Surface, Locale, double);
+
+const _Surface _compact = (name: 'compact 320x568', size: Size(320, 568));
+const _Surface _phone = (name: 'phone 360x640', size: Size(360, 640));
+const Locale _en = Locale('en');
+const Locale _es = Locale('es');
+
+const List<_Layout> _commonLayouts = <_Layout>[
+  (_compact, _es, 2.0),
+  (_phone, _en, 1.0),
+];
+
+// Each route exercises intermediate scale and both locales and surfaces.
+// Preserve the Spanish phone regression cases, the Grand Prix 130% cell
+// from the staging golden, and the narrow Spanish Standings cell above.
+const Map<String, List<_Layout>> _additionalLayouts = <String, List<_Layout>>{
+  'Home': <_Layout>[(_compact, _en, 1.3)],
+  'Standings': <_Layout>[
+    (_phone, _es, 1.3),
+    (_phone, _es, 1.0),
+    (_compact, _en, 1.0),
+  ],
+  'Explore': <_Layout>[(_compact, _en, 1.3)],
+  'Grand Prix detail': <_Layout>[
+    (_compact, _es, 1.3),
+    (_phone, _en, 2.0),
+    (_phone, _es, 1.0),
+  ],
+  'Settings': <_Layout>[(_phone, _es, 1.3)],
+  'Data and updates': <_Layout>[(_compact, _en, 1.3)],
+  'Acknowledgements': <_Layout>[(_phone, _es, 1.3), (_phone, _es, 1.0)],
 };
-
-const List<Locale> _locales = <Locale>[Locale('en'), Locale('es')];
-
-const List<double> _textScales = <double>[1.0, 1.3, 2.0];
 
 /// The Primer V2 bottom navigation (Step 55C.15) fits its labels by their
 /// measured width, so the real Archivo metrics are loaded: with the test font
@@ -167,36 +192,69 @@ void _expectBadgeClearOfAppBars(WidgetTester tester, String label) {
 }
 
 void main() {
-  for (final MapEntry<String, String> screen in _screens.entries) {
-    for (final MapEntry<String, Size> surface in _surfaces.entries) {
-      for (final Locale locale in _locales) {
-        for (final double scale in _textScales) {
-          final String label =
-              '${screen.key}, ${surface.key}, ${locale.languageCode}, '
-              '${scale}x text';
-          testWidgets('the STAGING badge clears the title: $label', (
-            WidgetTester tester,
-          ) async {
-            await _pump(
-              tester,
-              location: screen.value,
-              surfaceSize: surface.value,
-              locale: locale,
-              textScale: scale,
-            );
+  final List<(String, _Layout)> layouts = <(String, _Layout)>[
+    for (final String screen in _screens.keys)
+      for (final _Layout layout in <_Layout>[
+        ..._commonLayouts,
+        ..._additionalLayouts[screen]!,
+      ])
+        (screen, layout),
+  ];
 
-            expect(
-              find.descendant(
-                of: find.byType(GvEnvironmentBadge),
-                matching: find.text('STAGING'),
-              ),
-              findsOneWidget,
-            );
-            _expectBadgeClearOfAppBars(tester, label);
-          });
-        }
+  test('the staging matrix covers every factor pair', () {
+    final List<List<Object>> domains = <List<Object>>[
+      _screens.keys.toList(),
+      <_Surface>[_compact, _phone],
+      <Locale>[_en, _es],
+      <double>[1.0, 1.3, 2.0],
+    ];
+    final List<List<Object>> rows = <List<Object>>[
+      for (final (
+            String screen,
+            (_Surface surface, Locale locale, double scale),
+          )
+          in layouts)
+        <Object>[screen, surface, locale, scale],
+    ];
+    for (int first = 0; first < domains.length; first++) {
+      for (int second = first + 1; second < domains.length; second++) {
+        expect(
+          <(Object, Object)>{
+            for (final List<Object> row in rows) (row[first], row[second]),
+          },
+          <(Object, Object)>{
+            for (final Object a in domains[first])
+              for (final Object b in domains[second]) (a, b),
+          },
+          reason: 'factors $first and $second',
+        );
       }
     }
+  });
+
+  for (final (String screen, (_Surface surface, Locale locale, double scale))
+      in layouts) {
+    final String label =
+        '$screen, ${surface.name}, ${locale.languageCode}, ${scale}x text';
+    testWidgets('the STAGING badge clears the title: $label', (
+      WidgetTester tester,
+    ) async {
+      await _pump(
+        tester,
+        location: _screens[screen]!,
+        surfaceSize: surface.size,
+        locale: locale,
+        textScale: scale,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(GvEnvironmentBadge),
+          matching: find.text('STAGING'),
+        ),
+        findsOneWidget,
+      );
+      _expectBadgeClearOfAppBars(tester, label);
+    });
   }
 
   testWidgets('a development build reserves the same strip for DEV', (

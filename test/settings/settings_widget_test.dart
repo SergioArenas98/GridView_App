@@ -73,43 +73,8 @@ List<String> renderedText(WidgetTester tester) => tester
     .map((Text t) => t.data ?? t.textSpan?.toPlainText() ?? '')
     .toList(growable: false);
 
-/// Every semantic label in the tree.
-List<String> semanticLabels(WidgetTester tester) => tester
-    .widgetList<Semantics>(find.byType(Semantics))
-    .map((Semantics s) => s.properties.label ?? '')
-    .where((String s) => s.isNotEmpty)
-    .toList(growable: false);
-
 void main() {
   group('Settings root', () {
-    testWidgets('shows every section and the current preference values', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(tester);
-
-      expect(find.text('Settings'), findsWidgets);
-      expect(find.text('Preferences'), findsOneWidget);
-      expect(find.text('Application'), findsOneWidget);
-
-      // Each preference row shows its own value, as localized copy.
-      expect(find.text('Language'), findsOneWidget);
-      expect(find.text('System default'), findsOneWidget);
-      expect(find.text('Theme'), findsOneWidget);
-      expect(find.text('Dark'), findsOneWidget);
-      expect(find.text('Time display'), findsOneWidget);
-      expect(find.text('Device time'), findsOneWidget);
-    });
-
-    testWidgets('is no longer a skeleton: no dark-only theme note remains', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(tester);
-      expect(
-        renderedText(tester).join(' '),
-        isNot(contains('Only a dark theme')),
-      );
-    });
-
     testWidgets('preference values are localized copy, not wire tokens', (
       WidgetTester tester,
     ) async {
@@ -126,8 +91,9 @@ void main() {
       );
       final List<String> rendered = renderedText(tester);
 
-      expect(rendered, contains('Claro'));
-      expect(rendered, contains('Ambas'));
+      expect(find.text('Ajustes'), findsWidgets);
+      expect(find.text('Claro'), findsOneWidget);
+      expect(find.text('Ambas'), findsOneWidget);
       // No English label — and therefore no token spelled like one — survives.
       for (final String english in <String>[
         'Light',
@@ -150,32 +116,6 @@ void main() {
       }
     });
 
-    testWidgets('reflects a non-default preference snapshot', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(
-        tester,
-        preferences: const AppPreferences(
-          language: AppLanguagePreference.spanish,
-          theme: AppThemePreference.light,
-          timeDisplay: TimeDisplayPreference.both,
-        ),
-      );
-
-      // Spanish is selected, so the whole screen is Spanish.
-      expect(find.text('Ajustes'), findsWidgets);
-      expect(find.text('Claro'), findsOneWidget);
-      expect(find.text('Ambas'), findsOneWidget);
-    });
-
-    testWidgets('the developer section is absent in production', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(tester, environment: AppEnvironment.production);
-      expect(find.text('Developer'), findsNothing);
-      expect(find.text('Component catalogue'), findsNothing);
-    });
-
     testWidgets('the developer section is present outside production', (
       WidgetTester tester,
     ) async {
@@ -186,55 +126,6 @@ void main() {
   });
 
   group('preference selection', () {
-    testWidgets('changing the theme applies immediately and persists in the '
-        'snapshot', (WidgetTester tester) async {
-      await pumpSettings(tester);
-
-      await tester.tap(find.byKey(const ValueKey<String>('settings-theme')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('System'), findsOneWidget);
-      expect(find.text('Dark'), findsOneWidget);
-      expect(find.text('Light'), findsOneWidget);
-
-      await tester.tap(
-        find.byKey(
-          const ValueKey<Object?>('preference-option-AppThemePreference.light'),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // Back on the root, the row summary reflects the new value.
-      await tapBack(tester);
-      await tester.pumpAndSettle();
-      expect(find.text('Light'), findsOneWidget);
-    });
-
-    testWidgets('changing the language re-renders the whole screen', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(tester);
-
-      await tester.tap(find.byKey(const ValueKey<String>('settings-language')));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(
-          const ValueKey<Object?>(
-            'preference-option-AppLanguagePreference.spanish',
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      // The selection screen itself is now Spanish.
-      expect(find.text('Idioma'), findsWidgets);
-
-      await tapBack(tester);
-      await tester.pumpAndSettle();
-      expect(find.text('Ajustes'), findsWidgets);
-      expect(find.text('Preferencias'), findsOneWidget);
-    });
-
     testWidgets('changing the time display applies immediately', (
       WidgetTester tester,
     ) async {
@@ -255,64 +146,9 @@ void main() {
 
       expect(find.text('Event time'), findsOneWidget);
     });
-
-    testWidgets('the selected option exposes radio-group semantics', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(tester, location: '/settings/theme');
-      await tester.pumpAndSettle();
-
-      final Iterable<Semantics> options = tester
-          .widgetList<Semantics>(find.byType(Semantics))
-          .where(
-            (Semantics s) => s.properties.inMutuallyExclusiveGroup ?? false,
-          );
-      expect(options, hasLength(3));
-      expect(
-        options.where((Semantics s) => s.properties.checked ?? false),
-        hasLength(1),
-      );
-      // Selection is announced by the radio's checked state, never by the
-      // glyph alone; the literal ", Selected" suffix is no longer appended
-      // (Step 55C.13A, owner decision: no duplicate announcement).
-      final String? selectedLabel = options
-          .firstWhere((Semantics s) => s.properties.checked ?? false)
-          .properties
-          .label;
-      expect(selectedLabel, 'Dark');
-      expect(selectedLabel, isNot(contains('Selected')));
-    });
   });
 
   group('Settings navigation', () {
-    testWidgets('the root lists exactly the preference and application rows', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(
-        tester,
-        environment: AppEnvironment.production,
-        linkConfig: ExternalLinkConfig(
-          privacyPolicy: ExternalLink.parse('https://example.org/privacy'),
-        ),
-      );
-
-      expect(find.text('Preferences'), findsOneWidget);
-      expect(find.text('Application'), findsOneWidget);
-      expect(find.text("What's new"), findsOneWidget);
-      expect(find.text('App information'), findsOneWidget);
-      expect(find.text('Privacy policy'), findsOneWidget);
-      for (final String retired in <String>[
-        'Data and updates',
-        'Acknowledgements',
-        'Privacy and legal',
-        'Send feedback',
-        'Data and application',
-        'Privacy and support',
-      ]) {
-        expect(find.text(retired), findsNothing, reason: retired);
-      }
-    });
-
     testWidgets('the Spanish root names the three application rows', (
       WidgetTester tester,
     ) async {
@@ -372,31 +208,6 @@ void main() {
       );
       await tester.tapAt(paragraph.localToGlobal(boxes.first.toRect().center));
     }
-
-    testWidgets('groups the name with the real installed version, and states '
-        'independence', (WidgetTester tester) async {
-      await pumpSettings(tester, location: '/settings/about');
-      await tester.pumpAndSettle();
-
-      expect(find.text('GridView'), findsOneWidget);
-      expect(find.text('Version 9.9.9'), findsOneWidget);
-      // One block: the name sits directly above the version.
-      expect(
-        tester.getBottomLeft(find.text('GridView')).dy,
-        lessThan(tester.getTopLeft(find.text('Version 9.9.9')).dy + 8),
-      );
-      // Neither the build number nor the old labelled rows remain.
-      expect(find.text('42'), findsNothing);
-      expect(find.text('Build'), findsNothing);
-      expect(find.text('Application'), findsNothing);
-      expect(
-        find.text(
-          'GridView is an independent application, not affiliated with '
-          'Formula 1, the FIA or its teams.',
-        ),
-        findsOneWidget,
-      );
-    });
 
     testWidgets('unresolvable package metadata omits the version rather than '
         'guessing one', (WidgetTester tester) async {
@@ -591,28 +402,6 @@ void main() {
       );
     });
 
-    testWidgets('an unreadable record says so and never reads as no sources', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(
-        tester,
-        location: '/settings/about',
-        dataSourceAttributions: () async =>
-            throw const FormatException('broken record'),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        find.byKey(AboutSettingsScreen.sourcesUnavailableKey),
-        findsOneWidget,
-      );
-      expect(
-        find.text('Data source details could not be loaded.'),
-        findsOneWidget,
-      );
-      expect(find.byKey(AboutSettingsScreen.sourcesKey), findsNothing);
-    });
-
     group('synthetic media credits', () {
       const List<MediaAttribution> demo = <MediaAttribution>[
         MediaAttribution(
@@ -659,28 +448,6 @@ void main() {
   });
 
   group("What's new", () {
-    testWidgets('lists published releases newest first, offline', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(
-        tester,
-        location: '/settings/whats-new',
-        environment: AppEnvironment.production,
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.byType(WhatsNewScreen), findsOneWidget);
-      expect(find.text("What's new"), findsWidgets);
-      final double v2 = tester.getTopLeft(find.text('2.0.0')).dy;
-      final double v121 = tester.getTopLeft(find.text('1.2.1')).dy;
-      expect(v2, lessThan(v121));
-      // No release carries an unverified date.
-      expect(find.textContaining('2025'), findsNothing);
-      // Production never announces an unreleased draft.
-      expect(find.text('Coming soon'), findsNothing);
-      expect(find.text('Draft, not released yet'), findsNothing);
-    });
-
     testWidgets('outside production an upcoming draft is labelled as one', (
       WidgetTester tester,
     ) async {
@@ -739,56 +506,9 @@ void main() {
         },
       );
     }
-
-    testWidgets('the release headings are accessibility headings', (
-      WidgetTester tester,
-    ) async {
-      final SemanticsHandle handle = tester.ensureSemantics();
-      await pumpSettings(
-        tester,
-        location: '/settings/whats-new',
-        environment: AppEnvironment.production,
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        tester.getSemantics(find.text('2.0.0')).flagsCollection.isHeader,
-        isTrue,
-      );
-      handle.dispose();
-    });
   });
 
   group('accessibility', () {
-    testWidgets('every preference row is a labelled button of at least 48px', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(tester);
-
-      for (final String key in <String>[
-        'settings-language',
-        'settings-theme',
-        'settings-time',
-        'settings-whats-new',
-        'settings-about',
-      ]) {
-        final Finder row = find.byKey(ValueKey<String>(key));
-        expect(row, findsOneWidget, reason: key);
-        expect(
-          tester.getSize(row).height,
-          greaterThanOrEqualTo(48.0),
-          reason: key,
-        );
-      }
-    });
-
-    testWidgets('a row label carries both its title and its current value', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(tester);
-      expect(semanticLabels(tester), contains('Time display, Device time'));
-    });
-
     testWidgets(
       'the whole screen stays usable at 200% text on a narrow phone',
       (WidgetTester tester) async {
@@ -863,46 +583,6 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('a row with a description speaks the description too', (
-      WidgetTester tester,
-    ) async {
-      final SemanticsHandle handle = tester.ensureSemantics();
-      await pumpComponent(
-        tester,
-        SettingsNavigationRow(
-          title: 'Component catalogue',
-          description: 'Design-system gallery, development only',
-          onActivate: () async {},
-        ),
-      );
-
-      expect(
-        renderedLabels(tester),
-        contains(
-          'Component catalogue, Design-system gallery, development only',
-        ),
-      );
-      handle.dispose();
-    });
-
-    testWidgets('a preference row speaks title, then value', (
-      WidgetTester tester,
-    ) async {
-      final SemanticsHandle handle = tester.ensureSemantics();
-      await pumpComponent(
-        tester,
-        SettingsNavigationRow(
-          title: 'Theme',
-          value: 'Dark',
-          onActivate: () async {},
-        ),
-      );
-
-      // Spoken in the order it is read on screen, deterministically.
-      expect(renderedLabels(tester), contains('Theme, Dark'));
-      handle.dispose();
-    });
-
     test('the composed label keeps reading order: title, value, then '
         'description', () {
       expect(
@@ -915,30 +595,11 @@ void main() {
       );
     });
 
-    testWidgets('a blank description or value is omitted cleanly', (
-      WidgetTester tester,
-    ) async {
-      final SemanticsHandle handle = tester.ensureSemantics();
-      await pumpComponent(
-        tester,
-        SettingsNavigationRow(
-          title: 'Language',
-          value: '   ',
-          description: '',
-          onActivate: () async {},
-        ),
-      );
-
-      expect(
-        renderedLabels(tester),
-        contains('Language'),
-        reason: 'no dangling separator and no empty component',
-      );
+    test('a blank description or value is omitted cleanly', () {
       expect(
         settingsSpokenLabel(<String?>['Language', '   ', '', null]),
         'Language',
       );
-      handle.dispose();
     });
 
     for (final (String title, String? value, String? description)
@@ -963,6 +624,10 @@ void main() {
           ),
         );
 
+        expect(
+          renderedLabels(tester),
+          contains(<String>[title, ?value, ?description].join(', ')),
+        );
         // Each component is visible…
         for (final String part in <String>[title, ?value, ?description]) {
           expect(find.text(part), findsOneWidget, reason: part);

@@ -5,6 +5,7 @@ import 'package:gridview/core/preferences/preference_values.dart';
 import 'package:gridview/core/widgets/widgets.dart';
 
 import '../support/a11y_harness.dart';
+import '../support/responsive_cases.dart';
 import '../support/router_harness.dart';
 
 /// One cell of the matrix.
@@ -33,7 +34,7 @@ typedef Screen = (String location, Readable readable, bool hasBottomNav);
 /// {320, 390} x {EN, ES} x {dark, light} runs for the four highest-risk
 /// screens — Home (the densest), Standings (the widest rows), Settings (the
 /// most text) and the driver detail (the one with a media slot). Every other
-/// family runs a documented pairwise set of two cells in which each width, each
+/// family runs two representative cells in which each width, each
 /// locale and each theme appears at least once. Running the product everywhere
 /// would add minutes to every CI run to re-prove the same layout rules.
 void main() {
@@ -56,9 +57,9 @@ void main() {
           cell(width, locale, theme),
   ];
 
-  /// The documented pairwise set: two cells that between them cover both
+  /// Two representative cells that between them cover both
   /// widths, both locales and both themes.
-  final List<Cell> pairwise = <Cell>[
+  final List<Cell> representative = <Cell>[
     cell(320, const Locale('en'), AppThemePreference.dark),
     cell(390, const Locale('es'), AppThemePreference.light),
   ];
@@ -204,110 +205,142 @@ void main() {
     },
   );
 
-  runMatrix('pairwise 2.0 matrix on the remaining families', pairwise, <
-    String,
-    Screen
-  >{
-    // The relevant round: the screen opens positioned on it. (With the taller
-    // Primer V2 rows of Step 55C.2, round 11 sits beyond the cache extent
-    // above that position at 320dp / 200%, by scrolling, not by clipping.)
-    'Calendar': (
-      '/calendar',
-      (en: <String>['Belgian Grand Prix'], es: <String>['Belgian Grand Prix']),
-      true,
-    ),
-    'Grand Prix': (
-      '/calendar/2026/13',
-      (en: <String>['Belgian Grand Prix'], es: <String>['Belgian Grand Prix']),
-      false,
-    ),
-    'Standings constructors': (
-      '/standings/constructors/2026',
-      (en: <String>['McLaren'], es: <String>['McLaren']),
-      true,
-    ),
-    'Explore drivers': (
-      '/explore/drivers',
-      (en: <String>['Max Verstappen'], es: <String>['Max Verstappen']),
-      true,
-    ),
-    'Explore teams': (
-      '/explore/teams',
-      (
-        en: <String>['BWT Alpine Formula One Team'],
-        es: <String>['BWT Alpine Formula One Team'],
+  runMatrix(
+    'representative 2.0 matrix on the remaining families',
+    representative,
+    <String, Screen>{
+      // The relevant round: the screen opens positioned on it. (With the taller
+      // Primer V2 rows of Step 55C.2, round 11 sits beyond the cache extent
+      // above that position at 320dp / 200%, by scrolling, not by clipping.)
+      'Calendar': (
+        '/calendar',
+        (
+          en: <String>['Belgian Grand Prix'],
+          es: <String>['Belgian Grand Prix'],
+        ),
+        true,
       ),
-      true,
-    ),
-    'Explore circuits': (
-      '/explore/circuits',
-      (
-        en: <String>['Autodromo Nazionale Monza'],
-        es: <String>['Autodromo Nazionale Monza'],
+      'Grand Prix': (
+        '/calendar/2026/13',
+        (
+          en: <String>['Belgian Grand Prix'],
+          es: <String>['Belgian Grand Prix'],
+        ),
+        false,
       ),
-      true,
-    ),
-    'Team detail': (
-      '/constructors/alpine',
-      (
-        en: <String>['BWT Alpine Formula One Team'],
-        es: <String>['BWT Alpine Formula One Team'],
+      'Standings constructors': (
+        '/standings/constructors/2026',
+        (en: <String>['McLaren'], es: <String>['McLaren']),
+        true,
       ),
-      false,
-    ),
-    'Circuit detail': (
-      '/circuits/spa-francorchamps',
-      (
-        en: <String>['Circuit de Spa-Francorchamps'],
-        es: <String>['Circuit de Spa-Francorchamps'],
+      'Explore drivers': (
+        '/explore/drivers',
+        (en: <String>['Max Verstappen'], es: <String>['Max Verstappen']),
+        true,
       ),
-      false,
-    ),
-    'Settings language': (
-      '/settings/language',
-      (
-        en: <String>['Language', 'English', 'Español'],
-        es: <String>['Idioma', 'English', 'Español'],
+      'Explore teams': (
+        '/explore/teams',
+        (
+          en: <String>['BWT Alpine Formula One Team'],
+          es: <String>['BWT Alpine Formula One Team'],
+        ),
+        true,
       ),
-      false,
-    ),
-    'Settings theme': (
-      '/settings/theme',
-      (
-        en: <String>['Theme', 'Dark', 'Light'],
-        es: <String>['Tema', 'Oscuro', 'Claro'],
+      'Explore circuits': (
+        '/explore/circuits',
+        (
+          en: <String>['Autodromo Nazionale Monza'],
+          es: <String>['Autodromo Nazionale Monza'],
+        ),
+        true,
       ),
-      false,
-    ),
-    'Settings time': (
-      '/settings/time',
-      (
-        en: <String>['Time display', 'Device time'],
-        es: <String>['Horario mostrado', 'Hora del dispositivo'],
+      'Team detail': (
+        '/constructors/alpine',
+        (
+          en: <String>['BWT Alpine Formula One Team'],
+          es: <String>['BWT Alpine Formula One Team'],
+        ),
+        false,
       ),
-      false,
-    ),
-    'Settings whats new': (
-      '/settings/whats-new',
-      (en: <String>["What's new", '2.0.0'], es: <String>['Novedades', '2.0.0']),
-      false,
-    ),
-    'Settings about': (
-      '/settings/about',
-      (en: <String>['GridView'], es: <String>['GridView']),
-      false,
-    ),
-  });
+      'Circuit detail': (
+        '/circuits/spa-francorchamps',
+        (
+          en: <String>['Circuit de Spa-Francorchamps'],
+          es: <String>['Circuit de Spa-Francorchamps'],
+        ),
+        false,
+      ),
+      'Settings language': (
+        '/settings/language',
+        (
+          en: <String>['Language', 'English', 'Español'],
+          es: <String>['Idioma', 'English', 'Español'],
+        ),
+        false,
+      ),
+      'Settings theme': (
+        '/settings/theme',
+        (
+          en: <String>['Theme', 'Dark', 'Light'],
+          es: <String>['Tema', 'Oscuro', 'Claro'],
+        ),
+        false,
+      ),
+      'Settings time': (
+        '/settings/time',
+        (
+          en: <String>['Time display', 'Device time'],
+          es: <String>['Horario mostrado', 'Hora del dispositivo'],
+        ),
+        false,
+      ),
+      'Settings whats new': (
+        '/settings/whats-new',
+        (
+          en: <String>["What's new", '2.0.0'],
+          es: <String>['Novedades', '2.0.0'],
+        ),
+        false,
+      ),
+      'Settings about': (
+        '/settings/about',
+        (en: <String>['GridView'], es: <String>['GridView']),
+        false,
+      ),
+    },
+  );
 
   group('the matrices are what they claim to be', () {
     test('the full matrix is the complete product', () {
       expect(full, hasLength(widths.length * locales.length * themes.length));
     });
 
-    test('the pairwise set covers every width, locale and theme', () {
-      expect(pairwise.map((Cell c) => c.width).toSet(), widths.toSet());
-      expect(pairwise.map((Cell c) => c.locale).toSet(), locales.toSet());
-      expect(pairwise.map((Cell c) => c.theme).toSet(), themes.toSet());
+    test('the representative set includes every width, locale and theme', () {
+      expect(representative.map((Cell c) => c.width).toSet(), widths.toSet());
+      expect(representative.map((Cell c) => c.locale).toSet(), locales.toSet());
+      expect(representative.map((Cell c) => c.theme).toSet(), themes.toSet());
+    });
+
+    test('responsive cases cover every pair and all compact combinations', () {
+      const List<(Size, double)> layouts = <(Size, double)>[
+        (Size(390, 844), 1),
+        (Size(320, 693), 2),
+      ];
+      for (final (Size size, double scale) in layouts) {
+        final Iterable<(Locale, Size, double, AppThemePreference)> cells =
+            responsiveCases.where((c) => (c.$2, c.$3) == (size, scale));
+        expect(cells.map((c) => c.$1).toSet(), locales.toSet());
+        expect(cells.map((c) => c.$4).toSet(), themes.toSet());
+      }
+      for (final Locale locale in locales) {
+        expect(
+          responsiveCases
+              .where((c) => c.$1 == locale && (c.$2, c.$3) == layouts.last)
+              .map((c) => c.$4)
+              .toSet(),
+          themes.toSet(),
+        );
+      }
     });
   });
 }

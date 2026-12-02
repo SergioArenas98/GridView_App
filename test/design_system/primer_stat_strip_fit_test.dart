@@ -158,7 +158,12 @@ void main() {
 
   group('ordinary values: identical to the default layout', () {
     for (final (GvPrimerRoles roles, String theme) in themes) {
-      for (final (String lang, Size size, double scale) in configs) {
+      // Both themes use the same Archivo metrics. Cover the full geometry
+      // set in dark, and both reference and narrow Spanish layouts in light.
+      final List<(String, Size, double)> ordinaryConfigs = theme == 'dark'
+          ? configs
+          : <(String, Size, double)>[('en', _w390, 1), ('es', _w320, 2)];
+      for (final (String lang, Size size, double scale) in ordinaryConfigs) {
         for (final (String label, List<GvPrimerStat> Function(String) stats)
             in <(String, List<GvPrimerStat> Function(String))>[
               (

@@ -418,6 +418,8 @@ describe.each(sequencerTransports)(
     });
 
     describe('the hold-gated rollback (OD-3)', () => {
+      // The repeated publication and D14 flows use the authenticated Worker route
+      // over both transports in admin/coordinated-rollback.test.ts.
       function rollbackDependencies(harness: ObservationHarness) {
         const rollback = vi.fn((season: number, target?: string) =>
           harness.context.service.rollback(season, target),
@@ -431,98 +433,6 @@ describe.each(sequencerTransports)(
           },
         };
       }
-
-      it('refuses a season that is not held, before the rollback is reached', async () => {
-        const { harness, release } = await prePublished();
-        const { rollback, dependencies } = rollbackDependencies(harness);
-
-        const outcome = await rollbackUnderHold(
-          { season: SEASON },
-          dependencies,
-        );
-
-        expect(outcome).toEqual({
-          status: 'not-held',
-          rollbackCalls: 0,
-          leaseRelease: 'released',
-        });
-        expect(rollback).not.toHaveBeenCalled();
-        expect(harness.activeVersion()).toBe(release);
-      });
-
-      it('rolls back a held season, and drift never republishes it until the release', async () => {
-        const { harness, release } = await held(
-          later(FIRST_PUBLICATION, MINUTE),
-        );
-        const { rollback, dependencies } = rollbackDependencies(harness);
-
-        const outcome = await rollbackUnderHold(
-          { season: SEASON },
-          dependencies,
-        );
-
-        expect(outcome).toMatchObject({
-          status: 'attempted',
-          rollbackCalls: 1,
-          leaseRelease: 'released',
-          result: { status: 'applied' },
-        });
-        expect(rollback).toHaveBeenCalledTimes(1);
-        const rolledBack = harness.activeVersion();
-        expect(rolledBack).not.toBe(release);
-
-        for (const hours of [2, 3, 4]) {
-          const tick = await harness.run(later(PRE_SEASON, hours * HOUR));
-          expect(tick.outcome).toMatchObject({ status: 'nothing-due' });
-          expect(tick.requests).toEqual([]);
-        }
-        expect(harness.activeVersion()).toBe(rolledBack);
-        expect((await harness.season()).operatorHold).not.toBeNull();
-
-        // Releasing is consent to resume: the rolled-back content returns.
-        await operate(
-          harness,
-          later(PRE_SEASON, 5 * HOUR),
-          'release-hold',
-          OP[1],
-        );
-        const resumed = await harness.run(later(PRE_SEASON, 6 * HOUR));
-        expect(resumed.outcome).toMatchObject({
-          publication: { outcome: 'published' },
-        });
-        expect(harness.activeVersion()).not.toBe(rolledBack);
-      });
-
-      it('still enforces D14: a rollback that drops a classified round is refused, and the hold stays', async () => {
-        const { harness } = await prePublished();
-        harness.server.results.set(1, 'A');
-        // Sighted once, so the next check accepts it (AU-D5).
-        await harness.run(tickAfter(1, 4));
-        await harness.run(tickAfter(1, 5));
-        const classified = harness.activeVersion();
-        expect(harness.releases()).toHaveLength(2);
-        await operate(harness, tickAfter(1, 6), 'hold', OP[0]);
-        const { rollback, dependencies } = rollbackDependencies(harness);
-
-        const outcome = await rollbackUnderHold(
-          { season: SEASON },
-          dependencies,
-        );
-
-        expect(outcome).toMatchObject({
-          status: 'attempted',
-          rollbackCalls: 1,
-          result: {
-            status: 'rejected',
-            reason: 'guard-round-coverage-regression',
-          },
-        });
-        expect(rollback).toHaveBeenCalledTimes(1);
-        expect(harness.activeVersion()).toBe(classified);
-        expect((await harness.season()).operatorHold).toMatchObject({
-          operationId: OP[0],
-        });
-      });
 
       it('waits for a run in progress, reaching nothing', async () => {
         const { harness } = await held(later(FIRST_PUBLICATION, MINUTE));

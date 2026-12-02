@@ -133,6 +133,33 @@ describe('bounded shadow background delivery', () => {
     await drained;
     expect(write).toHaveBeenCalledTimes(1);
   }, 4000);
+  it('does not start a write when the drain budget expires before dispatch', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    const logStart = logger.events.length;
+    const store = client();
+    const s = session(store);
+    const body = driversEnvelope([{ driverId: 'synthetic_unknown' }]);
+    s.capture(driverInput(body), body, providerMappingRegistry());
+
+    const start = Date.now();
+    const drained = s.drain();
+    // Let pending extraction complete with the wall clock already at the
+    // deadline. The pending-extraction timeout timer does not fire.
+    vi.setSystemTime(start + 2000);
+    await drained;
+
+    expect(store.observe).not.toHaveBeenCalled();
+    expect(logger.events.slice(logStart)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ identityDiscoveryReason: 'timeout' }),
+        expect.objectContaining({
+          operation: 'identity.discovery.observed',
+          identityCollected: 1,
+          identityPersisted: 0,
+        }),
+      ]),
+    );
+  });
   it('allows loss before final handoff, and contains a rejected background sink', async () => {
     const write = vi.fn(async () => ({
         persisted: 1,

@@ -228,22 +228,6 @@ void main() {
       expect(find.byType(ExploreSkeleton), findsOneWidget);
     });
 
-    testWidgets('a bootstrap-only collection shows no fabricated timestamp', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/explore',
-        surfaceSize: _tallSurface,
-        syncMetadata: _bootstrapOnly,
-      );
-      // Real content, from an accepted same-season bootstrap.
-      expect(find.text('Max Verstappen'), findsOneWidget);
-      // ...but nothing that claims when this collection was last updated.
-      expect(find.textContaining('Last successful check'), findsNothing);
-      expect(find.text('Showing saved data'), findsNothing);
-    });
-
     testWidgets('a bootstrap-only empty collection renders as empty', (
       WidgetTester tester,
     ) async {
@@ -440,32 +424,6 @@ void main() {
       expect(find.textContaining('max-verstappen'), findsNothing);
       expect(find.textContaining('Max-verstappen'), findsNothing);
       expect(find.textContaining('red-bull'), findsNothing);
-    });
-
-    testWidgets('a driver with no authoritative team shows no team text', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/explore',
-        surfaceSize: _tallSurface,
-      );
-      // The fixture's unaffiliated entrant is present by name...
-      expect(find.text('Unaffiliated Entrant'), findsOneWidget);
-      // ...and its unresolved constructor id never becomes a team name.
-      expect(find.textContaining('not-synced-team'), findsNothing);
-      expect(find.textContaining('Not Synced Team'), findsNothing);
-    });
-
-    testWidgets('an unranked entrant shows no false zero position', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/explore',
-        surfaceSize: _tallSurface,
-      );
-      expect(find.text('Reserve Entrant'), findsOneWidget);
     });
 
     testWidgets('the category selector exposes selected semantics', (

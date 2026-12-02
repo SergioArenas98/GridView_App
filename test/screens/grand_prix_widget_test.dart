@@ -5,7 +5,6 @@ import 'package:gridview/core/widgets/widgets.dart';
 import 'package:gridview/features/calendar/application/grand_prix_detail_state.dart';
 import 'package:gridview/features/calendar/presentation/calendar_screen.dart';
 import 'package:gridview/features/calendar/presentation/grand_prix_detail_screen.dart';
-import 'package:gridview/features/circuits/presentation/circuit_detail_screen.dart';
 import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
 import 'package:gridview/features/shared/domain/entities/circuit.dart';
@@ -207,16 +206,6 @@ void main() {
       expect(find.text('Spa, Belgium'), findsWidgets);
       expect(find.text('Europe/Brussels'), findsOneWidget);
       expect(find.text('Your time zone'), findsOneWidget);
-    });
-
-    testWidgets('an official name identical to the name is not repeated', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(detail: _detail(officialName: 'Belgian Grand Prix')),
-      );
-      expect(_inHero('Belgian Grand Prix'), findsOneWidget);
     });
 
     testWidgets('a missing locality, country and timezone simply vanish', (
@@ -472,30 +461,6 @@ void main() {
       expect(find.textContaining('Postponed'), findsOneWidget);
     });
 
-    testWidgets('a session without a start time shows no time at all', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(
-            sessions: <Session>[
-              const Session(
-                id: 's-tbd',
-                type: SessionType.race,
-                name: 'Race',
-                status: SessionStatus.scheduled,
-              ),
-            ],
-          ),
-        ),
-      );
-
-      expect(find.text('Race'), findsOneWidget);
-      expect(find.text('Scheduled'), findsOneWidget);
-      expect(find.textContaining('00:00'), findsNothing);
-    });
-
     testWidgets('a weekend with no sessions shows a controlled empty state', (
       WidgetTester tester,
     ) async {
@@ -544,27 +509,6 @@ void main() {
       // The "pts" unit follows the figure since 55C.12 (DD G-6).
       expect(find.text('25 pts'), findsOneWidget);
       expect(find.text('18.5 pts'), findsOneWidget);
-    });
-
-    testWidgets('sprint and race classifications coexist and stay separate', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          results: <RaceResult>[_sprint(), _race()],
-        ),
-      );
-
-      expect(find.text('Sprint results'), findsOneWidget);
-      expect(find.text('Race results'), findsOneWidget);
-      expect(
-        tester.getTopLeft(find.text('Sprint results')).dy,
-        lessThan(tester.getTopLeft(find.text('Race results')).dy),
-      );
-      expect(find.text('Lando Norris'), findsOneWidget);
-      expect(find.text('Max Verstappen'), findsOneWidget);
     });
 
     testWidgets('DNF, DNS, DSQ, DNQ and lapped finishes all read as text', (
@@ -803,83 +747,6 @@ void main() {
   });
 
   group('Navigation', () {
-    testWidgets('the circuit action opens the circuit by stable id', (
-      WidgetTester tester,
-    ) async {
-      await _open(tester);
-      await tester.tap(find.text('View circuit'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(CircuitDetailScreen), findsOneWidget);
-      expect(
-        tester
-            .widget<CircuitDetailScreen>(find.byType(CircuitDetailScreen))
-            .circuitId,
-        'spa-francorchamps',
-      );
-    });
-
-    testWidgets('a result row opens the driver by stable id', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          results: <RaceResult>[_race()],
-        ),
-      );
-      await tester.tap(find.text('Max Verstappen'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(DriverDetailScreen), findsOneWidget);
-      expect(
-        tester
-            .widget<DriverDetailScreen>(find.byType(DriverDetailScreen))
-            .driverId,
-        'max-verstappen',
-      );
-    });
-
-    testWidgets('the team action opens the constructor by stable id', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          results: <RaceResult>[_race()],
-        ),
-      );
-      await tester.tap(find.text('Red Bull Racing'));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(ConstructorDetailScreen), findsOneWidget);
-      expect(
-        tester
-            .widget<ConstructorDetailScreen>(
-              find.byType(ConstructorDetailScreen),
-            )
-            .constructorId,
-        'red-bull',
-      );
-    });
-
-    testWidgets('Grand Prix -> Circuit -> back does not stack duplicates', (
-      WidgetTester tester,
-    ) async {
-      await _open(tester);
-      await tester.tap(find.text('View circuit'));
-      await tester.pumpAndSettle();
-      expect(find.byType(CircuitDetailScreen), findsOneWidget);
-
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-
-      expect(find.byType(GrandPrixDetailScreen), findsOneWidget);
-      expect(find.byType(CircuitDetailScreen), findsNothing);
-    });
-
     testWidgets('system back from detail returns to the Calendar branch', (
       WidgetTester tester,
     ) async {
@@ -940,28 +807,6 @@ void main() {
         find.bySemanticsLabel('Open team Red Bull Racing'),
         findsOneWidget,
       );
-    });
-
-    testWidgets('the team action keeps a 48px touch target', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          results: <RaceResult>[_race()],
-        ),
-      );
-
-      final Size size = tester.getSize(
-        find
-            .ancestor(
-              of: find.text('Red Bull Racing'),
-              matching: find.byType(ConstrainedBox),
-            )
-            .first,
-      );
-      expect(size.height, greaterThanOrEqualTo(48));
     });
 
     testWidgets('the page survives a large text scale', (

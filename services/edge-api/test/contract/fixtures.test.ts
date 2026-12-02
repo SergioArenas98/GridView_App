@@ -34,6 +34,13 @@ for (const [path, mod] of Object.entries(modules)) {
 
 const PROVIDER_ID = /mock-(drv|con|cir)-\d+|"providerIds?"/;
 
+function checkedFixture(file: string): unknown {
+  const body = fixtures.get(file);
+  expect(body, `${file} was not loaded`).toBeDefined();
+  expect.soft(PROVIDER_ID.test(JSON.stringify(body))).toBe(false);
+  return body;
+}
+
 describe('fixture manifest coverage', () => {
   it('the manifest lists exactly the fixtures on disk', () => {
     const listed = new Set(entries.map((e) => e.file));
@@ -44,25 +51,19 @@ describe('fixture manifest coverage', () => {
       );
     }
     expect(entries.length).toBe(onDisk.length);
+    for (const { file, type } of entries) {
+      expect(['envelope', 'error', 'entity'], file).toContain(type);
+    }
   });
 });
 
 describe('every fixture', () => {
-  it.each(entries.map((e) => e.file))(
-    '%s loads and contains no provider ID',
-    (file) => {
-      const body = fixtures.get(file);
-      expect(body, `${file} was not loaded`).toBeDefined();
-      expect(PROVIDER_ID.test(JSON.stringify(body))).toBe(false);
-    },
-  );
-
   it.each(entries.filter((e) => e.type === 'envelope'))(
     '$file has a valid $meta success envelope',
     (entry) => {
       expect(
         validateSuccessEnvelope(
-          fixtures.get(entry.file),
+          checkedFixture(entry.file),
           entry.meta as MetaKind,
         ),
       ).toEqual([]);
@@ -72,14 +73,14 @@ describe('every fixture', () => {
   it.each(entries.filter((e) => e.type === 'error'))(
     '$file has a valid error envelope',
     (entry) => {
-      expect(validateErrorEnvelope(fixtures.get(entry.file))).toEqual([]);
+      expect(validateErrorEnvelope(checkedFixture(entry.file))).toEqual([]);
     },
   );
 
   it.each(entries.filter((e) => e.type === 'entity'))(
     '$file entities carry valid GridView IDs',
     (entry) => {
-      const body = fixtures.get(entry.file) as Array<{ id: string }>;
+      const body = checkedFixture(entry.file) as Array<{ id: string }>;
       expect(Array.isArray(body)).toBe(true);
       for (const item of body) {
         expect(

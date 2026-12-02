@@ -370,6 +370,10 @@ void main() {
       ]) {
         await _open(tester, detail: _detail(officialName: official));
         expect(_key('gp-band-official'), findsNothing);
+        expect(
+          find.descendant(of: _band, matching: find.text('Belgian Grand Prix')),
+          findsOneWidget,
+        );
       }
     });
 
@@ -512,8 +516,9 @@ void main() {
       WidgetTester tester,
     ) async {
       await _open(tester);
-      await tester.tap(_circuit);
+      await tester.tap(find.text('View circuit'));
       await tester.pumpAndSettle();
+      expect(find.byType(CircuitDetailScreen), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.byType(GrandPrixDetailScreen), findsOneWidget);
@@ -744,6 +749,8 @@ void main() {
       );
       expect(_key('session-time'), findsNothing);
       expect(_key('session-time-none'), findsOneWidget);
+      expect(find.text('Race'), findsOneWidget);
+      expect(find.text('Scheduled'), findsOneWidget);
       expect(find.textContaining('00:00'), findsNothing);
       // No day header without a time.
       expect(find.textContaining('Jul'), findsWidgets); // the fact rail only
@@ -899,7 +906,20 @@ void main() {
         tester,
         detail: _completed(),
         results: <RaceResult>[
-          _race(type: SessionType.sprint),
+          _race(
+            type: SessionType.sprint,
+            entries: const <RaceResultEntry>[
+              RaceResultEntry(
+                driverId: 'lando-norris',
+                constructorId: 'mclaren',
+                driverName: 'Lando Norris',
+                constructorName: 'McLaren',
+                position: 1,
+                points: 8,
+                status: FinishStatus.finished,
+              ),
+            ],
+          ),
           _race(),
         ],
       );
@@ -909,6 +929,8 @@ void main() {
         tester.getTopLeft(find.text('Sprint results')).dy,
         lessThan(tester.getTopLeft(find.text('Race results')).dy),
       );
+      expect(find.text('Lando Norris'), findsOneWidget);
+      expect(find.text('Max Verstappen'), findsOneWidget);
       // Only the race's P1 is the winner.
       expect(find.text('Winner'), findsOneWidget);
     });
@@ -1769,7 +1791,7 @@ void main() {
       expect(router.canPop(), isTrue);
 
       await _open(tester, detail: _completed(), results: <RaceResult>[_race()]);
-      await tester.tap(_teamLink('max-verstappen'));
+      await tester.tap(find.text('Red Bull Racing'));
       await tester.pumpAndSettle();
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
       expect(find.byType(DriverDetailScreen), findsNothing);

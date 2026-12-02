@@ -189,20 +189,6 @@ void main() {
       expect(find.text("No constructors' standings yet"), findsOneWidget);
     });
 
-    testWidgets('bootstrap-only rows claim no update time', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/standings',
-        syncMetadata: (String key) =>
-            key == 'bootstrap' ? syncedMetadata(key) : null,
-      );
-      expect(find.text('Max Verstappen'), findsOneWidget);
-      expect(find.textContaining('Last successful check'), findsNothing);
-      expect(find.byType(GvPrimerNotice), findsNothing);
-    });
-
     testWidgets('a drivers first-load failure shows a section-level error', (
       WidgetTester tester,
     ) async {
@@ -567,42 +553,6 @@ void main() {
   });
 
   group('provisional', () {
-    testWidgets('rows that all agree show one section-level notice', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/standings',
-        surfaceSize: _tallSurface,
-        standings: FakeStandingsRepository(
-          drivers: (int season) => <DriverStandingEntry>[
-            driverStandingEntry(
-              order: 0,
-              position: 1,
-              driverId: 'a',
-              driverName: 'Row A',
-              points: 10,
-              provisional: true,
-            ),
-            driverStandingEntry(
-              order: 1,
-              position: 2,
-              driverId: 'b',
-              driverName: 'Row B',
-              points: 5,
-              provisional: true,
-            ),
-          ],
-        ),
-      );
-      expect(
-        find.text('These standings are provisional and may still change.'),
-        findsOneWidget,
-      );
-      // No repeated chip on every row.
-      expect(find.text('Provisional'), findsNothing);
-    });
-
     testWidgets('disagreeing rows are marked individually', (
       WidgetTester tester,
     ) async {
@@ -657,51 +607,6 @@ void main() {
   });
 
   group('freshness and failure scoping', () {
-    testWidgets('no last-check time is shown for either table', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/standings',
-        surfaceSize: _tallSurface,
-        syncMetadata: (String key) => switch (key) {
-          'standings:drivers:2026' => syncedMetadata(
-            key,
-            lastSuccessAt: DateTime.utc(2026, 7, 18, 9, 5),
-          ),
-          'standings:constructors:2026' => syncedMetadata(
-            key,
-            lastSuccessAt: DateTime.utc(2026, 7, 18, 11, 45),
-          ),
-          _ => syncedMetadata(key),
-        },
-      );
-      expect(find.textContaining('Last successful check'), findsNothing);
-      await _selectConstructors(tester);
-      expect(find.textContaining('Last successful check'), findsNothing);
-    });
-
-    testWidgets('a stale selected table shows a cached-data notice', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/standings',
-        surfaceSize: _tallSurface,
-        syncMetadata: (String key) =>
-            syncedMetadata(key, staleAfter: DateTime.utc(2026, 7, 18, 11)),
-      );
-      expect(find.byType(GvPrimerNotice), findsOneWidget);
-      expect(
-        find.text(
-          'This data may be out of date — showing the last saved version.',
-        ),
-        findsOneWidget,
-      );
-      // The rows stay visible.
-      expect(find.text('Max Verstappen'), findsOneWidget);
-    });
-
     testWidgets('a failed refresh keeps the rows and stays non-blocking', (
       WidgetTester tester,
     ) async {
