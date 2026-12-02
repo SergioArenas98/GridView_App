@@ -1,0 +1,48 @@
+name: Phase 4 Linux diagnostics
+on:
+  push:
+    branches: [ci/testing-consolidation-coverage]
+
+permissions:
+  contents: read
+
+jobs:
+  flutter:
+    name: Flutter ${{ matrix.measurement }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        measurement: [ordinary, coverage]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: fvm
+        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ steps.fvm.outputs.version }}
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        run: |
+          flutter --version
+          flutter pub get
+          mkdir -p "$RUNNER_TEMP/reports"
+      - name: Ordinary Flutter corpus
+        if: matrix.measurement == 'ordinary'
+        run: flutter test --no-pub --reporter=json > "$RUNNER_TEMP/reports/flutter.jsonl"
+      - name: Flutter line and branch coverage
+        if: matrix.measurement == 'coverage'
+        run: |
+          flutter test --no-pub --coverage --branch-coverage --reporter=json \
+            --coverage-path="$RUNNER_TEMP/reports/flutter-lcov.info" \
+            > "$RUNNER_TEMP/reports/flutter-coverage.jsonl"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flutter-${{ matrix.measurement }}
+          path: ${{ runner.temp }}/reports/
+          if-no-files-found: error
+          retention-days: 30
