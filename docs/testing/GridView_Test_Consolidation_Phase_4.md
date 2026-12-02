@@ -286,8 +286,18 @@ queueing to Full CI completion, with 26:01 and 24:00 runner time. Edge
 shard 1 was critical. Its Vitest step was 303–305 s and install took
 49–50 s. The Flutter test step was 289–333 s. Both Android builds restored
 the Gradle entry, with cache setup 35–63 s and APK compilation 136–142 s.
-These are the warm reference runs on the approved starting tree.
+These are two warm reference runs on the approved starting tree, with a
+median wait of 6:32.5 and median runner time of 25:00.5.
 The Phase 2 comparison of 14:04 to 6:35 remains historical.
+
+The diagnostic workflows persist the ordinary Flutter JSONL, native and
+weighted Vitest JSON, and both coverage formats by job. Download the run
+artifacts with `gh run download RUN_ID -D DESTINATION` while they are
+available. Use `flutter test --no-pub --reporter=json` for the one-runner
+Flutter comparison and `npm test -- --shard=N/2 --reporter=json
+--outputFile=REPORT` from `services/edge-api` for the native comparison.
+The [experimental allocator and validator](https://github.com/SergioArenas98/GridView_App/blob/b4cf4b1d6e5a5d22bc98bd6de763f9aa34243fa2/.github/diagnostics/phase4.py)
+are pinned to the diagnostic commit and remain outside ordinary CI.
 
 ### npm reliability
 
