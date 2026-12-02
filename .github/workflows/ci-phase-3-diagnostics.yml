@@ -1,77 +1,19 @@
-name: Phase 3 Linux diagnostics
+name: Phase 3 Edge worker profiling
 on:
   push:
-    branches: [ci/testing-runtime-benchmark, ci/testing-runtime-after]
+    branches: [ci/testing-edge-breakdown]
 
 permissions:
   contents: read
 
 jobs:
-  flutter:
-    name: Flutter ${{ matrix.measurement }}
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        measurement: [ordinary, coverage, inset]
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - id: fvm
-        run: echo "version=$(jq -r .flutter .fvmrc)" >> "$GITHUB_OUTPUT"
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: ${{ steps.fvm.outputs.version }}
-          channel: stable
-          cache: true
-      - name: Install dependencies
-        run: |
-          flutter --version
-          flutter pub get
-          mkdir -p "$RUNNER_TEMP/reports"
-      - name: Ordinary Flutter corpus
-        if: matrix.measurement == 'ordinary'
-        run: flutter test --no-pub --reporter=json > "$RUNNER_TEMP/reports/flutter.jsonl"
-      - name: Flutter line and branch coverage
-        if: matrix.measurement == 'coverage'
-        run: |
-          flutter test --no-pub --coverage --branch-coverage --reporter=json \
-            --coverage-path="$RUNNER_TEMP/reports/flutter-lcov.info" \
-            > "$RUNNER_TEMP/reports/flutter-coverage.jsonl"
-      - name: System insets isolation, ordering and native partition
-        if: matrix.measurement == 'inset'
-        run: |
-          results="$RUNNER_TEMP/reports"
-          file=test/screens/driver_detail_primer_test.dart
-          name='system insets: the bar clears the top, the end the bottom'
-          probe() {
-            local label="$1"
-            shift
-            local status=0
-            flutter test --no-pub --reporter=json "$file" "$@" > "$results/$label.jsonl" || status=$?
-            printf '%s\t%s\n' "$label" "$status" | tee -a "$results/status.tsv"
-          }
-          probe isolated --plain-name "$name"
-          probe complete
-          probe order-1 --test-randomize-ordering-seed=1
-          probe order-42 --test-randomize-ordering-seed=42
-          probe shard-1 --total-shards=2 --shard-index=1
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: flutter-${{ matrix.measurement }}
-          path: ${{ runner.temp }}/reports/
-          if-no-files-found: error
-          retention-days: 30
-
   edge:
     name: Edge ${{ matrix.measurement }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        measurement: [shard-1, shard-2, coverage, profile]
+        measurement: [profile]
     defaults:
       run:
         working-directory: services/edge-api
@@ -92,32 +34,12 @@ jobs:
           test "$(npm --version)" = 10.9.9
           npm ci
           mkdir -p "$RUNNER_TEMP/reports"
-      - name: Ordinary Edge shard
-        if: startsWith(matrix.measurement, 'shard-')
-        env:
-          MEASUREMENT: ${{ matrix.measurement }}
-        run: npm test -- --shard="${MEASUREMENT#shard-}/2" --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/reports/edge.json"
-      - name: Install isolated V8 coverage provider
-        if: matrix.measurement == 'coverage'
-        run: |
-          provider="$RUNNER_TEMP/coverage-provider"
-          npm install --prefix "$provider" --no-audit --no-fund --save-exact --legacy-peer-deps @vitest/coverage-v8@4.1.10
-          ln -s "$PWD/node_modules/vitest" "$provider/node_modules/vitest"
-          ln -s "$provider/node_modules/@vitest/coverage-v8" node_modules/@vitest/coverage-v8
-      - name: Edge line, branch and function coverage
-        if: matrix.measurement == 'coverage'
-        run: |
-          npm test -- --maxWorkers=4 --reporter=default --reporter=json \
-            --outputFile="$RUNNER_TEMP/reports/edge-coverage.json" --coverage --coverage.reportOnFailure \
-            --coverage.include='src/**/*.{ts,mjs}' --coverage.include='scripts/**/*.{ts,mjs}' \
-            --coverage.exclude='**/*.d.ts' --coverage.reporter=json-summary --coverage.reporter=lcovonly \
-            --coverage.reportsDirectory="$RUNNER_TEMP/reports/coverage"
       - name: CPU profile of eight candidate files
         if: matrix.measurement == 'profile'
         run: |
           mkdir -p "$RUNNER_TEMP/reports/cpu"
-          NODE_OPTIONS="--cpu-prof --cpu-prof-dir=$RUNNER_TEMP/reports/cpu" \
-            node node_modules/vitest/vitest.mjs run --maxWorkers=2 --reporter=default --reporter=json \
+          node node_modules/vitest/vitest.mjs run --pool=forks --maxWorkers=2 \
+            --execArgv=--cpu-prof "--execArgv=--cpu-prof-dir=$RUNNER_TEMP/reports/cpu" --reporter=default --reporter=json \
             --outputFile="$RUNNER_TEMP/reports/edge-profile.json" \
             test/ingest/catalog-v2.test.ts test/ingest/catalog-v2-optional.test.ts \
             test/e2e/automatic-updates/controlled-source.test.ts test/e2e/automatic-updates/gate.test.ts \
