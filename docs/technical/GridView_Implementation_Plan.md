@@ -4774,3 +4774,19 @@ complete root cause of the November staging incident or a guarantee that the
 inventory exception would publish that run. Existing investigation edits in
 content and tests belong to the prior work, not U0. U0 changes documentation
 only, with no commits, pushes, merges or operations.
+
+## 32. Testing and CI optimization
+
+This workstream follows its own five review gates. The
+[testing and CI audit](../testing/GridView_Testing_CI_Audit.md) records the
+baseline, dependencies, and acceptance criteria. Each phase has a separate pull
+request and requires owner approval before the next phase starts.
+
+1. Audit and record the baseline.
+2. Optimize CI infrastructure with the complete existing suites.
+3. Reduce test execution costs while preserving the assertions.
+4. Consolidate tests with documented equivalent protection.
+5. Verify the final measurements and adopt the testing maintenance policy.
+
+Branch enforcement requires a separate owner decision. The release gates in
+§15.8 and §24 continue to govern production candidates.
