@@ -2,6 +2,9 @@
 
 Test strategy and coverage policy: `../technical/GridView_TRD.md` (section 32).
 
+The [testing and CI audit](GridView_Testing_CI_Audit.md) records the current
+baseline and the proposed sequence for improving CI.
+
 ## Contract fixtures
 
 The single source of truth for contract fixtures is
