@@ -50,13 +50,6 @@ Future<RefreshResult> _offline(String id, int season) async =>
 Future<RefreshResult> _notFound(String id, int season) async =>
     const RefreshFailure(ApiFailure(kind: ApiFailureKind.notFound));
 
-/// Unmounts the previous app, so a second scenario in the same test starts
-/// with a fresh `ProviderScope`.
-Future<void> _reset(WidgetTester tester) async {
-  await tester.pumpWidget(const SizedBox.shrink());
-  await tester.pump();
-}
-
 /// Opens Circuit Detail above Home, as from any origin, so Back exists.
 Future<(GoRouter, FakeCircuitRepository)> _open(
   WidgetTester tester, {
@@ -71,7 +64,7 @@ Future<(GoRouter, FakeCircuitRepository)> _open(
   int? currentSeason = 2026,
   String location = _spa,
 }) async {
-  await _reset(tester);
+  await unmountTestApp(tester);
   final FakeCircuitRepository circuits = FakeCircuitRepository(
     profile:
         profile ??
@@ -229,7 +222,7 @@ Future<FakeRaceWeekendRepository> _openCr04(
   AppThemePreference theme = AppThemePreference.dark,
   bool settle = true,
 }) async {
-  await _reset(tester);
+  await unmountTestApp(tester);
   final FakeRaceWeekendRepository calendarRepo = FakeRaceWeekendRepository();
   final GoRouter router = await pumpApp(
     tester,
@@ -982,7 +975,7 @@ void main() {
       WidgetTester tester,
     ) async {
       final FakeCircuitRepository circuits = defaultFakeCircuits();
-      await _reset(tester);
+      await unmountTestApp(tester);
       await pumpApp(
         tester,
         initialLocation: _spa,
@@ -1091,7 +1084,7 @@ void main() {
       WidgetTester tester,
     ) async {
       final SemanticsHandle handle = tester.ensureSemantics();
-      await _reset(tester);
+      await unmountTestApp(tester);
       final GoRouter router = await pumpApp(
         tester,
         surfaceSize: const Size(390, 844),

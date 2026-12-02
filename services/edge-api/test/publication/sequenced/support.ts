@@ -299,6 +299,8 @@ export async function sequencedContext(
     sequencerClock?: Clock;
     /** Reshapes the seeded release before it is published and seeded. */
     seedTransform?: (set: GeneratedSnapshotSet) => GeneratedSnapshotSet;
+    /** A case-owned precursor fixture prepared by a different harness. */
+    seedSet?: GeneratedSnapshotSet;
     /**
      * How far the sequencer's cutover goes: `active` (the default) seeds and
      * activates it; `seeded` stops after the seed; `none` leaves the season
@@ -340,10 +342,12 @@ export async function sequencedContext(
   );
 
   // 1. An initial legacy publication supplies real documents and an inventory.
-  const generatedSeed = await generatedSet(clock, SEED_VERSION, {
-    sourceUpdatedAt: seedOrderingInput,
-    contentVersion: '2026.07.10.1',
-  });
+  const generatedSeed =
+    options.seedSet ??
+    (await generatedSet(clock, SEED_VERSION, {
+      sourceUpdatedAt: seedOrderingInput,
+      contentVersion: '2026.07.10.1',
+    }));
   const seedSet = options.seedTransform
     ? options.seedTransform(generatedSeed)
     : generatedSeed;

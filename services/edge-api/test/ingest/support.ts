@@ -21,7 +21,10 @@ import {
 import type { ProviderSeasonSource } from '../../src/providers/formula-one-provider';
 import type { GuardedPublicationCommands } from '../../src/publication/commands';
 import type { FreshnessPolicy } from '../../src/publication/sequenced/freshness-horizon';
-import { generateSnapshotSet } from '../../src/snapshots/generator';
+import {
+  generateSnapshotSet,
+  type GeneratedSnapshotSet,
+} from '../../src/snapshots/generator';
 import { generateSeasonBatch } from '../../scripts/season-batch/generate';
 import {
   SEASON,
@@ -177,9 +180,20 @@ export function activeAttribution(): Json {
   return record;
 }
 
+let predecessorFixture: Promise<GeneratedSnapshotSet> | undefined;
+
+async function buildPredecessorFixture(): Promise<GeneratedSnapshotSet> {
+  const predecessor = await syntheticBatch(
+    PREDECESSOR_ROUNDS,
+    PREDECESSOR_OBSERVED_AT,
+  );
+  const source = predecessor.artifact.source as unknown as ProviderSeasonSource;
+  return generateSnapshotSet(source, SEED_GENERATED_AT, SEED_VERSION);
+}
+
 /**
- * A sequenced context whose active predecessor is the synthetic season at
- * `PREDECESSOR_ROUNDS`, so a later synthetic batch is a superset of it.
+ * A fresh sequencer and publication store over the same read-only predecessor
+ * template. Cases can change their own copy without touching another case.
  */
 export async function ingestContext(
   options: {
@@ -191,18 +205,13 @@ export async function ingestContext(
     readonly freshnessPolicy?: FreshnessPolicy;
   } = {},
 ): Promise<SequencedContext> {
-  const predecessor = await syntheticBatch(
-    PREDECESSOR_ROUNDS,
-    PREDECESSOR_OBSERVED_AT,
-  );
-  const source = predecessor.artifact.source as unknown as ProviderSeasonSource;
+  predecessorFixture ??= buildPredecessorFixture();
   return sequencedContext({
     transport: options.transport,
     cutover: options.cutover,
     seedOrderingInput: options.seedOrderingInput ?? PREDECESSOR_OBSERVED_AT,
     freshnessPolicy: options.freshnessPolicy,
-    seedTransform: () =>
-      generateSnapshotSet(source, SEED_GENERATED_AT, SEED_VERSION),
+    seedSet: structuredClone(await predecessorFixture),
   });
 }
 

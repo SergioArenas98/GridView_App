@@ -5,13 +5,12 @@ import { sha256Hex, utf8 } from '../../../src/ingest/canonical-json';
 import type { CatalogPrincipal } from '../../../src/identity/catalog/review';
 import type { Env } from '../../../src/config/environment';
 import { IdentityCatalog } from '../../../src/identity/durable-object';
-import { sqliteHost } from '../../identity/catalog/sqlite-support';
 import { createHarness } from '../../support/edge-harness';
 import worker from '../../../src/index';
 import {
   candidate,
-  setup,
   installation,
+  type prepareActiveCatalogFixture,
 } from '../../identity/catalog/u4-support';
 export { installation };
 export function credential(
@@ -100,9 +99,11 @@ export async function syntheticSeed() {
   }
   return prepareSeed(sources);
 }
-export async function harness(seed: Awaited<ReturnType<typeof syntheticSeed>>) {
-  const host = sqliteHost(),
-    f = await setup(host.storage, seed);
+export function harness(
+  openCatalog: Awaited<ReturnType<typeof prepareActiveCatalogFixture>>,
+) {
+  const f = openCatalog();
+  const { host } = f;
   const owner = credential(),
     reader = credential(['reader'], 'synthetic-reader'),
     reviewer = credential(['reader', 'reviewer'], 'synthetic-reviewer'),

@@ -111,11 +111,26 @@ describe('bounded shadow background delivery', () => {
     expect(JSON.stringify(logger.events)).not.toContain('private body');
   });
   it('does not retry an in-flight timed-out write or extend its two-second budget', async () => {
-    const write = vi.fn(() => new Promise<never>(() => {}));
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    let writing!: () => void;
+    const started = new Promise<void>((resolve) => (writing = resolve));
+    const write = vi.fn(() => {
+      writing();
+      return new Promise<never>(() => {});
+    });
     const s = session(client(write));
     const body = driversEnvelope([{ driverId: 'synthetic_unknown' }]);
     s.capture(driverInput(body), body, providerMappingRegistry());
-    await s.drain();
+    let settled = false;
+    const drained = s.drain().then(() => {
+      settled = true;
+    });
+    await started;
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toBe(true);
+    await drained;
     expect(write).toHaveBeenCalledTimes(1);
   }, 4000);
   it('allows loss before final handoff, and contains a rejected background sink', async () => {
@@ -151,6 +166,9 @@ describe('bounded shadow background delivery', () => {
     expect(write).not.toHaveBeenCalled();
   });
   it('bounds pending extraction and preserves admitted evidence on overflow', async () => {
+    // This case exercises queue admission, independently of time elapsed on
+    // a loaded runner. The separate deadline case advances the same timer.
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
     const logStart = logger.events.length;
     const write = vi.fn(async () => ({
         persisted: 1,

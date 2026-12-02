@@ -2,9 +2,8 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { loadCorpus } from '../../scripts/identity/corpus.mjs';
 import { prepareSeed } from '../../src/identity/catalog/seed';
 import { hashIdentityProjection } from '../../src/identity/discovery/keys';
-import { sqliteHost } from '../identity/catalog/sqlite-support';
 import {
-  setup,
+  prepareActiveCatalogFixture,
   installation,
   validateAndActivate,
 } from '../identity/catalog/u4-support';
@@ -31,51 +30,71 @@ const p0Hash =
   'sha256:0a1b093a150605221606bb7dd65d7204d074ec4fef031537af100f5c0ab7de91';
 
 let seed: Awaited<ReturnType<typeof prepareSeed>>;
-let host: ReturnType<typeof sqliteHost>;
-let f: Awaited<ReturnType<typeof setup>>;
+let openCatalog: Awaited<ReturnType<typeof prepareActiveCatalogFixture>>;
+let f: ReturnType<typeof openCatalog>;
+let host: typeof f.host;
 let context: Awaited<ReturnType<typeof ingestContext>>;
 let batch: { manifest: Json; artifact: Json; manifestSha256: string };
 let catalogBytes: Uint8Array;
-beforeAll(async () => {
-  seed = await prepareSeed(loadCorpus('p0'));
-});
-beforeEach(async () => {
+let reviewedBatch: typeof batch;
+let reviewedExport: Uint8Array;
+
+function forbidProviderNetwork() {
   vi.stubGlobal('fetch', () => {
     throw Error('U7 provider network forbidden');
   });
-  host = sqliteHost();
-  f = await setup(host.storage, seed);
-  const lineage = JSON.parse(
-    await f.workflow.exportRevision(f.root.revisionId),
-  );
-  const wrapper = {
-    schemaVersion: 1,
-    format: 'gridview-identity-admin-export/1',
-    installationId: installation,
-    revision: lineage.revision,
-    decisions: lineage.decisions,
-    evidence: [],
-    lineage,
-  };
-  catalogBytes = new TextEncoder().encode(
-    JSON.stringify(
-      { ...wrapper, exportHash: await hashIdentityProjection(wrapper) },
-      null,
-      2,
-    ) + '\n',
-  );
-  const result = await generateSeasonBatch({
-    ...inputFor(),
-    identityMode: 'runtime',
-    installationId: installation,
-    catalogExport: catalogBytes,
-  });
-  if (!result.ok) throw Error(result.failure);
-  batch = {
-    artifact: JSON.parse(result.artifact.text),
-    manifest: JSON.parse(result.manifest.text),
-    manifestSha256: result.manifest.sha256,
-  };
+}
+
+beforeAll(async () => {
+  seed = await prepareSeed(loadCorpus('p0'));
+  openCatalog = await prepareActiveCatalogFixture(seed);
+});
+beforeAll(async () => {
+  forbidProviderNetwork();
+  const baseline = openCatalog();
+  try {
+    const lineage = JSON.parse(
+      await baseline.workflow.exportRevision(baseline.root.revisionId),
+    );
+    const wrapper = {
+      schemaVersion: 1,
+      format: 'gridview-identity-admin-export/1',
+      installationId: installation,
+      revision: lineage.revision,
+      decisions: lineage.decisions,
+      evidence: [],
+      lineage,
+    };
+    reviewedExport = new TextEncoder().encode(
+      JSON.stringify(
+        { ...wrapper, exportHash: await hashIdentityProjection(wrapper) },
+        null,
+        2,
+      ) + '\n',
+    );
+    const result = await generateSeasonBatch({
+      ...inputFor(),
+      identityMode: 'runtime',
+      installationId: installation,
+      catalogExport: reviewedExport,
+    });
+    if (!result.ok) throw Error(result.failure);
+    reviewedBatch = {
+      artifact: JSON.parse(result.artifact.text),
+      manifest: JSON.parse(result.manifest.text),
+      manifestSha256: result.manifest.sha256,
+    };
+  } finally {
+    baseline.host.db.close();
+    vi.unstubAllGlobals();
+  }
+});
+beforeEach(async () => {
+  forbidProviderNetwork();
+  f = openCatalog();
+  host = f.host;
+  batch = structuredClone(reviewedBatch);
+  catalogBytes = reviewedExport.slice();
   context = await ingestContext();
   vi.spyOn(Date, 'now').mockReturnValue(context.clock.now().getTime());
 });

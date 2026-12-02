@@ -17,19 +17,22 @@ import { IdentityAdminWorkflow } from '../../../src/identity/catalog/admin-workf
 import { authenticatedAuthority } from '../../../src/admin/identity/auth';
 import { verifyRevisionExport } from '../../../src/identity/catalog/revision-export';
 import { sqliteHost } from '../../identity/catalog/sqlite-support';
+import { prepareActiveCatalogFixture } from '../../identity/catalog/u4-support';
 let seed: Awaited<ReturnType<typeof syntheticSeed>>,
-  f: Awaited<ReturnType<typeof harness>>;
+  openCatalog: Awaited<ReturnType<typeof prepareActiveCatalogFixture>>,
+  f: ReturnType<typeof harness>;
 beforeAll(async () => {
   seed = await syntheticSeed();
+  openCatalog = await prepareActiveCatalogFixture(seed);
 }, 30000);
-beforeEach(async () => {
+beforeEach(() => {
   vi.stubGlobal(
     'fetch',
     vi.fn(() => {
       throw Error('U5 external network forbidden');
     }),
   );
-  f = await harness(seed);
+  f = harness(openCatalog);
 }, 30000);
 afterEach(async () => {
   await f?.dispose();

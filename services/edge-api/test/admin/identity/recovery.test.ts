@@ -1,23 +1,26 @@
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { harness, syntheticSeed, installation } from './support';
-import { bindRequest } from '../../identity/catalog/u4-support';
+import {
+  bindRequest,
+  prepareActiveCatalogFixture,
+} from '../../identity/catalog/u4-support';
 import { IdentityCatalog } from '../../../src/identity/durable-object';
 import * as originValidation from '../../../src/identity/catalog/validate';
 import { catalogValidatorVersion } from '../../../src/identity/catalog/activation';
 
-let seed: Awaited<ReturnType<typeof syntheticSeed>>;
-let f: Awaited<ReturnType<typeof harness>>;
+let openCatalog: Awaited<ReturnType<typeof prepareActiveCatalogFixture>>;
+let f: ReturnType<typeof harness>;
 beforeAll(async () => {
-  seed = await syntheticSeed();
+  openCatalog = await prepareActiveCatalogFixture(await syntheticSeed());
 }, 30000);
-beforeEach(async () => {
+beforeEach(() => {
   vi.stubGlobal(
     'fetch',
     vi.fn(() => {
       throw Error('U5 recovery network forbidden');
     }),
   );
-  f = await harness(seed);
+  f = harness(openCatalog);
 }, 30000);
 afterEach(async () => {
   vi.useRealTimers();
