@@ -12,6 +12,7 @@ import 'package:gridview/features/settings/presentation/about_screen.dart';
 import 'package:gridview/features/settings/presentation/settings_screen.dart';
 import 'package:gridview/features/settings/presentation/whats_new_screen.dart';
 import 'package:gridview/features/settings/presentation/widgets/settings_navigation_row.dart';
+import 'package:gridview/features/settings/presentation/widgets/settings_primer_text.dart';
 import 'package:gridview/features/shared/domain/entities/enums.dart';
 import 'package:gridview/features/shared/domain/entities/media.dart';
 import 'package:gridview/features/shared/presentation/widgets/primer_detail_app_bar.dart';
@@ -599,6 +600,15 @@ void main() {
       expect(
         settingsSpokenLabel(<String?>['Language', '   ', '', null]),
         'Language',
+      );
+      expect(
+        settingsFitWidth(
+          text: '   ',
+          role: SettingsType.rowValue,
+          maxWidth: 48,
+          textScaler: TextScaler.noScaling,
+        ),
+        92.0,
       );
     });
 
