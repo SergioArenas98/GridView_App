@@ -1,14 +1,12 @@
 /**
  * The curated media content the Worker bundles (ADR 0032 D4).
  *
- * Three inputs, all reviewed repository content and all imported at build
+ * Two inputs, all reviewed repository content and all imported at build
  * time, exactly like the season metadata in
  * `sync/coordinated/outcome/metadata.ts`. There is no store, binding or
  * second pointer: changing media needs a reviewed Worker deploy.
  *
  * - `content/media/media-assets.json`: the one descriptor source;
- * - `content/media/media-rights.json`: the rights register, read at the
- *   publication boundary (`./rights.ts`);
  * - `content/media/catalogs/<season>.json`: association-only season catalogs.
  *   None exists yet. A new file must also be added to `bundledCatalogFiles`;
  *   a test refuses a catalog file the bundle does not import.
@@ -19,14 +17,12 @@
  */
 
 import descriptorSource from '../../../../content/media/media-assets.json';
-import rightsRegister from '../../../../content/media/media-rights.json';
 import {
   assembleSeasonMediaCatalog,
   emptySeasonMediaCatalog,
   type SeasonMediaCatalogFile,
 } from '../contract/media-catalog/catalog.mjs';
 import type { MediaAsset, SeasonMediaCatalog } from '../contract/types';
-import type { MediaRightsRegister } from './rights';
 
 /** One curated catalog file, as `media-catalog.schema.json` defines it. */
 export interface CuratedCatalogFile extends SeasonMediaCatalogFile {
@@ -43,7 +39,6 @@ export interface CuratedCatalogFile extends SeasonMediaCatalogFile {
 export interface MediaBundle {
   readonly descriptors: ReadonlyMap<string, MediaAsset>;
   readonly catalogs: ReadonlyMap<number, CuratedCatalogFile>;
-  readonly register: MediaRightsRegister;
 }
 
 /** Every curated season catalog the Worker bundles. Empty: none exists yet. */
@@ -53,12 +48,10 @@ const bundledCatalogFiles: readonly CuratedCatalogFile[] = [];
 export function mediaBundleFrom(input: {
   readonly descriptors: readonly MediaAsset[];
   readonly catalogs: readonly CuratedCatalogFile[];
-  readonly register: MediaRightsRegister;
 }): MediaBundle {
   return {
     descriptors: new Map(input.descriptors.map((asset) => [asset.id, asset])),
     catalogs: new Map(input.catalogs.map((file) => [file.season, file])),
-    register: input.register,
   };
 }
 
@@ -66,7 +59,6 @@ export function mediaBundleFrom(input: {
 export const bundledMedia: MediaBundle = mediaBundleFrom({
   descriptors: (descriptorSource as { assets: MediaAsset[] }).assets,
   catalogs: bundledCatalogFiles,
-  register: rightsRegister as unknown as MediaRightsRegister,
 });
 
 /**

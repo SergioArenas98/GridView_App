@@ -10,13 +10,7 @@ import {
   type DescriptorObject,
 } from './descriptor.ts';
 import { processMaster, sha256, type ProcessedAsset } from './process.ts';
-import {
-  decideRights,
-  type IntendedUse,
-  type MediaRightsRegister,
-  type RightsRefusal,
-  type SourceMasterProbe,
-} from './rights.ts';
+import type { MediaRightsRegister, SourceMasterProbe } from './rights.ts';
 
 export type PublicationTarget = 'staging' | 'production';
 
@@ -49,7 +43,6 @@ export interface SourceMasterReader {
 
 export interface PublicationRequest {
   readonly register: MediaRightsRegister;
-  readonly use: IntendedUse;
   readonly target: PublicationTarget;
   readonly publicBaseUrl: string;
   readonly readMaster: SourceMasterReader;
@@ -69,6 +62,17 @@ export interface PublicationRequest {
 
 export type PublicationOutcome = 'dry-run' | 'uploaded' | 'refused' | 'blocked';
 
+export interface MediaInputRefusal {
+  readonly assetId: string;
+  readonly code:
+    | 'duplicate-asset-id'
+    | 'source-master-missing'
+    | 'source-master-invalid'
+    | 'source-sha256-missing'
+    | 'source-sha256-mismatch';
+  readonly detail: string;
+}
+
 /// One object key that more than one planned variant would write.
 export interface ObjectKeyCollision {
   readonly objectKey: string;
@@ -82,7 +86,7 @@ export interface PublicationReport {
   readonly uploaded: boolean;
   readonly assets: readonly MediaAssetFragment[];
   readonly objects: ReturnType<typeof objectInventory>;
-  readonly refusals: readonly RightsRefusal[];
+  readonly refusals: readonly MediaInputRefusal[];
   /// Planned keys claimed more than once; non-empty only for that refusal.
   readonly keyCollisions: readonly ObjectKeyCollision[];
   /// One immutable descriptor object per `id@version` (ADR 0032 D2, D9).
@@ -102,13 +106,8 @@ const CONTENT_TYPE: Record<string, string> = {
 
 /// Validates, processes and — only when explicitly asked — uploads.
 ///
-/// The order is the point. Rights are decided first, for **every** asset; then
-/// masters are processed; then the plan is checked for object keys claimed more
-/// than once (in dry-run and upload alike, before the store is touched); then the
-/// immutable-key check runs against the store; and only then does anything get
-/// written. A single unapproved asset blocks the
-/// whole publication rather than being skipped, because a partial publication
-/// against an inventory an operator believed was approved is worse than none.
+/// Validate the selected inventory and masters, process variants, then check
+/// object keys across the batch and against the store before uploading.
 ///
 /// Nothing here prints a credential, and nothing here is reachable from ordinary
 /// pull-request CI: the dry-run path is what CI runs, and it needs no secret, no
@@ -118,7 +117,6 @@ export async function publishMedia(
 ): Promise<PublicationReport> {
   const {
     register,
-    use,
     target,
     publicBaseUrl,
     readMaster,
@@ -167,27 +165,37 @@ export async function publishMedia(
     };
   }
 
-  // 1. Rights, for every asset, before anything is read or written.
-  const refusals: RightsRefusal[] = [];
-  const approved: (typeof register.assets)[number][] = [];
+  // Validate inputs for the whole batch before processing or writing variants.
+  const refusals: MediaInputRefusal[] = [];
+  const assetIds = new Set<string>();
   for (const record of register.assets) {
-    const decision = await decideRights(
-      record.assetId,
-      register,
-      use,
-      probeMaster,
-    );
-    if (decision.allowed) {
-      approved.push(decision.record);
-    } else {
-      refusals.push(...decision.refusals);
+    const assetId = record.assetId;
+    if (assetIds.has(assetId)) {
+      refusals.push({
+        assetId,
+        code: 'duplicate-asset-id',
+        detail:
+          'The source inventory contains more than one entry for this asset.',
+      });
+      continue;
     }
+    assetIds.add(assetId);
     if (requireSourceSha256 && record.sourceSha256 === undefined) {
       refusals.push({
-        assetId: record.assetId,
+        assetId,
         code: 'source-sha256-missing',
         detail:
           'Masters come from an external masters root, so the record must pin the master with sourceSha256.',
+      });
+    }
+    const master = await probeMaster(record.sourceFile);
+    if (!master.exists || !master.valid) {
+      refusals.push({
+        assetId,
+        code: master.exists ? 'source-master-invalid' : 'source-master-missing',
+        detail: master.exists
+          ? 'The source master does not pass the image input policy.'
+          : 'The source master does not exist.',
       });
     }
   }
@@ -196,21 +204,21 @@ export async function publishMedia(
       ...empty,
       outcome: 'refused',
       refusals,
-      reason: `${refusals.length} rights refusal(s); the publication is blocked in full.`,
+      reason: `${refusals.length} source input refusal(s); the batch was not processed.`,
     };
   }
 
-  // 2. Read every approved master and check its pinned hash before anything is
+  // 2. Read every selected master and check its pinned hash before anything is
   // processed, then process. A changed master refuses the whole run.
   const masters: Buffer[] = [];
-  for (const record of approved) {
+  for (const record of register.assets) {
     const bytes = await readMaster(record.sourceFile);
     const actual = sha256(bytes);
     if (record.sourceSha256 !== undefined && record.sourceSha256 !== actual) {
       refusals.push({
         assetId: record.assetId,
         code: 'source-sha256-mismatch',
-        detail: `The master's SHA-256 is ${actual}, not the approved ${record.sourceSha256}.`,
+        detail: `The master's SHA-256 is ${actual}, expected ${record.sourceSha256}.`,
       });
     }
     masters.push(bytes);
@@ -224,7 +232,7 @@ export async function publishMedia(
     };
   }
   const processed: ProcessedAsset[] = [];
-  for (const [index, record] of approved.entries()) {
+  for (const [index, record] of register.assets.entries()) {
     processed.push(await processMaster(masters[index]!, record));
   }
 
@@ -256,7 +264,7 @@ export async function publishMedia(
     target,
     assets,
     objects,
-    refusals: [] as RightsRefusal[],
+    refusals: [] as MediaInputRefusal[],
     keyCollisions: [] as ObjectKeyCollision[],
     descriptors: descriptors.map(({ objectKey, contentHash }) => ({
       objectKey,

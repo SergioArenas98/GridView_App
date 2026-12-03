@@ -426,7 +426,6 @@ describe('SeasonMediaCatalog contract validation', () => {
         'data.assets[2].variants.card.url asset-variant-url',
         'data.assets[2].variants.card asset-variant-dimensions',
         'data.assets[2].aspectRatio asset-aspect-ratio',
-        'data.assets[2].license asset-license',
       ]),
     );
     const placeholder: MediaAsset = {

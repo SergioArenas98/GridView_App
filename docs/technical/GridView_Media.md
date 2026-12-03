@@ -1,35 +1,15 @@
 # GridView media architecture (Phase 8B)
 
-Status: **implemented and merged** (PR #1); **operational media publication is
-blocked externally.** No Formula 1 media rights have been cleared for GridView,
-and no R2 media bucket is provisioned in any environment. Everything below is
-implemented and tested; nothing below has published a real image. Those two
-gaps are external operator prerequisites for *publication*, not missing
-architecture, and they do not block Phase 8 engineering closure — see
-`GridView_Implementation_Plan.md` §13.9.
+The season catalog, Flutter synchronization, cache and versioned Worker/R2
+delivery are implemented and retained. The owner deferred external imagery
+indefinitely on 2026-12-03. Production serves an empty catalog. The upcoming
+UI/UX redesign uses that state as its baseline. Photography is optional for
+future work. Staging retains GridView-owned synthetic assets for verification.
+Internal approval status is informational.
 
-**Season-aware direction (accepted; backend implemented through M4).**
-[ADR 0032](../adr/0032-season-media-catalog.md), accepted on 2026-11-29,
-establishes a season media catalog: a separate season resource that associates
-existing `MediaAsset`s with season, driver, team and Grand Prix context. It also
-sets out the M3-M11 roadmap that builds it. M3 defined the contract, curated
-schemas, validation and DTOs. M4 generates, publishes and serves the season
-`media` document (`GET /v1/seasons/{season}/media`), with rollback
-carry-forward, curated republication and the drift report; the curated
-inventories are still empty, so every season publishes the empty catalog. The
-app does not persist or synchronize the catalog yet (M5-M6).
-
-> **Current status (2026-11-30): media infrastructure development is paused
-> here.** M5-M10 are done: Android sync and persistence, catalog-driven slots
-> (M7), importer and R2 delivery (M8+M9), and a staging end-to-end demonstration
-> with *synthetic* images (M10, staging media bucket). The 2026 Formula 1
-> candidates are selected (identity only) and **no rights are approved**:
-> production and staging publish no real image. §22 is the hand-off for the
-> visual redesign: where the local candidate media lives and how to capture the
-> screens with it. Where this note disagrees with older paragraphs, this note wins.
-
-This document describes the system as it exists. Statements that the ADR will
-change are marked where they appear (§2, §5, §19, §21).
+[ADR 0032](../adr/0032-season-media-catalog.md) describes the season-aware
+architecture. The [December 3 investigation](../operations/2026-12-03-production-media-investigation.md)
+records the pre-activation deployment state and the 57 local candidates.
 
 ## 1. The rule everything else follows
 
@@ -464,67 +444,26 @@ stored yet" is a statement *about stored data*, so it may only be made once the
 read has answered; while it is in flight the screen renders a neutral reserved
 block. A stream error is treated identically — unknown, never empty.
 
-## 15. Rights register and the publication gate
+## 15. Source inventory and provenance
 
-`content/schemas/media-rights.schema.json` defines the register;
-`content/media/media-rights.json` is the authoritative production inventory and
-is **empty**.
+The operator selects source masters in an inventory consumed by
+`media:dry-run` and `media:publish`. Existing workspaces continue to use
+the `media-rights` file format and `--register`. Each selected entry needs a
+unique asset ID, its owner and category, a version, and a safe relative
+master path. Masters outside the inventory directory are pinned by SHA-256
+when passed with `--masters`. The loader checks schema and paths. The
+publisher checks duplicate IDs, file availability, input bounds and pinned
+bytes before producing variants. The Worker validates descriptors and catalog
+structure, digest and predecessor continuity from the curated publication
+inputs.
 
-Empty is the accurate state, and because the gate fails closed it means nothing
-can be processed, uploaded or referenced from a manifest. That is the intended
-behaviour, not a gap to work around. Automated tests use synthetic records built
-in-test, never entries here.
-
-The register records the *existence* of a permission, never its evidence: no
-contract, credential or confidential document belongs in the repository, only a
-reference to where the signed record is held.
-
-### The gate refuses, absolutely, when
-
-| Refusal | Meaning |
-| --- | --- |
-| `no-rights-record` | Absence is a refusal. |
-| `duplicate-rights-record` | Two records are two different answers. |
-| `not-approved` | Anything but `approved`. |
-| `commercial-use-not-approved` | Commercial release without commercial permission. |
-| `derivatives-not-permitted` | Every publication path resizes and converts. |
-| `permission-expired` | Lapsed, or an expiry that cannot be parsed. |
-| `attribution-missing` | Required credit absent. |
-| `attribution-placement-unsupported` | See below. |
-| `territory-not-permitted` | Release territory not covered. |
-| `source-master-missing` / `source-master-invalid` | No usable master. |
-
-None of these is a warning. The gate collects *every* applicable refusal rather
-than stopping at the first, so an operator sees the whole problem.
-
-**Adjacent attribution is refused outright.** GridView shows credits on a central
-acknowledgements screen; treating that as satisfying a licence that requires
-attribution beside the image would be a false compliance claim, so such an asset
-is simply not publishable until adjacent attribution is explicitly implemented.
-
-A list of individual countries is not a worldwide grant: a `WORLDWIDE` release
-requires an explicit worldwide permission.
-
-### Register validation
-
-The CLI loads the register through its canonical schema
-(`scripts/media/register.ts`): Ajv (JSON Schema 2020-12) with every schema under
-`content/schemas`, exactly as `npm run validate:content` checks it, with
-`$schema` treated as an editor hint. On top of the schema it requires every
-`sourceFile` to be a safe register-relative path (§16, *Source masters*). A
-malformed register is refused before anything is read, processed or written,
-and the error lists every problem in a stable order.
-
-This decides only whether the register is **well formed**. Whether a record may
-be published remains the gate's decision above, with its own refusal reasons: a
-structurally valid `pending` record loads, and the gate refuses it as
-`not-approved`. No approval path was added.
-
-The gate's `source-master-missing` / `source-master-invalid` input comes from a
-deliberately light probe: the master must exist as a regular file within the
-byte limit, and its signature bytes must match its declared extension. That lets
-the gate refuse an obviously unusable master for every asset before any master
-is processed. Full validation, including a decode, happens in processing.
+The asset licence, attribution, source reference, holder, territory, and legacy
+approval status are optional metadata. Unresolved legacy licence text becomes
+a null descriptor licence. Keep original files and confidential permission
+records in the external workspace. Choose production inputs according to
+source terms and applicable permissions, including allowed display,
+transformation, hosting, caching and attribution. Publicly accessible originals
+can still have distribution restrictions.
 
 ## 16. Processing
 
@@ -709,7 +648,7 @@ variant would write. Any such key blocks the publication in full, and the report
 lists each key with its claiming asset ids (`keyCollisions`, sorted, so the
 refusal is identical on every run). Identical bytes are no exception: two assets
 claiming one key is a planning error, not something to deduplicate. With asset
-ids in the key and the rights gate already refusing a duplicated asset id, this
+ids in the key and the input validator already refusing a duplicated asset id, this
 cannot trigger for a valid register; it is a defence that does not depend on the
 key format staying correct, and a test proves it is not vacuous.
 
@@ -730,15 +669,9 @@ under the old layout would not be migrated by this change; none is recorded.
 
 ## 18. Publication
 
-Order is the design. Rights are decided for **every** asset first; then masters
-are processed; then the plan is checked for keys claimed more than once (§17);
-then every object key is checked against the store for an immutable conflict;
-and only then is anything written. A conflict discovered mid-upload would leave
-half a version published, so it cannot be discovered mid-upload.
-
-**One unapproved asset blocks the publication in full** rather than being skipped:
-a partial publication against an inventory an operator believed was approved is
-worse than none.
+Validate all source inputs and hashes, process variants, then check planned
+keys for duplicates and compare every object key against the destination for an
+immutable conflict. Upload begins only after the full batch passes.
 
 - The object store is an interface, so the pipeline runs in CI against a fake
   with no bucket, no credential and no network.
@@ -763,7 +696,7 @@ npm run media:dry-run
 ```
 
 Requires no Cloudflare credential, no bucket and no network. It validates rights,
-processes approved masters, generates the manifest fragment and the object
+processes the selected masters, generates the manifest fragment and the object
 inventory with hashes, and writes them to an ignored output directory. It never
 uploads, and it is the only media path ordinary pull-request CI exercises.
 
@@ -820,7 +753,7 @@ npm run media:import -- map      --workspace $W --season 2026 \
 npm run media:import -- download --workspace $W --season 2026 [--kind driver-portrait] [--limit 3]
 npm run media:import -- review   --workspace $W --season 2026
 npm run media:import -- draft    --workspace $W --season 2026
-# a human records real permissions in content/media/media-rights.json
+# select the entries whose source terms cover the intended publication
 npm run media:publish -- dry-run --masters $W/masters --out $W/out \
   --base-url https://<media host>
 npm run media:publish -- publish --target staging --bucket <bucket> \
@@ -836,8 +769,7 @@ ambiguous stays `unresolved`, and two candidates for one catalog key both stay
 unresolved. Decided entries survive a re-run. Review runs M2b's
 `inspectMasterInput` and flags `fallback` (hash equal to the source's default
 image), `suspect-fallback` (same dimensions), `too-small` and `invalid`. Drafts
-are `pending`, with no commercial use and no derivatives, so the gate refuses
-them until a human edits the authoritative register.
+keep their source provenance and record undetermined permission as `pending`.
 
 ### Delivery
 
@@ -869,45 +801,28 @@ Staging provisioning (M10, 2026-11-29): bucket `gridview-media-staging`
 (Standard storage, location WEUR, r2.dev access disabled, no custom domain),
 bound as `MEDIA_BUCKET` in `[[env.staging.r2_buckets]]`. Uploads use an R2 API
 token scoped to that bucket only (Object Read & Write), held outside Git.
-Production and E2E bind no media bucket and no production media exist.
+Production binds the Standard bucket `gridview-media-production` following
+the 2026-12-03 rollout. The production 2026 catalog is empty. E2E has no media
+bucket.
 
 **Urgent withdrawal:** republish the season catalog without the asset
 (`POST /internal/admin/media/republish?season=`), then delete the asset's
 objects from R2. No edge purge exists on this path. Ordinary replacements leave
 old objects in place until no published season references them.
 
-## 19. Operational blockers
+## 19. Media rollout
 
-Both are **external and expected**, not code defects.
+Use the staging bucket and a staging-flavor client to prove that a catalog,
+its immutable URLs, and the client agree. Verify the production binding and
+objects before referencing production URLs. Once the candidate Worker is
+active, use the media drift endpoint to see whether the active snapshot needs
+media-only republication. Verify the 2026 catalog, manifest, bootstrap, a
+representative variant per category, and unchanged sporting payloads.
 
-1. **No approved media inventory.** `content/media/media-rights.json` is
-   authoritative and empty. No Formula 1 media rights have been cleared for
-   GridView.
-2. **No production R2 media bucket.** Only staging binds `MEDIA_BUCKET`
-   (`gridview-media-staging`, M10, §18); production declares no media bucket. The authoritative
-   inventory of each environment's KV, Durable Object, variable and other
-   non-media bindings is [GridView_Environments.md](GridView_Environments.md).
-
-Consequently **no production R2 publication has been executed, and none is claimed.** Staging carries only GridView-generated synthetic assets, published from an isolated, never-merged staging build (M10).
-
-### Future operator checklist (currently unexecuted)
-
-1. Record real permissions in the rights register.
-2. `npm run media:dry-run` — validate rights, inspect generated variants, sizes,
-   object keys, hashes and the manifest.
-3. Provision a staging R2 bucket, with explicit user authorisation.
-4. Upload approved variants to staging.
-5. Publish the staging snapshot through the existing publication mechanism.
-6. Verify the exact public URLs and the staging app.
-7. Test rights removal: remove an asset, confirm it disappears locally and the
-   owning entity is unaffected.
-8. Test immutable overwrite refusal: republish different content at an existing
-   key and confirm it is blocked.
-
-ADR 0032 (accepted, not implemented) replaces this sequence with its roadmap:
-curated season catalogs bundled with the Worker and published as a season
-document (M3-M4), with delivery, upload verification and a staging vertical
-slice (M9-M10) preceding any real publication.
+A season without curated assets has an explicit empty catalog once its
+release carries the media document. Known withdrawn or superseded catalog
+versions remain in the catalog history. Maintain the previous Worker version
+for service rollback, and use media-only republication for asset withdrawal.
 
 ## 20. Performance
 
@@ -982,7 +897,7 @@ it is split into what is done and what remains. **Phase 8 is not closed.**
 Phase 8C must **not**: replace the media cache; move media bytes into Drift; move
 media selection into widgets; alter entity/media ownership; introduce seasonal
 media ownership; make media required for text usability; expand OpenAPI casually;
-add provider integration; or publish unapproved media.
+add provider integration; or publish media outside the operator scope.
 
 These boundaries bound Phase 8C. Seasonal media is now accepted deliberately,
 as separate reviewed work, in ADR 0032; the other boundaries are unchanged by
@@ -990,16 +905,19 @@ it.
 
 ## 22. Status and visual-redesign hand-off (2026-11-30)
 
-Media infrastructure development is paused here. The next work is the existing visual redesign on
-`design/visual-evolution-v1` (draft PR #122, never merged into `master` without owner approval).
+This section records the November 30 local media hand-off. PR #122 subsequently merged on December 1.
+
+The capture process below is historical reference. While imagery is deferred,
+keep the 57 candidates in the external workspace and pause acquisition,
+licensing research and external media publication.
 
 ### What exists
 
 - **Backend and app (merged to `master`):** season media catalog (ADR 0032), publication and
   republication with stale-bundle safeguards (M4), Drift persistence and sync (M5-M6),
-  catalog-driven slots with variant selection through `requestForAsset` (M7, visual branch),
+  catalog-driven slots with variant selection through `requestForAsset` (M7),
   operator importer and R2 delivery through the Worker `/media/*` route (M8+M9). Staging has a
-  media bucket binding (M10). Production publishes the empty catalog.
+  media bucket binding (M10).
 - **2026 candidate selection (owner, 2026-11-30): identity approval, not rights approval.**
   - Accepted: 23 driver portraits, 11 cars and 23 circuit layouts. The source is formula1.com originals.
   - Logos: rejected. The source serves only 96 px logos, so the existing GridView constructor logos stay.
@@ -1008,9 +926,9 @@ Media infrastructure development is paused here. The next work is the existing v
     Yas Marina keeps its older art style.
   - Documented gaps (do not search again): Liam Lawson · Red Bull, Yuki Tsunoda · Racing Bulls,
     Ryo Hirakawa · Haas.
-- **Rights:** the importer's `draft` produced 57 rights records, all `approvalStatus: pending`
-  with the holder and licence unresolved. The publication gate (§15) refuses them. Nothing third-party
-  is in Git, in `assets/`, in R2 or in any build.
+- **Source terms:** the original 57 inventory records have `approvalStatus: pending`, with the
+  holder and licence unresolved. Keep the candidates in local custody because the source terms
+  restrict app distribution and no separate grant has been recorded.
 
 ### External media workspace (outside Git)
 
@@ -1073,7 +991,6 @@ flutter test --no-pub tool/primer_review/capture_local_media_2026_test.dart
 ### Boundaries for the redesign
 
 - Do not commit, bundle or upload the workspace images or the captures.
-- Do not edit the rights register to make them publishable. Rights are an owner decision, recorded in
-  `content/media/media-rights.json`.
+- Keep the candidate inventory factual and record source permissions only when supported by evidence.
 - Do not change the media pipeline, contract or importer as part of visual work.
 - Framing and layout changes belong to the redesign itself, not to the media infrastructure.

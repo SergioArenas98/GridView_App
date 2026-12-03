@@ -1,16 +1,9 @@
 // Semantic rules for curated season media content (ADR 0032 D2, D4).
 //
 // JSON Schema proves each file's shape. These rules prove what a schema
-// cannot: one descriptor source in its fixed place, a descriptor's agreement
-// with its approved rights record, association references and identities,
+// cannot: one descriptor source in its fixed place, association references and identities,
 // one catalog per season in its fixed place, a current derived
 // `catalogVersion`, and which seasons a changed shared descriptor affects.
-//
-// They decide nothing about *approval*. The rights register stays the only
-// approval authority, and the processing gate (`scripts/media/rights.ts`)
-// stays the fail-closed decision at processing time. Here a descriptor is
-// refused unless the register already holds exactly one approved record that
-// matches it.
 
 import {
   CATALOG_ASSOCIATIONS,
@@ -81,71 +74,26 @@ export function locateDescriptorSource(documents) {
   };
 }
 
-/**
- * Validates the authoritative descriptor source against the authoritative
- * rights register.
- *
- * - asset ids are unique;
- * - every descriptor is catalog-eligible;
- * - every descriptor has exactly one rights record, which is `approved`, in
- *   an `authoritative` register, and agrees on id, entity type, entity id,
- *   category, version, attribution and licence (`license` is the record's
- *   `licenceBasis`, as `publishMedia` emits it).
- *
- * `register` is the register's data, or `null` when none is present.
- * Returns `{ problems, descriptors }`, `descriptors` mapping id to
- * descriptor for the valid ones.
- */
-export function validateDescriptorSource(data, register) {
+/** Checks unique ids and descriptor eligibility. */
+export function validateDescriptorSource(data) {
   const problems = [];
   const descriptors = new Map();
-  const records = new Map();
-  for (const record of register?.assets ?? []) {
-    records.set(record.assetId, [
-      ...(records.get(record.assetId) ?? []),
-      record,
-    ]);
-  }
+  const ids = new Set();
 
   data.assets.forEach((asset, index) => {
     const at = `/assets/${index}`;
-    if (descriptors.has(asset.id)) {
+    if (ids.has(asset.id)) {
       problems.push(
         `${at} duplicate media asset id ${JSON.stringify(asset.id)}`,
       );
       return;
     }
+    ids.add(asset.id);
     const before = problems.length;
     for (const problem of mediaAssetEligibilityProblems(asset)) {
       problems.push(
         `${at}${problem.path.split('.').join('/')} ${problem.code}`,
       );
-    }
-    const matching = records.get(asset.id) ?? [];
-    if (register === null || register.status !== 'authoritative') {
-      problems.push(`${at} no authoritative media rights register`);
-    } else if (matching.length !== 1) {
-      problems.push(
-        `${at} needs exactly one rights record for ${JSON.stringify(asset.id)}, found ${matching.length}`,
-      );
-    } else {
-      const record = matching[0];
-      if (record.approvalStatus !== 'approved') {
-        problems.push(`${at} rights record is not approved`);
-      }
-      const pairs = [
-        ['entityType', asset.entityType, record.entityType],
-        ['entityId', asset.entityId, record.entityId],
-        ['category', asset.category, record.category],
-        ['version', asset.version, record.version],
-        ['attribution', asset.attribution ?? null, record.attribution],
-        ['license', asset.license ?? null, record.licenceBasis],
-      ];
-      for (const [field, mine, theirs] of pairs) {
-        if (mine !== theirs) {
-          problems.push(`${at}/${field} disagrees with its rights record`);
-        }
-      }
     }
     if (problems.length === before) descriptors.set(asset.id, asset);
   });

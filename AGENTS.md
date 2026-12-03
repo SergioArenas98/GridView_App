@@ -51,11 +51,13 @@ GridView application.
 
 ## Visual redesign and media
 
-- The visual redesign continues on `design/visual-evolution-v1` (draft PR #122). Do not merge
-  it into `master`, deploy, or publish media without explicit owner approval.
+- External imagery is deferred indefinitely. The upcoming UI/UX redesign must work with an
+  empty media catalog and has no photography requirement. Keep the existing media pipeline
+  available for future eligible assets.
+- Production deployment and media publication require explicit owner approval.
 - Before building or changing redesign UI, read the accepted decisions in
   `docs/art-direction/GridView_UI_Component_Spec_v1.md` ("Visual evolution decisions").
-- Media status, the external media workspace and the local capture command are in
-  `docs/technical/GridView_Media.md` §22. Third-party candidate images live only in that
-  workspace (`GRIDVIEW_MEDIA_WORKSPACE`), and their rights are **not** approved: never commit,
-  bundle or upload them.
+- Keep production media catalogs empty during the deferral. Preserve the 57 candidates in the
+  external workspace (`GRIDVIEW_MEDIA_WORKSPACE`). Keep those files out of Git, app bundles
+  and R2, and leave media acquisition and licensing research on hold. See
+  `docs/technical/GridView_Media.md`.

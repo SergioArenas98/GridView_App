@@ -179,7 +179,7 @@ async function realPathInsideRoot(
   return inside !== '' && !inside.startsWith('..') && !isAbsolute(inside);
 }
 
-/// The rights-gate probe and the publication reader for a register on disk, both
+/// The technical input probe and the publication reader for a register on disk, both
 /// resolving `sourceFile` under the masters root and [policy]. The root is
 /// [mastersRoot] when given (the operator workspace, ADR 0032 D10) and the
 /// register's directory otherwise, which keeps the M2b behaviour unchanged.
@@ -189,7 +189,7 @@ async function realPathInsideRoot(
 ///
 /// The probe is deliberately light - existence, regular file, size bound, real
 /// path inside the register directory and a signature that matches the declared
-/// extension - so the rights gate can refuse an obviously unusable master for
+/// extension - so the probe can refuse an obviously unusable master for
 /// every asset before any master is processed. It never throws: anything it
 /// cannot establish is reported invalid. Full validation, including decoding,
 /// happens in processing.

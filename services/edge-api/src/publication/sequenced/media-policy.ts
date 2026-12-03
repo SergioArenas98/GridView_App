@@ -21,19 +21,6 @@
  *   does not know a version published after it, so it cannot replace it. The
  *   rule fails closed: a curator who forgets to record the superseded version
  *   gets a held catalog, never a regression.
- * - **Rights at the publication boundary.** Every asset the bundle would
- *   publish must hold a current permission at the publication instant
- *   (`media/rights.ts`), so an expired permission is never newly published.
- *
- * ## Holding instead of refusing
- *
- * An ordinary publication exists to move sporting data, and media must never
- * block it (ADR 0032 "Consequences"). So when the bundle's catalog is not
- * publishable - stale, a lapsed permission, or a version that is not its
- * digest - an ordinary publication **holds** media: it carries the active
- * release's `media` document forward exactly as rollback does (or publishes
- * none when the active release has none) and logs why. Curated republication,
- * an operator action that exists only to change media, refuses instead.
  */
 
 import {
@@ -45,8 +32,6 @@ import type {
   ContentManifest,
   SeasonMediaCatalog,
 } from '../../contract/types';
-import { publicationRightsProblems } from '../../media/rights';
-import type { MediaRightsRegister } from '../../media/rights';
 import type { SnapshotStorage, StoredSnapshot } from '../../storage/types';
 import { readStoredInventory } from '../version-inventory';
 
@@ -148,8 +133,6 @@ function withMediaVersionEcho(
 export type MediaHoldCause =
   /** The active catalog is newer than anything this bundle knows. */
   | 'bundle-behind'
-  /** An asset lacks a current permission at the publication instant. */
-  | 'rights-not-current'
   /** The catalog's `catalogVersion` is not its derived digest. */
   | 'catalog-version-stale';
 
@@ -164,15 +147,12 @@ export interface MediaAdmissionInput {
   readonly active: SeasonMediaCatalog | null;
   /** Every catalog version the bundle knows for the season. */
   readonly known: ReadonlySet<string>;
-  readonly register: MediaRightsRegister;
-  /** The publication instant the permissions must cover. */
-  readonly at: Date;
 }
 
 /**
  * Whether the bundle's catalog may be published over the active one.
  *
- * Checked in order: the digest, the permissions, then the stale-bundle rule.
+ * Checked in order: the catalog digest, then the stale-bundle rule.
  * An active catalog with `catalogVersion: null` (nothing ever curated) can be
  * superseded by any bundle; so can an active catalog equal to the candidate.
  */
@@ -181,12 +161,6 @@ export async function mediaAdmission(
 ): Promise<MediaAdmission> {
   if (!(await catalogVersionIsCurrent(input.candidate))) {
     return { kind: 'hold', cause: 'catalog-version-stale' };
-  }
-  if (
-    publicationRightsProblems(input.candidate, input.register, input.at)
-      .length > 0
-  ) {
-    return { kind: 'hold', cause: 'rights-not-current' };
   }
   const active = input.active;
   if (

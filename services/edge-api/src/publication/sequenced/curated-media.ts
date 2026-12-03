@@ -28,15 +28,6 @@ export interface MediaDriftEntry {
   readonly activeHasMedia: boolean | null;
   readonly activeCatalogVersion: string | null;
   readonly bundledCatalogVersion: string | null;
-  /** Every bundled asset holds a current permission now. */
-  readonly bundleRightsCurrent: boolean;
-  /**
-   * Every asset the active `media` document serves holds a current
-   * permission now. `false` means a lapsed asset is still being served and
-   * must be withdrawn through curated content; publication never removes it
-   * on its own (ADR 0032 D6).
-   */
-  readonly activeRightsCurrent: boolean | null;
   /** The active `media` document's canonical content equals the bundle's. */
   readonly contentEqual: boolean | null;
   /** The active catalog is newer than anything this bundle knows. */

@@ -49,6 +49,11 @@ Keep 5–10% safe margin in masters and preserve true alpha, including internal 
 
 ## Visual evolution decisions (accepted 2026-12-01)
 
+**2026-12-03 scope decision.** External imagery is deferred indefinitely. The
+upcoming redesign must be complete with an empty media catalog. References to
+photography below describe optional behavior if eligible media is introduced
+later. The existing conditional slots and fallbacks remain in place. [Media decision](../adr/0032-season-media-catalog.md#amendment-of-2026-12-03)
+
 > Owner-accepted decisions for the redesign on `design/visual-evolution-v1`. Where they differ from the older pilot guidance above, they take precedence. For example, the functional classification replaces the illustrated compact standings cards. Every rule traces to an owner statement, quoted in the comment beside it. A *why* marked *inferred* is a proposed reason that the owner has not yet confirmed. Shared helpers live in `lib/features/shared/presentation/visual_expression.dart` (`GvExpression`, `GvExpressionType`, `EditorialName`).
 
 **Accepted directions (closed).** These are not reopened and get no broad new alternatives: Driver Standings, Driver Detail, Explore Drivers, the Home championship leaders, Constructor Standings, Explore Teams and Constructor Detail. Further work refines them in place.

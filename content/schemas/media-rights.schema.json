@@ -2,14 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gridview.local/schemas/media-rights.schema.json",
   "title": "GridView media rights register",
-  "description": "The publication gate's input. One record per media asset that may be processed and published. Absence of a record is itself a refusal: the gate fails closed, so an asset with no entry here can never be processed, uploaded or referenced from a manifest. This file records the *existence* of a permission, never its evidence: no contract, credential or confidential document belongs here, only a reference to where the signed record is held.",
+  "description": "Source-master inventory with optional provenance and licensing metadata. The media-rights name is retained for existing workspace files.",
   "type": "object",
   "additionalProperties": false,
   "required": ["kind", "status", "assets"],
   "properties": {
     "kind": { "const": "media-rights" },
     "status": {
-      "description": "`authoritative` is the real approved inventory that production publication reads. `mock`/`development` mark non-authoritative data. An authoritative inventory with no assets is valid and is the honest state until real approvals exist.",
+      "description": "Scope of the source inventory.",
       "enum": ["authoritative", "mock", "development"]
     },
     "note": { "type": "string" },
@@ -28,23 +28,12 @@
         "entityId",
         "category",
         "version",
-        "sourceFile",
-        "sourceReference",
-        "rightsHolder",
-        "licenceBasis",
-        "attribution",
-        "attributionPlacement",
-        "territories",
-        "expiresAt",
-        "approvedForCommercialUse",
-        "derivativesAllowed",
-        "approvalStatus",
-        "provenanceNote"
+        "sourceFile"
       ],
       "properties": {
         "assetId": {
           "$ref": "common.schema.json#/$defs/gridviewId",
-          "description": "The MediaAsset id this record authorises."
+          "description": "The MediaAsset id produced from this master."
         },
         "entityType": {
           "description": "Only the four real owner types. `placeholder` and `unknown` are descriptors, not owners, and nothing owning nothing is publishable.",
@@ -52,7 +41,14 @@
         },
         "entityId": { "$ref": "common.schema.json#/$defs/gridviewId" },
         "category": {
-          "enum": ["portrait", "logo", "car", "circuit_layout", "hero", "thumbnail"]
+          "enum": [
+            "portrait",
+            "logo",
+            "car",
+            "circuit_layout",
+            "hero",
+            "thumbnail"
+          ]
         },
         "version": {
           "type": "string",
@@ -66,7 +62,7 @@
         },
         "sourceSha256": {
           "type": "string",
-          "description": "SHA-256 of the exact master bytes this approval covers, as 64 lower-case hexadecimal digits. Required when masters are read from an external masters root; publication refuses a master whose bytes do not match.",
+          "description": "SHA-256 of the exact master bytes. External masters must carry this pin.",
           "pattern": "^[0-9a-f]{64}$"
         },
         "sourceReference": {
@@ -76,16 +72,16 @@
         },
         "rightsHolder": { "type": "string", "minLength": 1 },
         "licenceBasis": {
-          "type": "string",
-          "description": "The licence or permission this publication rests on, e.g. an SPDX identifier or a reference to a signed grant held outside the repository.",
+          "type": ["string", "null"],
+          "description": "Known licence or other permission, or null when undocumented.",
           "minLength": 1
         },
         "attribution": {
-          "description": "The exact credit text to display, or null when the licence genuinely requires none. Null with `attributionPlacement` other than `none` is a contradiction the gate rejects.",
+          "description": "Credit text for display, when available.",
           "type": ["string", "null"]
         },
         "attributionPlacement": {
-          "description": "Where the licence requires the credit to appear. GridView implements a central acknowledgements screen only, so `adjacent` is not publishable under the current UI model and the gate refuses it rather than quietly treating the central page as sufficient.",
+          "description": "Recorded attribution placement.",
           "enum": ["none", "central", "adjacent"]
         },
         "territories": {
@@ -100,21 +96,24 @@
           }
         },
         "expiresAt": {
-          "description": "When the permission lapses, or null when it does not. A lapsed permission is refused.",
-          "anyOf": [{ "$ref": "common.schema.json#/$defs/dateTime" }, { "type": "null" }]
+          "description": "Recorded expiry date, when known.",
+          "anyOf": [
+            { "$ref": "common.schema.json#/$defs/dateTime" },
+            { "type": "null" }
+          ]
         },
         "approvedForCommercialUse": { "type": "boolean" },
         "derivativesAllowed": {
           "type": "boolean",
-          "description": "Whether resizing and format conversion are permitted. The pipeline always derives, so false means the asset cannot be processed at all."
+          "description": "Recorded permission for resizing and format conversion."
         },
         "approvalStatus": {
-          "description": "Only `approved` permits publication. Everything else, including absence, is a refusal.",
+          "description": "Informational status retained from earlier inventory records.",
           "enum": ["approved", "pending", "rejected", "expired"]
         },
         "provenanceNote": {
           "type": "string",
-          "description": "Who approved this and against what record. A reference, never the confidential document itself.",
+          "description": "Source history or a reference to an external record.",
           "minLength": 1
         }
       }

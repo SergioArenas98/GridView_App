@@ -56,35 +56,23 @@ failing schema path.
 
 Model and identity rules: `../docs/technical/GridView_Domain_Model.md`.
 
-## Media rights register
+## Media source inventory
 
-`media/media-rights.json` (`kind: media-rights`) is the **authoritative approved
-inventory** the publication gate reads, and it is deliberately **empty**: no
-Formula 1 media rights have been cleared for GridView.
+`media/media-rights.json` retains the historical inventory format for
+operator tooling. It lists source master paths and technical identities.
+Optional provenance, licence, credit and legacy approval fields describe
+the source. The Worker builds its catalog from descriptors and associations.
+Keep masters, credentials and confidential permission evidence outside Git.
 
-Because the gate fails closed, an empty inventory means nothing can be processed,
-uploaded or referenced from a manifest. That is the intended behaviour, not a gap
-to work around — **do not add a record here to make a build or a test pass.**
-Automated tests use synthetic records built inside the test run, outside
-`content/` entirely.
-
-A record belongs here only once a real permission exists and is recorded outside
-this repository. The register captures the *existence* of a permission and a
-reference to where the signed record is held; it never contains a contract, a
-credential or a confidential document. No image binary is committed under
-`content/` at all, and CI asserts that.
-
-`media/media-assets.mock.json` remains non-authoritative development data on a
-non-routable `.local` host, and is never a publication source.
+`media/media-assets.mock.json` is non-authoritative development data served
+from a non-routable `.local` host.
 
 ## Season media catalogs (ADR 0032)
 
 - `media/media-assets.json` (`kind: media-assets`, `status: authoritative`) is the
   **single descriptor source**: every `MediaAsset` a season catalog may use,
-  defined once. It is **empty**, for the same reason the register is. Every
-  descriptor must match exactly one **approved** rights record (id, entity,
-  category, version, attribution, licence). The register stays the only approval
-  authority.
+  defined once. Add a descriptor after verifying its versioned objects at the
+  delivery origin. Keep externally restricted candidates in local custody.
 - `media/catalogs/<season>.json` (`kind: media-catalog`) lists one season's
   driver portraits, constructor cars and logos, and Grand Prix layouts **by asset
   id only**. No season has one yet. A season without a file publishes the empty

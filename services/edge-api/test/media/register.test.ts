@@ -7,8 +7,7 @@ import {
   loadRightsRegister,
   parseRightsRegister,
 } from '../../scripts/media/register.ts';
-import { decideRights } from '../../scripts/media/rights.ts';
-import { presentMaster, rightsRecord, testUse } from './support.ts';
+import { rightsRecord } from './support.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '..', '..', '..', '..');
@@ -66,7 +65,7 @@ describe('media rights register validation', () => {
     ],
     [
       'a record missing a required field',
-      register([{ ...rightsRecord(), licenceBasis: undefined }]),
+      register([{ ...rightsRecord(), sourceFile: undefined }]),
     ],
     [
       'a record with an undeclared field',
@@ -112,23 +111,5 @@ describe('media rights register validation', () => {
     expect(
       problems(register([rightsRecord({ sourceFile })])).join('\n'),
     ).toMatch(/sourceFile/);
-  });
-
-  it('keeps schema validation separate from rights decisions', async () => {
-    // A pending record is structurally valid: the schema accepts it, and the
-    // rights gate - not the loader - refuses it, with its own reason.
-    const parsed = parseRightsRegister(
-      register([rightsRecord({ approvalStatus: 'pending' })]),
-    );
-    const decision = await decideRights(
-      parsed.assets[0]!.assetId,
-      parsed,
-      testUse,
-      presentMaster,
-    );
-    expect(decision.allowed).toBe(false);
-    expect(
-      decision.allowed ? [] : decision.refusals.map((r) => r.code),
-    ).toEqual(['not-approved']);
   });
 });

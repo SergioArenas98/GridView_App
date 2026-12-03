@@ -27,7 +27,7 @@ import { MEDIA_INPUT_POLICY } from '../../scripts/media/input-policy.ts';
 import { publishMedia } from '../../scripts/media/publish.ts';
 import { parseRightsRegister } from '../../scripts/media/register.ts';
 import { sourceMasterAccess } from '../../scripts/media/source-files.ts';
-import { FakeObjectStore, syntheticMaster, testUse } from './support.ts';
+import { FakeObjectStore, syntheticMaster } from './support.ts';
 
 // The complete operator workflow on synthetic data: acquisition -> mapping ->
 // review -> draft -> (a test-only approval) -> processing -> upload planning
@@ -149,46 +149,20 @@ describe('operator media workflow (synthetic)', () => {
       }),
     );
 
-    // The drafts are refused as they stand: the gate fails closed.
+    // The synthetic drafts are processed as supplied.
     const access = sourceMasterAccess(
       join(root, 'repo', 'content', 'media', 'media-rights.json'),
       MEDIA_INPUT_POLICY,
       ws.masters,
     );
     const base = {
-      use: testUse,
       target: 'staging' as const,
       publicBaseUrl: 'https://gridview-api-staging.example.workers.dev',
       readMaster: access.read,
       probeMaster: access.probe,
       requireSourceSha256: true,
     };
-    const refused = await publishMedia({ ...base, register: draftRegister });
-    expect(refused.outcome).toBe('refused');
-    expect(new Set(refused.refusals.map((r) => r.code))).toEqual(
-      new Set([
-        'not-approved',
-        'commercial-use-not-approved',
-        'derivatives-not-permitted',
-      ]),
-    );
-
-    // A test-only approval (a human edit of the register in real use).
-    const approved = parseRightsRegister(
-      JSON.stringify({
-        kind: 'media-rights',
-        status: 'mock',
-        assets: drafts.map((d) => ({
-          ...d,
-          approvalStatus: 'approved',
-          approvedForCommercialUse: true,
-          derivativesAllowed: true,
-          rightsHolder: 'GridView (synthetic test asset)',
-          licenceBasis: 'GridView-owned synthetic fixture',
-        })),
-      }),
-    );
-    const plan = await publishMedia({ ...base, register: approved });
+    const plan = await publishMedia({ ...base, register: draftRegister });
     expect(plan.outcome).toBe('dry-run');
     expect(plan.assets.map((a) => a.id).sort()).toEqual([
       'alpha-beta-team-red-2026-portrait',
@@ -196,11 +170,12 @@ describe('operator media workflow (synthetic)', () => {
       'team-red-2026-car',
     ]);
     expect(plan.descriptors).toHaveLength(3);
+    expect(plan.assets.every((asset) => asset.license === null)).toBe(true);
 
     const store = new FakeObjectStore();
     const uploaded = await publishMedia({
       ...base,
-      register: approved,
+      register: draftRegister,
       upload: true,
       store,
     });

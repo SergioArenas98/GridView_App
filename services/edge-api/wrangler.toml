@@ -458,6 +458,10 @@ required = ["ADMIN_TOKEN", "IDENTITY_REVIEWER_CREDENTIALS", "JOLPICA_PROXY_TOKEN
 binding = "GRIDVIEW_DATA"
 id = "d76328b37da343db92d927142c072593"
 
+[[env.production.r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "gridview-media-production"
+
 # The hourly schedule of automatic updates (gate AU-7), COMMITTED, NOT
 # DEPLOYED; live production answers `[]`. Any `wrangler deploy --env
 # production` of this file installs it. The planner decides from the season

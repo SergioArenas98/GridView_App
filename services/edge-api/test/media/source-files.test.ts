@@ -114,7 +114,7 @@ describe('bounded source master reading', () => {
   });
 });
 
-describe('source master probe (rights gate input)', () => {
+describe('source master probe', () => {
   it('reports a missing master as missing', async () => {
     const { probe } = sourceMasterAccess(registerPath, policy);
     expect(await probe('masters/absent.png')).toEqual({

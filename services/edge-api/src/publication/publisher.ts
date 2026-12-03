@@ -183,12 +183,6 @@ export const publicationReasons = [
    */
   'media-bundle-behind',
   /**
-   * Curated republication only. An asset of the bundled catalog lacks a
-   * current permission (expired, withdrawn or unbound) at the publication
-   * instant.
-   */
-  'media-rights-not-current',
-  /**
    * Curated republication only (ADR 0032 D12 precondition 3). The active
    * release's curated labels differ from the Worker's: a curated content
    * change needs a regenerated publication.

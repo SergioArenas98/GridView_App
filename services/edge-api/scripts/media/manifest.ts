@@ -28,7 +28,7 @@ export interface MediaAssetFragment {
   readonly aspectRatio: number;
   readonly version: string;
   readonly attribution: string | null;
-  readonly license: string;
+  readonly license: string | null;
   readonly fallbackCategory: string;
 }
 
@@ -59,10 +59,11 @@ export function manifestFragment(
     variants,
     aspectRatio: asset.aspectRatio,
     version: asset.record.version,
-    // The credit exactly as the rights record supplies it. Never invented, and
-    // never a placeholder for an absent one.
-    attribution: asset.record.attribution,
-    license: asset.record.licenceBasis,
+    attribution: asset.record.attribution ?? null,
+    // Older importer drafts used this prefix to record an unknown licence.
+    license: asset.record.licenceBasis?.startsWith('UNRESOLVED:')
+      ? null
+      : (asset.record.licenceBasis ?? null),
     fallbackCategory: asset.record.category,
   };
 }

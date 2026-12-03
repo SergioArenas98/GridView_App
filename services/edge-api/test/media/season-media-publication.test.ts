@@ -20,7 +20,6 @@ import {
 import type {
   BootstrapData,
   ContentManifest,
-  MediaAsset,
   SeasonMediaCatalog,
 } from '../../src/contract/types';
 import {
@@ -29,11 +28,6 @@ import {
   knownCatalogVersions,
   seasonMediaCatalogFor,
 } from '../../src/media/bundle';
-import {
-  publicationRightsProblems,
-  type MediaRightsRecord,
-  type MediaRightsRegister,
-} from '../../src/media/rights';
 import { MockFormulaOneProvider } from '../../src/providers/mock/mock-provider';
 import {
   CutoverPausedCuratedMediaCommands,
@@ -50,46 +44,6 @@ const catalogDirectory = join(here, '../../../../content/media/catalogs');
 const NOW = '2026-07-20T12:00:00.000Z';
 
 const fixture = populated.data as unknown as SeasonMediaCatalog;
-const asset = fixture.assets[0] as MediaAsset;
-
-function record(overrides: Partial<MediaRightsRecord> = {}): MediaRightsRecord {
-  return {
-    assetId: asset.id,
-    entityType: asset.entityType,
-    entityId: asset.entityId!,
-    category: asset.category,
-    version: asset.version,
-    attribution: 'Synthetic credit',
-    attributionPlacement: 'central',
-    territories: ['WORLDWIDE'],
-    expiresAt: null,
-    approvedForCommercialUse: true,
-    derivativesAllowed: true,
-    approvalStatus: 'approved',
-    ...overrides,
-  };
-}
-
-function register(
-  records: MediaRightsRecord[],
-  status: MediaRightsRegister['status'] = 'authoritative',
-): MediaRightsRegister {
-  return { kind: 'media-rights', status, assets: records };
-}
-
-const oneAsset: SeasonMediaCatalog = {
-  ...fixture,
-  assets: [asset],
-};
-
-function codes(records: MediaRightsRecord[], at = NOW, status?: 'mock') {
-  return publicationRightsProblems(
-    oneAsset,
-    register(records, status),
-    new Date(at),
-  ).map((problem) => problem.code);
-}
-
 describe('the bundled curated media content', () => {
   it('imports every curated catalog file, each at its derived version', async () => {
     const files = existsSync(catalogDirectory)
@@ -108,7 +62,6 @@ describe('the bundled curated media content', () => {
 
   it('keeps production media empty: 2026 publishes the uncurated empty catalog', () => {
     expect(bundledMedia.descriptors.size).toBe(0);
-    expect(bundledMedia.register.assets).toEqual([]);
     expect(seasonMediaCatalogFor(2026)).toEqual({
       season: 2026,
       catalogVersion: null,
@@ -120,49 +73,6 @@ describe('the bundled curated media content', () => {
     });
     expect(knownCatalogVersions(2026).size).toBe(0);
     expect(curatedSeasonMetadata(2026)?.mediaVersion).toBeNull();
-  });
-});
-
-describe('the rights check at the publication boundary', () => {
-  it('accepts a complete, current, approved record', () => {
-    expect(codes([record()])).toEqual([]);
-  });
-
-  it('refuses at the expiry instant and after it, but not before', () => {
-    expect(codes([record({ expiresAt: NOW })])).toEqual(['permission-expired']);
-    expect(codes([record({ expiresAt: '2026-07-20T12:00:00.001Z' })])).toEqual(
-      [],
-    );
-    expect(codes([record({ expiresAt: 'not-a-date' })])).toEqual([
-      'permission-expired',
-    ]);
-  });
-
-  it('refuses each failure of the record', () => {
-    expect(codes([])).toEqual(['no-rights-record']);
-    expect(codes([record(), record()])).toEqual(['duplicate-rights-record']);
-    expect(codes([record()], NOW, 'mock')).toEqual([
-      'no-authoritative-register',
-    ]);
-    expect(codes([record({ approvalStatus: 'pending' })])).toEqual([
-      'not-approved',
-    ]);
-    expect(codes([record({ version: 'v9' })])).toEqual(['binding-mismatch']);
-    expect(codes([record({ approvedForCommercialUse: false })])).toEqual([
-      'commercial-use-not-approved',
-    ]);
-    expect(codes([record({ derivativesAllowed: false })])).toEqual([
-      'derivatives-not-permitted',
-    ]);
-    expect(codes([record({ attributionPlacement: 'adjacent' })])).toEqual([
-      'attribution-placement-unsupported',
-    ]);
-    expect(codes([record({ attribution: ' ' })])).toEqual([
-      'attribution-missing',
-    ]);
-    expect(codes([record({ territories: ['GB'] })])).toEqual([
-      'territory-not-permitted',
-    ]);
   });
 });
 

@@ -27,13 +27,9 @@ export function locateDescriptorSource(
   source: LabelledDocument | null;
 };
 
-export function validateDescriptorSource(
-  data: { readonly assets: readonly unknown[] },
-  register: {
-    readonly status: string;
-    readonly assets: readonly unknown[];
-  } | null,
-): { problems: string[]; descriptors: Map<string, unknown> };
+export function validateDescriptorSource(data: {
+  readonly assets: readonly unknown[];
+}): { problems: string[]; descriptors: Map<string, unknown> };
 
 export function validateCatalogFiles(
   documents: readonly LabelledDocument[],
