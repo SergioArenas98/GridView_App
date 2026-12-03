@@ -119,7 +119,6 @@ import {
   seasonMediaCatalogFor,
   type MediaBundle,
 } from '../../media/bundle';
-import { publicationRightsProblems } from '../../media/rights';
 import { seasonMediaDocument } from '../../snapshots/generator';
 import {
   curatedSeasonMetadata,
@@ -675,8 +674,6 @@ export class SequencedPublicationService
       candidate: candidate.data,
       active: active.kind === 'document' ? active.document.data : null,
       known: knownCatalogVersions(season, this.mediaBundle),
-      register: this.mediaBundle.register,
-      at: this.clock.now(),
     });
     if (admission.kind === 'publish') {
       return {
@@ -778,8 +775,6 @@ export class SequencedPublicationService
       candidate: catalog,
       active: active?.data ?? null,
       known: knownCatalogVersions(season, this.mediaBundle),
-      register: this.mediaBundle.register,
-      at: now,
     });
     if (admission.kind === 'hold') {
       return refuse('rejected', holdReason(admission.cause), activeVersion);
@@ -863,13 +858,6 @@ export class SequencedPublicationService
       activeHasMedia: null,
       activeCatalogVersion: null,
       bundledCatalogVersion: catalog.catalogVersion,
-      bundleRightsCurrent:
-        publicationRightsProblems(
-          catalog,
-          this.mediaBundle.register,
-          this.clock.now(),
-        ).length === 0,
-      activeRightsCurrent: null,
       contentEqual: null,
       bundleBehind: null,
       needsRepublication: null,
@@ -893,13 +881,6 @@ export class SequencedPublicationService
       activeVersion,
       activeHasMedia: active !== null,
       activeCatalogVersion: active?.catalogVersion ?? null,
-      activeRightsCurrent:
-        active === null ||
-        publicationRightsProblems(
-          active,
-          this.mediaBundle.register,
-          this.clock.now(),
-        ).length === 0,
       contentEqual,
       bundleBehind:
         active !== null &&
@@ -2027,8 +2008,6 @@ function holdReason(cause: MediaHoldCause): PublicationReason {
   switch (cause) {
     case 'bundle-behind':
       return 'media-bundle-behind';
-    case 'rights-not-current':
-      return 'media-rights-not-current';
     case 'catalog-version-stale':
       return 'contract-validation';
   }

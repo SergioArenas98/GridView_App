@@ -19,7 +19,7 @@ export const MEDIA_CATALOG_DIGEST_FORMAT = 'gv-media-catalog/1';
 /** `sha256:` followed by 64 lower-case hexadecimal digits. */
 export const CATALOG_VERSION_PATTERN = /^sha256:[0-9a-f]{64}$/;
 
-/** A media asset version token, as the rights register defines it. */
+/** A media asset version token, as the source inventory defines it. */
 export const MEDIA_VERSION_PATTERN = /^v[0-9]+$/;
 
 /** The variant slots, in ascending size order. */
@@ -267,9 +267,8 @@ function isPositiveInteger(value) {
 /**
  * What a descriptor must satisfy to appear in a season catalog, beyond the
  * generic `MediaAsset` contract it already passes: a real owner, a catalog
- * category, a register version token, a format the tooling produces, at least
- * one variant, measured variants on `https` URLs, a positive aspect ratio and a
- * licence. These are what `publishMedia` always emits.
+ * category, a version token, a format the tooling produces, at least one
+ * measured variant on an `https` URL, and a positive aspect ratio.
  *
  * Returns `{ path, code }` problems; `path` is relative to the asset.
  */
@@ -319,9 +318,6 @@ export function mediaAssetEligibilityProblems(asset) {
     asset.aspectRatio <= 0
   ) {
     add('.aspectRatio', 'asset-aspect-ratio');
-  }
-  if (typeof asset.license !== 'string' || asset.license.trim() === '') {
-    add('.license', 'asset-license');
   }
   return problems;
 }

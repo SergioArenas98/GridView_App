@@ -26,7 +26,6 @@ import {
   type CuratedCatalogFile,
   type MediaBundle,
 } from '../../../src/media/bundle';
-import type { MediaRightsRecord } from '../../../src/media/rights';
 import { handlePublicRequest } from '../../../src/public/router';
 import type { GeneratedSnapshotSet } from '../../../src/snapshots/generator';
 import { seasonMediaDocument } from '../../../src/snapshots/generator';
@@ -98,39 +97,14 @@ async function catalogFile(
   return { ...base, catalogVersion, previousCatalogVersions };
 }
 
-function rightsFor(expiresAt: string | null = null): MediaRightsRecord[] {
-  return assets.map((asset) => ({
-    assetId: asset.id,
-    entityType: asset.entityType,
-    entityId: asset.entityId!,
-    category: asset.category,
-    version: asset.version,
-    attribution: asset.attribution,
-    attributionPlacement: asset.attribution === null ? 'none' : 'central',
-    territories: ['WORLDWIDE'],
-    expiresAt,
-    approvedForCommercialUse: true,
-    derivativesAllowed: true,
-    approvalStatus: 'approved',
-  }));
-}
-
-function bundleOf(
-  files: CuratedCatalogFile[],
-  records: MediaRightsRecord[] = rightsFor(),
-): MediaBundle {
+function bundleOf(files: CuratedCatalogFile[]): MediaBundle {
   return mediaBundleFrom({
     descriptors: assets,
     catalogs: files,
-    register: {
-      kind: 'media-rights',
-      status: 'authoritative',
-      assets: records,
-    },
   });
 }
 
-const emptyBundle = bundleOf([], []);
+const emptyBundle = bundleOf([]);
 
 function catalogOf(file: CuratedCatalogFile): SeasonMediaCatalog {
   return assembleSeasonMediaCatalog(file, descriptors, file.catalogVersion);
@@ -394,39 +368,6 @@ describe('the stale-bundle safeguard', () => {
   });
 });
 
-describe('rights at the publication boundary', () => {
-  it('never newly publishes an asset whose permission has expired', async () => {
-    const ctx = await sequencedContext({ seedTransform: preM4 });
-    const c1 = await catalogFile(fullLists);
-    // Expired one millisecond before the publication clock.
-    const lapsed = bundleOf([c1], rightsFor('2026-07-20T00:00:00.000Z'));
-    const service = serviceWith(ctx, lapsed);
-
-    const result = await service.publish(await candidate(ctx, catalogOf(c1)));
-
-    expect(result.status).toBe('applied');
-    // Nothing was ever published, so nothing is carried and the echo is null.
-    const documents = await release(ctx);
-    expect(mediaDocumentOf(documents)).toBeNull();
-    expect(echoes(documents)).toEqual([null, null]);
-    expect(heldLines(ctx)).toEqual(['rights-not-current']);
-    expect(await service.republishCuratedMedia(SEASON)).toMatchObject({
-      status: 'rejected',
-      reason: 'media-rights-not-current',
-    });
-  });
-
-  it('publishes while every permission is still current', async () => {
-    const ctx = await sequencedContext({ seedTransform: preM4 });
-    const c1 = await catalogFile(fullLists);
-    const current = bundleOf([c1], rightsFor('2027-01-01T00:00:00.000Z'));
-    expect(
-      (await serviceWith(ctx, current).republishCuratedMedia(SEASON)).status,
-    ).toBe('applied');
-    expect(mediaDocumentOf(await release(ctx))!.data).toEqual(catalogOf(c1));
-  });
-});
-
 describe('rollback carries the active media document forward', () => {
   it('copies the active catalog verbatim, whatever the target carried', async () => {
     const ctx = await sequencedContext({ seedTransform: preM4 });
@@ -601,19 +542,6 @@ describe('the drift report', () => {
     expect(report.entries[0]).toMatchObject({
       activeCatalogVersion: c2.catalogVersion,
       bundleBehind: true,
-    });
-  });
-
-  it('flags an active catalog that serves a lapsed permission', async () => {
-    const ctx = await sequencedContext();
-    const c1 = await catalogFile(fullLists);
-    await serviceWith(ctx, bundleOf([c1])).republishCuratedMedia(SEASON);
-    const lapsed = bundleOf([c1], rightsFor('2026-07-20T00:00:00.000Z'));
-    const report = await serviceWith(ctx, lapsed).mediaDrift([SEASON]);
-    expect(report.entries[0]).toMatchObject({
-      contentEqual: true,
-      bundleRightsCurrent: false,
-      activeRightsCurrent: false,
     });
   });
 

@@ -152,7 +152,6 @@ export function consequenceForRejectedPublication(
     case 'publication-instant-exhausted':
     case 'media-document-required':
     case 'media-bundle-behind':
-    case 'media-rights-not-current':
     case 'curated-metadata-mismatch':
       return 'failed';
   }

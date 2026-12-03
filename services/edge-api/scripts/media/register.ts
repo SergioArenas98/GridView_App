@@ -20,11 +20,6 @@ const addFormats = createRequire(import.meta.url)(
 // way `npm run validate:content` checks it: Ajv (draft 2020-12) with every
 // schema under `content/schemas`, and `$schema` treated as an editor hint.
 //
-// This decides only whether the register is *well formed*. Whether a record may
-// be published is still the rights gate's decision (`rights.ts`), with its own
-// refusal reasons: a structurally valid `pending` record loads here and is
-// refused there.
-
 const here = dirname(fileURLToPath(import.meta.url));
 const schemasDir = resolve(here, '..', '..', '..', '..', 'content', 'schemas');
 const RIGHTS_SCHEMA_ID =

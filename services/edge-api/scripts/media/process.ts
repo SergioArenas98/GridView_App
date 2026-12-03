@@ -75,9 +75,9 @@ export function outputFormatFor(category: string): MediaOutputFormat {
   return PNG_CATEGORIES.has(category) ? 'png' : 'webp';
 }
 
-/// Processes one approved master into its publishable variants.
+/// Processes one selected master into its delivery variants.
 ///
-/// The rights gate runs before this; nothing here re-decides permission. What it
+/// The source inventory is validated first. This step
 /// does guarantee is that processing is deterministic and never invents pixels:
 ///
 /// - orientation is normalised from EXIF, so a rotated master produces the same

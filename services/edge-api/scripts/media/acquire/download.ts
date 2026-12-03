@@ -16,9 +16,8 @@ import { writeBytes } from './workspace.ts';
 //
 // Each URL is fetched with the validators of its last download, so an
 // unchanged original costs a 304 and no bytes. A changed original replaces the
-// workspace file and keeps the previous hash in its history; any rights record
-// pinned to the old bytes then refuses publication through `sourceSha256`.
-// Nothing downloaded here is an asset until a rights record approves it.
+// workspace file and keeps the previous hash in its history. An inventory
+// pinned to old bytes fails the `sourceSha256` check until updated.
 
 export interface ProvenanceRecord {
   readonly sourceUrl: string;

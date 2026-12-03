@@ -16,7 +16,6 @@ import {
   register,
   rightsRecord,
   syntheticMaster,
-  testUse,
 } from './support.ts';
 
 const ACCOUNT = '0123456789abcdef0123456789abcdef';
@@ -225,7 +224,6 @@ describe('R2 object store', () => {
     const run = () =>
       publishMedia({
         register: register(rightsRecord()),
-        use: testUse,
         target: 'staging',
         publicBaseUrl: 'https://media.gridview.invalid',
         readMaster: async () => master,

@@ -1920,7 +1920,7 @@ components:
         association; every asset is referenced. A catalog asset additionally
         has a real owner (`driver`, `constructor` or `circuit`), a catalog
         category, a `v<N>` version, a `webp` or `png` format, at least one
-        measured `https` variant, a positive aspect ratio and a licence.
+        measured `https` variant and a positive aspect ratio. Licence is optional metadata.
       required:
         - season
         - catalogVersion

@@ -274,10 +274,6 @@ for (const { label, data } of seasonMetadata) {
   }
 }
 
-// ADR 0032 D2/D4: one descriptor source, each descriptor matching exactly one
-// approved rights record, and curated season catalogs whose references,
-// identities and derived catalogVersion are current. Approval itself stays
-// with the rights register and the processing gate.
 heading('season media catalogs');
 {
   const toLabel = ({ label, data }) => ({
@@ -286,9 +282,6 @@ heading('season media catalogs');
   });
   const located = locateDescriptorSource(
     (parsedByKind.get('media-assets') ?? []).map(toLabel),
-  );
-  const registers = (parsedByKind.get('media-rights') ?? []).filter(
-    ({ data }) => data.status === 'authoritative',
   );
   const report = (label, messages) => {
     semanticChecks += 1;
@@ -302,17 +295,9 @@ heading('season media catalogs');
     'media descriptor source location',
     located.problems.map((p) => `${p.label}: ${p.message}`),
   );
-  if (registers.length > 1) {
-    report('media rights register', [
-      'more than one authoritative media rights register',
-    ]);
-  }
   let descriptors = new Map();
   if (located.source !== null) {
-    const result = validateDescriptorSource(
-      located.source.data,
-      registers.length === 1 ? registers[0].data : null,
-    );
+    const result = validateDescriptorSource(located.source.data);
     if (report(located.source.label, result.problems)) {
       console.log(
         `ok   ${located.source.label}  (${result.descriptors.size} descriptors)`,

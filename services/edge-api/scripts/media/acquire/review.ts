@@ -115,9 +115,8 @@ export async function readIfPresent(path: string): Promise<Buffer | null> {
   }
 }
 
-/// A pending rights record for one ready, accepted candidate. Every rights
-/// field that needs a human judgement is left unresolved and refused by the
-/// gate: approval status `pending`, no commercial use, no derivatives.
+/// A source inventory record for one ready candidate with an accepted identity.
+/// Its external usage terms have not been evaluated by the importer.
 export function draftRightsRecord(
   entry: MappingEntry,
   candidate: Candidate,
@@ -135,14 +134,8 @@ export function draftRightsRecord(
     sourceFile: record.file,
     sourceSha256: review.sha256!,
     sourceReference: `${record.sourceUrl} (referenced from ${candidate.referencePage})`,
-    rightsHolder: 'UNRESOLVED: operator to record the rights holder',
-    licenceBasis: 'UNRESOLVED: no permission recorded',
+    licenceBasis: null,
     attribution: null,
-    attributionPlacement: 'none',
-    territories: ['WORLDWIDE'],
-    expiresAt: null,
-    approvedForCommercialUse: false,
-    derivativesAllowed: false,
     approvalStatus: 'pending',
     provenanceNote: `Downloaded ${record.lastCheckedAt} by the operator importer (ETag ${record.etag ?? 'none'}, ${review.width}x${review.height}). Identity proposed by mapping and accepted by the operator. Rights NOT evaluated.`,
   };

@@ -14,7 +14,6 @@ import {
   register,
   rightsRecord,
   syntheticMaster,
-  testUse,
 } from './support.ts';
 
 const BASE_URL = 'https://media.gridview.invalid';
@@ -28,7 +27,6 @@ async function upload(
   const bytes = master ?? (await syntheticMaster(1600, 900));
   return publishMedia({
     register: register(record),
-    use: testUse,
     target: 'staging',
     publicBaseUrl: BASE_URL,
     readMaster: async () => bytes,

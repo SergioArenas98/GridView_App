@@ -201,9 +201,3 @@ export class FakeObjectStore {
     });
   }
 }
-
-export const testUse = {
-  commercial: true,
-  territory: 'WORLDWIDE',
-  at: new Date('2026-08-01T00:00:00.000Z'),
-} as const;

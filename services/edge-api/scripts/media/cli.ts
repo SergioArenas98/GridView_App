@@ -45,7 +45,6 @@ interface Options {
   readonly mastersRoot: string | undefined;
   readonly outDir: string;
   readonly target: 'staging' | 'production';
-  readonly territory: string;
   readonly bucket: string;
   readonly upload: boolean;
   readonly productionAuthorised: boolean;
@@ -71,7 +70,6 @@ function parseArgs(argv: readonly string[]): Options {
     mastersRoot: masters ? resolve(masters) : undefined,
     outDir: resolve(flag('out', join(repoRoot, '.media-out'))),
     target,
-    territory: flag('territory', 'WORLDWIDE'),
     bucket: flag('bucket', ''),
     upload: argv.includes('--upload'),
     productionAuthorised: argv.includes('--production-authorised'),
@@ -176,7 +174,6 @@ async function main(): Promise<number> {
   const upload = publishing && options.upload;
   const result = await publishMedia({
     register,
-    use: { commercial: true, territory: options.territory, at: new Date() },
     target: options.target,
     publicBaseUrl: options.baseUrl,
     readMaster: masters.read,

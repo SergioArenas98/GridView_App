@@ -33,6 +33,24 @@ Labels used below: **Decision** = accepted with this ADR;
 **Open** = unresolved, owner or operational choice, assigned to a phase.
 "Today" and "current" mean `master` at `522acb4`.
 
+## Amendment of 2026-12-03
+
+The owner deferred external imagery indefinitely. Production keeps its season
+catalog empty. The upcoming UI/UX redesign treats the empty catalog as a
+complete product state and has no dependency on photography. Preserve Worker
+and R2 delivery, versioned catalog publication, synchronization, caching and
+fallbacks. Keep the 57 acquired candidates in external custody and pause
+acquisition, research and publication. Future eligible assets can enter
+through the existing curated catalog and immutable object pipeline.
+
+The source inventory retains optional provenance, licensing and historical
+approval metadata. Processing and publication validate technical inputs and
+the season catalog. The Worker does not consume the source inventory.
+Operators select assets in line with applicable source terms and permissions.
+This amendment supersedes the internal rights requirements in the historical
+baseline and M3?M11 records below. The stale-bundle, immutable object and
+withdrawal rules still apply.
+
 ## Context
 
 GridView must show real driver portraits, season-specific constructor cars,
@@ -283,7 +301,7 @@ objects (M9) and publication validation.
 
 | Where | Check |
 | --- | --- |
-| `validate:content` (M3) | one descriptor per id; every association's asset exists, matches the association kind's entity and category, and has exactly one **approved** rights record with the same id, entity, category and version; association keys unique per catalog; `catalogVersion` equals its derived value (D4) |
+| `validate:content` (M3) | one descriptor per id; every association's asset exists, matches the association kind's entity and category; association keys unique per catalog; `catalogVersion` equals its derived value (D4) |
 | Upload (M9) | `publishMedia` writes an immutable descriptor object per `id@version` next to the variants. The existing `head` plus content-hash check then refuses a changed descriptor at an existing version, and a new version whose entity, entity id or category differs from the previous version's descriptor. The object store is the durable history Git does not provide. |
 | Review (M3 tooling) | a new version lists every season catalog that references the id, so the reviewer confirms the change applies to all of them |
 | Client (M5) | the descriptor table above; an equal-version conflict rejects the whole catalog. A malformed version token, or a duplicate asset id within one catalog, makes the whole catalog contract-invalid. |
@@ -435,10 +453,8 @@ visible slots, with the existing loader and no off-stage prefetch.
   are validated by a new `media-catalog.schema.json` and by `validate:content`
   (D2). The generator joins the associations with the descriptor source to
   emit each season's `assets`.
-- **Single approval authority:** the rights register. Neither the descriptor
-  source nor a catalog carries approval data, and neither can approve
-  anything. Assets reach the descriptor source only after their objects are
-  uploaded and verified (D9).
+- **Verified delivery objects.** Add a descriptor after uploading and verifying
+  its immutable objects (D9). Provenance and licence fields are informational.
 - **`catalogVersion` is derived, never hand-edited.** It is a digest of the
   season's emitted catalog (D1). Its input rules (Decision):
   - the `catalogVersion` field itself is **excluded** from the input;
@@ -569,9 +585,8 @@ sporting data, and media has its own forward path.
 
 **Withdrawal procedure.**
 
-1. Remove the asset's associations from every season catalog. Remove its
-   descriptor and mark its register record not approved (or remove the
-   record) so the gate refuses it.
+1. Remove the asset's associations from every season catalog, remove its
+   descriptor and exclude the master from any future upload inventory.
 2. Deploy the Worker. Then, for **every** season whose active release
    references the id, run a curated republication (D12). The drift check (D12)
    lists the seasons still serving it. A withdrawal is complete only when that
@@ -779,7 +794,7 @@ too.
   in the schema and required by publication whenever `--masters` is given. The
   workspace layout and importer commands are in GridView_Media.md §18.
 
-  This keeps one register, one gate and reproducible processing, because the
+  This keeps one source inventory and reproducible processing, because the
   same master hash gives the same output on the canonical platform.
 - **Importer (operator-run, separate stages):**
   1. source discovery;
@@ -792,11 +807,10 @@ too.
      validator;
   7. provenance recording (source URL, reference page, observation time,
      source SHA-256, HTTP validators);
-  8. rights evaluation (a human decision recorded in the register);
+  8. select masters for publication according to the source terms and permissions;
   9. processing;
   10. publication.
 
-  Downloaded files are never assets until a rights record approves them.
   Generic fallback images, such as a source's silhouette placeholder, are
   detected by hash and dimensions and refused. Identity is confirmed by
   manual review. A source URL or a 200 response is evidence of neither
@@ -967,10 +981,8 @@ clean.
 - **API:** additive: one new path and schema. The existing
   `RESOURCE_NOT_AVAILABLE` 404 is reused. Older apps never call the route, and
   `mediaVersion` was already in the manifest and bootstrap.
-- **Publication:** versions without `media` stay legal rollback targets. The
-  first release after M4 carries a catalog, which stays empty while no rights
-  exist, so it changes nothing visible. The continuity rule applies from that
-  release on.
+- **Publication:** versions without `media` stay legal snapshot rollback targets.
+  The continuity rule applies from the first release carrying the catalog.
 - **Batches:** a batch generated before the bundled catalog changes is refused
   and must be regenerated, as for any curated change.
 - **Drift:** additive v3, with no data migration.
@@ -979,9 +991,8 @@ clean.
 
 - **Contract and curated content (M3):**
   - schema and fixture validation;
-  - `validate:content` refuses: a catalog asset lacking an approved rights
-    record; a descriptor and record whose version or binding disagree; a
-    duplicate descriptor id; a category/association mismatch; a duplicate
+  - `validate:content` refuses a duplicate descriptor id, a category or
+    association mismatch, a duplicate
     association key; an association naming an id outside the identity
     catalog; a stale `catalogVersion`;
   - `catalogVersion` is deterministic and independent of input order;
@@ -1084,12 +1095,6 @@ catalog (D8: they do).
   **curated republication refuses** (`media-bundle-behind`). A forgotten list
   entry fails closed. The Worker-code-rollback case stays an operational
   prerequisite (`GridView_Backend_Operations.md`).
-- **Rights at the publication boundary.** The Worker bundles the rights
-  register and re-checks every asset of the catalog it would publish at the
-  publication instant: approved, bound to the same id/entity/category/version,
-  commercial use, derivatives, supported attribution, `WORLDWIDE`, and not
-  expired. A failing catalog is held (ordinary) or refused
-  (`media-rights-not-current`, republication), never newly published.
 - **Continuity** is refused as `media-document-required`. A release whose
   inventory or `media` document cannot be read is never treated as having
   none (`guard-predecessor-unavailable`).

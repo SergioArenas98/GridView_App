@@ -7,12 +7,10 @@ import {
   register,
   rightsRecord,
   syntheticMaster,
-  testUse,
 } from './support.ts';
 
-// Asset-scoped keys make a collision between two approved assets unreachable
-// through the rights gate, which already refuses a duplicated asset id. The
-// intra-batch guard is defence in depth, so this file proves it is not vacuous:
+// Asset-scoped keys and unique inventory ids prevent collisions. To exercise
+// the intra-batch guard directly,
 // the key function is replaced by one that ignores asset identity, exactly the
 // shape of the pre-M2a layout, and every planned collision must be refused
 // before anything is written.
@@ -45,7 +43,6 @@ function request(
   return {
     // Deliberately out of order: the report must not depend on register order.
     register: register(car('b'), car('a')),
-    use: testUse,
     target: 'staging' as const,
     publicBaseUrl: BASE_URL,
     readMaster,

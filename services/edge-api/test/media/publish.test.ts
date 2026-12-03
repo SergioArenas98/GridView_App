@@ -8,7 +8,6 @@ import {
   register,
   rightsRecord,
   syntheticMaster,
-  testUse,
 } from './support.ts';
 
 const BASE_URL = 'https://media.gridview.invalid';
@@ -20,7 +19,6 @@ async function master(): Promise<Buffer> {
 function request(overrides: Record<string, unknown> = {}) {
   return {
     register: register(rightsRecord()),
-    use: testUse,
     target: 'staging' as const,
     publicBaseUrl: BASE_URL,
     readMaster: master,
@@ -78,41 +76,6 @@ describe('media publication', () => {
     );
     expect(result.outcome).toBe('blocked');
     expect(result.assets).toEqual([]);
-  });
-
-  it('blocks the whole publication when a single asset is unapproved', async () => {
-    // Not "skip the bad one". A partial publication against an inventory an
-    // operator believed was approved is worse than none.
-    const result = await publishMedia(
-      request({
-        register: register(
-          rightsRecord({ assetId: 'shape-a-portrait-v1' }),
-          rightsRecord({
-            assetId: 'shape-b-portrait-v1',
-            approvalStatus: 'pending',
-          }),
-        ),
-      }),
-    );
-    expect(result.outcome).toBe('refused');
-    expect(result.assets).toEqual([]);
-    expect(result.objects).toEqual([]);
-    expect(result.refusals.map((r) => r.code)).toContain('not-approved');
-  });
-
-  it('validates rights before reading any master', async () => {
-    let reads = 0;
-    const result = await publishMedia(
-      request({
-        register: register(rightsRecord({ approvalStatus: 'rejected' })),
-        readMaster: async () => {
-          reads += 1;
-          return master();
-        },
-      }),
-    );
-    expect(result.outcome).toBe('refused');
-    expect(reads).toBe(0);
   });
 
   it('refuses when the source master is missing', async () => {

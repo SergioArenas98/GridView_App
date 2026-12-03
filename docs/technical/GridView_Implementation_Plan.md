@@ -1038,24 +1038,18 @@ operator actions, which Phase 8 cannot perform and does not own.
   to Phase 10 (§15) and the real-media measurements to the media-publication
   owner.
 
-**External operator actions — reassigned, not completed:**
+**Season media closeout (2026-12-03).** The season catalog, versioned
+publication, Flutter synchronization and caching, and Worker/R2 delivery are
+operational. Staging verified the pipeline on three synthetic assets. The
+production Worker serves the empty 2026 catalog and retains its private
+Standard R2 binding. Source and licence metadata are informational. The
+technical input, integrity and publication safeguards remain in effect.
 
-- Define approved media inventory. **Not done. External.**
-- Collect rights and attribution metadata. **Not done. External.**
-- Upload staging media to R2. **Not done. External** — no R2 bucket is
-  provisioned in any environment.
-- Publish media manifest. **Not done. External** — blocked by the two above.
-
-These four are **prerequisites for media publication**, and they are tracked on
-the operator checklist in their owning phase. They are **not blockers for Phase
-8 engineering closure** — see §13.9.
-
-**Media initiative (2026-11).** Hardening work since Phase 8 is merged: M2a
-(asset-scoped object keys, PR #114) and M2b (input policy, register validation
-and source safeguards, PR #117). The season-aware architecture and its M3-M11
-roadmap are accepted in
-[ADR 0032](../adr/0032-season-media-catalog.md) (2026-11-29). Each phase
-needs separate approval, and none of it is implemented yet.
+External imagery and its performance acceptance are deferred indefinitely.
+The upcoming redesign accepts the empty catalog as its baseline. The 57
+previous candidates remain outside Git, and acquisition, licensing research
+and publication are paused. Any later eligible media can use the existing
+pipeline under separate owner authorization. [Media decision](../adr/0032-season-media-catalog.md#amendment-of-2026-12-03) · [Rollout record](../operations/2026-12-03-production-media-investigation.md#15-production-rollout-record)
 
 ## 13.3 Localization tasks
 
@@ -1197,22 +1191,10 @@ never recorded as satisfied.
   on screen and no layout shift, including where a detail request was genuinely
   attempted and failed.
 
-**Resolving the media-publication conflict.** Phase 8 engineering closure
-requires the *implemented* media architecture: variant selection, the stable
-fallback, the URL policy, the cache behaviour, and the operator publication
-pipeline. All of these exist and are merged.
-
-It does **not** require GridView to display a published image. No Formula 1
-media rights have been approved and no R2 bucket is provisioned, so the approved
-inventory is empty and nothing has been published. A placeholder is therefore
-the **correct** rendered outcome of a working architecture, not evidence of a
-missing one.
-
-Rights approval, R2 provisioning, media upload and manifest publication are
-**external operator actions**, reassigned to the operator checklist and their
-owning phase (§13.2). They remain **visible prerequisites for media
-publication** and are **not marked complete**. They do not block Phase 8
-engineering closure, and no engineering work is waiting on them.
+**Media acceptance.** Phase 8 is complete with the existing variant selector,
+URL policy, cache, fallbacks and verified operator publication pipeline. An
+empty catalog is the expected production state during the imagery deferral.
+The later work required for any eligible images is recorded in §13.2.
 - **Crash reports arrive from a release-like build — satisfied by Phase 8C-2.**
   Console-confirmed from a production **debug** pass and from a **release-like**
   pass built from a signed, R8-minified, non-debuggable production release APK.

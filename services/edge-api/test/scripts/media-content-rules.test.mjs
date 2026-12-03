@@ -34,29 +34,6 @@ function descriptor(id, entityType, entityId, category, version = 'v1') {
   };
 }
 
-function record(asset, overrides = {}) {
-  return {
-    assetId: asset.id,
-    entityType: asset.entityType,
-    entityId: asset.entityId,
-    category: asset.category,
-    version: asset.version,
-    sourceFile: `masters/${asset.id}.png`,
-    sourceReference: 'synthetic',
-    rightsHolder: 'Synthetic',
-    licenceBasis: asset.license,
-    attribution: asset.attribution,
-    attributionPlacement: 'central',
-    territories: ['WORLDWIDE'],
-    expiresAt: null,
-    approvedForCommercialUse: true,
-    derivativesAllowed: true,
-    approvalStatus: 'approved',
-    provenanceNote: 'synthetic test record',
-    ...overrides,
-  };
-}
-
 const portrait = descriptor(
   'test-driver-a-team-red-portrait',
   'driver',
@@ -82,12 +59,6 @@ const layout = descriptor(
   'circuit_layout',
 );
 const all = [portrait, car, logo, layout];
-
-const register = (assets = all, overrides = {}) => ({
-  kind: 'media-rights',
-  status: 'authoritative',
-  assets: assets.map((asset) => record(asset, overrides[asset.id] ?? {})),
-});
 
 const registryIds = {
   driver: new Set(['test-driver-a']),
@@ -181,70 +152,19 @@ describe('locateDescriptorSource', () => {
 
 describe('validateDescriptorSource', () => {
   it('accepts the empty authoritative inventory', () => {
-    expect(
-      validateDescriptorSource({ assets: [] }, register([])).problems,
-    ).toEqual([]);
+    expect(validateDescriptorSource({ assets: [] }).problems).toEqual([]);
   });
 
-  it('accepts descriptors matching approved records', () => {
-    const result = validateDescriptorSource({ assets: all }, register());
+  it('accepts descriptors without separate approval records', () => {
+    const assets = all.map((asset) => ({ ...asset, license: null }));
+    const result = validateDescriptorSource({ assets });
     expect(result.problems).toEqual([]);
     expect([...result.descriptors.keys()]).toEqual(all.map((a) => a.id));
   });
 
   it('refuses duplicate descriptors', () => {
-    expect(
-      validateDescriptorSource({ assets: [car, car] }, register([car]))
-        .problems,
-    ).toEqual(['/assets/1 duplicate media asset id "test-team-red-car-2026"']);
-  });
-
-  it('refuses a descriptor without exactly one approved, matching record', () => {
-    expect(
-      validateDescriptorSource({ assets: [car] }, register([])).problems,
-    ).toEqual([
-      '/assets/0 needs exactly one rights record for "test-team-red-car-2026", found 0',
-    ]);
-    expect(
-      validateDescriptorSource({ assets: [car] }, register([car, car]))
-        .problems,
-    ).toHaveLength(1);
-    expect(
-      validateDescriptorSource(
-        { assets: [car] },
-        register([car], { [car.id]: { approvalStatus: 'pending' } }),
-      ).problems,
-    ).toEqual(['/assets/0 rights record is not approved']);
-    expect(
-      validateDescriptorSource(
-        { assets: [car] },
-        { ...register([car]), status: 'mock' },
-      ).problems,
-    ).toEqual(['/assets/0 no authoritative media rights register']);
-    expect(validateDescriptorSource({ assets: [car] }, null).problems).toEqual([
-      '/assets/0 no authoritative media rights register',
-    ]);
-  });
-
-  it('refuses identity, category, version, credit and licence mismatches', () => {
-    const problems = validateDescriptorSource(
-      { assets: [car] },
-      register([car], {
-        [car.id]: {
-          entityId: 'test-team-blue',
-          category: 'logo',
-          version: 'v2',
-          attribution: 'Other',
-          licenceBasis: 'other',
-        },
-      }),
-    ).problems;
-    expect(problems).toEqual([
-      '/assets/0/entityId disagrees with its rights record',
-      '/assets/0/category disagrees with its rights record',
-      '/assets/0/version disagrees with its rights record',
-      '/assets/0/attribution disagrees with its rights record',
-      '/assets/0/license disagrees with its rights record',
+    expect(validateDescriptorSource({ assets: [car, car] }).problems).toEqual([
+      '/assets/1 duplicate media asset id "test-team-red-car-2026"',
     ]);
   });
 
@@ -255,10 +175,7 @@ describe('validateDescriptorSource', () => {
       format: 'jpeg',
       entityType: 'placeholder',
     };
-    const problems = validateDescriptorSource(
-      { assets: [bad] },
-      register([car]),
-    ).problems;
+    const problems = validateDescriptorSource({ assets: [bad] }).problems;
     expect(problems).toEqual(
       expect.arrayContaining([
         '/assets/0/version asset-version',

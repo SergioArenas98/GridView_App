@@ -399,8 +399,12 @@ through the real Worker with the committed variables.
 | Environment | Media R2 bucket | Public media base URL |
 |---|---|---|
 | development | none | none |
-| staging | **not provisioned** | none |
-| production | **not provisioned** | none |
+| staging | `gridview-media-staging` (Standard) | `https://gridview-api-staging.sejuma18.workers.dev` |
+| production | `gridview-media-production` (Standard) | `https://gridview-api-production.sejuma18.workers.dev` |
+
+Both buckets are served through the Worker `/media/*` route. Staging carries
+the three GridView-owned synthetic assets. The production 2026 catalog is
+available and empty. See the [December 3 rollout record](../operations/2026-12-03-production-media-investigation.md#15-production-rollout-record).
 
 `wrangler.toml` binds a KV namespace for staging, and declares the
 `PROVIDER_RATE_LIMITER` Durable Object binding in development, staging and

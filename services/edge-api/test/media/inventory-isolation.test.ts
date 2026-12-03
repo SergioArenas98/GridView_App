@@ -3,9 +3,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { approvedAssetIds } from '../../scripts/media/rights.ts';
 import type { MediaRightsRegister } from '../../scripts/media/rights.ts';
-import { presentMaster, testUse } from './support.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '..', '..', '..', '..');
@@ -48,8 +46,8 @@ async function filesUnder(dir: string): Promise<string[]> {
 /// The two live in different places on purpose: approved production content is
 /// `content/media/`, and everything a test uses is generated inside the test run.
 /// These assertions exist so that separation is enforced rather than merely
-/// intended - a fixture that drifted into the production directory would
-/// otherwise be indistinguishable from a real approval.
+/// intended. A fixture that drifted into production content could become a
+/// live catalog input.
 describe('test and production media isolation', () => {
   it('ships an authoritative production register that is empty', async () => {
     // Empty is the accurate state: no Formula 1 media rights have been cleared.
@@ -59,18 +57,9 @@ describe('test and production media isolation', () => {
     expect(register.assets).toEqual([]);
   });
 
-  it('approves nothing for publication from production content', async () => {
-    // The consequence that matters: with an empty register the gate approves no
-    // asset, so nothing can be processed, uploaded or referenced by a manifest.
-    const register = await loadProductionRegister();
-    expect(await approvedAssetIds(register, testUse, presentMaster)).toEqual(
-      [],
-    );
-  });
-
   it('ships an authoritative descriptor source that is empty', async () => {
     // ADR 0032 D4: the single descriptor source season catalogs resolve
-    // against. Empty for the same reason the register is.
+    // against. The initial production deployment has no real asset inventory.
     const source = JSON.parse(
       await readFile(
         join(repoRoot, 'content', 'media', 'media-assets.json'),
@@ -116,8 +105,7 @@ describe('test and production media isolation', () => {
   });
 
   it('commits no image binaries under content/', async () => {
-    // A committed master would be an asset distributed by the repository, which
-    // is exactly the thing the rights gate exists to control.
+    // Keep source masters in the external operator workspace.
     const contentFiles = await filesUnder(join(repoRoot, 'content'));
     const images = contentFiles.filter((file) =>
       /\.(png|jpe?g|webp|avif|gif|svg)$/i.test(file),

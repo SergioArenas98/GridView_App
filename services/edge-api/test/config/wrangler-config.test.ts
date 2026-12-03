@@ -256,11 +256,14 @@ describe('season 2026 activation-phase configuration (ADR 0025 D12)', () => {
     );
   });
 
-  it('binds the media bucket in staging only (media M10)', () => {
+  it('uses separate staging and production media buckets', () => {
     expect(config).toMatch(
       /\[\[env\.staging\.r2_buckets\]\]\nbinding = "MEDIA_BUCKET"\nbucket_name = "gridview-media-staging"\n/,
     );
-    expect(config.match(/^\[\[[^\]]*r2_buckets\]\]$/gm)).toHaveLength(1);
+    expect(config).toMatch(
+      /\[\[env\.production\.r2_buckets\]\]\nbinding = "MEDIA_BUCKET"\nbucket_name = "gridview-media-production"\n/,
+    );
+    expect(config.match(/^\[\[[^\]]*r2_buckets\]\]$/gm)).toHaveLength(2);
   });
 });
 
