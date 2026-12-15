@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/app/environment/app_environment.dart';
 import 'package:gridview/features/explore/presentation/widgets/explore_header.dart';
-import 'package:gridview/features/home/presentation/widgets/home_header.dart';
+import 'package:gridview/features/home/presentation/widgets/red_horizon_cover.dart';
 import 'package:gridview/features/settings/presentation/widgets/settings_app_bar.dart';
 import 'package:gridview/features/shared/presentation/widgets/environment_badge.dart';
 import 'package:gridview/features/shared/presentation/widgets/primer_detail_app_bar.dart';
@@ -102,7 +102,7 @@ void _expectBadgeClearOfAppBars(WidgetTester tester, String label) {
 
   // The Primer V2 Home (Step 55C.1) has no Material app bar: its header
   // scrolls with the page. The same rules apply to it.
-  final Finder homeHeader = find.byType(HomeHeader);
+  final Finder homeHeader = find.byType(HorizonHomeControls);
   if (homeHeader.evaluate().isNotEmpty) {
     final Rect header = tester.getRect(homeHeader);
     expect(
@@ -312,7 +312,16 @@ void main() {
       if (screen.value == '/') {
         // Primer V2 Home: the page colour runs under the status bar and the
         // scrolling header starts right below it.
-        expect(tester.getRect(find.byType(HomeHeader)).top, _statusBar.top);
+        expect(
+          tester
+              .getRect(find.byKey(const ValueKey<String>('home-dynamic-cover')))
+              .top,
+          0,
+        );
+        expect(
+          tester.getRect(find.byType(HorizonHomeControls)).top,
+          _statusBar.top + 5,
+        );
         return;
       }
       if (screen.value == '/standings') {

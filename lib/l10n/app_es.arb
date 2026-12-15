@@ -415,5 +415,12 @@
   "whatsNewDraft": "Borrador, aún sin publicar",
   "settingsAboutVersion": "Versión {version}",
   "settingsAboutDataCredit": "Datos de {source}, adaptados por GridView bajo la licencia {license}.",
-  "settingsAboutDataDisclaimer": "{source} no respalda esta aplicación ni garantiza el tiempo de actividad, la disponibilidad o la exactitud de los datos."
+  "settingsAboutDataDisclaimer": "{source} no respalda esta aplicación ni garantiza el tiempo de actividad, la disponibilidad o la exactitud de los datos.",
+  "horizonCountdownDays": "{days, plural, one{En 1 día} other{En {days} días}}",
+  "horizonCountdownTime": "{hours, plural, =0{En {minutes} min} other{En {hours} h {minutes} min}}",
+  "horizonChampionshipGap": "DIF",
+  "horizonChampionshipInterval": "INT",
+  "horizonDataDetails": "Detalles de los datos",
+  "horizonLastCheck": "Última comprobación correcta",
+  "horizonSourceUpdated": "Última actualización de la fuente"
 }

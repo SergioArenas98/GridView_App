@@ -91,9 +91,12 @@ class HomeDashboardView {
     this.focus,
     this.latestCompleted,
     this.latestRaceResult,
+    this.calendar = const <CalendarEntry>[],
     this.upcoming = const <CalendarEntry>[],
     this.driverLeaders = const <DriverStandingEntry>[],
     this.constructorLeaders = const <ConstructorStandingEntry>[],
+    this.driverStandings = const <DriverStandingEntry>[],
+    this.constructorStandings = const <ConstructorStandingEntry>[],
   });
 
   /// The season this Home representation describes — the persisted Home
@@ -114,6 +117,12 @@ class HomeDashboardView {
   /// is stored locally. Never the sprint classification, and never requested by
   /// Home: absent simply means the result resource has not been synchronised.
   final RaceResult? latestRaceResult;
+
+  /// The same season calendar and delivered order used by Calendar.
+  final List<CalendarEntry> calendar;
+
+  final List<DriverStandingEntry> driverStandings;
+  final List<ConstructorStandingEntry> constructorStandings;
 
   /// The season's upcoming events in calendar order, from the **calendar**,
   /// already bounded and with cancelled events excluded.

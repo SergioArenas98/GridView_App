@@ -1837,6 +1837,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{source} does not endorse this application or guarantee data uptime, availability or accuracy.'**
   String settingsAboutDataDisclaimer(String source);
+
+  /// No description provided for @horizonCountdownDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, one{In 1 day} other{In {days} days}}'**
+  String horizonCountdownDays(int days);
+
+  /// No description provided for @horizonCountdownTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =0{In {minutes} min} other{In {hours} h {minutes} min}}'**
+  String horizonCountdownTime(int hours, int minutes);
+
+  /// No description provided for @horizonChampionshipGap.
+  ///
+  /// In en, this message translates to:
+  /// **'GAP'**
+  String get horizonChampionshipGap;
+
+  /// No description provided for @horizonChampionshipInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'INT'**
+  String get horizonChampionshipInterval;
+
+  /// No description provided for @horizonDataDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Data details'**
+  String get horizonDataDetails;
+
+  /// No description provided for @horizonLastCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Last successful check'**
+  String get horizonLastCheck;
+
+  /// No description provided for @horizonSourceUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Source last updated'**
+  String get horizonSourceUpdated;
 }
 
 class _AppLocalizationsDelegate

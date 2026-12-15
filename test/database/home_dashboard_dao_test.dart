@@ -78,6 +78,7 @@ void main() {
       final HomeDashboardView view = (await dao.readDashboard(now))!;
       expect(view.seasonYear, 2026);
       expect(view.season?.year, 2026);
+      expect(view.calendar.map((event) => event.round), [11, 12, 13, 14, 15]);
     });
 
     test(

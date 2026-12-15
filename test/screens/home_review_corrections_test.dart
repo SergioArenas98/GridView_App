@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/core/preferences/preference_values.dart';
+import 'package:gridview/core/theme/red_horizon/red_horizon.dart';
 import 'package:gridview/core/theme/theme.dart';
 import 'package:gridview/core/widgets/widgets.dart';
 import 'package:gridview/features/home/presentation/home_status_kinds.dart';
@@ -306,7 +307,9 @@ void main() {
     /// in the row is clipped or truncated.
     (Rect, Rect) layoutOf(WidgetTester tester) {
       final Rect title = tester.getRect(
-        inLatest(find.byType(GvPrimerSectionTitle)),
+        inLatest(
+          find.byKey(const ValueKey<String>('home-latest-result-title')),
+        ),
       );
       final List<Rect> chips = tester
           .widgetList<GvPrimerStatusChip>(
@@ -338,8 +341,8 @@ void main() {
       String name, {
       required double width,
     }) {
-      final double start = GvPrimerLayout.gutter;
-      final double end = width - GvPrimerLayout.gutter;
+      final double start = horizonGutter;
+      final double end = width - horizonGutter;
       final (Rect title, Rect chips) = layoutOf(tester);
       expect(tester.getRect(head).right, closeTo(end, 0.5), reason: name);
       expect(title.left, closeTo(start, 0.5), reason: name);
@@ -361,14 +364,15 @@ void main() {
       testWidgets('390 @100% ${theme.wire}: one row, chip on the trailing '
           'gutter', (WidgetTester tester) async {
         await loadArchivo(tester);
+        await loadExo2(tester);
         await _pump(tester, dashboard: _dashboard(), width: 390, theme: theme);
         expect(tester.takeException(), isNull);
         final Rect row = tester.getRect(head);
         final (Rect title, Rect chip) = layoutOf(tester);
         expect(chip.top, lessThan(title.bottom), reason: 'same row');
-        expect(title.left, closeTo(GvPrimerLayout.gutter, 0.5));
-        expect(chip.right, closeTo(390 - GvPrimerLayout.gutter, 0.5));
-        expect(row.right, closeTo(390 - GvPrimerLayout.gutter, 0.5));
+        expect(title.left, closeTo(horizonGutter, 0.5));
+        expect(chip.right, closeTo(390 - horizonGutter, 0.5));
+        expect(row.right, closeTo(390 - horizonGutter, 0.5));
         expect(chip.center.dy, closeTo(title.center.dy, 1));
       });
 
@@ -376,6 +380,7 @@ void main() {
         testWidgets('320 @200% ${locale.languageCode} ${theme.wire}: opposite '
             'sides or stacked, never clipped', (WidgetTester tester) async {
           await loadArchivo(tester);
+          await loadExo2(tester);
           await _pump(
             tester,
             dashboard: _dashboard(),
@@ -410,6 +415,7 @@ void main() {
         testWidgets('$name at ${width.toInt()} @${(scale * 100).toInt()}%: '
             'both chips, same rule', (WidgetTester tester) async {
           await loadArchivo(tester);
+          await loadExo2(tester);
           await _pump(
             tester,
             dashboard: _dashboard(event: event, result: result),

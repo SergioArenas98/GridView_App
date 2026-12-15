@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/red_horizon/data_state.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../shared/domain/entities/home_dashboard.dart';
@@ -104,11 +105,55 @@ List<HomeNoticeSpec> homeSeasonEmptyNotices(
   ];
 }
 
-/// Stacked Primer notices, 12px apart, each its own polite live region.
+/// Stacked notices, each its own polite live region.
 class HomeNotices extends StatelessWidget {
-  const HomeNotices({super.key, required this.notices});
+  const HomeNotices({
+    super.key,
+    required this.notices,
+    this.onRetry,
+    this.freshness = const [],
+  });
 
   final List<HomeNoticeSpec> notices;
+  final VoidCallback? onRetry;
+  final List<(String, HomeSectionFreshness)> freshness;
+
+  void _details(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final dates = MaterialLocalizations.of(context);
+    String instant(DateTime value) {
+      final local = value.toLocal();
+      return '${dates.formatMediumDate(local)} · '
+          '${dates.formatTimeOfDay(TimeOfDay.fromDateTime(local))}';
+    }
+
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final (label, record) in freshness)
+              if (record.lastSuccessAt != null ||
+                  record.sourceUpdatedAt != null) ...[
+                ListTile(title: Text(label)),
+                if (record.sourceUpdatedAt case final value?)
+                  ListTile(
+                    title: Text(l10n.horizonSourceUpdated),
+                    subtitle: Text(instant(value)),
+                  ),
+                if (record.lastSuccessAt case final value?)
+                  ListTile(
+                    title: Text(l10n.horizonLastCheck),
+                    subtitle: Text(instant(value)),
+                  ),
+              ],
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => Column(
@@ -117,10 +162,28 @@ class HomeNotices extends StatelessWidget {
     children: <Widget>[
       for (int i = 0; i < notices.length; i++) ...<Widget>[
         if (i > 0) const SizedBox(height: 12),
-        GvPrimerNotice(
+        HorizonDataNotice(
           key: ValueKey<String>('home-notice-${notices[i].cause.name}'),
-          cause: notices[i].cause,
+          icon: switch (notices[i].cause) {
+            GvPrimerNoticeCause.failure => Icons.sync_problem,
+            GvPrimerNoticeCause.stale => Icons.schedule,
+            GvPrimerNoticeCause.incomplete => Icons.help_outline,
+          },
           message: notices[i].message,
+          onRetry: notices[i].cause == GvPrimerNoticeCause.failure
+              ? onRetry
+              : null,
+          retryLabel: AppLocalizations.of(context).retry,
+          onDetails:
+              i == 0 &&
+                  freshness.any(
+                    (section) =>
+                        section.$2.lastSuccessAt != null ||
+                        section.$2.sourceUpdatedAt != null,
+                  )
+              ? () => _details(context)
+              : null,
+          detailsLabel: AppLocalizations.of(context).horizonDataDetails,
         ),
       ],
     ],

@@ -973,4 +973,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String settingsAboutDataDisclaimer(String source) {
     return '$source does not endorse this application or guarantee data uptime, availability or accuracy.';
   }
+
+  @override
+  String horizonCountdownDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'In $days days',
+      one: 'In 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String horizonCountdownTime(int hours, int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'In $hours h $minutes min',
+      zero: 'In $minutes min',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get horizonChampionshipGap => 'GAP';
+
+  @override
+  String get horizonChampionshipInterval => 'INT';
+
+  @override
+  String get horizonDataDetails => 'Data details';
+
+  @override
+  String get horizonLastCheck => 'Last successful check';
+
+  @override
+  String get horizonSourceUpdated => 'Source last updated';
 }

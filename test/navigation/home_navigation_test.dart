@@ -395,14 +395,17 @@ void main() {
           of: find.byType(HomeScreen),
           matching: find.byType(Scrollable),
         ),
-        const Offset(0, -90),
+        const Offset(0, -420),
       );
       await tester.pumpAndSettle();
       final double offset = homeScrollOffset(tester);
       expect(offset, greaterThan(0));
 
-      await tester.tap(find.byKey(const ValueKey<String>('home-hero-open')));
+      await tester.tap(
+        find.byKey(const ValueKey<String>('home-compact-weekend')),
+      );
       await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsNothing);
       tester.state<NavigatorState>(find.byType(Navigator).first).pop();
       await tester.pumpAndSettle();
 
@@ -451,7 +454,7 @@ void main() {
         ),
       );
 
-      expect(find.text('2027 season'), findsOneWidget);
+      expect(find.text('2027 SEASON'), findsOneWidget);
       expect(homeScrollOffset(tester), 0);
     });
   });

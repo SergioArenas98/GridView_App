@@ -22,6 +22,12 @@ void registerBundledFontLicenses() {
   if (_registered) return;
   _registered = true;
   LicenseRegistry.addLicense(_archivoLicense);
+  LicenseRegistry.addLicense(_exo2License);
+}
+
+Stream<LicenseEntry> _exo2License() async* {
+  final String text = await rootBundle.loadString('assets/fonts/exo2/OFL.txt');
+  yield LicenseEntryWithLineBreaks(const <String>['Exo 2 font'], text);
 }
 
 Stream<LicenseEntry> _archivoLicense() async* {

@@ -250,7 +250,7 @@ void main() {
       );
 
       // Scroll Home away from the top.
-      final Finder list = find.byType(ListView).first;
+      final Finder list = find.byType(CustomScrollView).first;
       await tester.drag(list, const Offset(0, -240));
       await tester.pumpAndSettle();
       final double before = tester

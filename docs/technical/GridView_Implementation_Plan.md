@@ -5,6 +5,12 @@
 
 # GridView - Implementation Plan
 
+The approved Red Horizon redesign enters the production implementation in
+screen order, beginning with the shared foundation and Home. Complete
+localization, dedicated accessibility validation and performance optimization
+follow integration, then final real-data validation and release preparation.
+[Integration sequence and Home acceptance evidence](GridView_Red_Horizon_Integration.md)
+
 ## Document information
 
 - Product: GridView

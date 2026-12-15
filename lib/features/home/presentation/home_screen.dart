@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,12 +8,18 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router/entity_navigation.dart';
 import '../../../app/router/route_paths.dart';
 import '../../../core/media/media_image_loader.dart';
+import '../../../core/preferences/preference_values.dart';
+import '../../../core/preferences/preferences_providers.dart';
+import '../../../core/preferences/preferences_repository.dart';
+import '../../../core/theme/red_horizon/data_state.dart';
+import '../../../core/theme/red_horizon/red_horizon.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/time/session_time_scope.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/application/providers.dart';
 import '../../shared/domain/entities/calendar_entry.dart';
+import '../../shared/domain/entities/enums.dart';
 import '../../shared/domain/entities/season_media.dart';
 import '../../shared/domain/media/media_variant_selector.dart';
 import '../../shared/presentation/domain_status.dart';
@@ -18,6 +27,7 @@ import '../../shared/presentation/season_media_art.dart';
 import '../../shared/presentation/widgets/mock_data_banner.dart';
 import '../../standings/presentation/standings_screen.dart'
     show constructorStandingsArtProvider, driverStandingsPortraitsProvider;
+import '../application/home_championship_summary.dart';
 import '../application/home_providers.dart';
 import '../application/home_state.dart';
 import '../application/home_ui_state.dart';
@@ -26,13 +36,13 @@ import '../domain/home_module_availability.dart';
 import '../domain/home_temporal_state.dart';
 import 'home_formatting.dart';
 import 'widgets/home_explore_strip.dart';
-import 'widgets/home_header.dart';
-import 'widgets/home_hero.dart';
 import 'widgets/home_latest_result_card.dart';
 import 'widgets/home_leader_card.dart';
 import 'widgets/home_notices.dart';
 import 'widgets/home_session_block.dart';
 import 'widgets/home_upcoming_list.dart';
+import 'widgets/red_horizon_cover.dart';
+import 'widgets/red_horizon_sections.dart';
 
 /// Home: the season-focused dashboard.
 ///
@@ -56,6 +66,8 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   late final ScrollController _controller;
+  Timer? _boundaryTimer;
+  DateTime? _sessionBoundary;
 
   @override
   void initState() {
@@ -69,6 +81,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   void dispose() {
+    _boundaryTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -86,16 +99,40 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _refresh() =>
       ref.read(homeControllerProvider.notifier).refresh();
 
+  void _scheduleSessionBoundary(HomeState state) {
+    final focus = state is HomeReady ? state.event.sessionFocus : null;
+    final boundary = focus?.isNext == true ? focus?.session.startTime : null;
+    if (_sessionBoundary == boundary) return;
+    _sessionBoundary = boundary;
+    _boundaryTimer?.cancel();
+    if (boundary == null) return;
+    final clock = ref.read(clockProvider);
+    final delay = boundary.difference(clock()) + const Duration(seconds: 1);
+    if (delay.isNegative) return;
+    _boundaryTimer = Timer(delay, () {
+      if (clock().isAfter(boundary)) ref.invalidate(homeStateProvider);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final HomeState state = ref.watch(homeStateProvider);
+    _scheduleSessionBoundary(state);
     final GvPrimerRoles roles = context.gvPrimer;
 
-    HomeHeader header({String? season, String? caption}) => HomeHeader(
-      season: season,
-      caption: caption,
-      onOpenSettings: () => context.openSettings(),
+    Widget header({String? season}) => Builder(
+      builder: (context) => ColoredBox(
+        color: context.palette.film,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          child: HorizonHomeControls(
+            subtitle: season,
+            onSettings: () => context.openSettings(),
+            onAppearance: () => _changeAppearance(context, ref),
+          ),
+        ),
+      ),
     );
 
     final Widget body = switch (state) {
@@ -119,10 +156,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         onRefresh: _refresh,
       ),
       HomeReady() => _HomeDashboard(
-        header: header(
-          season: l10n.seasonLabel('${state.seasonYear}'),
-          caption: state.refreshing ? l10n.standingsRefreshingLabel : null,
-        ),
         state: state,
         controller: _controller,
         onRefresh: _refresh,
@@ -131,37 +164,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       backgroundColor: GvAppSurfaces.page(roles),
-      body: SafeArea(child: body),
+      body: RedHorizon(
+        child: state is HomeReady
+            ? SafeArea(top: false, child: body)
+            : SafeArea(child: body),
+      ),
     );
   }
 }
 
 const double _sectionGap = 20;
 
-/// The Home hero's circuit diagram width (`HomeHero`).
-const double _heroDiagramWidth = HomeHero.diagramMaxWidth;
+EdgeInsets get _gutter => const EdgeInsets.symmetric(horizontal: horizonGutter);
 
-/// Review overrides may supply verified geometry for an exact event edition;
-/// production falls back to the persisted season media catalog (ADR 0032 D8).
+/// Allows review tooling to supply a verified layout for an exact edition.
 final homeCircuitArtProvider =
     Provider<
       Map<({int season, int round, String circuitId}), MediaImageRequest>
-    >((Ref ref) => const {});
-
-EdgeInsets get _gutter =>
-    const EdgeInsets.symmetric(horizontal: GvPrimerLayout.gutter);
+    >((ref) => const {});
 
 /// The complete dashboard: one primary vertical scrollable, no nested scroll
 /// views, and no provider or controller per module.
 class _HomeDashboard extends ConsumerWidget {
   const _HomeDashboard({
-    required this.header,
     required this.state,
     required this.controller,
     required this.onRefresh,
   });
 
-  final Widget header;
   final HomeReady state;
   final ScrollController controller;
   final Future<void> Function() onRefresh;
@@ -174,6 +204,23 @@ class _HomeDashboard extends ConsumerWidget {
     final bool showMock = ref.watch(usesMockDataProvider);
     final List<HomeNoticeSpec> notices = homeReadyNotices(state, l10n);
     final SeasonMediaCatalog? catalog = watchSeasonMediaCatalog(ref, season);
+    final event = state.event.focus.grandPrix;
+    final coverArt =
+        ref.watch(homeCircuitArtProvider)[(
+          season: event.season,
+          round: event.round,
+          circuitId: event.circuitId,
+        )] ??
+        seasonArtRequest(
+          context,
+          catalogGrandPrixLayout(
+            event.season == season ? catalog : null,
+            round: event.round,
+            circuitId: event.circuitId,
+          ),
+          role: MediaDisplayRole.thumbnail,
+          logicalWidth: 224,
+        );
     // A leader card is half the championship band; its art never exceeds it.
     final double leaderArtWidth = MediaQuery.sizeOf(context).width / 2;
     final MediaImageRequest? driverPortrait =
@@ -249,125 +296,245 @@ class _HomeDashboard extends ConsumerWidget {
         state.phase == HomeTemporalPhase.preEvent &&
         state.upcoming.availability == HomeModuleAvailability.availableEmpty;
 
+    final clock = ref.watch(clockProvider);
+    final classification = state.latestResult?.classification;
+    final hasTicker =
+        classification != null &&
+        classification.sessionType == SessionType.race &&
+        classification.entries.isNotEmpty &&
+        (classification.status == ResultStatus.finalResult ||
+            classification.status == ResultStatus.provisional);
+    final selected = state.event.sessionFocus;
+    final unconfirmedNext =
+        selected != null &&
+        selected.isNext &&
+        state.event.focus.sessions.length == 1 &&
+        !hasMatchingHomeSessionDetail(ref, state.event, selected.session);
     return _HomeRefresh(
       onRefresh: onRefresh,
-      child: ListView(
-        controller: controller,
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 24),
-        children: <Widget>[
-          header,
-          if (showMock)
-            Padding(
-              padding: _gutter.copyWith(top: 12),
-              child: const MockDataBanner(),
-            ),
-          if (notices.isNotEmpty)
-            Padding(
-              padding: _gutter.copyWith(top: 16),
-              child: HomeNotices(notices: notices),
-            ),
-          const SizedBox(height: 12),
-
-          Padding(
-            padding: _gutter,
-            child: HomeHero(
-              module: state.event,
-              format: format,
-              artwork:
-                  ref.watch(homeCircuitArtProvider)[(
-                    season: season,
-                    round: state.event.round,
-                    circuitId: state.event.focus.grandPrix.circuitId,
-                  )] ??
-                  seasonArtRequest(
-                    context,
-                    catalogGrandPrixLayout(
-                      state.event.season == season ? catalog : null,
-                      round: state.event.round,
-                      circuitId: state.event.focus.grandPrix.circuitId,
-                    ),
-                    role: MediaDisplayRole.thumbnail,
-                    logicalWidth: _heroDiagramWidth,
-                  ),
-              onOpen: () => openGrandPrix(state.event.round),
-            ),
-          ),
-          const SizedBox(height: _sectionGap),
-
-          Padding(
-            padding: _gutter,
-            child: HomeSessionBlock(
-              module: state.event,
-              format: format,
-              onOpen: () => openGrandPrix(state.event.round),
-            ),
-          ),
-          const SizedBox(height: _sectionGap),
-
-          Padding(
-            padding: _gutter,
-            child: HomeChampionshipBand(
-              driver: HomeLeaderCard(
-                cardKey: 'home-driver-leader',
-                championshipLabel: l10n.homeDriversLeaderTitle,
-                standingsLabel: l10n.driverViewStandings,
-                module: state.driverLeader,
-                format: format,
-                illustration: HomeLeaderIllustration.portrait,
-                artwork: driverPortrait,
-                portrait: driverPortraitResolver,
-                onOpenStandings: () =>
-                    _goToBranch(context, RoutePaths.standingsDrivers(season)),
-                onOpenEntity: (String id) =>
-                    context.openEntity(RoutePaths.driver(id), season: season),
-                openEntitySemanticLabel: l10n.homeOpenDriver,
-              ),
-              team: HomeLeaderCard(
-                cardKey: 'home-team-leader',
-                championshipLabel: l10n.homeTeamsLeaderTitle,
-                standingsLabel: l10n.teamViewStandings,
-                module: state.teamLeader,
-                format: format,
-                illustration: HomeLeaderIllustration.car,
-                artwork: constructorArt,
-                onOpenStandings: openConstructors,
-                onOpenEntity: (String id) => context.openEntity(
-                  RoutePaths.constructor(id),
-                  season: season,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxHeight <= 0 || constraints.maxWidth <= 0) {
+            return const SizedBox.shrink();
+          }
+          final safeTop = MediaQuery.paddingOf(context).top;
+          final scale = MediaQuery.textScalerOf(context).scale(1);
+          final compact = math.max(120.0, safeTop + 72 * scale);
+          final expanded = math.max(
+            constraints.maxHeight * .5,
+            safeTop +
+                322 * scale +
+                (state.event.focus.sessions.length > 1 ? 35 : 0),
+          );
+          return CustomScrollView(
+            controller: controller,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: RedHorizonCover(
+                  state: state,
+                  format: format,
+                  top: safeTop,
+                  expanded: expanded,
+                  compact: compact,
+                  clock: clock,
+                  unconfirmedNext: unconfirmedNext,
+                  artwork: coverArt,
+                  onOpen: () => openGrandPrix(state.event.round),
+                  onSettings: () => context.openSettings(),
+                  onAppearance: () => _changeAppearance(context, ref),
                 ),
-                openEntitySemanticLabel: l10n.homeOpenTeam,
               ),
-            ),
-          ),
-          const SizedBox(height: _sectionGap),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 14, bottom: 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (showMock)
+                        Padding(
+                          padding: _gutter,
+                          child: const MockDataBanner(),
+                        ),
+                      if (state.refreshing)
+                        Padding(
+                          padding: _gutter,
+                          child: HorizonDataNotice(
+                            icon: Icons.sync,
+                            message: l10n.standingsRefreshingLabel,
+                          ),
+                        ),
+                      if (notices.isNotEmpty)
+                        Padding(
+                          padding: _gutter.copyWith(bottom: 12),
+                          child: HomeNotices(
+                            notices: notices,
+                            onRetry: onRefresh,
+                            freshness: [
+                              (
+                                l10n.homeCurrentGrandPrix,
+                                state.event.provenance,
+                              ),
+                              (l10n.calendarTitle, state.upcoming.provenance),
+                              (
+                                l10n.standingsDrivers,
+                                state.driverLeader.provenance,
+                              ),
+                              (
+                                l10n.standingsConstructors,
+                                state.teamLeader.provenance,
+                              ),
+                              if (state.latestResult?.resultProvenance
+                                  case final record?)
+                                (l10n.homeLatestResult, record),
+                            ],
+                          ),
+                        ),
+                      if (state.calendar.isNotEmpty) ...[
+                        Padding(
+                          padding: _gutter,
+                          child: HorizonRaceStrip(
+                            key: ValueKey<int>(season),
+                            state: state,
+                            format: format,
+                            onRound: openGrandPrix,
+                            onCalendar: () =>
+                                _goToBranch(context, RoutePaths.calendar),
+                          ),
+                        ),
+                        if (!omitUpcoming &&
+                            state.upcoming.availability ==
+                                HomeModuleAvailability.availableEmpty)
+                          Padding(
+                            padding: _gutter.copyWith(top: 6),
+                            child: Text(
+                              l10n.homeNoUpcomingEvents,
+                              style: context.type.label(11),
+                            ),
+                          ),
+                        const SizedBox(height: _sectionGap),
+                      ],
+                      if (state.latestResult case final latest?) ...[
+                        Padding(
+                          padding: _gutter,
+                          child: HomeLatestResultCard(
+                            module: latest,
+                            format: format,
+                            hasTicker: hasTicker,
+                            onOpen: () => openGrandPrix(latest.round),
+                          ),
+                        ),
+                        if (hasTicker)
+                          Padding(
+                            padding: _gutter.copyWith(top: 8),
+                            child: HorizonRaceTicker(
+                              result: classification,
+                              winnerId: latest.winner?.driverId,
+                              format: format,
+                              onOpen: () => openGrandPrix(latest.round),
+                            ),
+                          ),
+                        const SizedBox(height: _sectionGap),
+                      ],
+                      Padding(
+                        padding: _gutter,
+                        child: HorizonChampionshipGrid(
+                          format: format,
+                          drivers: HomeChampionshipSummary([
+                            for (final row in state.driverStandings)
+                              (
+                                id: row.driverId,
+                                position: row.position,
+                                points: row.points,
+                                name: row.driverShortCode ?? row.driverName,
+                                color: row.teamColor,
+                                provisional: row.provisional,
+                              ),
+                          ]),
+                          constructors: HomeChampionshipSummary([
+                            for (final row in state.constructorStandings)
+                              (
+                                id: row.constructorId,
+                                position: row.position,
+                                points: row.points,
+                                name: row.shortDisplayName,
+                                color: row.teamColor,
+                                provisional: row.provisional,
+                              ),
+                          ]),
+                          onDrivers: () => _goToBranch(
+                            context,
+                            RoutePaths.standingsDrivers(season),
+                          ),
+                          onConstructors: openConstructors,
+                          onDriver: (id) => context.openEntity(
+                            RoutePaths.driver(id),
+                            season: season,
+                          ),
+                          onConstructor: (id) => context.openEntity(
+                            RoutePaths.constructor(id),
+                            season: season,
+                          ),
+                          driverFallback: HomeLeaderCard(
+                            cardKey: 'home-driver-leader',
+                            championshipLabel: l10n.homeDriversLeaderTitle,
+                            standingsLabel: l10n.driverViewStandings,
+                            module: state.driverLeader,
+                            format: format,
+                            illustration: HomeLeaderIllustration.portrait,
+                            artwork: driverPortrait,
+                            portrait: driverPortraitResolver,
+                            onOpenStandings: () => _goToBranch(
+                              context,
+                              RoutePaths.standingsDrivers(season),
+                            ),
+                            onOpenEntity: (String id) => context.openEntity(
+                              RoutePaths.driver(id),
+                              season: season,
+                            ),
+                            openEntitySemanticLabel: l10n.homeOpenDriver,
+                          ),
+                          constructorFallback: HomeLeaderCard(
+                            cardKey: 'home-team-leader',
+                            championshipLabel: l10n.homeTeamsLeaderTitle,
+                            standingsLabel: l10n.teamViewStandings,
+                            module: state.teamLeader,
+                            format: format,
+                            illustration: HomeLeaderIllustration.car,
+                            artwork: constructorArt,
+                            onOpenStandings: openConstructors,
+                            onOpenEntity: (String id) => context.openEntity(
+                              RoutePaths.constructor(id),
+                              season: season,
+                            ),
+                            openEntitySemanticLabel: l10n.homeOpenTeam,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: _sectionGap),
 
-          // --- Latest completed Grand Prix ----------------------------------
-          if (state.latestResult case final latest?) ...<Widget>[
-            Padding(
-              padding: _gutter,
-              child: HomeLatestResultCard(
-                module: latest,
-                format: format,
-                onOpen: () => openGrandPrix(latest.round),
+                      // --- Upcoming events ----------------------------------------------
+                      if (state.calendar.isEmpty && !omitUpcoming) ...<Widget>[
+                        HomeUpcomingSection(
+                          module: state.upcoming,
+                          format: format,
+                          onOpen: (CalendarEntry entry) =>
+                              openGrandPrix(entry.round),
+                          onOpenCalendar: () =>
+                              _goToBranch(context, RoutePaths.calendar),
+                        ),
+                        const SizedBox(height: _sectionGap),
+                      ],
+
+                      Padding(padding: _gutter, child: const _HomeQuickLinks()),
+                    ],
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: _sectionGap),
-          ],
-
-          // --- Upcoming events ----------------------------------------------
-          if (!omitUpcoming) ...<Widget>[
-            HomeUpcomingSection(
-              module: state.upcoming,
-              format: format,
-              onOpen: (CalendarEntry entry) => openGrandPrix(entry.round),
-              onOpenCalendar: () => _goToBranch(context, RoutePaths.calendar),
-            ),
-            const SizedBox(height: _sectionGap),
-          ],
-
-          Padding(padding: _gutter, child: const _HomeQuickLinks()),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -402,6 +569,14 @@ class _HomeSeasonEmpty extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: 24),
         children: <Widget>[
           header,
+          if (state.refreshing)
+            Padding(
+              padding: _gutter.copyWith(top: 14),
+              child: HorizonDataNotice(
+                icon: Icons.sync,
+                message: l10n.standingsRefreshingLabel,
+              ),
+            ),
           if (showMock)
             Padding(
               padding: _gutter.copyWith(top: 12),
@@ -410,14 +585,20 @@ class _HomeSeasonEmpty extends ConsumerWidget {
           if (notices.isNotEmpty)
             Padding(
               padding: _gutter.copyWith(top: 16),
-              child: HomeNotices(notices: notices),
+              child: HomeNotices(
+                notices: notices,
+                onRetry: onRefresh,
+                freshness: [(l10n.calendarTitle, state.provenance)],
+              ),
             ),
-          GvPrimerEmptyState(
-            key: const ValueKey<String>('home-season-empty'),
-            icon: Icons.event_busy_outlined,
-            title: l10n.homeCalendarUnavailableTitle,
-            message: l10n.homeCalendarUnavailableMessage,
-            size: GvPrimerEmptySize.list,
+          Padding(
+            padding: _gutter.copyWith(top: 14),
+            child: HorizonDataMessage(
+              key: const ValueKey<String>('home-season-empty'),
+              icon: Icons.event_busy_outlined,
+              title: l10n.homeCalendarUnavailableTitle,
+              message: l10n.homeCalendarUnavailableMessage,
+            ),
           ),
           const SizedBox(height: 8),
           Padding(padding: _gutter, child: const _HomeQuickLinks()),
@@ -504,12 +685,14 @@ class _HomeFailure extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 24),
       children: <Widget>[
         header,
-        GvPrimerEmptyState(
-          glyph: GvPrimerGlyph.alert,
-          title: title,
-          message: message,
-          size: GvPrimerEmptySize.list,
-          action: GvPrimerButton(label: l10n.retry, onPressed: onRetry),
+        Padding(
+          padding: _gutter.copyWith(top: 14),
+          child: HorizonDataMessage(
+            icon: Icons.sync_problem,
+            title: title,
+            message: message,
+            action: TextButton(onPressed: onRetry, child: Text(l10n.retry)),
+          ),
         ),
       ],
     );
@@ -539,17 +722,16 @@ class _HomeSkeleton extends StatelessWidget {
             child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                GvPrimerSkeleton(
+                HorizonSkeleton(
                   key: ValueKey<String>('home-skeleton'),
                   height: 220,
-                  radius: GvPrimerLayout.radiusLg,
                 ),
                 SizedBox(height: _sectionGap),
-                GvPrimerSkeleton(width: 180, height: 24),
+                HorizonSkeleton(width: 180, height: 24),
                 SizedBox(height: 14),
-                GvPrimerSkeleton(height: 96),
+                HorizonSkeleton(height: 96),
                 SizedBox(height: _sectionGap),
-                GvPrimerSkeleton(height: 240, radius: GvPrimerLayout.radiusLg),
+                HorizonSkeleton(height: 240),
               ],
             ),
           ),
@@ -573,3 +755,17 @@ HomeFormatter _formatter(BuildContext context, WidgetRef ref) => HomeFormatter(
   Localizations.localeOf(context).toLanguageTag(),
   sessionTimePresenterOf(context, ref),
 );
+
+Future<void> _changeAppearance(BuildContext context, WidgetRef ref) async {
+  final target = Theme.of(context).brightness == Brightness.dark
+      ? AppThemePreference.light
+      : AppThemePreference.dark;
+  final outcome = await ref
+      .read(appPreferencesProvider.notifier)
+      .setTheme(target);
+  if (outcome == PreferenceWriteOutcome.failed && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).settingsSaveFailed)),
+    );
+  }
+}

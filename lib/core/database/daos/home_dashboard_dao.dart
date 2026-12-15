@@ -77,6 +77,10 @@ class HomeDashboardDao extends DatabaseAccessor<GridViewDatabase>
         driverStandings,
         constructorStandings,
         raceResults,
+        attachedDatabase.raceResultEntries,
+        attachedDatabase.drivers,
+        attachedDatabase.constructors,
+        attachedDatabase.constructorSeasonEntries,
         attachedDatabase.grandPrixMedia,
         attachedDatabase.circuitMedia,
         attachedDatabase.mediaAssets,
@@ -118,6 +122,12 @@ class HomeDashboardDao extends DatabaseAccessor<GridViewDatabase>
       )?.round,
     );
 
+    final List<DriverStandingEntry> drivers = await attachedDatabase
+        .standingsDao
+        .driverStandingEntries(season);
+    final List<ConstructorStandingEntry> constructors = await attachedDatabase
+        .standingsDao
+        .constructorStandingEntries(season);
     return HomeDashboardView(
       seasonYear: season,
       season: seasonRow,
@@ -126,6 +136,7 @@ class HomeDashboardDao extends DatabaseAccessor<GridViewDatabase>
       latestRaceResult: latest == null
           ? null
           : await _cachedRaceResult(season, latest.round),
+      calendar: entries,
       upcoming:
           resolveUpcomingEvents(
                 entries.map((CalendarEntry e) => e.grandPrix),
@@ -136,8 +147,12 @@ class HomeDashboardDao extends DatabaseAccessor<GridViewDatabase>
               )
               .map((GrandPrix e) => _entryFor(entries, e.round)!)
               .toList(growable: false),
-      driverLeaders: await _driverLeaders(season),
-      constructorLeaders: await _constructorLeaders(season),
+      driverLeaders: drivers.where((row) => row.position == 1).toList(),
+      constructorLeaders: constructors
+          .where((row) => row.position == 1)
+          .toList(),
+      driverStandings: drivers,
+      constructorStandings: constructors,
     );
   }
 
@@ -249,31 +264,6 @@ class HomeDashboardDao extends DatabaseAccessor<GridViewDatabase>
       if (result.sessionType == SessionType.race) return result;
     }
     return null;
-  }
-
-  /// The drivers' rows holding a **confirmed** `position == 1`, in the delivered
-  /// order.
-  ///
-  /// Reads the Standings read model so identities, season branding and the
-  /// "never humanise an identifier" rule are exactly the ones the Standings
-  /// screen applies. Filtering on a confirmed position is what keeps a leader
-  /// from ever being inferred from a maximum points total or a row's place in
-  /// the list.
-  Future<List<DriverStandingEntry>> _driverLeaders(int season) async {
-    final List<DriverStandingEntry> rows = await attachedDatabase.standingsDao
-        .driverStandingEntries(season);
-    return rows
-        .where((DriverStandingEntry r) => r.position == 1)
-        .toList(growable: false);
-  }
-
-  Future<List<ConstructorStandingEntry>> _constructorLeaders(int season) async {
-    final List<ConstructorStandingEntry> rows = await attachedDatabase
-        .standingsDao
-        .constructorStandingEntries(season);
-    return rows
-        .where((ConstructorStandingEntry r) => r.position == 1)
-        .toList(growable: false);
   }
 
   Stream<T> _watch<T>(

@@ -1309,5 +1309,29 @@
         "type": "String"
       }
     }
-  }
+  },
+  "horizonCountdownDays": "{days, plural, one{In 1 day} other{In {days} days}}",
+  "horizonCountdownTime": "{hours, plural, =0{In {minutes} min} other{In {hours} h {minutes} min}}",
+  "horizonChampionshipGap": "GAP",
+  "horizonChampionshipInterval": "INT",
+  "@horizonCountdownDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@horizonCountdownTime": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "horizonDataDetails": "Data details",
+  "horizonLastCheck": "Last successful check",
+  "horizonSourceUpdated": "Source last updated"
 }
