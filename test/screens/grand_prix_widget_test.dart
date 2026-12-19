@@ -417,7 +417,11 @@ void main() {
         elapsedTime: Duration(hours: 2),
       );
       for (final second in [lapped, timed]) {
-        final sheet = TimingSheet(_race(entries: [winner, second]), 'en');
+        final sheet = TimingSheet(
+          _race(entries: [winner, second]),
+          'en',
+          showTiming: true,
+        );
         expect(sheet.hasTime, isTrue);
         expect(sheet.hasIntervals, isFalse);
         expect(sheet.value(1, TimingMode.gap), isNotNull);
@@ -461,7 +465,7 @@ void main() {
         laps: 43,
       ),
     ];
-    final sheet = TimingSheet(_race(entries: entries), 'en');
+    final sheet = TimingSheet(_race(entries: entries), 'en', showTiming: true);
     expect(sheet.entries.map((row) => row.position), [1, 2, 2, 4, 5, null]);
     expect(sheet.interval(1), '+4.120');
     expect(sheet.interval(2), '+0.880');
@@ -546,8 +550,27 @@ void main() {
     expect(find.byType(TimingHeading), findsNothing);
   });
 
+  test('v1 hides the timing column but keeps its rules (ADR 0033 D7)', () {
+    expect(showResultTimingColumn, isFalse);
+    final winner = _race().entries.first;
+    const lapped = RaceResultEntry(
+      driverId: 'oscar-piastri',
+      constructorId: 'mclaren',
+      position: 2,
+      status: FinishStatus.lapped,
+      lapsBehind: 1,
+    );
+    final hidden = TimingSheet(_race(entries: [winner, lapped]), 'en');
+    expect(hidden.showTiming, isFalse);
+    expect(hidden.hasTime, isFalse);
+    expect(hidden.hasGaps, isFalse);
+    expect(hidden.hasIntervals, isFalse);
+    // The rules still answer, so turning the switch back on is enough.
+    expect(hidden.gap(1), '+1 lap');
+  });
+
   testWidgets(
-    'published result mode switches and pins at approved dimensions',
+    'published results show no GAP or INT column and keep the race time',
     (tester) async {
       await _open(
         tester,
@@ -557,11 +580,12 @@ void main() {
         surfaceSize: const Size(411, 914),
       );
       final headings = find.byType(TimingHeading);
-      expect(tester.getSize(headings).height, 72);
-      await tester.tap(find.text('INT').first);
-      await tester.pumpAndSettle();
-      expect(tester.widget<TimingHeading>(headings).mode, TimingMode.interval);
-      expect(find.text('+4.120'), findsOneWidget);
+      expect(tester.getSize(headings).height, 24);
+      expect(find.text('GAP'), findsNothing);
+      expect(find.text('INT'), findsNothing);
+      expect(find.text('+4.120'), findsNothing);
+      // The winner's race time stays in the sheet's masthead.
+      expect(find.text('1:25:03.456'), findsOneWidget);
     },
   );
 

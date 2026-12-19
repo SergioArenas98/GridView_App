@@ -10,10 +10,26 @@ import 'weekend_kit.dart';
 
 enum TimingMode { gap, interval }
 
+/// Whether Timing Sheet shows the GAP / INT timing column.
+///
+/// Off for v1 (ADR 0033 D7): the API publishes no gap to the leader (ADR 0023
+/// C-8), so the column would only ever hold the laps-behind text. The winner's
+/// race time stays in the sheet's masthead. Turn this back on once the
+/// backend publishes `gapToLeaderMillis`; every gap and interval rule below is
+/// kept intact for that day.
+const bool showResultTimingColumn = false;
+
 /// The published order is the only order used by Timing Sheet.
 class TimingSheet {
-  TimingSheet(this.result, String locale, {this.roster = const []})
-    : format = ResultFormatter(locale);
+  TimingSheet(
+    this.result,
+    String locale, {
+    this.roster = const [],
+    this.showTiming = showResultTimingColumn,
+  }) : format = ResultFormatter(locale);
+
+  /// Whether the GAP / INT timing column is shown ([showResultTimingColumn]).
+  final bool showTiming;
 
   final List<SeasonDriver> roster;
 
@@ -38,10 +54,12 @@ class TimingSheet {
   RaceResultEntry? get leader => entries
       .where((row) => row.position == 1 && row.status != FinishStatus.dsq)
       .singleOrNull;
-  bool get hasGaps => entries.indexed.any((row) => gap(row.$1) != null);
+  bool get hasGaps =>
+      showTiming && entries.indexed.any((row) => gap(row.$1) != null);
   bool get hasIntervals =>
-      entries.indexed.any((row) => interval(row.$1) != null);
+      showTiming && entries.indexed.any((row) => interval(row.$1) != null);
   bool get hasTime {
+    if (!showTiming) return false;
     final summaryLeader = leader;
     return hasGaps ||
         entries.any(
