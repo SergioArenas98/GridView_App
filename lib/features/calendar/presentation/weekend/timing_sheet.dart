@@ -293,7 +293,8 @@ class TimingRow extends StatelessWidget {
                 if (entry.position case final position?) 'Position $position',
                 driverName(entry),
                 teamName(entry),
-                if (points != null) '$points points',
+                if (points != null)
+                  AppLocalizations.of(context).standingsPointsSemantics(points),
                 ?finishLabel(entry),
               ].join(', '),
               child: InkWell(

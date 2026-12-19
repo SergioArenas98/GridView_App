@@ -332,10 +332,10 @@ abstract class AppLocalizations {
   /// **'Position {position}'**
   String standingsPositionSemantics(String position);
 
-  /// Accessible reading of a championship points total, already locale-formatted.
+  /// Accessible reading of a points total, already locale-formatted; exactly one point reads in the singular.
   ///
   /// In en, this message translates to:
-  /// **'{points} points'**
+  /// **'{points, select, 1{1 point} other{{points} points}}'**
   String standingsPointsSemantics(String points);
 
   /// Number of wins shown on a standings row. A confirmed zero is shown; an unavailable value is omitted.
@@ -761,7 +761,7 @@ abstract class AppLocalizations {
   /// Title shown when no current season could be resolved locally.
   ///
   /// In en, this message translates to:
-  /// **'Season not available yet'**
+  /// **'Season unavailable'**
   String get calendarSeasonUnavailableTitle;
 
   /// Message shown when no current season could be resolved locally.
@@ -1421,7 +1421,7 @@ abstract class AppLocalizations {
   /// Title when no current season could be resolved.
   ///
   /// In en, this message translates to:
-  /// **'Season not available'**
+  /// **'Season unavailable'**
   String get homeSeasonUnavailableTitle;
 
   /// Message when no current season could be resolved.

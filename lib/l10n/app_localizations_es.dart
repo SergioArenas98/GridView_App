@@ -141,7 +141,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String standingsPointsSemantics(String points) {
-    return '$points puntos';
+    String _temp0 = intl.Intl.selectLogic(points, {
+      '1': '1 punto',
+      'other': '$points puntos',
+    });
+    return '$_temp0';
   }
 
   @override
@@ -375,8 +379,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get calendarErrorTitle => 'No se puede cargar el calendario';
 
   @override
-  String get calendarSeasonUnavailableTitle =>
-      'Temporada no disponible todavía';
+  String get calendarSeasonUnavailableTitle => 'Temporada no disponible';
 
   @override
   String get calendarSeasonUnavailableMessage =>

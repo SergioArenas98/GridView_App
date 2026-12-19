@@ -174,9 +174,9 @@
       }
     }
   },
-  "standingsPointsSemantics": "{points} points",
+  "standingsPointsSemantics": "{points, select, 1{1 point} other{{points} points}}",
   "@standingsPointsSemantics": {
-    "description": "Accessible reading of a championship points total, already locale-formatted.",
+    "description": "Accessible reading of a points total, already locale-formatted; exactly one point reads in the singular.",
     "placeholders": {
       "points": {
         "type": "String",
@@ -476,7 +476,7 @@
   "@calendarErrorTitle": {
     "description": "Title for the Calendar first-load error state."
   },
-  "calendarSeasonUnavailableTitle": "Season not available yet",
+  "calendarSeasonUnavailableTitle": "Season unavailable",
   "@calendarSeasonUnavailableTitle": {
     "description": "Title shown when no current season could be resolved locally."
   },
@@ -994,7 +994,7 @@
   "@homeSessionUnavailable": {
     "description": "Shown when the weekend supplied no usable session times."
   },
-  "homeSeasonUnavailableTitle": "Season not available",
+  "homeSeasonUnavailableTitle": "Season unavailable",
   "@homeSeasonUnavailableTitle": {
     "description": "Title when no current season could be resolved."
   },

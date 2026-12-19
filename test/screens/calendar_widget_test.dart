@@ -126,7 +126,7 @@ void main() {
           );
       await tester.pumpAndSettle();
 
-      expect(find.text('Season not available yet'), findsOneWidget);
+      expect(find.text('Season unavailable'), findsOneWidget);
       expect(find.text('Try again'), findsOneWidget);
     });
   });
