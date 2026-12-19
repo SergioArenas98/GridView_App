@@ -195,6 +195,10 @@ IDENTITY_CATALOG_MODE = "runtime"
 IDENTITY_DISCOVERY_MODE = "off"
 IDENTITY_ADMIN_MODE = "read-only"
 IDENTITY_INVENTORY_MODE = "optional-drivers"
+# ADR 0033 D2: the runtime publication guard is present but OFF. Its active
+# catalog revision is still mock-sourced; set "enforce" only after this
+# environment's first curated catalog revision is active.
+PUBLISHED_CONTENT_GUARD = "off"
 
 # Bindings are not inherited by named environments, so each one redeclares it.
 [[env.staging.durable_objects.bindings]]
@@ -404,6 +408,10 @@ IDENTITY_CATALOG_MODE = "runtime"
 IDENTITY_DISCOVERY_MODE = "off"
 IDENTITY_ADMIN_MODE = "read-only"
 IDENTITY_INVENTORY_MODE = "optional-drivers"
+# ADR 0033 D2: the runtime publication guard is present but OFF. Its active
+# catalog revision is still mock-sourced; set "enforce" only after this
+# environment's first curated catalog revision is active.
+PUBLISHED_CONTENT_GUARD = "off"
 
 # Bindings are not inherited by named environments, so each one redeclares it.
 [[env.production.durable_objects.bindings]]

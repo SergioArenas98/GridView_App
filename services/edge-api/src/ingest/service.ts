@@ -99,12 +99,15 @@ import { canonicalJson, sha256Hex, utf8 } from './canonical-json';
 import type { SeasonPublicationSequencerPort } from '../publication/sequencer/port';
 import type { SnapshotStorage } from '../storage/types';
 import { readStoredPublicationMetadata } from '../publication/publication-metadata';
+import { assertPublishedContent } from '../identity/catalog/run-context';
 
 export const SEASON_BATCH_INGEST_OPERATION = 'season-batch.ingest';
 
 /** Why an ingest was refused before its body was read. Closed. */
 export const ingestAdmissionRefusals = [
   'catalog-admission-refused',
+  /** ADR 0033 D2: the enforced guard found a non-curated catalog source. */
+  'content-not-curated',
   'batch-lease-unavailable',
   'batch-recovery-required',
   'runtime-batch-requires-u7',
@@ -432,6 +435,13 @@ export class SeasonBatchIngest {
         ).identityCatalog?.exportSha256 !== receipt.exportSha256
       )
         return this.refused('verification', 'catalog-reference-mismatch');
+      // ADR 0033 D2, point 3: no new candidate from a non-curated catalog
+      // while the guard is enforced. An in-flight recovery above is unaffected.
+      try {
+        assertPublishedContent(config, context);
+      } catch {
+        return this.refused('admission', 'content-not-curated');
+      }
       const assertLease = async () => {
         const current = await ledger.readSeason(admitted.season);
         if (

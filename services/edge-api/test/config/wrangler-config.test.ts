@@ -156,6 +156,8 @@ describe('season 2026 activation-phase configuration (ADR 0025 D12)', () => {
       'IDENTITY_DISCOVERY_MODE = "off"',
       'IDENTITY_ADMIN_MODE = "read-only"',
       'IDENTITY_INVENTORY_MODE = "optional-drivers"',
+      // ADR 0033 D2: present but off until a curated revision is active.
+      'PUBLISHED_CONTENT_GUARD = "off"',
     ]);
     // The seed phase is no longer configured anywhere.
     expect(config).not.toMatch(/^[^#\n]*"seed:/m);
@@ -193,6 +195,8 @@ describe('season 2026 activation-phase configuration (ADR 0025 D12)', () => {
       'IDENTITY_DISCOVERY_MODE = "off"',
       'IDENTITY_ADMIN_MODE = "read-only"',
       'IDENTITY_INVENTORY_MODE = "optional-drivers"',
+      // ADR 0033 D2: present but off until a curated revision is active.
+      'PUBLISHED_CONTENT_GUARD = "off"',
     ]);
   });
 

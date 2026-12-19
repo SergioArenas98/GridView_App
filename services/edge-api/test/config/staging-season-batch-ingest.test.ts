@@ -144,6 +144,8 @@ describe('the resolved configuration', () => {
       IDENTITY_DISCOVERY_MODE: 'off',
       IDENTITY_ADMIN_MODE: 'read-only',
       IDENTITY_INVENTORY_MODE: 'optional-drivers',
+      // ADR 0033 D2: explicitly off until a curated revision is active.
+      PUBLISHED_CONTENT_GUARD: 'off',
     });
     // Assigned only in staging and production (W1), never in development.
     expect(rawConfig.match(/^\s*SEASON_BATCH_INGEST\s*=/gm)).toHaveLength(2);

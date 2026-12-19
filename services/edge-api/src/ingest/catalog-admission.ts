@@ -15,7 +15,10 @@ import { canonicalJson } from './canonical-json';
 const catalogNamespaceOrigin = 'https://identity-catalog';
 export class BatchCatalogError extends Error {
   constructor(
-    readonly failure: 'runtime-batch-requires-u7' | 'catalog-admission-refused',
+    readonly failure:
+      | 'runtime-batch-requires-u7'
+      | 'catalog-admission-refused'
+      | 'content-not-curated',
   ) {
     super(failure);
   }

@@ -38,6 +38,13 @@ import { uuidPattern } from '../wire-decoders';
 import type { IdentityNamespace } from '../client';
 import { bundledIdentityContent } from './bundled-context';
 import { legacyBaseDigest } from './source-layouts';
+import {
+  contextSourceStatuses,
+  publishedContentRefused,
+  resolvePublishedContentGuard,
+  type ContextSourceStatus,
+  type PublishedContentGuard,
+} from './published-content';
 import { reviewedRegistry } from './indexes';
 import { catalogLimits, requireCatalog, type CatalogBinding } from './model';
 import { seasonProjection, hashSeasonProjection } from './projection';
@@ -64,7 +71,10 @@ const pinRequestUrl = 'https://identity-catalog/run-pin';
  */
 export const pinAttemptTimeoutMs = 10_000;
 export class CatalogAdmissionError extends Error {
-  constructor(readonly failure: 'catalog-unavailable' | 'catalog-invalid') {
+  constructor(
+    readonly failure:
+      'catalog-unavailable' | 'catalog-invalid' | 'content-not-curated',
+  ) {
     super(failure);
   }
 }
@@ -80,6 +90,10 @@ export interface IdentityContextConfiguration {
    * wiring) means strict.
    */
   readonly inventoryMode?: IdentityInventoryMode;
+  /**
+   * ADR 0033 D2, point 3. Absent (direct test wiring) means `off`.
+   */
+  readonly publishedContentGuard?: PublishedContentGuard;
 }
 export function identityConfiguration(
   env: Pick<
@@ -88,8 +102,19 @@ export function identityConfiguration(
     | 'IDENTITY_INSTALLATION_ID'
     | 'IDENTITY_CATALOG'
     | 'IDENTITY_INVENTORY_MODE'
+    | 'PUBLISHED_CONTENT_GUARD'
   >,
 ): IdentityContextConfiguration {
+  let publishedContentGuard: PublishedContentGuard;
+  try {
+    publishedContentGuard = resolvePublishedContentGuard(
+      env.PUBLISHED_CONTENT_GUARD,
+    );
+  } catch {
+    throw new ConfigurationError(
+      'PUBLISHED_CONTENT_GUARD must be off or enforce.',
+    );
+  }
   const mode = resolveIdentityCatalogMode(env.IDENTITY_CATALOG_MODE);
   const inventoryMode = resolveOperationalInventoryMode(
     env.IDENTITY_INVENTORY_MODE,
@@ -112,6 +137,7 @@ export function identityConfiguration(
     installationId: env.IDENTITY_INSTALLATION_ID,
     namespace: env.IDENTITY_CATALOG,
     inventoryMode,
+    publishedContentGuard,
   });
 }
 export interface IdentityRunContext {
@@ -144,6 +170,8 @@ export interface IdentityRunContext {
     readonly semanticHash: string;
   }[];
   readonly baseContentDigest: string;
+  /** Every sealed source's path and status (ADR 0033 D2 runtime guard). */
+  readonly sourceStatuses: readonly ContextSourceStatus[];
   readonly seasonMetadata: CuratedSeasonMetadata | null;
   /** The run's single admitted inventory policy (U6/U10 provenance). */
   readonly inventoryPolicyVersion: InventoryPolicyVersion;
@@ -261,6 +289,7 @@ export async function bundledRunContext(input: {
       },
     ],
     baseContentDigest: await hashIdentityProjection(content.sourceDocuments),
+    sourceStatuses: contextSourceStatuses(content.sourceDocuments),
     seasonMetadata: metadata,
     inventoryPolicyVersion: 'strict/1',
     pin: null,
@@ -431,6 +460,7 @@ async function contextFromRevision(
       },
     ],
     baseContentDigest: pin.baseContentDigest,
+    sourceStatuses: contextSourceStatuses(s.sourceDocuments),
     seasonMetadata: metadata,
     inventoryPolicyVersion: pinInventoryPolicyVersion(request),
     pin: admittedPin,
@@ -515,7 +545,36 @@ async function readPin(
   }
 }
 
+/**
+ * Admits the run's catalog context, then applies the runtime publication
+ * guard (ADR 0033 D2, point 3). Under `enforce`, a context that sealed any
+ * source other than `curated` fails with `content-not-curated` before any
+ * provider request or submission; under `off` nothing changes.
+ */
 export async function admitIdentityContext(
+  config: IdentityContextConfiguration | undefined,
+  input: Parameters<typeof admitCatalogContext>[1],
+  logger: Logger,
+): Promise<IdentityRunContext> {
+  const context = await admitCatalogContext(config, input, logger);
+  assertPublishedContent(config, context);
+  return context;
+}
+/** The runtime publication guard alone, for an already admitted context. */
+export function assertPublishedContent(
+  config:
+    Pick<IdentityContextConfiguration, 'publishedContentGuard'> | undefined,
+  context: Pick<IdentityRunContext, 'sourceStatuses'>,
+): void {
+  if (
+    publishedContentRefused(
+      config?.publishedContentGuard ?? 'off',
+      context.sourceStatuses,
+    )
+  )
+    throw new CatalogAdmissionError('content-not-curated');
+}
+async function admitCatalogContext(
   config: IdentityContextConfiguration | undefined,
   input: {
     runId: string;

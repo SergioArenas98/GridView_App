@@ -72,3 +72,53 @@ export function artifactSourceStatuses(
   }
   return out;
 }
+
+/**
+ * The runtime publication guard (ADR 0033 D2, point 3).
+ *
+ * `enforce`: a run whose catalog context carries any source that is not
+ * `curated` fails before any provider request or submission, with the bounded
+ * reason `content-not-curated`. Last-known-good stays published.
+ *
+ * `off`: present but inactive. Absent is `off`. Staging and production set
+ * `off` explicitly until each has activated its first curated catalog
+ * revision: their active revisions (R2, P0) are mock-sourced, so enforcing
+ * earlier would stop every scheduled tick. Any other value is a configuration
+ * error.
+ */
+export type PublishedContentGuard = 'off' | 'enforce';
+export function resolvePublishedContentGuard(
+  value: string | undefined,
+): PublishedContentGuard {
+  if (value === undefined || value === 'off') return 'off';
+  if (value === 'enforce') return value;
+  throw new Error('PUBLISHED_CONTENT_GUARD must be off or enforce.');
+}
+
+/** The path and status of every source a run's catalog context sealed. */
+export interface ContextSourceStatus {
+  readonly path: string;
+  readonly status: string;
+}
+export function contextSourceStatuses(
+  documents: readonly {
+    readonly path: string;
+    readonly document: { readonly status?: unknown };
+  }[],
+): ContextSourceStatus[] {
+  return documents.map((d) => ({
+    path: d.path,
+    status: typeof d.document.status === 'string' ? d.document.status : '',
+  }));
+}
+
+/** Whether the guard refuses a run whose context sealed these sources. */
+export function publishedContentRefused(
+  guard: PublishedContentGuard,
+  sources: readonly ContextSourceStatus[],
+): boolean {
+  return (
+    guard === 'enforce' &&
+    (sources.length === 0 || sources.some((s) => s.status !== curatedStatus))
+  );
+}

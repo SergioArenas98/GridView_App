@@ -88,6 +88,9 @@ export const DEMONSTRATION_DELTA = Object.freeze({
   IDENTITY_DISCOVERY_MODE: undefined,
   IDENTITY_ADMIN_MODE: undefined,
   IDENTITY_INVENTORY_MODE: undefined,
+  // ADR 0033 D2: the guard reads the catalog context; with no catalog the
+  // demonstration declares none (absent is off).
+  PUBLISHED_CONTENT_GUARD: undefined,
   SEASON_PUBLICATION_CUTOVER_CONTROL: 'genesis:2026',
   CONTROLLED_PROVIDER_SOURCE: 'kv',
   SEASON_BATCH_INGEST: '',
