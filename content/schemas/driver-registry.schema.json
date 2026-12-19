@@ -7,7 +7,7 @@
   "required": ["kind", "status", "drivers"],
   "properties": {
     "kind": { "const": "driver-registry" },
-    "status": { "$ref": "common.schema.json#/$defs/mockStatus" },
+    "status": { "$ref": "common.schema.json#/$defs/contentStatus" },
     "note": { "type": "string" },
     "drivers": {
       "type": "array",

@@ -7,7 +7,7 @@
   "required": ["kind", "status", "circuits"],
   "properties": {
     "kind": { "const": "circuit-registry" },
-    "status": { "$ref": "common.schema.json#/$defs/mockStatus" },
+    "status": { "$ref": "common.schema.json#/$defs/contentStatus" },
     "note": { "type": "string" },
     "circuits": {
       "type": "array",

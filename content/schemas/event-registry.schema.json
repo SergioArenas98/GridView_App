@@ -8,7 +8,7 @@
   "required": ["kind", "status", "events"],
   "properties": {
     "kind": { "const": "event-registry" },
-    "status": { "$ref": "common.schema.json#/$defs/mockStatus" },
+    "status": { "$ref": "common.schema.json#/$defs/contentStatus" },
     "note": { "type": "string" },
     "events": {
       "type": "array",

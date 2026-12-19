@@ -49,6 +49,10 @@
       "description": "Marks a curated source file as non-authoritative development data.",
       "enum": ["mock", "development"]
     },
+    "contentStatus": {
+      "description": "The review status of a source in the published identity set (ADR 0033 D1). `mock` and `development` are non-authoritative development data. `curated` means every row and every non-null field has been reviewed, with its provenance recorded. Staging and production accept only `curated` sources in a new catalog artifact (ADR 0033 D2).",
+      "enum": ["mock", "development", "curated"]
+    },
     "mediaVariant": {
       "type": "object",
       "additionalProperties": false,
