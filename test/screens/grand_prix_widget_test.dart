@@ -522,7 +522,7 @@ void main() {
         now: DateTime.utc(2026, 8, 1),
       );
       await _select(tester, SessionType.qualifying);
-      expect(find.text('CLASSIFICATION UNAVAILABLE'), findsOneWidget);
+      expect(find.text('RACE RESULTS ONLY'), findsOneWidget);
       expect(find.byType(TimingHeading), findsNothing);
       await tester.tap(find.bySemanticsLabel('Switch to light appearance'));
       await tester.pumpAndSettle();
@@ -545,9 +545,58 @@ void main() {
   ) async {
     await _open(tester, now: DateTime.utc(2026, 8, 1));
     expect(find.text('Scheduled start elapsed'), findsWidgets);
-    expect(find.text('CLASSIFICATION UNPUBLISHED'), findsOneWidget);
+    expect(find.text('RESULTS NOT PUBLISHED YET'), findsOneWidget);
+    expect(
+      find.text('Results appear here once they are published.'),
+      findsOneWidget,
+    );
     expect(find.text('Session completed'), findsNothing);
     expect(find.byType(TimingHeading), findsNothing);
+  });
+
+  group('neutral wording for sessions without results (M5, D8)', () {
+    testWidgets('an elapsed sprint says GridView shows race results only', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        location: '/calendar/2026/13?section=results&session=sprint',
+        now: DateTime.utc(2026, 8, 1),
+      );
+      expect(find.text('GridView shows race results only.'), findsOneWidget);
+      expect(find.text('RACE RESULTS ONLY'), findsOneWidget);
+      expect(find.textContaining('not been confirmed'), findsNothing);
+      expect(find.textContaining('Classification unavailable'), findsNothing);
+      expect(find.text('CLASSIFICATION UNAVAILABLE'), findsNothing);
+    });
+
+    testWidgets('the holding sheet reads in Spanish', (tester) async {
+      await _open(
+        tester,
+        location: '/calendar/2026/13?section=results&session=sprint',
+        now: DateTime.utc(2026, 8, 1),
+        locale: const Locale('es'),
+      );
+      expect(
+        find.text('GridView solo muestra resultados de carrera.'),
+        findsOneWidget,
+      );
+      expect(find.text('SOLO RESULTADOS DE CARRERA'), findsOneWidget);
+      expect(find.text('HORARIO CUMPLIDO'), findsOneWidget);
+    });
+
+    testWidgets('an elapsed race reads in Spanish', (tester) async {
+      await _open(
+        tester,
+        now: DateTime.utc(2026, 8, 1),
+        locale: const Locale('es'),
+      );
+      expect(find.text('RESULTADOS AÚN NO PUBLICADOS'), findsOneWidget);
+      expect(
+        find.text('Los resultados aparecerán aquí cuando se publiquen.'),
+        findsOneWidget,
+      );
+    });
   });
 
   test('v1 hides the timing column but keeps its rules (ADR 0033 D7)', () {

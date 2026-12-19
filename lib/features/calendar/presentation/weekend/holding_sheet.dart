@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/app_localizations.dart';
 import 'state_marks.dart';
 
 class StateSwap extends StatelessWidget {
@@ -107,43 +108,57 @@ class HoldingSheet extends StatelessWidget {
         remaining != null &&
         !remaining.isNegative;
     final approach = countdown && remaining <= const Duration(hours: 1);
-    final (label, headline, body) = switch (state) {
+    final l10n = AppLocalizations.of(context);
+    // GridView publishes Grand Prix race results only (ADR 0028 D12, ADR 0033
+    // D9): every other session says so plainly instead of implying that its
+    // classification is missing or unconfirmed.
+    final raceOnly = s != null && s.type != SessionType.race;
+    final shown = raceOnly && state == ResultState.pending
+        ? ResultState.completed
+        : state;
+    final (label, headline, body) = switch (shown) {
       ResultState.running => (
-        'UNDER WAY',
+        l10n.weekendHoldingRunningLabel,
         s!.name,
-        'Session status is confirmed. Live timing is unavailable.',
+        l10n.weekendHoldingRunningBody,
       ),
       ResultState.scheduled => (
-        approach ? 'APPROACHING' : 'SCHEDULED',
-        'Scheduled start',
+        approach
+            ? l10n.weekendHoldingApproachingLabel
+            : l10n.weekendHoldingScheduledLabel,
+        l10n.weekendHoldingScheduledHeadline,
         s == null ? '' : link.when(s.start),
       ),
       ResultState.elapsed => (
-        'SCHEDULE ELAPSED',
-        'Scheduled start elapsed',
-        'The session status has not been confirmed.',
+        l10n.weekendHoldingElapsedLabel,
+        l10n.weekendHoldingElapsedHeadline,
+        raceOnly
+            ? l10n.weekendHoldingRaceResultsOnly
+            : l10n.weekendHoldingResultsPending,
       ),
       ResultState.pending => (
-        'PUBLICATION PENDING',
-        'Session completed',
-        'The classification is awaiting publication.',
+        l10n.weekendHoldingPendingLabel,
+        l10n.weekendHoldingCompletedHeadline,
+        l10n.weekendHoldingResultsPending,
       ),
       ResultState.completed => (
-        'SESSION COMPLETE',
-        'Session completed',
-        'This session classification is unavailable.',
+        l10n.weekendHoldingCompletedLabel,
+        l10n.weekendHoldingCompletedHeadline,
+        l10n.weekendHoldingRaceResultsOnly,
       ),
       _ => (
-        'NO DATA',
-        s == null ? 'Programme unavailable' : stateSentence(f, s),
-        s == null ? 'Session information is unavailable for this weekend.' : '',
+        l10n.weekendHoldingNoDataLabel,
+        s == null ? l10n.weekendHoldingProgrammeTitle : stateSentence(f, s),
+        s == null ? l10n.weekendHoldingProgrammeBody : '',
       ),
     };
-    final unavailable =
-        s != null &&
-        (!s.supportsClassification ||
-            (s.type == SessionType.sprint &&
-                f.documents.containsKey(SessionType.race)));
+    final band = s == null
+        ? l10n.weekendHoldingBandProgramme
+        : raceOnly
+        ? l10n.weekendHoldingBandRaceOnly
+        : shown == ResultState.elapsed
+        ? l10n.weekendHoldingBandNotPublished
+        : l10n.weekendHoldingBandNoResults;
     return Panel(
       corner: SurfaceCorner.compact,
       child: Padding(
@@ -194,43 +209,38 @@ class HoldingSheet extends StatelessWidget {
                 end != null &&
                 end.isAfter(start)) ...[
               const SizedBox(height: 12),
-              Text('Scheduled window', style: type.label(7, tracking: 1)),
+              Text(
+                l10n.weekendHoldingScheduledWindow,
+                style: type.label(7, tracking: 1),
+              ),
               const SizedBox(height: 6),
               DayRail(rows: railRows(link, start, end), lead: countdown),
             ],
-            if (body.isNotEmpty &&
-                !(unavailable && state == ResultState.pending)) ...[
+            if (body.isNotEmpty) ...[
               const SizedBox(height: 7),
               Text(body, style: type.body(12)),
             ],
-            if (state == ResultState.elapsed ||
-                state == ResultState.running) ...[
+            if (shown == ResultState.elapsed ||
+                shown == ResultState.running) ...[
               if (start != null) ...[
                 const SizedBox(height: 7),
                 Text(
-                  'Scheduled start \u00b7 ${link.when(start)}',
+                  l10n.weekendHoldingScheduledStartAt(link.when(start)),
                   style: type.body(11, color: p.muted),
                 ),
               ],
             ],
             const SizedBox(height: 10),
-            if (state == ResultState.pending || state == ResultState.completed)
+            if (shown == ResultState.pending || shown == ResultState.completed)
               const ChequerBand(confirmed: true)
-            else if (state == ResultState.elapsed ||
-                state == ResultState.unavailable)
-              HatchBand(
-                text: s == null
-                    ? 'PROGRAMME UNAVAILABLE'
-                    : unavailable
-                    ? 'CLASSIFICATION UNAVAILABLE'
-                    : 'CLASSIFICATION UNPUBLISHED',
-              ),
-            if (unavailable &&
-                state != ResultState.completed &&
-                state != ResultState.elapsed &&
-                state != ResultState.unavailable)
+            else if (shown == ResultState.elapsed ||
+                shown == ResultState.unavailable)
+              HatchBand(text: band),
+            if (raceOnly &&
+                (shown == ResultState.scheduled ||
+                    shown == ResultState.running))
               Text(
-                'Classification unavailable for this session.',
+                l10n.weekendHoldingRaceResultsOnly,
                 style: type.body(11, color: p.muted),
               ),
             if (availabilityTitle case final title?) ...[
@@ -242,10 +252,7 @@ class HoldingSheet extends StatelessWidget {
             if (onRetry != null)
               Align(
                 alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: onRetry,
-                  child: const Text('Retry'),
-                ),
+                child: TextButton(onPressed: onRetry, child: Text(l10n.retry)),
               ),
           ],
         ),

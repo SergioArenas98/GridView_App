@@ -1915,6 +1915,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Track layout not available yet'**
   String get circuitLayoutUnavailable;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. Status label while the session is running.
+  ///
+  /// In en, this message translates to:
+  /// **'UNDER WAY'**
+  String get weekendHoldingRunningLabel;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. Body while the session is running; GridView never shows live timing.
+  ///
+  /// In en, this message translates to:
+  /// **'The session is under way. GridView has no live timing.'**
+  String get weekendHoldingRunningBody;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. Status label in the last hour before a scheduled start.
+  ///
+  /// In en, this message translates to:
+  /// **'APPROACHING'**
+  String get weekendHoldingApproachingLabel;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. Status label for a session that has not started.
+  ///
+  /// In en, this message translates to:
+  /// **'SCHEDULED'**
+  String get weekendHoldingScheduledLabel;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. Headline above the countdown to a scheduled start.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled start'**
+  String get weekendHoldingScheduledHeadline;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. Status label once the scheduled start has passed and no outcome is published.
+  ///
+  /// In en, this message translates to:
+  /// **'SCHEDULE ELAPSED'**
+  String get weekendHoldingElapsedLabel;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. Headline once the scheduled start has passed and no outcome is published.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled start elapsed'**
+  String get weekendHoldingElapsedHeadline;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. Status label for a completed race whose results are not published yet.
+  ///
+  /// In en, this message translates to:
+  /// **'PUBLICATION PENDING'**
+  String get weekendHoldingPendingLabel;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. Status label for a completed session.
+  ///
+  /// In en, this message translates to:
+  /// **'SESSION COMPLETE'**
+  String get weekendHoldingCompletedLabel;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. Headline for a completed session.
+  ///
+  /// In en, this message translates to:
+  /// **'Session completed'**
+  String get weekendHoldingCompletedHeadline;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. Neutral body for a race whose results are not published yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Results appear here once they are published.'**
+  String get weekendHoldingResultsPending;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. Neutral body for practice, qualifying and sprint sessions: GridView publishes Grand Prix race results only (ADR 0028 D12, ADR 0033 D9).
+  ///
+  /// In en, this message translates to:
+  /// **'GridView shows race results only.'**
+  String get weekendHoldingRaceResultsOnly;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. Status label when nothing is known about the session.
+  ///
+  /// In en, this message translates to:
+  /// **'NO DATA'**
+  String get weekendHoldingNoDataLabel;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. Headline when the weekend has no session programme.
+  ///
+  /// In en, this message translates to:
+  /// **'Programme unavailable'**
+  String get weekendHoldingProgrammeTitle;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. Body when the weekend has no session programme.
+  ///
+  /// In en, this message translates to:
+  /// **'Session information is unavailable for this weekend.'**
+  String get weekendHoldingProgrammeBody;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. Caption above the scheduled start-to-end rail.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled window'**
+  String get weekendHoldingScheduledWindow;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. Hatched band when the weekend has no session programme.
+  ///
+  /// In en, this message translates to:
+  /// **'PROGRAMME UNAVAILABLE'**
+  String get weekendHoldingBandProgramme;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. Hatched band for sessions whose results GridView does not show.
+  ///
+  /// In en, this message translates to:
+  /// **'RACE RESULTS ONLY'**
+  String get weekendHoldingBandRaceOnly;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. Hatched band for a race whose scheduled start has passed with no results published.
+  ///
+  /// In en, this message translates to:
+  /// **'RESULTS NOT PUBLISHED YET'**
+  String get weekendHoldingBandNotPublished;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. Hatched band for a race that has no results, for example a cancelled one.
+  ///
+  /// In en, this message translates to:
+  /// **'NO RESULTS'**
+  String get weekendHoldingBandNoResults;
+
+  /// Race Weekend holding sheet, shown in place of a session's results. The session's scheduled start time.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled start · {time}'**
+  String weekendHoldingScheduledStartAt(String time);
 }
 
 class _AppLocalizationsDelegate
