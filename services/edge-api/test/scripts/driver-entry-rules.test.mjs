@@ -20,7 +20,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..', '..', '..', '..');
 const curated = JSON.parse(
   readFileSync(
-    join(repoRoot, 'content', 'seasons', '2026', 'driver-entries.mock.json'),
+    join(repoRoot, 'content', 'seasons', '2026', 'driver-entries.json'),
     'utf8',
   ),
 );

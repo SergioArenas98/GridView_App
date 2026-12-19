@@ -138,6 +138,18 @@ export interface Env extends TestOnlyBindings {
   /** U2 shadow capture only; absence is off. No catalog authority switch. */
   IDENTITY_DISCOVERY_MODE?: string;
   IDENTITY_ADMIN_MODE?: string;
+  /**
+   * ADR 0033 D2: whether a new catalog seed or base import may carry mock
+   * content. Absent is `curated-only`; only local development and tests set
+   * `mock-allowed`. Staging and production never set it.
+   */
+  IDENTITY_CONTENT_POLICY?: string;
+  /**
+   * ADR 0033 D2: the runtime publication guard, `off` or `enforce`. Absent
+   * is `off`. Staging and production set `off` explicitly until each has
+   * activated its first curated catalog revision.
+   */
+  PUBLISHED_CONTENT_GUARD?: string;
   /** Individually issued identity-only credentials. Secret binding, never a var. */
   IDENTITY_REVIEWER_CREDENTIALS?: string;
   IDENTITY_INSTALLATION_ID?: string;

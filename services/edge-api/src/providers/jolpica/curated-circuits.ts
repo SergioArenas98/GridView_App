@@ -24,7 +24,7 @@
  * caller can never alter the cache.
  */
 
-import circuitsRegistry from '../../../../../content/registries/circuits.mock.json';
+import circuitsRegistry from '../../../../../content/registries/circuits.json';
 import type { Circuit } from '../../contract/types';
 
 /** A normalized circuit before media, which this adapter never supplies. */

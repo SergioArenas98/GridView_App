@@ -7,7 +7,7 @@
   "required": ["kind", "status", "constructors"],
   "properties": {
     "kind": { "const": "constructor-registry" },
-    "status": { "$ref": "common.schema.json#/$defs/mockStatus" },
+    "status": { "$ref": "common.schema.json#/$defs/contentStatus" },
     "note": { "type": "string" },
     "constructors": {
       "type": "array",

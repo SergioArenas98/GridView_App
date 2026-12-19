@@ -30,13 +30,7 @@ interface Acknowledgement {
 
 const corpus = JSON.parse(
   readFileSync(
-    join(
-      repoRoot,
-      'content',
-      'seasons',
-      '2026',
-      'provider-evidence.development.json',
-    ),
+    join(repoRoot, 'content', 'seasons', '2026', 'provider-evidence.json'),
     'utf8',
   ),
 ) as { acknowledgedUnmapped: Acknowledgement[] };

@@ -16,10 +16,10 @@
 
 /** Entity kind -> the curated registry file that owns its canonical IDs. */
 export const registryFileForEntity = Object.freeze({
-  driver: 'registries/drivers.mock.json',
-  constructor: 'registries/constructors.mock.json',
-  circuit: 'registries/circuits.mock.json',
-  event: 'registries/events.development.json',
+  driver: 'registries/drivers.json',
+  constructor: 'registries/constructors.json',
+  circuit: 'registries/circuits.json',
+  event: 'registries/events.json',
 });
 
 /**

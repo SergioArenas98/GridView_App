@@ -136,6 +136,8 @@ export type ObservationStage = (typeof observationStages)[number];
 export const observationFailures = [
   'catalog-unavailable',
   'catalog-invalid',
+  /** ADR 0033 D2: the enforced guard found a non-curated catalog source. */
+  'content-not-curated',
   ...publishedReadRefusals,
   'ledger-unavailable',
   'ledger-rejected',

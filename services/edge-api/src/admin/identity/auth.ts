@@ -6,6 +6,12 @@ import { exact, uuidPattern } from '../../identity/wire-decoders';
 
 export interface IdentityAdminEnvironment {
   IDENTITY_ADMIN_MODE?: string;
+  /**
+   * ADR 0033 D2: whether a new seed or base import may carry mock content.
+   * Absent is `curated-only`; only local development and tests set
+   * `mock-allowed`. Any other value leaves the catalog routes unconfigured.
+   */
+  IDENTITY_CONTENT_POLICY?: string;
   IDENTITY_INSTALLATION_ID?: string;
   IDENTITY_REVIEWER_CREDENTIALS?: string;
 }
@@ -67,7 +73,10 @@ export function configured(env: IdentityAdminEnvironment): boolean {
   return (
     ['read-only', 'review'].includes(env.IDENTITY_ADMIN_MODE ?? '') &&
     uuidPattern.test(env.IDENTITY_INSTALLATION_ID ?? '') &&
-    credentials(env.IDENTITY_REVIEWER_CREDENTIALS) !== null
+    credentials(env.IDENTITY_REVIEWER_CREDENTIALS) !== null &&
+    [undefined, 'curated-only', 'mock-allowed'].includes(
+      env.IDENTITY_CONTENT_POLICY,
+    )
   );
 }
 export async function authenticate(

@@ -4,7 +4,8 @@ import { resolve } from 'node:path';
 import Ajv from 'ajv/dist/2020.js';
 import formats from 'ajv-formats';
 import standalone from 'ajv/dist/standalone/index.js';
-import spec from '../../src/identity/catalog/source-spec.json' with { type: 'json' };
+import published from '../../src/identity/catalog/source-spec.json' with { type: 'json' };
+import legacy from '../../src/identity/catalog/legacy-source-spec.json' with { type: 'json' };
 const schemas = resolve(import.meta.dirname, '../../../../content/schemas');
 const ajv = new Ajv({
   allErrors: true,
@@ -16,8 +17,12 @@ for (const file of readdirSync(schemas).filter((p) =>
   p.endsWith('.schema.json'),
 ))
   ajv.addSchema(JSON.parse(readFileSync(resolve(schemas, file), 'utf8')));
+// Both layouts (ADR 0033 D1): sealed history still validates its overrides.
+const kinds = [
+  ...new Set([...Object.values(legacy), ...Object.values(published)]),
+];
 const exports = Object.fromEntries(
-  Object.values(spec).map((kind) => [
+  kinds.map((kind) => [
     kind.replaceAll('-', '_'),
     'https://gridview.local/schemas/' + kind + '.schema.json',
   ]),

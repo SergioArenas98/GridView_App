@@ -35,6 +35,22 @@ import {
 } from './u4-support';
 import { forbidNetwork } from '../discovery/support';
 import { profileProposal } from './u6-support';
+import { publishedCorpus } from './published-corpus';
+import { bundledIdentityContent } from '../../../src/identity/catalog/bundled-context';
+import { legacyBaseDigest } from '../../../src/identity/catalog/source-layouts';
+/**
+ * P0 is sealed in the pre-split source layout and carries the fixture
+ * overrides, which the published set excludes (ADR 0033 D1). Apart from the
+ * overrides list, its projection equals the published one.
+ */
+const withoutOverrides = (
+  projection: Awaited<
+    ReturnType<typeof bundledRunContext>
+  >['effectiveSeasonProjection'],
+) => ({
+  ...projection,
+  baseContent: { ...projection.baseContent, overrides: [] },
+});
 let seed: SeedArtifact;
 const hosts: ReturnType<typeof sqliteHost>[] = [];
 const host = () => {
@@ -77,9 +93,18 @@ describe('U6 complete contexts and durable pins', () => {
       seed.snapshot.seasonContent[0]!.seasonProjectionHash,
     );
     expect(bundled.effectiveSeasonProjection).toEqual(
-      runtime.effectiveSeasonProjection,
+      withoutOverrides(runtime.effectiveSeasonProjection),
     );
-    expect(bundled.baseContentDigest).toBe(runtime.baseContentDigest);
+    expect(bundled.effectiveSeasonProjection.baseContent.overrides).toEqual([]);
+    // The legacy P0 base is supported because the published documents still
+    // equal the ones it sealed under its pre-split paths.
+    expect(bundled.baseContentDigest).not.toBe(runtime.baseContentDigest);
+    expect(runtime.baseContentDigest).toBe(
+      await legacyBaseDigest(
+        seed.snapshot.sourceDocuments,
+        bundledIdentityContent().sourceDocuments,
+      ),
+    );
     expect(bundled.seasonMetadata).toEqual(runtime.seasonMetadata);
     expect(runtime.revisionId).toBe(f.root.revisionId);
     for (const b of seed.snapshot.bindings)
@@ -350,13 +375,45 @@ describe('U6 complete contexts and durable pins', () => {
         }),
       },
     };
-    const context = await admitIdentityContext(config, request(), logger);
+    // P0 differs from the published set by its sealed paths and overrides.
+    expect(
+      (await admitIdentityContext(config, request(), logger)).comparison,
+    ).toBe('different');
+    const published = await prepareSeed(publishedCorpus());
+    const p = host();
+    const pf = await setup(p.storage, published);
+    const publishedObject = new IdentityCatalog(
+      { storage: p.storage },
+      { IDENTITY_INSTALLATION_ID: installation },
+      true,
+    );
+    const publishedConfig = {
+      ...config,
+      namespace: {
+        idFromName: (s: string) => s,
+        get: () => ({
+          fetch: (url: string, init: RequestInit) =>
+            publishedObject.fetch(new Request(url, init)),
+        }),
+      },
+    };
+    const context = await admitIdentityContext(
+      publishedConfig,
+      request(),
+      logger,
+    );
     expect(context).toMatchObject({
       authority: 'bundled',
       mode: 'compare',
       comparison: 'equal',
       revisionId: null,
     });
+    const publishedNext = await profileProposal(pf);
+    await validateAndActivate(pf, publishedNext.revisionId);
+    expect(
+      (await admitIdentityContext(publishedConfig, request(), logger))
+        .comparison,
+    ).toBe('different');
     expect(
       (await admitIdentityContext({ mode: 'compare' }, request(), logger))
         .comparison,

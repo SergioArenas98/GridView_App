@@ -7,7 +7,7 @@
   "required": ["kind", "status", "season", "entries"],
   "properties": {
     "kind": { "const": "driver-season-entries" },
-    "status": { "$ref": "common.schema.json#/$defs/mockStatus" },
+    "status": { "$ref": "common.schema.json#/$defs/contentStatus" },
     "note": { "type": "string" },
     "season": { "$ref": "common.schema.json#/$defs/season" },
     "entries": {

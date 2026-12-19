@@ -22,7 +22,7 @@
       "const": 1
     },
     "status": {
-      "$ref": "common.schema.json#/$defs/mockStatus"
+      "$ref": "common.schema.json#/$defs/contentStatus"
     },
     "note": {
       "$ref": "provider-mappings.schema.json#/$defs/boundedText"

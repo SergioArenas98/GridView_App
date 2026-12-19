@@ -6,9 +6,13 @@ import { tmpdir } from 'node:os';
 import { join, resolve, relative, isAbsolute, basename } from 'node:path';
 import { createRequire } from 'node:module';
 let validator;
-export async function validateLocalProposal(request, operation) {
+export async function validateLocalProposal(request, operation, contentPolicy) {
   if (!validator) validator = load();
-  return (await validator).validateLocalProposal(request, operation);
+  return (await validator).validateLocalProposal(
+    request,
+    operation,
+    contentPolicy,
+  );
 }
 async function load() {
   const temp = await mkdtemp(join(tmpdir(), 'gridview-u5-validator-'));

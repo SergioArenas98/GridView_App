@@ -24,8 +24,8 @@
  * state and exposes no mutator. Every read returns a fresh copy.
  */
 
-import driversRegistry from '../../../../../content/registries/drivers.mock.json';
-import constructorsRegistry from '../../../../../content/registries/constructors.mock.json';
+import driversRegistry from '../../../../../content/registries/drivers.json';
+import constructorsRegistry from '../../../../../content/registries/constructors.json';
 import type { Constructor, Driver } from '../../contract/types';
 
 /** A normalized driver before media, which this adapter never supplies. */

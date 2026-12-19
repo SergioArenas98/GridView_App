@@ -310,26 +310,16 @@ interface CuratedRecord {
 
 type RegistryRow = Record<string, unknown>;
 
-const registryText = readRepoFile('content', 'registries', 'drivers.mock.json');
+const registryText = readRepoFile('content', 'registries', 'drivers.json');
 const driverRegistry = (JSON.parse(registryText) as { drivers: RegistryRow[] })
   .drivers;
 
 const mappingDocument = JSON.parse(
-  readRepoFile(
-    'content',
-    'seasons',
-    '2026',
-    'provider-mappings.development.json',
-  ),
+  readRepoFile('content', 'seasons', '2026', 'provider-mappings.json'),
 ) as { season: number; mappings: CuratedRecord[] };
 
 const evidenceCorpus = JSON.parse(
-  readRepoFile(
-    'content',
-    'seasons',
-    '2026',
-    'provider-evidence.development.json',
-  ),
+  readRepoFile('content', 'seasons', '2026', 'provider-evidence.json'),
 ) as {
   season: number;
   identities: CuratedRecord[];
@@ -1080,18 +1070,8 @@ describe('a defective dataset is rejected', () => {
 describe('validation needs nothing outside the repository', () => {
   it('cites no private evidence path anywhere in the curated content', () => {
     const corpus = [
-      readRepoFile(
-        'content',
-        'seasons',
-        '2026',
-        'provider-mappings.development.json',
-      ),
-      readRepoFile(
-        'content',
-        'seasons',
-        '2026',
-        'provider-evidence.development.json',
-      ),
+      readRepoFile('content', 'seasons', '2026', 'provider-mappings.json'),
+      readRepoFile('content', 'seasons', '2026', 'provider-evidence.json'),
       registryText,
     ].join('\n');
 

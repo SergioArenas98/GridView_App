@@ -1,5 +1,5 @@
 import schemas from './content-schemas.cjs';
-import spec from './source-spec.json';
+import { sourceLayoutFor } from './source-layouts';
 import {
   validateRegistryDocumentSet,
   validateSeasonalDocumentSet,
@@ -164,10 +164,17 @@ export async function validateSources(
   input: unknown,
 ): Promise<{ sources: RepositorySource[]; documents: Map<string, Document> }> {
   const values = boundedJson(input);
-  requireCatalog(
-    Array.isArray(values) && values.length === Object.keys(spec).length,
-    'complete-source-set',
+  requireCatalog(Array.isArray(values), 'complete-source-set');
+  // ADR 0033 D1: a complete set in exactly one layout. New artifacts name the
+  // published files; sealed history keeps its pre-split layout.
+  const spec = sourceLayoutFor(
+    values.map((v) =>
+      v !== null && typeof v === 'object' && !Array.isArray(v)
+        ? (v as Document).path
+        : undefined,
+    ) as string[],
   );
+  requireCatalog(spec !== null, 'complete-source-set');
   const sources: RepositorySource[] = [],
     documents = new Map<string, Document>();
   for (const v of values) {
@@ -213,7 +220,7 @@ export async function validateSources(
         v.sourceStatus === document.status,
       'source-version',
     );
-    const kind = spec[v.path as keyof typeof spec];
+    const kind = spec[v.path as string]!;
     const { $schema: hint, ...domain } = document;
     requireCatalog(
       hint === undefined || typeof hint === 'string',

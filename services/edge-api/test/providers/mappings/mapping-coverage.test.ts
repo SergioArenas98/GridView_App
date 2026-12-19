@@ -50,13 +50,13 @@ const corpus = readContent<Corpus>(
   'content',
   'seasons',
   '2026',
-  'provider-evidence.development.json',
+  'provider-evidence.json',
 );
 const document = readContent<MappingDocument>(
   'content',
   'seasons',
   '2026',
-  'provider-mappings.development.json',
+  'provider-mappings.json',
 );
 const registry = realRegistry();
 

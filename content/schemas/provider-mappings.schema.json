@@ -12,7 +12,7 @@
       "description": "2 is the source-qualified curated model. Version 1 was a per-provider grouped shape with opaque mock identifiers and is not accepted.",
       "const": 2
     },
-    "status": { "$ref": "common.schema.json#/$defs/mockStatus" },
+    "status": { "$ref": "common.schema.json#/$defs/contentStatus" },
     "note": { "$ref": "#/$defs/boundedText" },
     "season": { "$ref": "common.schema.json#/$defs/season" },
     "mappings": {

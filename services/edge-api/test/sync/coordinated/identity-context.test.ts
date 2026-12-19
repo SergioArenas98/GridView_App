@@ -369,6 +369,52 @@ describe('U6 operational admission and whole-season parity', () => {
     expect(probe.storageWrites).toBe(0);
     expect(probe.ledgerCalls).toEqual([]);
   });
+  it.each([
+    ['runtime', 'enforce'],
+    ['bundled', 'enforce'],
+    ['runtime', 'off'],
+    ['runtime', undefined],
+  ] as const)(
+    'ADR 0033 D2 publication guard: %s catalog with the guard %s',
+    async (mode, guard) => {
+      // P0 is today's mock-sourced revision, as R2 is on staging.
+      const c = await catalog(),
+        h = await EntryPointHarness.create('local', (binding) => {
+          injected.ledger = binding;
+        });
+      await h.published();
+      h.clock.set(tickAfter(1, 6));
+      const deps = h.harness.dependencies(),
+        requests = h.server.requests.length,
+        publications = h.harness.publishGuarded.mock.calls.length;
+      const result = await observeCoordinatedSeason(
+        { season: 2026, trigger: 'scheduled' },
+        {
+          ...deps,
+          identity: {
+            mode,
+            installationId: installation,
+            namespace: c.namespace,
+            ...(guard ? { publishedContentGuard: guard } : {}),
+          },
+        },
+      );
+      if (guard === 'enforce') {
+        expect(result).toMatchObject({
+          status: 'failed',
+          failure: 'content-not-curated',
+          providerRequests: 0,
+        });
+        expect(h.server.requests).toHaveLength(requests);
+        expect(h.harness.publishGuarded).toHaveBeenCalledTimes(publications);
+      } else {
+        // ADR 0033 D2: between this deploy and the first curated activation
+        // a scheduled tick on the mock-sourced revision P0 still succeeds.
+        expect(result.status, JSON.stringify(result)).not.toBe('failed');
+        expect(h.server.requests.length).toBeGreaterThan(requests);
+      }
+    },
+  );
   it.each(['cancelled', 'coordination-budget', 'lease-expired'] as const)(
     'makes no request when %s occurs during catalog loading',
     async (fault) => {

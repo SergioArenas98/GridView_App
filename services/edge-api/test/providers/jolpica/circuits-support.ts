@@ -4,7 +4,7 @@
  * **Nothing here is a preserved provider response.** Every envelope is built
  * from synthetic values or from provider values already committed to the
  * curated mapping file. The complete 2026 projection is rebuilt from
- * `content/seasons/2026/provider-mappings.development.json` at test time, and
+ * `content/seasons/2026/provider-mappings.json` at test time, and
  * a circuit row carries only `circuitId` unless a test deliberately adds a
  * synthetic descriptive field to prove it is ignored. No real name, locality,
  * country or coordinate appears anywhere.
@@ -107,7 +107,7 @@ export function curatedCircuitMappings(): readonly CuratedCircuitMapping[] {
     'content',
     'seasons',
     '2026',
-    'provider-mappings.development.json',
+    'provider-mappings.json',
   );
   const document = JSON.parse(readFileSync(path, 'utf8')) as {
     mappings: readonly {
@@ -130,7 +130,7 @@ export function curatedCircuitMappings(): readonly CuratedCircuitMapping[] {
 
 /** The curated circuit registry rows, read from committed content. */
 export function curatedRegistryRows(): readonly Record<string, unknown>[] {
-  const path = join(repoRoot, 'content', 'registries', 'circuits.mock.json');
+  const path = join(repoRoot, 'content', 'registries', 'circuits.json');
   return (
     JSON.parse(readFileSync(path, 'utf8')) as {
       circuits: Record<string, unknown>[];

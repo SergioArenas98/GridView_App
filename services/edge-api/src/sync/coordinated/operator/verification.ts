@@ -128,6 +128,8 @@ interface Composed {
 export const verificationPreconditions = [
   'catalog-unavailable',
   'catalog-invalid',
+  /** ADR 0033 D2: the enforced guard found a non-curated catalog source. */
+  'content-not-curated',
   /**
    * The request names another verification generation than the round's: a
    * resend from before a rotation, or a stale or future generation (PR-E4).

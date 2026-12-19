@@ -355,27 +355,17 @@ interface CuratedRecord {
 }
 
 const circuitRegistry = (
-  JSON.parse(readRepoFile('content', 'registries', 'circuits.mock.json')) as {
+  JSON.parse(readRepoFile('content', 'registries', 'circuits.json')) as {
     circuits: Record<string, unknown>[];
   }
 ).circuits;
 
 const mappingDocument = JSON.parse(
-  readRepoFile(
-    'content',
-    'seasons',
-    '2026',
-    'provider-mappings.development.json',
-  ),
+  readRepoFile('content', 'seasons', '2026', 'provider-mappings.json'),
 ) as { season: number; mappings: CuratedRecord[] };
 
 const evidenceCorpus = JSON.parse(
-  readRepoFile(
-    'content',
-    'seasons',
-    '2026',
-    'provider-evidence.development.json',
-  ),
+  readRepoFile('content', 'seasons', '2026', 'provider-evidence.json'),
 ) as {
   season: number;
   identities: CuratedRecord[];
@@ -722,9 +712,9 @@ describe('nothing outside the circuit dataset moved', () => {
 
   it('keeps the curated event registry at its 23 identities', () => {
     const events = (
-      JSON.parse(
-        readRepoFile('content', 'registries', 'events.development.json'),
-      ) as { events: { id: string }[] }
+      JSON.parse(readRepoFile('content', 'registries', 'events.json')) as {
+        events: { id: string }[];
+      }
     ).events;
 
     expect(events).toHaveLength(23);
@@ -988,9 +978,9 @@ describe('the off-calendar circuit (Provider Evaluation §8.13)', () => {
     }
     // ...and no curated event, entry or override names the identity.
     for (const file of [
-      ['registries', 'events.development.json'],
-      ['seasons', '2026', 'driver-entries.mock.json'],
-      ['seasons', '2026', 'constructor-entries.mock.json'],
+      ['registries', 'events.json'],
+      ['seasons', '2026', 'driver-entries.json'],
+      ['seasons', '2026', 'constructor-entries.json'],
       ['seasons', '2026', 'overrides.mock.json'],
     ]) {
       const text = readRepoFile('content', ...file);
@@ -1003,12 +993,7 @@ describe('the off-calendar circuit (Provider Evaluation §8.13)', () => {
 
   it('issues a new 2026 dataset version for the changed identities (O-14)', () => {
     const metadata = JSON.parse(
-      readRepoFile(
-        'content',
-        'seasons',
-        '2026',
-        'season-metadata.development.json',
-      ),
+      readRepoFile('content', 'seasons', '2026', 'season-metadata.json'),
     ) as { datasetVersion: string };
 
     // P0 (U11) later issued 2026.11.22.1 for the reviewed rafael-camara
@@ -1129,19 +1114,9 @@ describe('validation needs nothing outside the repository', () => {
     // A clean checkout has no `~/.gridview` capture. Nothing here may depend
     // on one, so the whole corpus is searched, not just the circuit rows.
     const corpus = [
-      readRepoFile(
-        'content',
-        'seasons',
-        '2026',
-        'provider-mappings.development.json',
-      ),
-      readRepoFile(
-        'content',
-        'seasons',
-        '2026',
-        'provider-evidence.development.json',
-      ),
-      readRepoFile('content', 'registries', 'circuits.mock.json'),
+      readRepoFile('content', 'seasons', '2026', 'provider-mappings.json'),
+      readRepoFile('content', 'seasons', '2026', 'provider-evidence.json'),
+      readRepoFile('content', 'registries', 'circuits.json'),
     ].join('\n');
 
     for (const marker of ['.gridview', 'raw-response', 'C:\\', '/home/']) {

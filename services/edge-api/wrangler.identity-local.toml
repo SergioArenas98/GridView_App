@@ -5,6 +5,9 @@ compatibility_date = "2026-07-01"
 [vars]
 IDENTITY_INSTALLATION_ID = "33333333-3333-4333-8333-333333333333"
 IDENTITY_DISCOVERY_MODE = "off"
+# Local development seeds the historical mock corpus (ADR 0033 D2). Staging
+# and production never set this: absent is curated-only.
+IDENTITY_CONTENT_POLICY = "mock-allowed"
 [exports.IdentityCatalog]
 type = "durable-object"
 storage = "sqlite"

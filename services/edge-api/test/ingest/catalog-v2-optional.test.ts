@@ -143,7 +143,10 @@ async function batchOf(
   };
 }
 
-function service(inventoryMode: 'strict' | 'optional-drivers') {
+function service(
+  inventoryMode: 'strict' | 'optional-drivers',
+  publishedContentGuard?: 'off' | 'enforce',
+) {
   const ledger = ledgerFixture(
     undefined,
     new MutableClock(context.clock.now()),
@@ -159,6 +162,7 @@ function service(inventoryMode: 'strict' | 'optional-drivers') {
     mode: 'runtime' as const,
     installationId: installation,
     inventoryMode,
+    ...(publishedContentGuard ? { publishedContentGuard } : {}),
     namespace: {
       idFromName: (name: string) => name,
       get: () => ({
@@ -333,6 +337,21 @@ it('T25: an optional installation publishes the supplemented debutant batch', as
     submission(await batchOf(debutantInventory(), OPTIONAL)),
   );
   expect(result, JSON.stringify([result, s.refusals, s.calls])).toMatchObject({
+    outcome: 'publication',
+    publication: { status: 'applied' },
+  });
+});
+
+it('ADR 0033 D2: the enforced publication guard refuses a batch over a mock-sourced catalog, and off admits it', async () => {
+  const batch = await batchOf(debutantInventory(), OPTIONAL);
+  const enforced = service('optional-drivers', 'enforce');
+  expect(await run(enforced, submission(batch))).toMatchObject({
+    outcome: 'refused',
+    stage: 'admission',
+    reason: 'content-not-curated',
+  });
+  const off = service('optional-drivers', 'off');
+  expect(await run(off, submission(batch))).toMatchObject({
     outcome: 'publication',
     publication: { status: 'applied' },
   });

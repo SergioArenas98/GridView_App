@@ -82,27 +82,17 @@ interface CuratedRecord {
 }
 
 const registryEvents = (
-  JSON.parse(
-    readRepoFile('content', 'registries', 'events.development.json'),
-  ) as { events: Record<string, unknown>[] }
+  JSON.parse(readRepoFile('content', 'registries', 'events.json')) as {
+    events: Record<string, unknown>[];
+  }
 ).events;
 
 const mappingDocument = JSON.parse(
-  readRepoFile(
-    'content',
-    'seasons',
-    '2026',
-    'provider-mappings.development.json',
-  ),
+  readRepoFile('content', 'seasons', '2026', 'provider-mappings.json'),
 ) as { season: number; mappings: CuratedRecord[] };
 
 const evidenceCorpus = JSON.parse(
-  readRepoFile(
-    'content',
-    'seasons',
-    '2026',
-    'provider-evidence.development.json',
-  ),
+  readRepoFile('content', 'seasons', '2026', 'provider-evidence.json'),
 ) as {
   season: number;
   identities: CuratedRecord[];

@@ -1,22 +1,25 @@
-import drivers from '../../../../../content/registries/drivers.mock.json';
-import constructors from '../../../../../content/registries/constructors.mock.json';
-import circuits from '../../../../../content/registries/circuits.mock.json';
-import events from '../../../../../content/registries/events.development.json';
-import mappings from '../../../../../content/seasons/2026/provider-mappings.development.json';
-import evidence from '../../../../../content/seasons/2026/provider-evidence.development.json';
-import metadata from '../../../../../content/seasons/2026/season-metadata.development.json';
-import driverEntries from '../../../../../content/seasons/2026/driver-entries.mock.json';
-import constructorEntries from '../../../../../content/seasons/2026/constructor-entries.mock.json';
-import overrides from '../../../../../content/seasons/2026/overrides.mock.json';
+import drivers from '../../../../../content/registries/drivers.json';
+import constructors from '../../../../../content/registries/constructors.json';
+import circuits from '../../../../../content/registries/circuits.json';
+import events from '../../../../../content/registries/events.json';
+import mappings from '../../../../../content/seasons/2026/provider-mappings.json';
+import evidence from '../../../../../content/seasons/2026/provider-evidence.json';
+import metadata from '../../../../../content/seasons/2026/season-metadata.json';
+import driverEntries from '../../../../../content/seasons/2026/driver-entries.json';
+import constructorEntries from '../../../../../content/seasons/2026/constructor-entries.json';
 import { curatedParticipants } from '../../providers/jolpica/curated-participants';
 import { curatedCircuits } from '../../providers/jolpica/curated-circuits';
 import { decodeProviderMappingKey } from '../../providers/mappings/mapping-key';
 import { providerMappingRegistry } from '../../providers/mappings';
 import { requireCatalog } from './model';
 import { freeze, boundedJson, object } from './sources';
-import spec from './source-spec.json';
+import { publishedSourceSpec } from './source-layouts';
 
-/** Explicit reviewed repository authority. No retained export or active-head cache. */
+/**
+ * Explicit reviewed repository authority. No retained export or active-head
+ * cache. It seals exactly the published identity files (ADR 0033 D1); the
+ * fixture overrides are not among them.
+ */
 export function bundledIdentityContent() {
   const documents = [
     drivers,
@@ -28,7 +31,6 @@ export function bundledIdentityContent() {
     metadata,
     driverEntries,
     constructorEntries,
-    overrides,
   ].map((d) => {
     const value = boundedJson(d);
     object(value);
@@ -48,7 +50,7 @@ export function bundledIdentityContent() {
     requireCatalog(decoded.ok, 'bundled-key');
     return { key: decoded.key, targetId: row.gridviewId };
   });
-  const sourceDocuments = Object.entries(spec)
+  const sourceDocuments = Object.entries(publishedSourceSpec)
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([path, kind]) => ({
       path,
