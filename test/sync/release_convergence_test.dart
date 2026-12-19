@@ -124,7 +124,7 @@ void main() {
       final SyncHarness h4 = launch(fourth, DateTime.utc(2026, 7, 18, 14, 1));
       await h4.coordinator.start();
 
-      expect(callsOf(fourth), <String, int>{
+      expect(_coreCalls(fourth), <String, int>{
         'calendar': 1,
         'driverStandings': 1,
         'contentManifest': 1,
@@ -143,7 +143,7 @@ void main() {
       // again because a 304 never extends its expired staleAfter.
       fourth.calls.clear();
       await h4.coordinator.onForeground();
-      expect(callsOf(fourth), <String, int>{'contentManifest': 1});
+      expect(_coreCalls(fourth), <String, int>{'contentManifest': 1});
     });
 
     test('is adopted by the run that finds it, then retried once per run '
@@ -163,7 +163,7 @@ void main() {
       );
       final SyncHarness h = launch(api, DateTime.utc(2026, 7, 18, 13, 1));
       await h.coordinator.start();
-      expect(callsOf(api), <String, int>{
+      expect(_coreCalls(api), <String, int>{
         for (final String e in coreEndpoints) e: 1,
         'contentManifest': 1,
       });
@@ -180,16 +180,16 @@ void main() {
       // within the run, and the manifest is not due again yet.
       api.calls.clear();
       await h.coordinator.onForeground();
-      expect(callsOf(api), <String, int>{'calendar': 1});
+      expect(_coreCalls(api), <String, int>{'calendar': 1});
 
       // The cache catches up; one more resume converges, then nothing.
       api.calls.clear();
       serve(api, p2);
       await h.coordinator.onForeground();
-      expect(callsOf(api), <String, int>{'calendar': 1});
+      expect(_coreCalls(api), <String, int>{'calendar': 1});
       api.calls.clear();
       await h.coordinator.onForeground();
-      expect(callsOf(api), isEmpty);
+      expect(_coreCalls(api), isEmpty);
     });
 
     test('is retried after a bootstrap-only first launch', () async {
@@ -198,7 +198,7 @@ void main() {
       final ScriptedGridViewApi first = ScriptedGridViewApi()
         ..bootstrap = (_) => bootstrapModified(bootstrapEnvelope());
       await launch(first, DateTime.utc(2026, 7, 18, 12)).coordinator.start();
-      expect(callsOf(first), isEmpty);
+      expect(_coreCalls(first), isEmpty);
       expect(
         await db.syncMetadataDao.read(ResourceKey.contentManifest()),
         isNull,
@@ -225,7 +225,7 @@ void main() {
       second.calls.clear();
       serve(second, p2);
       await h.coordinator.onForeground();
-      expect(callsOf(second), <String, int>{'calendar': 1});
+      expect(_coreCalls(second), <String, int>{'calendar': 1});
       expect(
         await generatedAtOf(ResourceKey.calendar(2026)),
         DateTime.parse(p2.generatedAt),
@@ -276,7 +276,7 @@ void main() {
         final DateTime twoDaysLater = DateTime.utc(2026, 7, 20, 12);
         final SyncHarness h = launch(api, twoDaysLater);
         await h.coordinator.start();
-        expect(callsOf(api), <String, int>{'contentManifest': 1});
+        expect(_coreCalls(api), <String, int>{'contentManifest': 1});
         expect(api.lastEtag['contentManifest'], p1.etag('contentManifest'));
         expect(
           await freshnessOf(ResourceKey.home(2026), twoDaysLater),
@@ -287,7 +287,7 @@ void main() {
         // resume checks for a newer publication again - and only that.
         api.calls.clear();
         await h.coordinator.onForeground();
-        expect(callsOf(api), <String, int>{'contentManifest': 1});
+        expect(_coreCalls(api), <String, int>{'contentManifest': 1});
       },
     );
 
@@ -307,7 +307,7 @@ void main() {
       await h.coordinator.start();
 
       // The failed check refreshes nothing and erases nothing.
-      expect(callsOf(api), <String, int>{'contentManifest': 1});
+      expect(_coreCalls(api), <String, int>{'contentManifest': 1});
       expect(
         (await db.syncMetadataDao.read(
           ResourceKey.contentManifest(),
@@ -344,7 +344,7 @@ void main() {
       final SyncHarness h = launch(api, afterHorizon);
       await h.coordinator.start();
 
-      expect(callsOf(api), <String, int>{
+      expect(_coreCalls(api), <String, int>{
         for (final String e in coreEndpoints) e: 1,
         'contentManifest': 1,
       });
@@ -390,7 +390,7 @@ void main() {
       );
       final SyncHarness h = launch(api, DateTime.utc(2026, 7, 20, 12));
       await h.coordinator.start();
-      expect(callsOf(api), <String, int>{'contentManifest': 1});
+      expect(_coreCalls(api), <String, int>{'contentManifest': 1});
       for (final bool Function(SyncResource) matches
           in <bool Function(SyncResource)>[
             (SyncResource r) => r is HomeSyncResource,
@@ -456,7 +456,7 @@ void main() {
         final DateTime months = DateTime.utc(2027, 1, 10);
         final SyncHarness h = launch(api, months);
         await h.coordinator.start();
-        expect(callsOf(api), <String, int>{'contentManifest': 1});
+        expect(_coreCalls(api), <String, int>{'contentManifest': 1});
         expect(
           await freshnessOf(ResourceKey.home(2026), months),
           FreshnessState.fresh,
@@ -467,7 +467,7 @@ void main() {
         serve(api, correction);
         final SyncHarness later = launch(api, DateTime.utc(2027, 1, 15, 9, 30));
         await later.coordinator.start();
-        expect(callsOf(api), <String, int>{
+        expect(_coreCalls(api), <String, int>{
           for (final String e in coreEndpoints) e: 1,
           'contentManifest': 1,
         });
@@ -510,7 +510,7 @@ void main() {
     serve(api, p1);
     final SyncHarness h = launch(api, DateTime.utc(2026, 7, 18, 12, 30));
     await h.coordinator.start();
-    expect(callsOf(api), isEmpty);
+    expect(_coreCalls(api), isEmpty);
 
     // Once the manifest is due, the 2026 manifest is accepted with its own
     // earlier instants and the season it belongs to, never rejected as older
@@ -518,7 +518,7 @@ void main() {
     final ScriptedGridViewApi later = ScriptedGridViewApi();
     serve(later, p1);
     await launch(later, DateTime.utc(2026, 7, 18, 12, 50)).coordinator.start();
-    expect(callsOf(later), <String, int>{'contentManifest': 1});
+    expect(_coreCalls(later), <String, int>{'contentManifest': 1});
     final ResourceSyncState? converged = await db.syncMetadataDao.read(
       ResourceKey.contentManifest(),
     );
@@ -536,7 +536,7 @@ void main() {
       final ScriptedGridViewApi api = ScriptedGridViewApi();
       serve(api, p1);
       await launch(api, DateTime.utc(2026, 7, 18, 12, 30)).coordinator.start();
-      expect(callsOf(api), isEmpty);
+      expect(_coreCalls(api), isEmpty);
       final ResourceSyncState? calendar = await db.syncMetadataDao.read(
         ResourceKey.calendar(2026),
       );
@@ -544,3 +544,7 @@ void main() {
     },
   );
 }
+
+/// The result follow-up has its own release-convergence suite.
+Map<String, int> _coreCalls(ScriptedGridViewApi api) =>
+    callsOf(api)..remove('results');

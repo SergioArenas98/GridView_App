@@ -2,6 +2,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'standings_state.dart';
 
+/// What the classification's value column shows. The order never changes.
+enum StandingsMode {
+  points('PTS', 'ACCUMULATED POINTS', 'Points'),
+  gap('GAP', 'POINTS BEHIND THE LEADER', 'Gap to the leader'),
+  interval(
+    'INT',
+    'POINTS BEHIND THE PLACE AHEAD',
+    'Interval to the place ahead',
+  );
+
+  const StandingsMode(this.caps, this.caption, this.spoken);
+  final String caps, caption, spoken;
+}
+
 /// The Standings branch's transient, presentation-only session state: which
 /// championship is selected and each table's remembered scroll offset.
 ///
@@ -15,6 +29,7 @@ import 'standings_state.dart';
 class StandingsUiState {
   const StandingsUiState({
     this.selected = StandingsChampionship.drivers,
+    this.mode = StandingsMode.points,
     this.season,
     this.driversOffset = 0,
     this.constructorsOffset = 0,
@@ -22,6 +37,7 @@ class StandingsUiState {
 
   /// Drivers on the first visit of an application session.
   final StandingsChampionship selected;
+  final StandingsMode mode;
 
   /// The season the remembered offsets belong to. Offsets are only restored for
   /// the same season: a season transition starts the new season's tables at the
@@ -43,11 +59,13 @@ class StandingsUiState {
 
   StandingsUiState copyWith({
     StandingsChampionship? selected,
+    StandingsMode? mode,
     int? season,
     double? driversOffset,
     double? constructorsOffset,
   }) => StandingsUiState(
     selected: selected ?? this.selected,
+    mode: mode ?? this.mode,
     season: season ?? this.season,
     driversOffset: driversOffset ?? this.driversOffset,
     constructorsOffset: constructorsOffset ?? this.constructorsOffset,
@@ -68,6 +86,11 @@ class StandingsUiController extends Notifier<StandingsUiState> {
     state = state.copyWith(selected: championship);
   }
 
+  void setMode(StandingsMode mode) {
+    if (state.mode == mode) return;
+    state = state.copyWith(mode: mode);
+  }
+
   /// Remembers [offset] for [championship] within [season].
   ///
   /// A season change drops the previous season's offsets rather than applying
@@ -83,6 +106,7 @@ class StandingsUiController extends Notifier<StandingsUiState> {
     final double constructors = sameSeason ? state.constructorsOffset : 0;
     state = StandingsUiState(
       selected: state.selected,
+      mode: state.mode,
       season: season,
       driversOffset: championship == StandingsChampionship.drivers
           ? offset

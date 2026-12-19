@@ -56,15 +56,17 @@ void main() {
   ) async {
     await pumpAppInEnvironment(tester, environment: AppEnvironment.staging);
 
-    expect(find.byType(GvEnvironmentBadge), findsOneWidget);
-    expect(find.text('STAGING'), findsOneWidget);
+    // Red Horizon Home carries the build identity inline in its header, so
+    // the global strip is suppressed on that route.
+    expect(find.byType(GvEnvironmentBadge), findsNothing);
+    expect(find.textContaining('STAGING'), findsOneWidget);
   });
 
   testWidgets('a production build shows no environment badge', (tester) async {
     await pumpAppInEnvironment(tester, environment: AppEnvironment.production);
 
     // The overlay is present but renders nothing in production.
-    expect(find.text('STAGING'), findsNothing);
+    expect(find.textContaining('STAGING'), findsNothing);
     expect(find.text('DEV'), findsNothing);
     expect(find.text('PRODUCTION'), findsNothing);
   });
@@ -80,7 +82,7 @@ void main() {
         mockData: false,
       );
 
-      expect(find.text('STAGING'), findsOneWidget);
+      expect(find.textContaining('STAGING'), findsOneWidget);
       expect(find.byType(MockDataBanner), findsNothing);
     },
   );
@@ -95,9 +97,15 @@ void main() {
       mockData: true,
     );
 
-    expect(find.byType(GvEnvironmentBadge), findsOneWidget);
-    expect(find.text('STAGING'), findsOneWidget);
+    expect(find.textContaining('STAGING'), findsOneWidget);
     expect(find.byType(MockDataBanner), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(MockDataBanner),
+        matching: find.textContaining('STAGING'),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('the component catalogue stays unavailable in production', (

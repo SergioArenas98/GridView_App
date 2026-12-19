@@ -37,8 +37,8 @@ const int kHomeUpcomingEventLimit = 3;
 ///   through the shared chronology rules;
 /// - the two championship leaders: the two standings tables, through the same
 ///   read models the Standings screen renders;
-/// - the optional race-result enrichment: whatever result document is *already*
-///   cached — Home never asks for one.
+/// - the optional race-result enrichment: a classification already cached by
+///   the result repository.
 ///
 /// so the contract's `HomeData.latestCompletedEvent`, `driverLeader`,
 /// `constructorLeader` and `upcomingEvents` are reconstructed rather than
@@ -77,6 +77,10 @@ class HomeDashboardDao extends DatabaseAccessor<GridViewDatabase>
         driverStandings,
         constructorStandings,
         raceResults,
+        attachedDatabase.raceResultEntries,
+        attachedDatabase.drivers,
+        attachedDatabase.constructors,
+        attachedDatabase.constructorSeasonEntries,
         attachedDatabase.grandPrixMedia,
         attachedDatabase.circuitMedia,
         attachedDatabase.mediaAssets,
@@ -107,37 +111,87 @@ class HomeDashboardDao extends DatabaseAccessor<GridViewDatabase>
         .calendarEntries(season);
 
     final int? currentRound = seasonRow?.currentRound;
-    final HomeFocus? focus = await _withHeroMedia(
-      _resolveFocus(entries, snapshot.focusRound, now, currentRound),
-    );
     final CalendarEntry? latest = _entryFor(
       entries,
       resolveLatestCompletedEvent(
         entries.map((CalendarEntry e) => e.grandPrix),
         now,
+        confirmedOnly: true,
       )?.round,
     );
+    final HomeFocus? focus = await _withHeroMedia(
+      _resolveFocus(entries, snapshot.focusRound, now, currentRound, latest),
+    );
 
+    final published = _entryFor(
+      entries,
+      resolveLatestCompletedEvent(
+        entries
+            .where((entry) => entry.grandPrix.hasResults)
+            .map((e) => e.grandPrix),
+        now,
+        confirmedOnly: true,
+      )?.round,
+    );
+    // Keep an earlier classification visible while the latest published
+    // document loads or if the network is unavailable.
+    final cached =
+        await (select(raceResults)..where(
+              (row) =>
+                  row.season.equals(season) &
+                  row.sessionType.equals(SessionType.race.wire) &
+                  row.status.isIn([
+                    ResultStatus.finalResult.wire,
+                    ResultStatus.provisional.wire,
+                  ]),
+            ))
+            .get();
+    final cachedIds = cached.map((row) => row.grandPrixId).toSet();
+    final cachedRound = entries
+        .where(
+          (entry) =>
+              isEventSettled(entry.grandPrix) &&
+              cachedIds.contains(entry.grandPrix.id),
+        )
+        .map((entry) => entry.round)
+        .fold<int>(0, (a, b) => a > b ? a : b);
+    final resultEvent = _entryFor(entries, cachedRound) ?? published ?? latest;
+
+    final List<DriverStandingEntry> drivers = await attachedDatabase
+        .standingsDao
+        .driverStandingEntries(season);
+    final List<ConstructorStandingEntry> constructors = await attachedDatabase
+        .standingsDao
+        .constructorStandingEntries(season);
     return HomeDashboardView(
       seasonYear: season,
       season: seasonRow,
       focus: focus,
       latestCompleted: latest,
-      latestRaceResult: latest == null
+      latestPublishedRaceEvent: published,
+      latestRaceResultEvent: resultEvent,
+      latestRaceResult: resultEvent == null
           ? null
-          : await _cachedRaceResult(season, latest.round),
+          : await _cachedRaceResult(season, resultEvent.round),
+      calendar: entries,
       upcoming:
           resolveUpcomingEvents(
                 entries.map((CalendarEntry e) => e.grandPrix),
                 now,
                 excludeRound: focus?.round,
-                limit: kHomeUpcomingEventLimit,
+                limit: entries.length,
                 seasonCurrentRound: currentRound,
               )
+              .where((event) => !hasElapsedRaceSchedule(event, now))
+              .take(kHomeUpcomingEventLimit)
               .map((GrandPrix e) => _entryFor(entries, e.round)!)
               .toList(growable: false),
-      driverLeaders: await _driverLeaders(season),
-      constructorLeaders: await _constructorLeaders(season),
+      driverLeaders: drivers.where((row) => row.position == 1).toList(),
+      constructorLeaders: constructors
+          .where((row) => row.position == 1)
+          .toList(),
+      driverStandings: drivers,
+      constructorStandings: constructors,
     );
   }
 
@@ -175,33 +229,23 @@ class HomeDashboardDao extends DatabaseAccessor<GridViewDatabase>
 
   /// The featured event.
   ///
-  /// The persisted Home focus is authoritative whenever it names a round that
-  /// still exists in this season — a contract-defined completed focus is never
-  /// replaced by the next race just because the calendar can already identify
-  /// one. Only when the snapshot names **no** focus round at all does the shared
-  /// relevant-event rule supply a safe calendar fallback, which is also what the
-  /// Calendar screen highlights.
-  ///
-  /// One exception keeps an aging snapshot truthful: a focus whose status is
-  /// `unknown`, which has no classified result and whose own race start has
-  /// passed ([hasFeaturedEventLapsed]) can no longer be shown as next. It is
-  /// replaced by the same calendar fallback, else by the latest event with a
-  /// result — never by marking it completed.
+  /// The persisted Home focus normally takes precedence. For a missing or
+  /// elapsed focus, use the relevant calendar round. When there is no
+  /// successor, show the latest elapsed or settled round with its own status.
   HomeFocus? _resolveFocus(
     List<CalendarEntry> entries,
     int? focusRound,
     DateTime now,
     int? seasonCurrentRound,
+    CalendarEntry? latest,
   ) {
     final Iterable<GrandPrix> events = entries.map(
       (CalendarEntry e) => e.grandPrix,
     );
-    bool lapsed = false;
     if (focusRound != null) {
       final CalendarEntry? entry = _entryFor(entries, focusRound);
       if (entry != null) {
-        lapsed = hasFeaturedEventLapsed(entry.grandPrix, now);
-        if (!lapsed) {
+        if (!hasElapsedRaceSchedule(entry.grandPrix, now)) {
           return HomeFocus(
             grandPrix: entry.grandPrix,
             circuit: entry.circuit,
@@ -212,19 +256,28 @@ class HomeDashboardDao extends DatabaseAccessor<GridViewDatabase>
       // A focus round whose event row is gone is an inconsistent cache; fall
       // through to the calendar rather than render a fabricated event.
     }
-    final GrandPrix? fallback =
-        resolveRelevantEvent(
-          events,
-          now,
-          seasonCurrentRound: seasonCurrentRound,
-        )?.event ??
-        (lapsed ? resolveLatestCompletedEvent(events, now) : null);
-    if (fallback == null) return null;
-    final CalendarEntry entry = _entryFor(entries, fallback.round)!;
+    final GrandPrix? fallback = resolveRelevantEvent(
+      events,
+      now,
+      seasonCurrentRound: seasonCurrentRound,
+      excludeElapsedSchedule: true,
+    )?.event;
+    final CalendarEntry? lastElapsed = entries.reversed
+        .where((entry) => hasElapsedRaceSchedule(entry.grandPrix, now))
+        .firstOrNull;
+    final CalendarEntry? endOfSchedule =
+        lastElapsed != null && lastElapsed.round > (latest?.round ?? 0)
+        ? lastElapsed
+        : latest;
+    final CalendarEntry? entry =
+        _entryFor(entries, fallback?.round) ?? endOfSchedule;
+    if (entry == null) return null;
     return HomeFocus(
       grandPrix: entry.grandPrix,
       circuit: entry.circuit,
-      source: HomeFocusSource.calendarFallback,
+      source: entry.round == focusRound
+          ? HomeFocusSource.homeSnapshot
+          : HomeFocusSource.calendarFallback,
     );
   }
 
@@ -249,31 +302,6 @@ class HomeDashboardDao extends DatabaseAccessor<GridViewDatabase>
       if (result.sessionType == SessionType.race) return result;
     }
     return null;
-  }
-
-  /// The drivers' rows holding a **confirmed** `position == 1`, in the delivered
-  /// order.
-  ///
-  /// Reads the Standings read model so identities, season branding and the
-  /// "never humanise an identifier" rule are exactly the ones the Standings
-  /// screen applies. Filtering on a confirmed position is what keeps a leader
-  /// from ever being inferred from a maximum points total or a row's place in
-  /// the list.
-  Future<List<DriverStandingEntry>> _driverLeaders(int season) async {
-    final List<DriverStandingEntry> rows = await attachedDatabase.standingsDao
-        .driverStandingEntries(season);
-    return rows
-        .where((DriverStandingEntry r) => r.position == 1)
-        .toList(growable: false);
-  }
-
-  Future<List<ConstructorStandingEntry>> _constructorLeaders(int season) async {
-    final List<ConstructorStandingEntry> rows = await attachedDatabase
-        .standingsDao
-        .constructorStandingEntries(season);
-    return rows
-        .where((ConstructorStandingEntry r) => r.position == 1)
-        .toList(growable: false);
   }
 
   Stream<T> _watch<T>(

@@ -612,7 +612,7 @@ as List<MediaAssetDto>?,
 /// @nodoc
 mixin _$GrandPrixSummaryDto {
 
- String get id; int get season; int get round; String get eventSlug; String get name; String get circuitId; String? get circuitName; String get status; String get format; String? get startDate; String? get endDate; String? get timezone; bool get hasResults;
+ String get id; int get season; int get round; String get eventSlug; String get name; String get circuitId; String? get circuitName; String get status; String get format; String? get startDate; String? get endDate; String? get timezone; String? get raceStartTime; bool get hasResults;
 /// Create a copy of GrandPrixSummaryDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -625,16 +625,16 @@ $GrandPrixSummaryDtoCopyWith<GrandPrixSummaryDto> get copyWith => _$GrandPrixSum
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GrandPrixSummaryDto&&(identical(other.id, id) || other.id == id)&&(identical(other.season, season) || other.season == season)&&(identical(other.round, round) || other.round == round)&&(identical(other.eventSlug, eventSlug) || other.eventSlug == eventSlug)&&(identical(other.name, name) || other.name == name)&&(identical(other.circuitId, circuitId) || other.circuitId == circuitId)&&(identical(other.circuitName, circuitName) || other.circuitName == circuitName)&&(identical(other.status, status) || other.status == status)&&(identical(other.format, format) || other.format == format)&&(identical(other.startDate, startDate) || other.startDate == startDate)&&(identical(other.endDate, endDate) || other.endDate == endDate)&&(identical(other.timezone, timezone) || other.timezone == timezone)&&(identical(other.hasResults, hasResults) || other.hasResults == hasResults));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GrandPrixSummaryDto&&(identical(other.id, id) || other.id == id)&&(identical(other.season, season) || other.season == season)&&(identical(other.round, round) || other.round == round)&&(identical(other.eventSlug, eventSlug) || other.eventSlug == eventSlug)&&(identical(other.name, name) || other.name == name)&&(identical(other.circuitId, circuitId) || other.circuitId == circuitId)&&(identical(other.circuitName, circuitName) || other.circuitName == circuitName)&&(identical(other.status, status) || other.status == status)&&(identical(other.format, format) || other.format == format)&&(identical(other.startDate, startDate) || other.startDate == startDate)&&(identical(other.endDate, endDate) || other.endDate == endDate)&&(identical(other.timezone, timezone) || other.timezone == timezone)&&(identical(other.raceStartTime, raceStartTime) || other.raceStartTime == raceStartTime)&&(identical(other.hasResults, hasResults) || other.hasResults == hasResults));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,season,round,eventSlug,name,circuitId,circuitName,status,format,startDate,endDate,timezone,hasResults);
+int get hashCode => Object.hash(runtimeType,id,season,round,eventSlug,name,circuitId,circuitName,status,format,startDate,endDate,timezone,raceStartTime,hasResults);
 
 @override
 String toString() {
-  return 'GrandPrixSummaryDto(id: $id, season: $season, round: $round, eventSlug: $eventSlug, name: $name, circuitId: $circuitId, circuitName: $circuitName, status: $status, format: $format, startDate: $startDate, endDate: $endDate, timezone: $timezone, hasResults: $hasResults)';
+  return 'GrandPrixSummaryDto(id: $id, season: $season, round: $round, eventSlug: $eventSlug, name: $name, circuitId: $circuitId, circuitName: $circuitName, status: $status, format: $format, startDate: $startDate, endDate: $endDate, timezone: $timezone, raceStartTime: $raceStartTime, hasResults: $hasResults)';
 }
 
 
@@ -645,7 +645,7 @@ abstract mixin class $GrandPrixSummaryDtoCopyWith<$Res>  {
   factory $GrandPrixSummaryDtoCopyWith(GrandPrixSummaryDto value, $Res Function(GrandPrixSummaryDto) _then) = _$GrandPrixSummaryDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, int season, int round, String eventSlug, String name, String circuitId, String? circuitName, String status, String format, String? startDate, String? endDate, String? timezone, bool hasResults
+ String id, int season, int round, String eventSlug, String name, String circuitId, String? circuitName, String status, String format, String? startDate, String? endDate, String? timezone, String? raceStartTime, bool hasResults
 });
 
 
@@ -662,7 +662,7 @@ class _$GrandPrixSummaryDtoCopyWithImpl<$Res>
 
 /// Create a copy of GrandPrixSummaryDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? season = null,Object? round = null,Object? eventSlug = null,Object? name = null,Object? circuitId = null,Object? circuitName = freezed,Object? status = null,Object? format = null,Object? startDate = freezed,Object? endDate = freezed,Object? timezone = freezed,Object? hasResults = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? season = null,Object? round = null,Object? eventSlug = null,Object? name = null,Object? circuitId = null,Object? circuitName = freezed,Object? status = null,Object? format = null,Object? startDate = freezed,Object? endDate = freezed,Object? timezone = freezed,Object? raceStartTime = freezed,Object? hasResults = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,season: null == season ? _self.season : season // ignore: cast_nullable_to_non_nullable
@@ -676,6 +676,7 @@ as String,format: null == format ? _self.format : format // ignore: cast_nullabl
 as String,startDate: freezed == startDate ? _self.startDate : startDate // ignore: cast_nullable_to_non_nullable
 as String?,endDate: freezed == endDate ? _self.endDate : endDate // ignore: cast_nullable_to_non_nullable
 as String?,timezone: freezed == timezone ? _self.timezone : timezone // ignore: cast_nullable_to_non_nullable
+as String?,raceStartTime: freezed == raceStartTime ? _self.raceStartTime : raceStartTime // ignore: cast_nullable_to_non_nullable
 as String?,hasResults: null == hasResults ? _self.hasResults : hasResults // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
@@ -762,10 +763,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int season,  int round,  String eventSlug,  String name,  String circuitId,  String? circuitName,  String status,  String format,  String? startDate,  String? endDate,  String? timezone,  bool hasResults)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int season,  int round,  String eventSlug,  String name,  String circuitId,  String? circuitName,  String status,  String format,  String? startDate,  String? endDate,  String? timezone,  String? raceStartTime,  bool hasResults)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _GrandPrixSummaryDto() when $default != null:
-return $default(_that.id,_that.season,_that.round,_that.eventSlug,_that.name,_that.circuitId,_that.circuitName,_that.status,_that.format,_that.startDate,_that.endDate,_that.timezone,_that.hasResults);case _:
+return $default(_that.id,_that.season,_that.round,_that.eventSlug,_that.name,_that.circuitId,_that.circuitName,_that.status,_that.format,_that.startDate,_that.endDate,_that.timezone,_that.raceStartTime,_that.hasResults);case _:
   return orElse();
 
 }
@@ -783,10 +784,10 @@ return $default(_that.id,_that.season,_that.round,_that.eventSlug,_that.name,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int season,  int round,  String eventSlug,  String name,  String circuitId,  String? circuitName,  String status,  String format,  String? startDate,  String? endDate,  String? timezone,  bool hasResults)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int season,  int round,  String eventSlug,  String name,  String circuitId,  String? circuitName,  String status,  String format,  String? startDate,  String? endDate,  String? timezone,  String? raceStartTime,  bool hasResults)  $default,) {final _that = this;
 switch (_that) {
 case _GrandPrixSummaryDto():
-return $default(_that.id,_that.season,_that.round,_that.eventSlug,_that.name,_that.circuitId,_that.circuitName,_that.status,_that.format,_that.startDate,_that.endDate,_that.timezone,_that.hasResults);case _:
+return $default(_that.id,_that.season,_that.round,_that.eventSlug,_that.name,_that.circuitId,_that.circuitName,_that.status,_that.format,_that.startDate,_that.endDate,_that.timezone,_that.raceStartTime,_that.hasResults);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -803,10 +804,10 @@ return $default(_that.id,_that.season,_that.round,_that.eventSlug,_that.name,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int season,  int round,  String eventSlug,  String name,  String circuitId,  String? circuitName,  String status,  String format,  String? startDate,  String? endDate,  String? timezone,  bool hasResults)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int season,  int round,  String eventSlug,  String name,  String circuitId,  String? circuitName,  String status,  String format,  String? startDate,  String? endDate,  String? timezone,  String? raceStartTime,  bool hasResults)?  $default,) {final _that = this;
 switch (_that) {
 case _GrandPrixSummaryDto() when $default != null:
-return $default(_that.id,_that.season,_that.round,_that.eventSlug,_that.name,_that.circuitId,_that.circuitName,_that.status,_that.format,_that.startDate,_that.endDate,_that.timezone,_that.hasResults);case _:
+return $default(_that.id,_that.season,_that.round,_that.eventSlug,_that.name,_that.circuitId,_that.circuitName,_that.status,_that.format,_that.startDate,_that.endDate,_that.timezone,_that.raceStartTime,_that.hasResults);case _:
   return null;
 
 }
@@ -818,7 +819,7 @@ return $default(_that.id,_that.season,_that.round,_that.eventSlug,_that.name,_th
 @JsonSerializable()
 
 class _GrandPrixSummaryDto implements GrandPrixSummaryDto {
-  const _GrandPrixSummaryDto({required this.id, required this.season, required this.round, required this.eventSlug, required this.name, required this.circuitId, this.circuitName, required this.status, required this.format, this.startDate, this.endDate, this.timezone, required this.hasResults});
+  const _GrandPrixSummaryDto({required this.id, required this.season, required this.round, required this.eventSlug, required this.name, required this.circuitId, this.circuitName, required this.status, required this.format, this.startDate, this.endDate, this.timezone, this.raceStartTime, required this.hasResults});
   factory _GrandPrixSummaryDto.fromJson(Map<String, dynamic> json) => _$GrandPrixSummaryDtoFromJson(json);
 
 @override final  String id;
@@ -833,6 +834,7 @@ class _GrandPrixSummaryDto implements GrandPrixSummaryDto {
 @override final  String? startDate;
 @override final  String? endDate;
 @override final  String? timezone;
+@override final  String? raceStartTime;
 @override final  bool hasResults;
 
 /// Create a copy of GrandPrixSummaryDto
@@ -848,16 +850,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GrandPrixSummaryDto&&(identical(other.id, id) || other.id == id)&&(identical(other.season, season) || other.season == season)&&(identical(other.round, round) || other.round == round)&&(identical(other.eventSlug, eventSlug) || other.eventSlug == eventSlug)&&(identical(other.name, name) || other.name == name)&&(identical(other.circuitId, circuitId) || other.circuitId == circuitId)&&(identical(other.circuitName, circuitName) || other.circuitName == circuitName)&&(identical(other.status, status) || other.status == status)&&(identical(other.format, format) || other.format == format)&&(identical(other.startDate, startDate) || other.startDate == startDate)&&(identical(other.endDate, endDate) || other.endDate == endDate)&&(identical(other.timezone, timezone) || other.timezone == timezone)&&(identical(other.hasResults, hasResults) || other.hasResults == hasResults));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _GrandPrixSummaryDto&&(identical(other.id, id) || other.id == id)&&(identical(other.season, season) || other.season == season)&&(identical(other.round, round) || other.round == round)&&(identical(other.eventSlug, eventSlug) || other.eventSlug == eventSlug)&&(identical(other.name, name) || other.name == name)&&(identical(other.circuitId, circuitId) || other.circuitId == circuitId)&&(identical(other.circuitName, circuitName) || other.circuitName == circuitName)&&(identical(other.status, status) || other.status == status)&&(identical(other.format, format) || other.format == format)&&(identical(other.startDate, startDate) || other.startDate == startDate)&&(identical(other.endDate, endDate) || other.endDate == endDate)&&(identical(other.timezone, timezone) || other.timezone == timezone)&&(identical(other.raceStartTime, raceStartTime) || other.raceStartTime == raceStartTime)&&(identical(other.hasResults, hasResults) || other.hasResults == hasResults));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,season,round,eventSlug,name,circuitId,circuitName,status,format,startDate,endDate,timezone,hasResults);
+int get hashCode => Object.hash(runtimeType,id,season,round,eventSlug,name,circuitId,circuitName,status,format,startDate,endDate,timezone,raceStartTime,hasResults);
 
 @override
 String toString() {
-  return 'GrandPrixSummaryDto(id: $id, season: $season, round: $round, eventSlug: $eventSlug, name: $name, circuitId: $circuitId, circuitName: $circuitName, status: $status, format: $format, startDate: $startDate, endDate: $endDate, timezone: $timezone, hasResults: $hasResults)';
+  return 'GrandPrixSummaryDto(id: $id, season: $season, round: $round, eventSlug: $eventSlug, name: $name, circuitId: $circuitId, circuitName: $circuitName, status: $status, format: $format, startDate: $startDate, endDate: $endDate, timezone: $timezone, raceStartTime: $raceStartTime, hasResults: $hasResults)';
 }
 
 
@@ -868,7 +870,7 @@ abstract mixin class _$GrandPrixSummaryDtoCopyWith<$Res> implements $GrandPrixSu
   factory _$GrandPrixSummaryDtoCopyWith(_GrandPrixSummaryDto value, $Res Function(_GrandPrixSummaryDto) _then) = __$GrandPrixSummaryDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, int season, int round, String eventSlug, String name, String circuitId, String? circuitName, String status, String format, String? startDate, String? endDate, String? timezone, bool hasResults
+ String id, int season, int round, String eventSlug, String name, String circuitId, String? circuitName, String status, String format, String? startDate, String? endDate, String? timezone, String? raceStartTime, bool hasResults
 });
 
 
@@ -885,7 +887,7 @@ class __$GrandPrixSummaryDtoCopyWithImpl<$Res>
 
 /// Create a copy of GrandPrixSummaryDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? season = null,Object? round = null,Object? eventSlug = null,Object? name = null,Object? circuitId = null,Object? circuitName = freezed,Object? status = null,Object? format = null,Object? startDate = freezed,Object? endDate = freezed,Object? timezone = freezed,Object? hasResults = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? season = null,Object? round = null,Object? eventSlug = null,Object? name = null,Object? circuitId = null,Object? circuitName = freezed,Object? status = null,Object? format = null,Object? startDate = freezed,Object? endDate = freezed,Object? timezone = freezed,Object? raceStartTime = freezed,Object? hasResults = null,}) {
   return _then(_GrandPrixSummaryDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,season: null == season ? _self.season : season // ignore: cast_nullable_to_non_nullable
@@ -899,6 +901,7 @@ as String,format: null == format ? _self.format : format // ignore: cast_nullabl
 as String,startDate: freezed == startDate ? _self.startDate : startDate // ignore: cast_nullable_to_non_nullable
 as String?,endDate: freezed == endDate ? _self.endDate : endDate // ignore: cast_nullable_to_non_nullable
 as String?,timezone: freezed == timezone ? _self.timezone : timezone // ignore: cast_nullable_to_non_nullable
+as String?,raceStartTime: freezed == raceStartTime ? _self.raceStartTime : raceStartTime // ignore: cast_nullable_to_non_nullable
 as String?,hasResults: null == hasResults ? _self.hasResults : hasResults // ignore: cast_nullable_to_non_nullable
 as bool,
   ));

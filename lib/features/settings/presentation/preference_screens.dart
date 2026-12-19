@@ -32,7 +32,7 @@ class LanguageSettingsScreen extends ConsumerWidget {
   }
 }
 
-/// Theme selection.
+/// Appearance selection (the persisted theme preference, key `theme`).
 class ThemeSettingsScreen extends ConsumerWidget {
   const ThemeSettingsScreen({super.key});
 
@@ -40,7 +40,7 @@ class ThemeSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     return PreferenceChoiceScreen<AppThemePreference>(
-      title: l10n.settingsTheme,
+      title: l10n.settingsAppearance,
       selected: ref.watch(
         appPreferencesProvider.select((AppPreferences p) => p.theme),
       ),

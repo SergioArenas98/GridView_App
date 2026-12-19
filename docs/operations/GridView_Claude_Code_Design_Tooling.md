@@ -1,0 +1,58 @@
+# GridView Claude Code design tooling inventory
+
+This inventory records the Claude Code setup verified on 2026-12-03. It is the companion to the [Codex tooling inventory](GridView_AI_Design_Tooling.md). Verification used local command discovery, MCP handshakes and a disposable Dart source file. Neither GridView design exercise has started.
+
+## Environment and activation
+
+| Item | Observed setup |
+| --- | --- |
+| Agent | Claude Code CLI `2.1.333` on Windows x64. Setup was performed from the existing Codex session through the local Claude CLI. |
+| Project SDK | `.fvmrc` selects Flutter `3.44.0`. `fvm flutter --version` confirmed Flutter `3.44.0` and Dart `3.12.0`. The first `dart` on PATH resolves to the same FVM installation. |
+| Local settings | `.claude/settings.local.json` declares the pinned Flutter marketplace and gives the ten project design skills Claude's `user-invocable-only` visibility. The existing permission settings were preserved. |
+| Skill location | Claude Code discovers project skills in `.claude/skills/`. NTFS directory junctions share the existing pinned Flutter Design Engineer, Flutter Improve Design and Unslop files with Codex. Impeccable uses the upstream Claude-specific distribution. |
+| Existing plugins | The user-level `impeccable@impeccable` `4.12.1` and `unslop@heydamir` remain installed. GridView disables their plugin registrations locally to avoid duplicate commands and Impeccable hooks. |
+
+Use the slash command for the specific skill you want. The local visibility setting keeps those skills out of Claude's automatic selection. Start a fresh Claude Code session from the GridView root to load the settings and servers in a session that was already open. [Claude Code skill discovery and visibility](https://code.claude.com/docs/en/skills)
+
+## Design and critique skills
+
+| Tool | Version and license | Installation and invocation | Verification, role and limitations |
+| --- | --- | --- | --- |
+| Impeccable | Skill `4.13.1`, engine `0.1.35`, commit `69b9fe284c5f6566bb6766bb6c87e6ee12ea0ce5`, Apache-2.0. Upstream `LICENSE` and `NOTICE.md` retained. | Official manual Claude distribution at `.claude/skills/impeccable/`. Invoke `/impeccable`. Shares the existing hash-verified Windows engine cache `%USERPROFILE%/.impeccable/bin/0.1.35/impeccable.exe` with Codex. | **Installed and verified.** Claude listed the command and its Windows launcher reported `4.13.1`. Use for independent art direction, composition, type and critique. The native Android reference covers Flutter and Material 3. Browser live editing and web checks do not cover native widget rendering. The legacy plugin is disabled in this workspace because its automatic hooks are outside the controlled workflow. [Official site](https://impeccable.style/) · [source and manual distribution](https://github.com/pbakaus/impeccable) |
+| Flutter Design Engineer | Commit `9355c1ab90ed870250fb3ba979321456ff7addda`, MIT. | `.claude/skills/<skill>/` junctions point to the existing audited `.agents/skills/<skill>/` copies with their licenses. The seven independent commands are listed below. | **Installed and verified.** The upstream repository validator passed and Claude listed each command. The skills require no separate package installation. Flutter implementation and device QA use the project SDK and a suitable debug target. The suite overlaps with Impeccable on critique and with the official Flutter plugin on engineering and QA. [Upstream source and installation instructions](https://github.com/musabekisakov-imj/flutter-design-engineer) |
+| Unslop | Commit `620163eedb3529d9cd23a3994ed8d287d06f760d`, CC BY 4.0. Preserve author credit to Damir Sokolovsky (`@heydamir`) and the license. | `.claude/skills/unslop/` points to the pinned standalone copy at `%USERPROFILE%/.codex/skills/unslop/`. Its license and attribution are present. Invoke `/unslop` in GridView. | **Installed and verified.** Claude listed the standalone command. Use it for an independent critique based on rendered native evidence. Its optional snapshot and story scripts target web pages and may require Node, Playwright and FFmpeg. Those paths were left unused. [Upstream source](https://github.com/heydamir/unslop) |
+| Flutter Improve Design | Commit `4ef7fe2c61ed3073e6164d4991c0422d7b4e070d`. No explicit repository license was found at this revision. The author documents local installation. Keep this copy local. | `.claude/skills/flutter-improve-design/` points to `.agents/skills/flutter-improve-design/`. Invoke `/flutter-improve-design`. Both agents share the bundled `DETAILS.md` and the fallback URL pinned to the same commit. | **Installed and verified.** Claude listed the command and the catalog and plan template were present. Use for code-based UX polish findings and implementation plans. It overlaps with `/flutter-audit` on discovery and writes review documents when invoked. [Official site](https://flutterskills.md/) · [source](https://github.com/kamranbekirovyz/skills) |
+| ThinkUI Anti-Slop | `1.0.0`, commit `ec3b48d1b745f5b9482b886f8d8e95ef93bf6796`, MIT. | Reuses the standalone `SKILL.md` and `LICENSE` at `%LOCALAPPDATA%/GridView/design-tooling/optional/thinkui-anti-slop/`, outside both agents' discovery paths. Open the file explicitly when using it. | **Installed and verified** as an optional local reference. Files are present, and Claude's command discovery omits it. The standalone finish checklist works without a token or runtime dependency and overlaps with Unslop on independent critique. The separate commercial evidence MCP remains excluded. [Upstream source](https://github.com/Dionisselami/thinkui-anti-slop) |
+
+| Flutter Design Engineer command | Future use |
+| --- | --- |
+| `/flutter-design` | Flutter design intent, states and proposals. |
+| `/flutter-audit` | Evidence-based review of an existing Flutter interface. |
+| `/flutter-design-system` | Material 3 tokens, component rules and theme guidance. |
+| `/flutter-implementation` | Translate an approved design into Flutter widgets and states. |
+| `/flutter-motion` | Audit and specify native Flutter motion. |
+| `/flutter-accessibility` | Semantics, interaction, text scaling and reduced motion. |
+| `/flutter-visual-qa` | Inspect device captures, goldens and responsive states. |
+
+Claude's local initialization returned all ten names as separately selectable commands with no duplicate Impeccable or Unslop command. The setup checks did not submit those commands to a model or evaluate their design output.
+
+## Flutter and Dart plugin and MCP
+
+**Installed and verified.** The official `dart-flutter@dart-flutter` plugin was installed at Claude `local` scope from a detached checkout of `ff6d472ee66dbed566c4500edee460c94fde0a02` under `%LOCALAPPDATA%/GridView/design-tooling/claude-marketplaces/`. Claude caches the installation at `%USERPROFILE%/.claude/plugins/cache/dart-flutter/dart-flutter/1.0.7/`. The source is BSD-3-Clause. Its Claude manifest identifies itself as `1.0.7` and the Codex manifest as `1.0.8` at the same commit. The directory marketplace keeps the source pinned without tracking upstream updates.
+
+The upstream Claude plugin validator passed, and Claude command discovery returned all 15 Dart and 10 Flutter skills. Use namespaced commands such as `/dart-flutter:dart-run-static-analysis`. The plugin provides one `dart mcp-server` STDIO registration with `AGENT_PLUGIN=claude-code`. Claude reported its plugin-managed server connected. The pinned SDK server reported version `0.1.4`, listed 13 tools, and returned `No errors` for analysis of a disposable Dart file after adding the temporary directory as a root. The plugin resolves Dart from PATH, which currently selects the FVM SDK. Confirm that resolution if the launcher environment changes. Runtime Flutter tools require a compatible debug target. No separate Dart server, skill installation, Flutter rules, or SDK upgrade was added. [Official Flutter setup](https://docs.flutter.dev/ai/get-started) · [plugin source](https://github.com/flutter/agent-plugins)
+
+## Marionette MCP
+
+**Installed and verified on the agent side. GridView integration deferred.** The existing Dart global package `marionette_mcp` `0.7.0` (Apache-2.0, Dart `>=3.6.0 <4.0.0`) is shared with Codex from `%LOCALAPPDATA%/Pub/Cache/global_packages/marionette_mcp/`. The Claude CLI registered it with `claude mcp add --scope local --transport stdio marionette -- <pinned-dart.exe> pub global run marionette_mcp`. The entry is private to this GridView workspace in `%USERPROFILE%/.claude.json`. The executable is `%USERPROFILE%/fvm/versions/3.44.0/bin/cache/dart-sdk/bin/dart.exe`. Claude reported `Connected`, and an independent STDIO smoke test listed 20 tools, including tap, screenshot and interactive element discovery. Video recording additionally requires FFmpeg. No video dependency or SSE listener was configured. [Marionette documentation](https://marionette.leancode.co/docs/) · [source](https://github.com/leancodepl/marionette_mcp) · [published package](https://pub.dev/packages/marionette_mcp/versions/0.7.0)
+
+For future app-side testing, first prove the compatible `marionette_flutter` package and `MarionetteBinding.ensureInitialized()` in a disposable Flutter harness. Any later GridView integration requires a separate debug target in the isolated design laboratory, binding initialization before another Flutter binding, and a `kDebugMode` guard. Use an authenticated VM-service URI over loopback or normal device forwarding. Custom controls may need existing semantics identifiers or a debug-only adapter. Verify that the production entry point and release dependency graph exclude the instrumentation. App screenshots and navigation remain unverified pending that integration.
+
+## Controlled experiments and exclusions
+
+- Start independent concept work later in a neutral workspace with a product brief and target-device constraints. Keep GridView source, screenshots, tokens and design documents outside that session. Load only the pinned skills selected for that run. For a combined run, name the primary and secondary skills explicitly and give each a distinct role.
+- For a Claude baseline, start a fresh neutral session with `claude --disable-slash-commands`. The local startup check confirmed this hides the installed design commands. In Codex, start a fresh neutral session and use `/skills` to inspect and disable design skills for the baseline, including user-scoped skills. Verify the skill list before each run. Keep each experiment in its own session so earlier prompts and skill instructions do not carry over. [Claude CLI reference](https://code.claude.com/docs/en/cli-reference) · [Codex skills](https://learn.chatgpt.com/docs/build-skills)
+- For a later audit of the production UI, open a separate GridView session and read the accepted visual decisions. Pick one primary Flutter review or critique skill per pass. The brief assumes an empty media catalog and requires no third-party photographs.
+- Google Stitch is **deferred**. The pre-existing Claude and Codex Stitch configurations were preserved. No authentication or connection check was made for Stitch during this task. Mobbin, commercial ThinkUI, paid Uizze services, Taste Skill and Uizze skills are **excluded**.
+
+No additional cost, billing activation, generation request, or paid dependency was required. Codex files and skill contents, the FVM pin, existing Claude user MCP records and project permissions matched the before-and-after checks. Local Claude configuration and this inventory were the only project setup changes. Application source, design system, package manifests, CI and production files were untouched.

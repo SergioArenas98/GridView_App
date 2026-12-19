@@ -280,7 +280,10 @@ without changing any item's status:
 
 - §4.1: the Primer Settings choice screens drop the `", Selected"` suffix and
   carry the state in the `checked` flag only (SF-6); asserted at Level 1 in
-  `test/screens/settings_primer_test.dart`.
+  `test/screens/settings_primer_test.dart`. That test was retired with the
+  Red Horizon Settings integration (2026-12-18); the choices now render as
+  Material radio dialogs, and both assertions return with the deferred
+  accessibility validation.
 - §4.5: the Settings screens now restore keyboard focus to the originating
   row after keyboard or system Back; asserted at Level 1 only, and only for
   Settings.

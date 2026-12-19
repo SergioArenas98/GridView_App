@@ -45,7 +45,7 @@ class HomeSessionBlock extends ConsumerWidget {
     if (selection != null &&
         selection.isNext &&
         module.focus.sessions.length == 1 &&
-        !_hasMatchingDetail(ref, selection.session)) {
+        !hasMatchingHomeSessionDetail(ref, module, selection.session)) {
       focusLabel = l10n.homeNextSessionUnconfirmed;
     }
     final List<Session> window = module.scheduleWindow.isNotEmpty
@@ -99,26 +99,29 @@ class HomeSessionBlock extends ConsumerWidget {
       ],
     );
   }
+}
 
-  // The Home summary can supply one session without the rest of the weekend.
-  // Use the detail snapshot and its sessions from the same cached view, so a
-  // detail arriving ahead of the Home update cannot confirm an older row.
-  bool _hasMatchingDetail(WidgetRef ref, Session session) {
-    final GrandPrixDetailView? detail = ref
-        .watch(
-          grandPrixCacheProvider((season: module.season, round: module.round)),
-        )
-        .value;
-    if (detail == null || detail.freshness == null) return false;
-    final GrandPrix event = detail.grandPrix;
-    if (event.id != module.focus.grandPrix.id || event.sessions.length != 1) {
-      return false;
-    }
-    final Session cached = event.sessions.single;
-    return cached.id == session.id &&
-        cached.startTime == session.startTime &&
-        cached.status == session.status;
+/// A details update arriving ahead of the Home stream cannot confirm an
+/// older summary session. This reads the existing cache-only provider.
+bool hasMatchingHomeSessionDetail(
+  WidgetRef ref,
+  HomeEventModule module,
+  Session session,
+) {
+  final GrandPrixDetailView? detail = ref
+      .watch(
+        grandPrixCacheProvider((season: module.season, round: module.round)),
+      )
+      .value;
+  if (detail == null || detail.freshness == null) return false;
+  final GrandPrix event = detail.grandPrix;
+  if (event.id != module.focus.grandPrix.id || event.sessions.length != 1) {
+    return false;
   }
+  final Session cached = event.sessions.single;
+  return cached.id == session.id &&
+      cached.startTime == session.startTime &&
+      cached.status == session.status;
 }
 
 class _SessionRow extends StatelessWidget {

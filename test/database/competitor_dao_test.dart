@@ -45,6 +45,26 @@ void main() {
     }
   }
 
+  test(
+    'a sparse season identity retains the verified driver code and country',
+    () async {
+      await dao.upsertDrivers(const [
+        Driver(
+          id: 'driver-a',
+          fullName: 'Alex Smith',
+          shortCode: 'SMI',
+          countryCode: 'GB',
+        ),
+      ]);
+      await dao.upsertDriverIdentities(const [
+        Driver(id: 'driver-a', fullName: 'Alex Smith'),
+      ]);
+      final stored = await dao.driverProfile(2026, 'driver-a');
+      expect(stored?.driver.shortCode, 'SMI');
+      expect(stored?.driver.countryCode, 'GB');
+    },
+  );
+
   MediaAsset portrait(String id, String owner) => MediaAsset(
     id: id,
     entityType: MediaEntityType.driver,

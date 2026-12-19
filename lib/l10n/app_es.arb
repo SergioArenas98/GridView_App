@@ -2,7 +2,7 @@
   "@@locale": "es",
   "appTitle": "GridView",
   "navHome": "Inicio",
-  "navCalendar": "Calendario",
+  "navAtlas": "Atlas",
   "navStandings": "Clasificaciones",
   "navExplore": "Explorar",
   "seasonLabel": "Temporada {season}",
@@ -315,7 +315,7 @@
   "@homeUpcomingUnavailable": {
     "description": "Shown when the season calendar has no materialized local representation, so upcoming events cannot be calculated."
   },
-  "homeViewCalendar": "Ver calendario",
+  "homeViewCalendar": "Ver atlas de la temporada",
   "@homeViewCalendar": {
     "description": "Action opening the Calendar branch."
   },
@@ -400,6 +400,11 @@
   "settingsSourcesUnavailable": "No se pudieron cargar los detalles de las fuentes de datos.",
   "settingsOpenFailed": "No se pudo abrir ese enlace.",
   "settingsSaveFailed": "No se pudo guardar ese ajuste. Inténtalo de nuevo.",
+  "settingsAppearance": "Apariencia",
+  "settingsAcknowledgements": "Agradecimientos",
+  "settingsMapCredit": "Mapas e imágenes · Natural Earth, NASA Earth Observatory y GEBCO/BODC",
+  "settingsCircuitCredit": "Trazados de circuitos · Tomislav Bacinger",
+  "settingsLicences": "Licencias y avisos",
   "mediaCategoryPortrait": "Retrato",
   "mediaCategoryLogo": "Logotipo",
   "mediaCategoryCar": "Coche",
@@ -415,5 +420,12 @@
   "whatsNewDraft": "Borrador, aún sin publicar",
   "settingsAboutVersion": "Versión {version}",
   "settingsAboutDataCredit": "Datos de {source}, adaptados por GridView bajo la licencia {license}.",
-  "settingsAboutDataDisclaimer": "{source} no respalda esta aplicación ni garantiza el tiempo de actividad, la disponibilidad o la exactitud de los datos."
+  "settingsAboutDataDisclaimer": "{source} no respalda esta aplicación ni garantiza el tiempo de actividad, la disponibilidad o la exactitud de los datos.",
+  "horizonCountdownDays": "{days, plural, one{En 1 día} other{En {days} días}}",
+  "horizonCountdownTime": "{hours, plural, =0{En {minutes} min} other{En {hours} h {minutes} min}}",
+  "horizonChampionshipGap": "DIF",
+  "horizonChampionshipInterval": "INT",
+  "horizonDataDetails": "Detalles de los datos",
+  "horizonLastCheck": "Última comprobación correcta",
+  "horizonSourceUpdated": "Última actualización de la fuente"
 }

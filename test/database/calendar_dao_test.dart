@@ -1,18 +1,72 @@
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gridview/core/api/dto/event_dto.dart';
 import 'package:gridview/core/database/daos/calendar_dao.dart';
 import 'package:gridview/core/database/gridview_database.dart';
+import 'package:gridview/features/shared/data/mappers/home_mapper.dart';
 import 'package:gridview/features/shared/domain/entities/circuit.dart';
 import 'package:gridview/features/shared/domain/entities/detail_views.dart';
 import 'package:gridview/features/shared/domain/entities/enums.dart';
 import 'package:gridview/features/shared/domain/entities/grand_prix.dart';
 import 'package:gridview/features/shared/domain/entities/media.dart';
 import 'package:gridview/features/shared/domain/entities/session.dart';
+import 'package:gridview/features/shared/domain/relevant_event.dart';
 
 void main() {
   late GridViewDatabase db;
   late CalendarDao dao;
+
+  test(
+    'summary-only starts persist and never replace a detailed race session',
+    () async {
+      final Map<String, Object?> legacy = {
+        'id': '2027-bahrain-grand-prix',
+        'season': 2027,
+        'round': 1,
+        'eventSlug': 'bahrain-grand-prix',
+        'name': 'Bahrain Grand Prix',
+        'circuitId': 'sepang',
+        'status': 'unknown',
+        'format': 'standard',
+        'hasResults': false,
+      };
+      GrandPrix parse(Map<String, Object?> json) =>
+          grandPrixFromSummaryDto(GrandPrixSummaryDto.fromJson(json));
+      Future<GrandPrix> round() async => (await dao.calendar(2027)).single;
+      final summary = parse({
+        ...legacy,
+        'raceStartTime': '2027-03-07T08:00:00Z',
+      });
+      final circuit = const Circuit(
+        id: 'sepang',
+        name: 'Sepang International Circuit',
+      );
+      await dao.replaceCalendar(2027, [summary], [circuit]);
+      expect(raceStartOf(await round()), DateTime.utc(2027, 3, 7, 8));
+      expect((await round()).sessions, isEmpty);
+
+      final detailedTime = DateTime.utc(2027, 3, 8, 8);
+      await db
+          .into(db.sessions)
+          .insert(
+            SessionsCompanion.insert(
+              id: '2027-bahrain-grand-prix-race',
+              grandPrixId: summary.id,
+              type: 'race',
+              startTimeUtc: Value(detailedTime),
+              status: 'scheduled',
+              orderIndex: 0,
+            ),
+          );
+      await dao.replaceCalendar(2027, [summary], [circuit]);
+      expect(raceStartOf(await round()), detailedTime);
+      await dao.replaceCalendar(2027, [parse(legacy)], [circuit]);
+      final restored = await round();
+      expect(restored.raceStartTime, isNull);
+      expect(raceStartOf(restored), detailedTime);
+    },
+  );
 
   Future<void> insertEvent({
     required String id,

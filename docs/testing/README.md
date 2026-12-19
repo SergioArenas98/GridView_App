@@ -259,17 +259,21 @@ below record how the set grew.
 
 ### Suites and baselines
 
-**85** committed baselines from **six** suites, each the only owner of a
+**65** committed baselines from **six** suites, each the only owner of a
 `matchesGoldenFile` assertion in the repository:
 
 | Suite | File | Baselines | Directory |
 |---|---|---:|---|
 | Design system (legacy components, catalogue) | `test/design_system/golden_test.dart` | 5 | `test/design_system/goldens/` |
-| Screens | `test/screens/screen_golden_test.dart` | 40 | `test/screens/goldens/` |
-| Light theme | `test/screens/light_theme_golden_test.dart` | 8 | `test/screens/goldens/` |
+| Screens | `test/screens/screen_golden_test.dart` | 36 | `test/screens/goldens/` |
+| Light theme | `test/screens/light_theme_golden_test.dart` | 6 | `test/screens/goldens/` |
 | Global UI (navigation, environment strip, fixture banner, cropped) | `test/screens/global_ui_golden_test.dart` | 10 | `test/screens/goldens/` |
-| Settings (root, selections, What's new, App information) | `test/settings/settings_golden_test.dart` | 15 | `test/settings/goldens/` |
-| Media | `test/media/media_golden_test.dart` | 7 | `test/media/goldens/` |
+| Settings (Red Horizon root, Appearance and Time display dialogs, Acknowledgements, large text) | `test/settings/settings_golden_test.dart` | 7 | `test/settings/goldens/` |
+| Media | `test/media/media_golden_test.dart` | 1 | `test/media/goldens/` |
+
+The Red Horizon integration retired Explore. Its four screen, two Light and
+six media baselines were removed with it; their skipped tests remain until the
+Primer clean-up.
 
 Both the golden-freshness job in `.github/workflows/pull_request.yml` and the
 manual `.github/workflows/render-canonical-goldens.yml` use the shared
@@ -2197,8 +2201,14 @@ a node-counting assertion reports as correct.
 |---|---|
 | `screen_semantics_test.dart` (34) | Reading order as ordered landmarks for **19 screen families** (Home, Calendar, Grand Prix, both Standings tables, all three Explore collections, the driver/team/circuit details, Settings and its seven sub-screens); semantic flags for button, selected, checked-in-a-mutually-exclusive-group, heading, live region, informative image and decorative image; and the three Home module states (resolving, unavailable, available-empty) |
 | `identifier_leak_test.dart` (7) | Sentinel identifiers and URLs injected into Home, Calendar, Standings, Settings and the three detail screens, asserted to reach neither rendered text nor an accessibility label. Sentinels, not a global ban on identifier-shaped strings |
-| `text_scale_matrix_test.dart` (64) | 200% text. The complete `{320, 390} x {EN, ES} x {dark, light}` product for Home, Standings, Settings and the driver detail (32 cells), and a documented two-cell pairwise set for the other fifteen families, together covering every width, locale and theme. Per cell: no overflow, important labels still in the semantics tree, primary destinations still at least 48 dp, content still scrollable |
-| `reduced_motion_screens_test.dart` (6) | Reduced motion delivered to the live screens that own a segmented control (Standings and Explore), and no intermediate animated state during a selection change |
+| `text_scale_matrix_test.dart` (64) | 200% text. The complete `{320, 390} x {EN, ES} x {dark, light}` product for Home, Standings, Settings and the driver detail (32 cells), and a documented two-cell pairwise set for the other fifteen families, together covering every width, locale and theme. Per cell: no overflow, important labels still in the semantics tree, primary destinations still at least 48 dp, content still scrollable (except the Season Atlas, a fixed canvas covered by `season_atlas_text_scale_test.dart` at 100%, 130% and 200%) |
+
+Red Horizon integration (stage 10): `reduced_motion_screens_test.dart` was
+retired with the Primer selectors it exercised, and the reading-order families
+for Home, Calendar, Grand Prix, both Standings tables and the driver and team
+details were removed from `screen_semantics_test.dart`. Both are listed for the
+deferred accessibility validation in
+[the integration record](../technical/GridView_Red_Horizon_Integration.md#retired-accessibility-checks).
 
 Reading order is read through `debugListChildrenInOrder(traversalOrder)`.
 Semantics children are stored in **paint** order and sorted only on

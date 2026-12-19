@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:gridview/core/widgets/widgets.dart';
+import 'package:gridview/core/theme/red_horizon/adaptive_capsule.dart';
 import 'package:gridview/features/home/presentation/home_screen.dart';
 import 'package:gridview/features/standings/presentation/standings_screen.dart';
 
@@ -12,10 +12,14 @@ const List<String> _locations = <String>[
   '/',
   '/calendar',
   '/standings/drivers/2026',
-  '/explore',
   '/calendar/2026/3',
   '/drivers/a-driver',
 ];
+
+/// The Season Atlas globe turns continuously while animations are enabled, so
+/// `pumpAndSettle` could never settle on it; layout is checked with reduced
+/// motion instead, as the Atlas integration tests do.
+bool _animatesContinuously(String location) => location == '/calendar';
 
 void main() {
   for (final String location in _locations) {
@@ -27,6 +31,7 @@ void main() {
         initialLocation: location,
         textScale: 2.0,
         surfaceSize: const Size(390, 900),
+        disableAnimations: _animatesContinuously(location),
       );
       expect(tester.takeException(), isNull);
     });
@@ -38,6 +43,7 @@ void main() {
         tester,
         initialLocation: location,
         surfaceSize: const Size(320, 720),
+        disableAnimations: _animatesContinuously(location),
       );
       expect(tester.takeException(), isNull);
     });
@@ -53,9 +59,11 @@ void main() {
       surfaceSize: const Size(320, 720),
     );
     expect(tester.takeException(), isNull);
-    // Confirms Spanish actually loaded (segment + title).
+    // Confirms Spanish actually loaded (title and the Tower's championship
+    // label, which the approved design sets in capitals).
     expect(find.byType(StandingsScreen), findsOneWidget);
-    expect(find.text('Constructores'), findsWidgets);
+    expect(find.text('Clasificaciones'), findsOneWidget);
+    expect(find.textContaining('CONSTRUCTORES'), findsWidgets);
   });
 
   testWidgets('content is not hidden behind the nav with a bottom safe area', (
@@ -68,7 +76,7 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.byType(GvPrimerBottomNav), findsOneWidget);
+    expect(find.byType(AdaptiveCapsule), findsOneWidget);
   });
 
   testWidgets('screens render with animations disabled (reduced motion)', (

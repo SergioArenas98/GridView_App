@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:gridview/core/theme/red_horizon/data_state.dart';
 import 'package:gridview/core/widgets/widgets.dart';
+import 'package:gridview/features/calendar/presentation/atlas/geo/geo_data.dart';
+import 'package:gridview/features/calendar/presentation/atlas/season_atlas.dart';
 import 'package:gridview/features/calendar/presentation/calendar_screen.dart';
 import 'package:gridview/features/calendar/presentation/grand_prix_detail_screen.dart';
 import 'package:gridview/features/circuits/presentation/circuit_detail_screen.dart';
 import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
-import 'package:gridview/features/explore/presentation/explore_screen.dart';
 import 'package:gridview/features/home/presentation/home_screen.dart';
 import 'package:gridview/features/settings/presentation/settings_screen.dart';
 import 'package:gridview/features/shared/presentation/not_found_screen.dart';
@@ -26,10 +28,6 @@ void main() {
     ('/standings', StandingsScreen),
     ('/standings/drivers/2026', StandingsScreen),
     ('/standings/constructors/2026', StandingsScreen),
-    ('/explore', ExploreScreen),
-    ('/explore/drivers', ExploreScreen),
-    ('/explore/teams', ExploreScreen),
-    ('/explore/circuits', ExploreScreen),
     ('/drivers/a-driver', DriverDetailScreen),
     ('/constructors/scuderia-rossa', ConstructorDetailScreen),
     ('/circuits/northgate', CircuitDetailScreen),
@@ -40,7 +38,18 @@ void main() {
     testWidgets('renders the skeleton at $location without errors', (
       WidgetTester tester,
     ) async {
-      await pumpApp(tester, initialLocation: location);
+      await pumpApp(
+        tester,
+        initialLocation: location,
+        disableAnimations: true,
+        providerOverrides: [
+          if (location == '/calendar')
+            atlasGeographyProvider.overrideWith((ref) => GeoData.empty()),
+        ],
+      );
+      if (location == '/calendar') {
+        expect(find.byType(SeasonAtlas), findsOneWidget);
+      }
       expect(find.byType(type), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -57,9 +66,6 @@ void main() {
       ('Calendar', '/calendar'),
       ('Grand Prix', '/calendar/2026/3'),
       ('Standings', '/standings'),
-      ('Explore drivers', '/explore/drivers'),
-      ('Explore teams', '/explore/teams'),
-      ('Explore circuits', '/explore/circuits'),
       ('Driver detail', '/drivers/a-driver'),
       ('Team detail', '/constructors/scuderia-rossa'),
       ('Circuit detail', '/circuits/northgate'),
@@ -93,8 +99,7 @@ void main() {
         final SemanticsHandle handle = tester.ensureSemantics();
         await pumpLoading(tester, location);
 
-        // Every screen is Primer V2: one GvPrimerLoading region (the legacy
-        // GvLoadingSemantics was retired in Step 55C.15).
+        // Each loading frame owns one announcement for all its placeholders.
         expect(find.byType(GvPrimerLoading), findsOneWidget);
         expect(
           labelOccurrences(tester, 'Loading'),
@@ -122,10 +127,19 @@ void main() {
       final SemanticsHandle handle = tester.ensureSemantics();
       await pumpLoading(tester, '/standings');
 
-      // Six identical blocks (Primer V2 since Step 55C.5); the announcement is
-      // the loading frame's, and the blocks themselves are excluded rather
-      // than merely unlabelled.
-      expect(find.byType(GvPrimerSkeleton), findsNWidgets(6));
+      final frame = find.byType(GvPrimerLoading);
+      final skeletons = find.byType(HorizonSkeleton);
+      expect(skeletons, findsNWidgets(4));
+      expect(
+        find.descendant(
+          of: find.descendant(
+            of: frame,
+            matching: find.byType(ExcludeSemantics),
+          ),
+          matching: skeletons,
+        ),
+        findsNWidgets(4),
+      );
       expect(
         renderedLabels(tester).where((String l) => l.contains('Loading')),
         hasLength(1),

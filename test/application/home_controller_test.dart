@@ -158,21 +158,25 @@ void main() {
       expect(c.read(homeStateProvider), isA<HomeReady>());
     });
 
-    test('Home issues no detail or result request of its own', () async {
-      final ProviderContainer c = _container(db, api);
-      await _primeFirstUse(c, api);
-      _scriptCore(api);
-      _watch(c);
+    test(
+      'Home refresh uses the coordinator for one result and one programme',
+      () async {
+        final ProviderContainer c = _container(db, api);
+        await _primeFirstUse(c, api);
+        _scriptCore(api);
+        _watch(c);
 
-      await c.read(homeControllerProvider.notifier).refresh();
-      await _settle();
+        await c.read(homeControllerProvider.notifier).refresh();
+        await _settle();
 
-      expect(api.callsFor('grandPrix'), 0);
-      expect(api.callsFor('results'), 0);
-      expect(api.callsFor('driver'), 0);
-      expect(api.callsFor('constructor'), 0);
-      expect(api.callsFor('circuit'), 0);
-    });
+        expect(api.callsFor('grandPrix'), 1);
+        expect(api.callsFor('results'), 1);
+        expect(api.resultRounds.last, 12);
+        expect(api.callsFor('driver'), 0);
+        expect(api.callsFor('constructor'), 0);
+        expect(api.callsFor('circuit'), 0);
+      },
+    );
   });
 
   group('manual refresh', () {

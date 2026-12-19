@@ -34,7 +34,11 @@ FreshnessState evaluateResourceFreshness(
   ResourceSyncState? state,
   DateTime now,
 ) {
-  if (state == null || state.lastSuccessAt == null) return FreshnessState.stale;
+  if (state == null ||
+      state.lastSuccessAt == null ||
+      state.needsRematerialization) {
+    return FreshnessState.stale;
+  }
   return evaluateFreshness(
     DataFreshness(
       generatedAt: state.generatedAt ?? state.lastSuccessAt!,

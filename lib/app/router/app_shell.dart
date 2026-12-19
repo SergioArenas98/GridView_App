@@ -1,20 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/theme/theme.dart';
-import '../../core/widgets/widgets.dart';
-import '../../l10n/app_localizations.dart';
+import '../../core/theme/red_horizon/adaptive_capsule.dart';
+import '../../core/theme/red_horizon/red_horizon.dart';
 import 'shell_branch_resets.dart';
 
-/// The primary application shell: a state-preserving [IndexedStack] of the four
-/// branch navigators (Home, Calendar, Standings, Explore) above the Primer V2
-/// bottom navigation ([GvPrimerBottomNav], `nav.css`, LT-9; Step 55C.15).
-///
-/// The navigation is the scaffold's [Scaffold.bottomNavigationBar], so it
-/// reserves layout space: scrolled content and a focused element in the body
-/// end above it rather than behind it (Phase 3B §3). The scaffold's own
-/// background is the Primer page surface, the only thing the translucent bar
-/// can show through.
+/// The floating bar and shared atmosphere for the three primary routes.
 class AppShell extends StatefulWidget {
   const AppShell({
     super.key,
@@ -23,8 +14,6 @@ class AppShell extends StatefulWidget {
   });
 
   final StatefulNavigationShell navigationShell;
-
-  /// Branches that must reopen at their initial location (NF-02, NF-03).
   final ShellBranchResets branchResets;
 
   @override
@@ -35,49 +24,163 @@ class _AppShellState extends State<AppShell> {
   @override
   void didUpdateWidget(AppShell oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final int index = widget.navigationShell.currentIndex;
-    // A branch activated by any navigation other than the bar (a deep link,
-    // an in-app `go`) has just had its location replaced: drop any pending
-    // reset for it. Only a change of branch counts, so a rebuild between a
-    // recovery's request and its navigation never clears the request.
+    final index = widget.navigationShell.currentIndex;
+    // A branch activated by a deep link or an in-app go already has its
+    // requested location. A later Capsule tap should restore that location.
     if (oldWidget.navigationShell.currentIndex != index) {
       widget.branchResets.discard(index);
     }
   }
 
-  void _onSelect(int index) {
-    final StatefulNavigationShell shell = widget.navigationShell;
-    // Re-selecting the active branch returns it to its root; selecting another
-    // branch restores that branch's preserved stack and scroll position,
-    // unless a recovery asked for it to reopen at its initial location
-    // (NF-02) or the branch is still showing an invalid page (NF-03).
-    final bool reset =
-        widget.branchResets.shouldReset(index) || index == shell.currentIndex;
-    shell.goBranch(index, initialLocation: reset);
+  void _onSelect(Destination destination) {
+    final index = destination.index;
+    final reset = widget.branchResets.shouldReset(index);
+    if (index == widget.navigationShell.currentIndex && !reset) return;
+    widget.navigationShell.goBranch(index, initialLocation: reset);
+  }
+
+  bool get _onHome =>
+      widget.navigationShell.currentIndex == Destination.home.index;
+
+  /// System Back at the root of another primary destination returns to Home,
+  /// as the Home destination in the Capsule would. Back at Home leaves the
+  /// app. Screens opened above the shell pop before this is consulted.
+  void _onBack(bool didPop, Object? _) {
+    if (didPop || _onHome) return;
+    _onSelect(Destination.home);
+  }
+
+  /// A branch navigator at its root reports that it cannot handle Back, and
+  /// the root navigator passes that on unchanged, so Android would close the
+  /// app without asking Flutter. Away from Home the shell handles that Back,
+  /// so the report is replaced, as a Navigator does for a route it can pop.
+  bool _onNavigation(NavigationNotification notification) {
+    if (notification.canHandlePop || _onHome) return false;
+    const NavigationNotification(canHandlePop: true).dispatch(context);
+    return true;
   }
 
   @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    return Scaffold(
-      backgroundColor: GvAppSurfaces.page(context.gvPrimer),
-      body: widget.navigationShell,
-      bottomNavigationBar: GvPrimerBottomNav(
-        selectedIndex: widget.navigationShell.currentIndex,
-        onSelect: _onSelect,
-        items: <GvPrimerNavItem>[
-          GvPrimerNavItem(label: l10n.navHome, icon: Icons.home_outlined),
-          GvPrimerNavItem(
-            label: l10n.navCalendar,
-            icon: Icons.calendar_month_outlined,
-          ),
-          GvPrimerNavItem(
-            label: l10n.navStandings,
-            glyph: GvPrimerGlyph.standings,
-          ),
-          GvPrimerNavItem(label: l10n.navExplore, icon: Icons.explore_outlined),
-        ],
+  Widget build(BuildContext context) => PopScope<Object?>(
+    canPop: _onHome,
+    onPopInvokedWithResult: _onBack,
+    child: RedHorizon(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        extendBody: true,
+        body: NotificationListener<NavigationNotification>(
+          onNotification: _onNavigation,
+          child: widget.navigationShell,
+        ),
+        bottomNavigationBar: AdaptiveCapsule(
+          selected: Destination.values[widget.navigationShell.currentIndex],
+          onSelect: _onSelect,
+        ),
       ),
+    ),
+  );
+}
+
+/// Applies the Lab transition while keeping each go_router Navigator mounted.
+class PrimaryNavigatorStack extends StatefulWidget {
+  const PrimaryNavigatorStack({
+    super.key,
+    required this.index,
+    required this.children,
+  });
+
+  final int index;
+  final List<Widget> children;
+
+  @override
+  State<PrimaryNavigatorStack> createState() => _PrimaryNavigatorStackState();
+}
+
+class _PrimaryNavigatorStackState extends State<PrimaryNavigatorStack>
+    with TickerProviderStateMixin {
+  late final List<AnimationController> _animations;
+  bool _reduceMotion = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _animations = [
+      for (var index = 0; index < widget.children.length; index++)
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 240),
+          value: index == widget.index ? 1 : 0,
+        ),
+    ];
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (_reduceMotion) _settle();
+  }
+
+  @override
+  void didUpdateWidget(PrimaryNavigatorStack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.index == oldWidget.index) return;
+    if (_reduceMotion) {
+      _settle();
+    } else {
+      _animations[oldWidget.index].reverse();
+      _animations[widget.index].forward();
+    }
+  }
+
+  void _settle() {
+    for (final (index, animation) in _animations.indexed) {
+      animation.value = index == widget.index ? 1 : 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final animation in _animations) {
+      animation.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      for (var index = 0; index < widget.children.length; index++)
+        if (index != widget.index) _branch(index),
+      _branch(widget.index),
+    ],
+  );
+
+  Widget _branch(int index) {
+    final active = widget.index == index;
+    final animation = _animations[index];
+    return AnimatedBuilder(
+      key: ValueKey(index),
+      animation: animation,
+      child: ExcludeSemantics(
+        excluding: !active,
+        child: ExcludeFocus(
+          excluding: !active,
+          child: IgnorePointer(
+            ignoring: !active,
+            child: TickerMode(
+              enabled: active,
+              child: DestinationTransition(
+                animation: animation,
+                child: widget.children[index],
+              ),
+            ),
+          ),
+        ),
+      ),
+      builder: (context, child) =>
+          Offstage(offstage: !active && animation.isDismissed, child: child),
     );
   }
 }

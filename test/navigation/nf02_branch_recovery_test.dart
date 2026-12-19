@@ -5,9 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gridview/app/router/app_shell.dart';
 import 'package:gridview/app/router/shell_branch_resets.dart';
-import 'package:gridview/core/widgets/widgets.dart';
+import 'package:gridview/core/theme/red_horizon/adaptive_capsule.dart';
+import 'package:gridview/features/calendar/presentation/atlas/season_atlas.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
-import 'package:gridview/features/explore/presentation/explore_screen.dart';
 import 'package:gridview/features/home/presentation/home_screen.dart';
 import 'package:gridview/features/shared/presentation/not_found_screen.dart';
 import 'package:gridview/features/standings/presentation/standings_screen.dart';
@@ -46,7 +46,7 @@ Future<void> _recoverHome(WidgetTester tester) async {
 void _expectSingleShell(WidgetTester tester) {
   expect(tester.takeException(), isNull);
   expect(find.byType(AppShell, skipOffstage: false), findsOneWidget);
-  expect(find.byType(GvPrimerBottomNav, skipOffstage: false), findsOneWidget);
+  expect(find.byType(AdaptiveCapsule, skipOffstage: false), findsOneWidget);
 }
 
 /// The valid Standings branch root is on stage and nothing invalid is.
@@ -169,15 +169,20 @@ void main() {
 
     testWidgets('other branches keep their nested state through the '
         'recovery', (WidgetTester tester) async {
-      final GoRouter router = await _open(tester, '/explore/teams');
+      final GoRouter router = await _open(tester, '/calendar');
+      final toggle = find.byKey(
+        const ValueKey(('atlas-view', AtlasView.calendar)),
+      );
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
       await tapNav(tester, 'Standings');
       router.go(_invalid);
       await tester.pumpAndSettle();
       await _recoverHome(tester);
 
-      await tapNav(tester, 'Explore');
-      expect(shellLocation(router), '/explore/teams');
-      expect(find.byType(ExploreScreen), findsOneWidget);
+      await tapNav(tester, 'Atlas');
+      expect(shellLocation(router), '/calendar');
+      expect(find.byType(SeasonAtlas), findsOneWidget);
     });
 
     testWidgets('a valid Standings season is still restored when no recovery '

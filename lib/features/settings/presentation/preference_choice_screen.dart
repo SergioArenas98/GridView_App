@@ -1,11 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/preferences/preferences_repository.dart';
+import '../../../core/theme/red_horizon/red_horizon.dart';
 import '../../../l10n/app_localizations.dart';
-import 'widgets/settings_app_bar.dart';
-import 'widgets/settings_option_list.dart';
-import 'widgets/settings_snackbar.dart';
+import 'red_horizon/settings_horizon.dart';
 
 /// One selectable preference value, already reduced to localized copy.
 class PreferenceChoice<T> {
@@ -20,19 +22,20 @@ class PreferenceChoice<T> {
   final String? description;
 }
 
-/// A focused selection screen for a single preference, in Primer V2 (Step
-/// 55C.13A; `settings/{language,theme,time}.html`).
+/// The approved Red Horizon preference dialog for a single preference.
 ///
-/// One screen serves language, theme and time display, so the three cannot drift
-/// apart in behaviour or accessibility. Selecting applies immediately — there is
-/// no confirm step — and the screen stays open so a screen-reader user hears the
-/// new selected state in place rather than being popped mid-announcement. A
-/// theme or language change re-renders this same route in place.
+/// One dialog serves appearance, language and time display, so the three
+/// cannot drift apart in behaviour or accessibility. It is presented by the
+/// preserved `/settings/{theme,language,time}` routes over Settings.
 ///
-/// A failed write is surfaced as a localized, non-technical message in the
-/// Settings Primer snackbar; the visible value has already been reverted by the
-/// repository, so what the user sees always matches what is stored. A
-/// superseded write (a newer selection won) is silent.
+/// Selecting applies immediately through the production preference
+/// repository. The dialog stays open so the new selection can be read in
+/// place, and an appearance or language change re-renders it in place.
+///
+/// A failed write is reported with a localized, non-technical message. The
+/// repository has already reverted the visible value, so what the reader sees
+/// always matches what is stored. A superseded write (a newer selection won)
+/// is silent.
 class PreferenceChoiceScreen<T> extends ConsumerWidget {
   const PreferenceChoiceScreen({
     super.key,
@@ -47,43 +50,56 @@ class PreferenceChoiceScreen<T> extends ConsumerWidget {
   final T selected;
   final Future<PreferenceWriteOutcome> Function(T value) onSelected;
 
-  /// The back action's key.
-  static const Key backKey = ValueKey<String>('settings-choice-back');
+  /// The Close action's key.
+  static const Key closeKey = ValueKey<String>('settings-dialog-close');
+
+  /// The key of the option for [value].
+  static Key optionKey(Object? value) =>
+      ValueKey<Object?>('preference-option-$value');
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return SettingsPrimerScaffold(
-      title: title,
-      backKey: backKey,
-      body: (BuildContext context, double bottomPadding) =>
-          SingleChildScrollView(
-            // `.page--choice`: 12px above the options.
-            padding: EdgeInsets.only(top: 12, bottom: bottomPadding),
-            child: SettingsOptionList(
-              options: <SettingsOptionData>[
-                for (final PreferenceChoice<T> choice in choices)
-                  SettingsOptionData(
-                    key: ValueKey<Object?>('preference-option-${choice.value}'),
-                    label: choice.label,
-                    description: choice.description,
-                    selected: choice.value == selected,
-                    onSelected: () => _select(context, choice.value),
-                  ),
-              ],
-            ),
+  Widget build(BuildContext context, WidgetRef ref) => SettingsHorizonDialog(
+    title: title,
+    contentPadding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
+    content: Builder(
+      builder: (BuildContext context) {
+        final MeridianPalette p = context.palette;
+        return RadioGroup<T>(
+          groupValue: selected,
+          onChanged: (T? value) {
+            if (value == null || value == selected) return;
+            unawaited(_select(context, value));
+          },
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              for (final PreferenceChoice<T> choice in choices)
+                RadioListTile<T>(
+                  key: optionKey(choice.value),
+                  value: choice.value,
+                  activeColor: p.accent,
+                  title: Text(choice.label),
+                  subtitle: choice.description == null
+                      ? null
+                      : Text(choice.description!),
+                ),
+            ],
           ),
-    );
-  }
+        );
+      },
+    ),
+  );
 
   Future<void> _select(BuildContext context, T value) async {
     // Captured before the write: the messenger and the message stay valid even
-    // if a theme or language change rebuilds this screen in the meantime.
+    // if an appearance or language change rebuilds this dialog meanwhile.
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     final String failed = AppLocalizations.of(context).settingsSaveFailed;
+    unawaited(HapticFeedback.selectionClick());
     final PreferenceWriteOutcome outcome = await onSelected(value);
-    if (outcome != PreferenceWriteOutcome.failed) return;
-    // Only a genuine persistence failure is reported. A superseded write means a
-    // newer selection won, which is success from the reader's point of view.
-    showSettingsSnackbar(messenger, failed);
+    if (outcome != PreferenceWriteOutcome.failed || !messenger.mounted) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(failed)));
   }
 }

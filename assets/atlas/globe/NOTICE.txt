@@ -1,0 +1,39 @@
+GridView Globe Visual Study: the globe's data and imagery
+
+Both files are equirectangular (longitude -180..180, latitude 90..-90) and
+are built offline by tools/globe_textures.py. Nothing is fetched at run time.
+
+terrain.webp (4096 x 2048, lossless), three fields in one image:
+
+  R  Elevation and sea-floor depth, square-root encoded (land up to 6400 m,
+     sea down to 8000 m). From GEBCO_08 as published by NASA Earth
+     Observatory with Blue Marble Next Generation (5400 x 2700 topography
+     and bathymetry).
+     Imagery by Jesse Allen, NASA's Earth Observatory, using data from the
+     General Bathymetric Chart of the Oceans (GEBCO) produced by the British
+     Oceanographic Data Centre.
+     GEBCO data are in the public domain; the source is acknowledged as GEBCO
+     asks. No endorsement by GEBCO, the IHO or the IOC is implied. Not for
+     navigation.
+
+  G  Signed distance to the coast, in degrees. Computed from Natural Earth
+     1:50m land and lakes, the same rings the vector globe draws.
+     Made with Natural Earth. Natural Earth is in the public domain.
+
+  B  Night lights: Black Marble 2016, 3 km greyscale.
+     Credit: NASA Earth Observatory.
+
+orbital_day.jpg (4096 x 2048): Blue Marble Next Generation, May 2004, with
+topography and bathymetry.
+     Credit: NASA Earth Observatory.
+
+NASA material is generally not subject to copyright in the United States.
+NASA is acknowledged as the source, and its use here does not state or imply
+NASA's endorsement.
+
+Sources (NASA Earth Observatory, assets.science.nasa.gov/content/dam/science/esd/eo/images/):
+  bmng/topography/gebco_08_rev_elev_5400x2700.tif
+  bmng/bathymetry/gebco_08_rev_bath_5400x2700.tif
+  imagerecords/144000/144897/BlackMarble_2016_3km_gray.jpg
+  bmng/bmng-topography-bathymetry/may/world.topo.bathy.200405.3x5400x2700.jpg
+Natural Earth 1:50m land and lakes: assets/geo/ in this study.

@@ -1,5 +1,15 @@
 # GridView - Design System
 
+## Red Horizon integration
+
+Home uses the approved Red Horizon foundation during the screen-by-screen
+integration. The route-scoped palette, Exo 2, atmosphere, Angular radii,
+Baseline panel and state presentations live in `lib/core/theme/red_horizon`.
+The shared preferences and existing shell still drive appearance and
+navigation. Other routes use their current Primer components until their
+integration begins. The approved Adaptive Capsule follows Home, Season Atlas and
+Standings. [Integration roadmap and Home data mapping](GridView_Red_Horizon_Integration.md)
+
 ## Document information
 
 - Product: GridView

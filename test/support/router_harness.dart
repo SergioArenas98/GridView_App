@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:gridview/app/app.dart';
 import 'package:gridview/app/environment/app_environment.dart';
 import 'package:gridview/app/router/app_router.dart';
 import 'package:gridview/core/media/media_image_loader.dart';
@@ -18,8 +19,8 @@ import 'package:gridview/core/preferences/preferences_providers.dart';
 import 'package:gridview/core/preferences/preferences_repository.dart';
 import 'package:gridview/core/theme/gridview_theme.dart';
 import 'package:gridview/core/theme/gv_primer_system_overlay.dart';
+import 'package:gridview/core/theme/red_horizon/adaptive_capsule.dart';
 import 'package:gridview/core/time/device_time_zone.dart';
-import 'package:gridview/core/widgets/widgets.dart';
 import 'package:gridview/features/calendar/application/calendar_providers.dart';
 import 'package:gridview/features/settings/application/app_info.dart';
 import 'package:gridview/features/settings/application/data_source_attributions.dart';
@@ -98,6 +99,7 @@ class TestApp extends ConsumerWidget {
     this.padding = EdgeInsets.zero,
     this.mediaLoader,
     this.environmentBadge = false,
+    this.contentBuilder,
   });
 
   final GoRouter router;
@@ -118,6 +120,7 @@ class TestApp extends ConsumerWidget {
   /// does. Off by default so screen tests and goldens keep measuring the
   /// screens themselves; badge layout tests opt in.
   final bool environmentBadge;
+  final TransitionBuilder? contentBuilder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -170,7 +173,9 @@ class TestApp extends ConsumerWidget {
         }
         // The application-level system-bar owner, as GridViewApp installs it
         // (XS-35). It paints nothing, so no golden depends on it.
-        return GvPrimerSystemOverlay(child: content);
+        return GvPrimerSystemOverlay(
+          child: contentBuilder?.call(context, content) ?? content,
+        );
       },
     );
   }
@@ -199,6 +204,7 @@ Future<GoRouter> pumpApp(
   Size? surfaceSize,
   Locale locale = const Locale('en'),
   bool disableAnimations = false,
+  TransitionBuilder? contentBuilder,
   EdgeInsets padding = EdgeInsets.zero,
   FakeRaceWeekendRepository? repository,
   FakeStandingsRepository? standings,
@@ -282,6 +288,9 @@ Future<GoRouter> pumpApp(
   /// Installs the environment badge strip as the real app does. Off by default;
   /// see [TestApp.environmentBadge].
   bool environmentBadge = false,
+
+  /// Uses the app shell for tests of its route-sensitive chrome.
+  bool useGridViewApp = false,
 
   /// The build's `DATA_SOURCE` mode. Omit it and the build define is read
   /// (remote in tests); [mockData] alone controls the fixture banner.
@@ -411,15 +420,18 @@ Future<GoRouter> pumpApp(
       // Drift-backed stream and refreshes nothing on creation (ADR 0015), so a
       // pumped screen produces no request at all. `onManualRefresh` therefore
       // counts only genuine user actions.
-      child: TestApp(
-        router: router,
-        textScale: textScale,
-        locale: locale,
-        disableAnimations: disableAnimations,
-        padding: padding,
-        mediaLoader: mediaLoader,
-        environmentBadge: environmentBadge,
-      ),
+      child: useGridViewApp
+          ? GridViewApp(router: router)
+          : TestApp(
+              router: router,
+              textScale: textScale,
+              locale: locale,
+              disableAnimations: disableAnimations,
+              padding: padding,
+              mediaLoader: mediaLoader,
+              environmentBadge: environmentBadge,
+              contentBuilder: contentBuilder,
+            ),
     ),
   );
   await tester.pumpAndSettle();
@@ -459,7 +471,7 @@ Future<void> pumpStandalone(
 Future<void> tapNav(WidgetTester tester, String label) async {
   await tester.tap(
     find.descendant(
-      of: find.byType(GvPrimerBottomNav),
+      of: find.byType(AdaptiveCapsule),
       matching: find.byTooltip(label),
     ),
   );

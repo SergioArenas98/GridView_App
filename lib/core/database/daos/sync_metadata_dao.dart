@@ -51,7 +51,8 @@ class SyncMetadataDao extends DatabaseAccessor<GridViewDatabase>
   /// 1. it has never synchronised successfully (`lastSuccessAt` is null);
   /// 2. the server flagged it stale (`serverStale` is true), even if
   ///    `staleAfter` is in the future or null;
-  /// 3. its expiry has passed (`staleAfter` is non-null and `<= now`).
+  /// 3. a schema upgrade requires the resource body to be materialized again;
+  /// 4. its expiry has passed (`staleAfter` is non-null and `<= now`).
   ///
   /// A successfully-synced resource with a null `staleAfter` and `serverStale`
   /// not true is **not** due. Optionally scoped to [season]. This is the local
@@ -93,6 +94,7 @@ class SyncMetadataDao extends DatabaseAccessor<GridViewDatabase>
   ) {
     final Expression<bool> due =
         m.lastSuccessAt.isNull() |
+        m.needsRematerialization.equals(true) |
         m.serverStale.equals(true) |
         (m.staleAfter.isNotNull() & m.staleAfter.isSmallerOrEqualValue(now));
     return season == null ? due : (due & m.season.equals(season));
@@ -131,6 +133,7 @@ class SyncMetadataDao extends DatabaseAccessor<GridViewDatabase>
         lastSuccessAt: Value<DateTime?>(s.lastSuccessAt),
         lastFailureCategory: Value<String?>(s.lastFailureCategory),
         serverStale: Value<bool?>(s.serverStale),
+        needsRematerialization: Value(s.needsRematerialization),
       );
 
   ResourceSyncState _fromRow(ResourceSyncMetadataRow r) => ResourceSyncState(
@@ -147,5 +150,6 @@ class SyncMetadataDao extends DatabaseAccessor<GridViewDatabase>
     lastSuccessAt: r.lastSuccessAt,
     lastFailureCategory: r.lastFailureCategory,
     serverStale: r.serverStale,
+    needsRematerialization: r.needsRematerialization,
   );
 }

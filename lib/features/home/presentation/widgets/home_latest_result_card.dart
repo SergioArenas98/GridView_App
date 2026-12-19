@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/theme.dart';
+import '../../../../core/theme/red_horizon/red_horizon.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../shared/domain/entities/enums.dart';
@@ -35,16 +35,17 @@ class HomeLatestResultCard extends StatelessWidget {
     required this.module,
     required this.format,
     required this.onOpen,
+    this.hasTicker = false,
   });
 
   final HomeLatestResultModule module;
   final HomeFormatter format;
   final VoidCallback onOpen;
+  final bool hasTicker;
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
-    final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
     final EventStatus status = module.event.grandPrix.status;
     final HomeRaceWinner? winner = module.winner;
     final ResultStatus? resultStatus = module.resultStatus;
@@ -60,24 +61,17 @@ class HomeLatestResultCard extends StatelessWidget {
         module.event.grandPrix.endDate,
       ),
     ].join(' · ');
-    final TextStyle small = homeTextStyle(
-      size: 13,
-      height: 1.3,
-      color: roles.text.secondary,
-    );
+    final TextStyle small = context.type.body(13, color: context.palette.muted);
     final Widget event = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Semantics(
           header: true,
-          child: HomeDisplayText(
-            module.event.grandPrix.name,
-            size: 21,
-            cap: 33,
-            weight: 820,
-            width: 88,
-            height: 1.08,
-            color: roles.text.primary,
+          child: HomeReadable(
+            child: Text(
+              module.event.grandPrix.name,
+              style: context.type.body(16, bold: true),
+            ),
           ),
         ),
         const SizedBox(height: 4),
@@ -99,14 +93,11 @@ class HomeLatestResultCard extends StatelessWidget {
               children: <Widget>[
                 Text(l10n.homeWinnerLabel, style: small),
                 const SizedBox(height: 3),
-                HomeDisplayText(
-                  winner.name,
-                  size: 18,
-                  cap: 28,
-                  weight: 800,
-                  width: 90,
-                  height: 1.12,
-                  color: roles.text.primary,
+                HomeReadable(
+                  child: Text(
+                    winner.name,
+                    style: context.type.body(16, bold: true),
+                  ),
                 ),
                 if (winner.teamName case final String team)
                   Text(team, style: small),
@@ -130,7 +121,17 @@ class HomeLatestResultCard extends StatelessWidget {
               spacing: 12,
               runSpacing: 8,
               children: <Widget>[
-                GvPrimerSectionTitle(l10n.homeLatestResult),
+                Semantics(
+                  header: true,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      l10n.homeLatestResult,
+                      key: const ValueKey<String>('home-latest-result-title'),
+                      style: context.type.display(DisplayRole.section),
+                    ),
+                  ),
+                ),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
@@ -151,36 +152,38 @@ class HomeLatestResultCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          DecoratedBox(
-            decoration: homePanelDecoration(roles),
+          Panel(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      if (constraints.maxWidth < 272 ||
-                          MediaQuery.textScalerOf(context).scale(16) > 21) {
-                        return Column(
+                  if (hasTicker && winner != null)
+                    event
+                  else
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        if (constraints.maxWidth < 272 ||
+                            MediaQuery.textScalerOf(context).scale(16) > 21) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              event,
+                              const SizedBox(height: 10),
+                              outcome,
+                            ],
+                          );
+                        }
+                        return Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            event,
-                            const SizedBox(height: 10),
-                            outcome,
+                            Expanded(flex: 6, child: event),
+                            const SizedBox(width: 14),
+                            Expanded(flex: 4, child: outcome),
                           ],
                         );
-                      }
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Expanded(flex: 6, child: event),
-                          const SizedBox(width: 14),
-                          Expanded(flex: 4, child: outcome),
-                        ],
-                      );
-                    },
-                  ),
+                      },
+                    ),
                   HomeCardAction(l10n.homeOpenGrandPrix),
                 ],
               ),

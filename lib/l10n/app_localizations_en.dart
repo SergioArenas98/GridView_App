@@ -15,7 +15,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navHome => 'Home';
 
   @override
-  String get navCalendar => 'Calendar';
+  String get navAtlas => 'Atlas';
 
   @override
   String get navStandings => 'Standings';
@@ -795,7 +795,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeUpcomingUnavailable => 'Upcoming events unavailable';
 
   @override
-  String get homeViewCalendar => 'View Calendar';
+  String get homeViewCalendar => 'View Season Atlas';
 
   @override
   String get homeQuickLinks => 'Explore';
@@ -921,6 +921,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'That setting could not be saved. Please try again.';
 
   @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String get settingsAcknowledgements => 'Acknowledgements';
+
+  @override
+  String get settingsMapCredit =>
+      'Maps and imagery · Natural Earth, NASA Earth Observatory and GEBCO/BODC';
+
+  @override
+  String get settingsCircuitCredit => 'Circuit outlines · Tomislav Bacinger';
+
+  @override
+  String get settingsLicences => 'Licences and notices';
+
+  @override
   String get mediaCategoryPortrait => 'Portrait';
 
   @override
@@ -973,4 +989,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String settingsAboutDataDisclaimer(String source) {
     return '$source does not endorse this application or guarantee data uptime, availability or accuracy.';
   }
+
+  @override
+  String horizonCountdownDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'In $days days',
+      one: 'In 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String horizonCountdownTime(int hours, int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'In $hours h $minutes min',
+      zero: 'In $minutes min',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get horizonChampionshipGap => 'GAP';
+
+  @override
+  String get horizonChampionshipInterval => 'INT';
+
+  @override
+  String get horizonDataDetails => 'Data details';
+
+  @override
+  String get horizonLastCheck => 'Last successful check';
+
+  @override
+  String get horizonSourceUpdated => 'Source last updated';
 }

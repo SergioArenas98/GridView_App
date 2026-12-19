@@ -116,6 +116,7 @@ class TeamLineupMember {
     required this.driverId,
     required this.name,
     this.shortCode,
+    this.countryCode,
     this.raceNumber,
     this.role,
     this.startRound,
@@ -133,7 +134,7 @@ class TeamLineupMember {
   /// the line-up rather than rendered as a nameless profile.
   final String name;
 
-  final String? shortCode;
+  final String? shortCode, countryCode;
   final int? raceNumber;
   final DriverRole? role;
 

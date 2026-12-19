@@ -3,12 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:gridview/features/calendar/presentation/calendar_screen.dart';
 import 'package:gridview/features/calendar/presentation/grand_prix_detail_screen.dart';
 import 'package:gridview/features/circuits/presentation/circuit_detail_screen.dart';
 import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
-import 'package:gridview/features/drivers/presentation/widgets/driver_stint_row.dart';
-import 'package:gridview/features/explore/presentation/explore_screen.dart';
 import 'package:gridview/features/home/presentation/home_screen.dart';
 import 'package:gridview/features/shared/domain/entities/entity_profile.dart';
 import 'package:gridview/features/shared/domain/entities/season_card.dart';
@@ -21,20 +20,10 @@ import '../support/router_harness.dart';
 const Size _tallSurface = Size(400, 2400);
 
 Future<void> _tapDriverTeamLink(WidgetTester tester) async {
-  final SemanticsHandle semantics = tester.ensureSemantics();
-  try {
-    final Finder link = find.bySemanticsLabel(
-      'Open team Oracle Red Bull Racing',
-    );
-    expect(
-      tester.getSemantics(link),
-      isSemantics(isLink: true, hasTapAction: true),
-    );
-    await tester.tap(link);
-    await tester.pumpAndSettle();
-  } finally {
-    semantics.dispose();
-  }
+  final link = find.text('Constructor');
+  await tester.ensureVisible(link);
+  await tester.tap(link);
+  await tester.pumpAndSettle();
 }
 
 /// A coherent two-entity graph: the driver races for the team, and the team's
@@ -78,17 +67,6 @@ FakeConstructorRepository _linkedTeams() => FakeConstructorRepository(
 /// a duplicate.
 void main() {
   group('entry points', () {
-    testWidgets('Explore → Driver detail', (WidgetTester tester) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/explore',
-        surfaceSize: _tallSurface,
-      );
-      await tester.tap(find.text('Max Verstappen'));
-      await tester.pumpAndSettle();
-      expect(find.byType(DriverDetailScreen), findsOneWidget);
-    });
-
     testWidgets('Standings → Driver detail', (WidgetTester tester) async {
       await pumpApp(
         tester,
@@ -113,13 +91,15 @@ void main() {
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
     });
 
-    testWidgets('Explore → Circuit detail', (WidgetTester tester) async {
+    testWidgets('Race Weekend → Circuit detail', (WidgetTester tester) async {
       await pumpApp(
         tester,
-        initialLocation: '/explore/circuits',
+        initialLocation: '/calendar/2026/13',
         surfaceSize: _tallSurface,
       );
-      await tester.tap(find.text('Autodromo Nazionale Monza'));
+      final circuit = find.byKey(const ValueKey('gp-circuit-link'));
+      await tester.ensureVisible(circuit);
+      await tester.tap(circuit);
       await tester.pumpAndSettle();
       expect(find.byType(CircuitDetailScreen), findsOneWidget);
     });
@@ -172,7 +152,7 @@ void main() {
     ) async {
       await pumpApp(
         tester,
-        initialLocation: '/explore',
+        initialLocation: '/standings',
         surfaceSize: _tallSurface,
         drivers: _linkedDrivers(),
         constructors: _linkedTeams(),
@@ -200,7 +180,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(DriverDetailScreen), findsNothing);
-      expect(find.byType(ExploreScreen), findsOneWidget);
+      expect(find.byType(StandingsScreen), findsOneWidget);
     });
 
     testWidgets('Team → Driver → the same Team pops instead of pushing', (
@@ -208,7 +188,7 @@ void main() {
     ) async {
       await pumpApp(
         tester,
-        initialLocation: '/explore/teams',
+        initialLocation: '/standings/constructors/2026',
         surfaceSize: _tallSurface,
         drivers: _linkedDrivers(),
         constructors: _linkedTeams(),
@@ -234,7 +214,7 @@ void main() {
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.byType(ExploreScreen), findsOneWidget);
+      expect(find.byType(StandingsScreen), findsOneWidget);
     });
 
     testWidgets('Grand Prix → Circuit → the same Grand Prix pops', (
@@ -243,13 +223,16 @@ void main() {
       final GoRouter router = await pumpApp(
         tester,
         initialLocation: '/calendar',
+        disableAnimations: true,
         surfaceSize: _tallSurface,
       );
       unawaited(router.push('/calendar/2026/13'));
       await tester.pumpAndSettle();
       expect(find.byType(GrandPrixDetailScreen), findsOneWidget);
 
-      await tester.tap(find.text('View circuit'));
+      final circuit = find.byKey(const ValueKey('gp-circuit-link'));
+      await tester.ensureVisible(circuit);
+      await tester.tap(circuit);
       await tester.pumpAndSettle();
       expect(find.byType(CircuitDetailScreen), findsOneWidget);
 
@@ -264,7 +247,7 @@ void main() {
     ) async {
       await pumpApp(
         tester,
-        initialLocation: '/explore/teams',
+        initialLocation: '/constructors/alpine',
         surfaceSize: _tallSurface,
         constructors: FakeConstructorRepository(
           cards: (int season) => seasonTeamCardsFixture(season: season),
@@ -294,23 +277,12 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('BWT Alpine Formula One Team'));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('Pierre Gasly'));
       await tester.pumpAndSettle();
       expect(find.byType(DriverDetailScreen), findsOneWidget);
 
-      // A *different* team is legitimate forward navigation, so it pushes.
-      // The name also appears in the identity band, which is not a link: the
-      // season row for that team is the control that opens it.
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byType(DriverStintRow),
-              matching: find.text('Williams Racing'),
-            )
-            .first,
-      );
+      // A different team is legitimate forward navigation.
+      await tester.tap(find.text('Constructor'));
       await tester.pumpAndSettle();
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
 
@@ -327,16 +299,17 @@ void main() {
     ) async {
       final GoRouter router = await pumpApp(
         tester,
-        initialLocation: '/explore/circuits',
+        initialLocation: '/calendar',
         surfaceSize: _tallSurface,
+        disableAnimations: true,
       );
-      await tester.tap(find.text('Autodromo Nazionale Monza'));
+      unawaited(router.push('/circuits/monza'));
       await tester.pumpAndSettle();
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.byType(ExploreScreen), findsOneWidget);
-      expect(shellLocation(router), '/explore/circuits');
+      expect(find.byType(CalendarScreen), findsOneWidget);
+      expect(shellLocation(router), '/calendar');
     });
 
     testWidgets('a historical Standings season reaches the driver detail', (
@@ -388,6 +361,7 @@ void main() {
       final GoRouter router = await pumpApp(
         tester,
         initialLocation: '/calendar',
+        disableAnimations: true,
         surfaceSize: _tallSurface,
         drivers: drivers,
       );

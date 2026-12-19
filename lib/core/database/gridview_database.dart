@@ -101,7 +101,7 @@ class GridViewDatabase extends _$GridViewDatabase {
   GridViewDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   DriftDatabaseOptions get options =>
@@ -121,6 +121,26 @@ class GridViewDatabase extends _$GridViewDatabase {
       }
       if (from < 3) {
         await _upgradeToV3(m);
+      }
+      if (from < 4) {
+        await m.addColumn(
+          grandPrixEvents,
+          grandPrixEvents.summaryRaceStartTimeUtc,
+        );
+        // A v1 database has no sync metadata. The v2 creation step above
+        // already created it with the current columns and no saved validators.
+        if (from >= 2) {
+          await m.addColumn(
+            resourceSyncMetadata,
+            resourceSyncMetadata.needsRematerialization,
+          );
+          // An older app may have validated a calendar it could not fully
+          // persist. Retain the cached data and provenance pending a body read.
+          await customStatement(
+            'UPDATE resource_sync_metadata SET needs_rematerialization = 1 '
+            "WHERE resource_key LIKE 'calendar:%' AND last_success_at IS NOT NULL",
+          );
+        }
       }
     },
     beforeOpen: (OpeningDetails details) async {

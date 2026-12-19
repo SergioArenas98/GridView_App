@@ -184,14 +184,13 @@ const List<String> coreEndpoints = <String>[
   'seasonCircuits',
 ];
 
-/// The calls a run made, by endpoint. Race results and Grand Prix details are
-/// counted too, so an unexpected detail request shows in every expectation.
+/// Core and classification calls. Programme requests are asserted separately
+/// in the Home hydration tests.
 Map<String, int> callsOf(ScriptedGridViewApi api) => <String, int>{
   for (final String e in <String>[
     ...coreEndpoints,
     'contentManifest',
     'results',
-    'grandPrix',
   ])
     if (api.callsFor(e) > 0) e: api.callsFor(e),
 };

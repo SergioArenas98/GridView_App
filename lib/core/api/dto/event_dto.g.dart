@@ -81,6 +81,7 @@ _GrandPrixSummaryDto _$GrandPrixSummaryDtoFromJson(Map<String, dynamic> json) =>
       startDate: json['startDate'] as String?,
       endDate: json['endDate'] as String?,
       timezone: json['timezone'] as String?,
+      raceStartTime: json['raceStartTime'] as String?,
       hasResults: json['hasResults'] as bool,
     );
 
@@ -99,5 +100,6 @@ Map<String, dynamic> _$GrandPrixSummaryDtoToJson(
   'startDate': instance.startDate,
   'endDate': instance.endDate,
   'timezone': instance.timezone,
+  'raceStartTime': instance.raceStartTime,
   'hasResults': instance.hasResults,
 };

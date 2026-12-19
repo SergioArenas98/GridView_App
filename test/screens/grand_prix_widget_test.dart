@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/core/api/errors/api_failure.dart';
-import 'package:gridview/core/widgets/widgets.dart';
+import 'package:gridview/core/time/session_time.dart';
+import 'package:gridview/core/widgets/gv_primer_notice.dart';
 import 'package:gridview/features/calendar/application/grand_prix_detail_state.dart';
-import 'package:gridview/features/calendar/presentation/calendar_screen.dart';
-import 'package:gridview/features/calendar/presentation/grand_prix_detail_screen.dart';
+import 'package:gridview/features/calendar/application/grand_prix_results_state.dart';
+import 'package:gridview/features/calendar/presentation/weekend/command_cover.dart';
+import 'package:gridview/features/calendar/presentation/weekend/nav_dock.dart';
+import 'package:gridview/features/calendar/presentation/weekend/results_kit.dart'
+    show ClipBeneath, NowButton;
+import 'package:gridview/features/calendar/presentation/weekend/timing_sheet.dart';
+import 'package:gridview/features/calendar/presentation/weekend/weekend_facts.dart';
+import 'package:gridview/features/calendar/presentation/widgets/grand_prix_notices.dart';
 import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
 import 'package:gridview/features/shared/domain/entities/circuit.dart';
@@ -12,14 +19,12 @@ import 'package:gridview/features/shared/domain/entities/enums.dart';
 import 'package:gridview/features/shared/domain/entities/grand_prix.dart';
 import 'package:gridview/features/shared/domain/entities/grand_prix_view.dart';
 import 'package:gridview/features/shared/domain/entities/race_result.dart';
-import 'package:gridview/features/shared/domain/entities/resource_key.dart';
 import 'package:gridview/features/shared/domain/entities/session.dart';
 import 'package:gridview/features/shared/domain/freshness_evaluator.dart';
 import 'package:gridview/features/shared/domain/refresh_result.dart';
 import 'package:gridview/features/shared/presentation/not_found_screen.dart';
-import 'package:gridview/features/shared/presentation/widgets/primer_detail_app_bar.dart';
+import 'package:gridview/features/shared/presentation/widgets/primer_detail_notices.dart';
 import 'package:gridview/l10n/app_localizations_en.dart';
-import 'package:gridview/l10n/app_localizations_es.dart';
 
 import '../support/domain_fixtures.dart';
 import '../support/fake_repository.dart';
@@ -40,6 +45,8 @@ GrandPrixDetailView _detail({
   bool hasResults = false,
   Circuit? circuit,
   String? timezone = 'Europe/Brussels',
+  DateTime? raceStartTime,
+  bool hasWeekendDates = true,
 }) => GrandPrixDetailView(
   grandPrix: GrandPrix(
     id: '$season-belgian-grand-prix',
@@ -51,9 +58,10 @@ GrandPrixDetailView _detail({
     circuitId: 'spa-francorchamps',
     status: status,
     format: format,
-    startDate: '2026-07-24',
-    endDate: '2026-07-26',
+    startDate: hasWeekendDates ? '2026-07-24' : null,
+    endDate: hasWeekendDates ? '2026-07-26' : null,
     timezone: timezone,
+    raceStartTime: raceStartTime,
     sessions: sessions ?? belgianSprintSessions(),
     hasResults: hasResults,
   ),
@@ -141,6 +149,7 @@ Future<void> _open(
   double textScale = 1,
   Size surfaceSize = _tall,
   Locale locale = const Locale('en'),
+  DateTime? now,
 }) => pumpApp(
   tester,
   initialLocation: location,
@@ -148,907 +157,514 @@ Future<void> _open(
   surfaceSize: surfaceSize,
   textScale: textScale,
   locale: locale,
+  clock: now,
   disableAnimations: true,
 );
 
-/// The localized team fallback, wherever the team link wraps it: a narrow row
-/// breaks "Team name unavailable" before its last word to keep the chevron on
-/// that word, so the text is compared with line breaks read as spaces.
-Finder _teamFallback() => find.byWidgetPredicate(
-  (Widget widget) =>
-      widget is Text &&
-      widget.data?.replaceAll('\n', ' ') == 'Team name unavailable',
-);
+Finder _key(String key) => find.byKey(ValueKey(key));
+Finder _pass(String id) => find
+    .byWidgetPredicate(
+      (widget) =>
+          widget.key is ValueKey<WeekendSession> &&
+          (widget.key! as ValueKey<WeekendSession>).value.type.wire == id,
+    )
+    .first;
 
-/// [text] inside the identity band, as opposed to the app-bar title (Primer
-/// V2, Step 55C.12: the band replaced the legacy hero).
-Finder _inHero(String text) => find.descendant(
-  of: find.byKey(const ValueKey<String>('gp-band')),
-  matching: find.text(text),
-);
+Future<void> _select(WidgetTester tester, SessionType type) async {
+  await tester.tap(_pass(type.wire));
+  await tester.pumpAndSettle();
+}
 
-/// [text] as the app-bar title (the Primer detail app bar since 55C.12).
-Finder _inAppBar(String text) => find.descendant(
-  of: find.byType(PrimerDetailAppBar),
-  matching: find.text(text),
+WeekendFacts _facts(
+  GrandPrixDetailView detail,
+  DateTime now, {
+  List<RaceResult> results = const [],
+}) => WeekendFacts(
+  race: detail.grandPrix,
+  circuit: detail.circuit,
+  clock: now,
+  presenter: const SessionTimePresenter(locale: 'en'),
+  results: results,
 );
-
-/// One finder hit per rendered session row (55C.12: Primer schedule rows).
-Finder get _sessionRows => find.byKey(const ValueKey<String>('session-name'));
 
 void main() {
-  group('Grand Prix header and weekend facts', () {
-    testWidgets('shows identity, status, format, location and dates', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(
-            officialName: 'Formula 1 Mock Belgian Grand Prix 2026',
-          ),
-        ),
-      );
-
-      expect(_inHero('Belgian Grand Prix'), findsOneWidget);
-      expect(
-        find.text('Formula 1 Mock Belgian Grand Prix 2026'),
-        findsOneWidget,
-      );
-      expect(find.text('Upcoming'), findsOneWidget);
-      expect(find.text('Sprint weekend'), findsOneWidget);
-      // Round, season and location are separate band lines since 55C.12.
-      expect(find.bySemanticsLabel('Round 13'), findsOneWidget);
-      expect(find.text('2026 season'), findsOneWidget);
-      expect(find.text('Spa, Belgium'), findsOneWidget);
-      // Circuit facts.
-      expect(find.text('Circuit de Spa-Francorchamps'), findsOneWidget);
-      expect(find.text('Spa, Belgium'), findsWidgets);
-      expect(find.text('Europe/Brussels'), findsOneWidget);
-      expect(find.text('Your time zone'), findsOneWidget);
-    });
-
-    testWidgets('a missing locality, country and timezone simply vanish', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(
-            circuit: const Circuit(id: 'spa-francorchamps', name: 'Spa'),
-            timezone: null,
-          ),
-        ),
-      );
-
-      expect(find.text('Spa'), findsOneWidget);
-      expect(find.text('Event time zone'), findsNothing);
-      expect(find.textContaining('null'), findsNothing);
-    });
-
-    testWidgets('an unknown event status still reads as a label', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(
-            status: EventStatus.unknown,
-            format: WeekendFormat.unknown,
-          ),
-        ),
-      );
-
-      expect(find.text('Status unknown'), findsOneWidget);
-      expect(find.text('Format unknown'), findsOneWidget);
-    });
-  });
-
-  group('Screen title', () {
-    testWidgets('the bar does not repeat the name the hero shows', (
-      WidgetTester tester,
-    ) async {
-      await _open(tester);
-
-      // The hero carries the race name, so the bar keeps the generic label
-      // until the hero has scrolled away.
-      expect(_inAppBar('Grand Prix'), findsOneWidget);
-      expect(_inAppBar('Belgian Grand Prix'), findsNothing);
-      expect(_inHero('Belgian Grand Prix'), findsOneWidget);
-    });
-
-    testWidgets('Spanish uses "Gran Premio" while the hero names the race', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        locale: const Locale('es'),
-        location: '/calendar/2026/22',
-        repository: _repo(detail: _detail(round: 22, name: 'Qatar Grand Prix')),
-      );
-
-      expect(_inAppBar('Gran Premio'), findsOneWidget);
-      expect(_inHero('Qatar Grand Prix'), findsOneWidget);
-    });
-
-    testWidgets('the race stays named while its classification is read', (
-      WidgetTester tester,
-    ) async {
-      // A phone-sized surface, so the header scrolls away as the results come
-      // into view.
-      await _open(
-        tester,
-        surfaceSize: const Size(400, 800),
-        repository: _repo(
-          detail: _detail(
-            round: 22,
-            name: 'Qatar Grand Prix',
-            status: EventStatus.completed,
-            hasResults: true,
-          ),
-          results: <RaceResult>[_race()],
-        ),
-      );
-
-      await tester.scrollUntilVisible(
-        find.text('Oscar Piastri'),
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-
-      expect(_inHero('Qatar Grand Prix').hitTestable(), findsNothing);
-      expect(_inAppBar('Qatar Grand Prix').hitTestable(), findsOneWidget);
-    });
-
-    testWidgets('a failed refresh keeps the saved name in the hero', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          onRefreshGrandPrix: (int s, int r) async => const RefreshFailure(
-            ApiFailure(kind: ApiFailureKind.networkUnavailable),
-          ),
-        ),
-      );
-
-      expect(
-        find.text("Couldn't refresh — showing saved data."),
-        findsOneWidget,
-      );
-      expect(_inHero('Belgian Grand Prix'), findsOneWidget);
-    });
-
-    testWidgets('a blank stored name falls back to the localized label', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(detail: _detail(name: '  ')),
-      );
-      expect(_inAppBar('Grand Prix'), findsOneWidget);
-    });
-
-    testWidgets('a blank stored name falls back in Spanish', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        locale: const Locale('es'),
-        repository: _repo(detail: _detail(name: '')),
-      );
-      expect(_inAppBar('Gran Premio'), findsOneWidget);
-    });
-
-    test('states without a detail use the generic label in both languages', () {
-      final List<GrandPrixDetailState> states = <GrandPrixDetailState>[
-        const GrandPrixLoading(),
-        const GrandPrixNotFound(),
-        const GrandPrixFirstLoadError(
-          ApiFailure(kind: ApiFailureKind.networkUnavailable),
-        ),
-      ];
-      for (final GrandPrixDetailState state in states) {
-        expect(grandPrixScreenTitle(AppLocalizationsEn(), state), 'Grand Prix');
-        expect(
-          grandPrixScreenTitle(AppLocalizationsEs(), state),
-          'Gran Premio',
+  group('two-resource notices', () {
+    final AppLocalizationsEn l10n = AppLocalizationsEn();
+    GrandPrixReady ready({bool failed = false, bool stale = false}) =>
+        GrandPrixReady(
+          view: _detail(),
+          freshness: stale ? FreshnessState.stale : FreshnessState.fresh,
+          refreshError: failed
+              ? const ApiFailure(kind: ApiFailureKind.networkUnavailable)
+              : null,
         );
-      }
+    GrandPrixResultsReady results({bool failed = false, bool stale = false}) =>
+        GrandPrixResultsReady(
+          documents: <RaceResult>[_race()],
+          freshness: stale ? FreshnessState.stale : FreshnessState.fresh,
+          refreshError: failed
+              ? const ApiFailure(kind: ApiFailureKind.networkUnavailable)
+              : null,
+        );
+    List<String> top(
+      GrandPrixReady d,
+      GrandPrixResultsState r, {
+      bool remote = true,
+    }) => grandPrixEventNotices(
+      detail: d,
+      results: r,
+      remoteFreshness: remote,
+      l10n: l10n,
+    ).map((DetailNoticeSpec n) => n.message).toList();
+    List<String> section(GrandPrixResultsReady r, {bool remote = true}) =>
+        grandPrixResultsNotices(
+          results: r,
+          remoteFreshness: remote,
+          l10n: l10n,
+        ).map((DetailNoticeSpec n) => n.message).toList();
+
+    test('event scope: N-1 order, N-2 only for the event itself', () {
+      expect(top(ready(), results()), isEmpty);
+      expect(top(ready(failed: true), results()), <String>[
+        l10n.refreshFailedNotice,
+      ]);
+      expect(top(ready(stale: true), results()), <String>[
+        l10n.offlineStaleNotice,
+      ]);
+      expect(top(ready(failed: true, stale: true), results()), <String>[
+        l10n.refreshFailedStaleNotice,
+      ]);
+      // Remote: results-only staleness is the top stale notice …
+      expect(top(ready(), results(stale: true)), <String>[
+        l10n.offlineStaleNotice,
+      ]);
+      // … and never combined with an event failure (unrelated resources).
+      expect(top(ready(failed: true), results(stale: true)), <String>[
+        l10n.refreshFailedNotice,
+        l10n.offlineStaleNotice,
+      ]);
+      // Fixture build: the top never carries the results' staleness.
+      expect(top(ready(), results(stale: true), remote: false), isEmpty);
+      // Results not ready: no results staleness to carry.
+      expect(top(ready(), const GrandPrixResultsLoading()), isEmpty);
     });
 
-    test('past the hero a ready detail uses its trimmed name', () {
-      final GrandPrixReady ready = GrandPrixReady(
-        view: _detail(name: ' Qatar Grand Prix '),
-        freshness: FreshnessState.fresh,
-      );
+    test('results scope: own failure; own staleness only in fixtures', () {
+      expect(section(results()), isEmpty);
+      expect(section(results(failed: true)), <String>[
+        l10n.refreshFailedNotice,
+      ]);
+      expect(section(results(stale: true)), isEmpty);
+      expect(section(results(failed: true, stale: true)), <String>[
+        l10n.refreshFailedNotice,
+      ]);
+      expect(section(results(stale: true), remote: false), <String>[
+        l10n.offlineStaleNotice,
+      ]);
       expect(
-        grandPrixScreenTitle(AppLocalizationsEn(), ready, pastHero: true),
-        'Qatar Grand Prix',
+        section(results(failed: true, stale: true), remote: false),
+        <String>[l10n.refreshFailedStaleNotice],
       );
-      expect(
-        grandPrixScreenTitle(AppLocalizationsEs(), ready, pastHero: true),
-        'Qatar Grand Prix',
+    });
+
+    test('notice causes pick the VS-4 icons', () {
+      final List<DetailNoticeSpec> specs = grandPrixEventNotices(
+        detail: ready(failed: true),
+        results: results(stale: true),
+        remoteFreshness: true,
+        l10n: l10n,
       );
-      // Before that, the hero names it and the bar stays generic.
-      expect(grandPrixScreenTitle(AppLocalizationsEn(), ready), 'Grand Prix');
+      expect(specs.map((DetailNoticeSpec s) => s.cause), <GvPrimerNoticeCause>[
+        GvPrimerNoticeCause.failure,
+        GvPrimerNoticeCause.stale,
+      ]);
     });
   });
 
-  group('Session schedule', () {
-    testWidgets('sprint weekends render every session in delivered order', (
-      WidgetTester tester,
-    ) async {
-      await _open(tester);
-
-      double dyOf(String name) => tester.getTopLeft(find.text(name)).dy;
-      expect(dyOf('Practice 1'), lessThan(dyOf('Sprint Qualifying')));
-      expect(dyOf('Sprint Qualifying'), lessThan(dyOf('Sprint')));
-      expect(dyOf('Sprint'), lessThan(dyOf('Qualifying')));
-      expect(dyOf('Qualifying'), lessThan(dyOf('Race')));
-    });
-
-    testWidgets('standard weekends use the same widget path', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(
-            format: WeekendFormat.standard,
-            sessions: <Session>[
-              Session(
-                id: 's-fp1',
-                type: SessionType.practice1,
-                name: 'Practice 1',
-                startTime: DateTime.utc(2026, 7, 10, 11),
-                status: SessionStatus.completed,
-              ),
-              Session(
-                id: 's-race',
-                type: SessionType.race,
-                name: 'Race',
-                startTime: DateTime.utc(2026, 7, 12, 13),
-                status: SessionStatus.completed,
-              ),
-            ],
-          ),
-        ),
-      );
-
-      expect(find.text('Practice 1'), findsOneWidget);
-      expect(find.text('Race'), findsOneWidget);
-      expect(_sessionRows, findsNWidgets(2));
-    });
-
-    testWidgets('unknown, cancelled and postponed sessions stay visible', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(
-            sessions: <Session>[
-              Session(
-                id: 's-unknown',
-                type: SessionType.unknown,
-                startTime: DateTime.utc(2026, 7, 24, 9),
-                status: SessionStatus.unknown,
-              ),
-              Session(
-                id: 's-cancelled',
-                type: SessionType.practice2,
-                name: 'Practice 2',
-                startTime: DateTime.utc(2026, 7, 24, 14),
-                status: SessionStatus.cancelled,
-              ),
-              Session(
-                id: 's-postponed',
-                type: SessionType.qualifying,
-                name: 'Qualifying',
-                startTime: DateTime.utc(2026, 7, 25, 14),
-                status: SessionStatus.postponed,
-              ),
-            ],
-          ),
-        ),
-      );
-
-      expect(_sessionRows, findsNWidgets(3));
-      expect(find.text('Session'), findsOneWidget);
-      expect(find.textContaining('Cancelled'), findsOneWidget);
-      expect(find.textContaining('Postponed'), findsOneWidget);
-    });
-
-    testWidgets('a weekend with no sessions shows a controlled empty state', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(detail: _detail(sessions: const <Session>[])),
-      );
-
-      expect(find.text('Schedule not available'), findsOneWidget);
-      expect(_sessionRows, findsNothing);
-    });
+  test('elapsed starts and scheduled ends do not imply completion', () {
+    final facts = _facts(_detail(), DateTime.utc(2026, 8, 1));
+    expect(facts.resultState(facts.raceSession!), ResultState.elapsed);
+    expect(facts.raceCompleted, isFalse);
+    expect(facts.live, isNull);
+    expect(facts.next, isNull);
   });
 
-  group('Results', () {
-    testWidgets('an upcoming event shows a results-pending state, no error', (
-      WidgetTester tester,
-    ) async {
-      await _open(tester);
+  test('only explicit session state can make a particular session live', () {
+    final detail = _detail(status: EventStatus.inProgress);
+    expect(_facts(detail, DateTime.utc(2026, 8, 1)).live, isNull);
+    final facts = _facts(
+      _detail(
+        sessions: const [
+          Session(
+            id: 'sprint',
+            type: SessionType.sprint,
+            status: SessionStatus.live,
+          ),
+        ],
+      ),
+      DateTime.utc(2026, 8, 1),
+    );
+    expect(facts.live?.type, SessionType.sprint);
+    expect(facts.raceCompleted, isFalse);
+  });
 
-      expect(find.text('Results not available yet'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey<String>('gp-results-error')),
-        findsNothing,
+  test('real results and explicit completion have distinct states', () {
+    final detail = _detail(status: EventStatus.completed);
+    final now = DateTime.utc(2026, 8, 1);
+    final pending = _facts(detail, now);
+    expect(pending.resultState(pending.raceSession!), ResultState.pending);
+    final published = _facts(detail, now, results: [_race()]);
+    expect(
+      published.resultState(published.raceSession!),
+      ResultState.published,
+    );
+    expect(
+      published.leader(published.raceSession!)?.driverId,
+      'max-verstappen',
+    );
+  });
+
+  test(
+    'detailed race time wins and the summary fills only an absent start',
+    () {
+      final summary = DateTime.utc(2026, 7, 26, 13);
+      final detailStart = DateTime.utc(2026, 7, 26, 14);
+      final detail = _detail(
+        raceStartTime: summary,
+        sessions: [
+          Session(
+            id: 'race',
+            type: SessionType.race,
+            startTime: detailStart,
+            status: SessionStatus.scheduled,
+          ),
+        ],
       );
-      expect(find.byType(GvPrimerResultRow), findsNothing);
-    });
+      final now = DateTime.utc(2026, 7, 26, 12);
+      expect(_facts(detail, now).raceSession?.start, detailStart);
+      final partial = _facts(
+        _detail(raceStartTime: summary, sessions: const []),
+        now,
+      );
+      expect(partial.raceSession?.start, summary);
+      expect(partial.raceSession?.end, isNull);
+      expect(partial.hasProgramme, isFalse);
+      final raceDateOnly = _facts(
+        _detail(
+          raceStartTime: summary,
+          sessions: const [],
+          hasWeekendDates: false,
+        ),
+        now,
+      );
+      expect(raceDateOnly.hasRaceDateOnly, isTrue);
+      expect(raceDateOnly.confirmedDays, [DateTime.utc(2026, 7, 26)]);
+      expect(
+        _facts(
+          _detail(sessions: const [], hasWeekendDates: false),
+          now,
+        ).confirmedDays,
+        isEmpty,
+      );
+    },
+  );
 
-    testWidgets('a completed race renders its classification', (
-      WidgetTester tester,
-    ) async {
+  testWidgets(
+    'a winner-only time stays in the summary and frees the row column',
+    (tester) async {
+      final winner = _race().entries.first;
+      const runnerUp = RaceResultEntry(
+        driverId: 'oscar-piastri',
+        constructorId: 'mclaren',
+        driverName: 'Oscar Piastri',
+        position: 2,
+        points: 18,
+        status: FinishStatus.finished,
+        laps: 44,
+      );
+      final race = _race(entries: [winner, runnerUp]);
       await _open(
         tester,
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          results: <RaceResult>[_race()],
-        ),
+        location: '/calendar/2026/13?section=results',
+        repository: _repo(results: [race]),
+        now: DateTime.utc(2026, 8, 1),
       );
 
-      expect(find.text('Race results'), findsOneWidget);
-      expect(find.byType(GvPrimerResultRow), findsNWidgets(2));
-      expect(find.text('Max Verstappen'), findsOneWidget);
-      expect(find.text('Red Bull Racing'), findsOneWidget);
       expect(find.text('1:25:03.456'), findsOneWidget);
-      expect(find.text('+4.120'), findsOneWidget);
-      // Fractional points keep their fraction; whole points lose the ".0".
-      // The "pts" unit follows the figure since 55C.12 (DD G-6).
-      expect(find.text('25 pts'), findsOneWidget);
-      expect(find.text('18.5 pts'), findsOneWidget);
-    });
+      expect(find.text('TIME'), findsNothing);
+      expect(find.text('PTS'), findsOneWidget);
+      expect(find.text('LAPS'), findsWidgets);
+      expect(_key('timing-row-oscar-piastri'), findsOneWidget);
+    },
+  );
 
-    testWidgets('DNF, DNS, DSQ, DNQ and lapped finishes all read as text', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          results: <RaceResult>[
-            _race(
-              entries: const <RaceResultEntry>[
-                RaceResultEntry(
-                  driverId: 'a-driver',
-                  constructorId: 'a-team',
-                  driverName: 'A Driver',
-                  constructorName: 'A Team',
-                  position: 15,
-                  status: FinishStatus.lapped,
-                  lapsBehind: 2,
-                ),
-                RaceResultEntry(
-                  driverId: 'b-driver',
-                  constructorId: 'b-team',
-                  driverName: 'B Driver',
-                  constructorName: 'B Team',
-                  status: FinishStatus.dnf,
-                  dnfReason: 'Power unit',
-                ),
-                RaceResultEntry(
-                  driverId: 'c-driver',
-                  constructorId: 'c-team',
-                  driverName: 'C Driver',
-                  constructorName: 'C Team',
-                  status: FinishStatus.dns,
-                ),
-                RaceResultEntry(
-                  driverId: 'd-driver',
-                  constructorId: 'd-team',
-                  driverName: 'D Driver',
-                  constructorName: 'D Team',
-                  status: FinishStatus.dsq,
-                ),
-                RaceResultEntry(
-                  driverId: 'e-driver',
-                  constructorId: 'e-team',
-                  driverName: 'E Driver',
-                  constructorName: 'E Team',
-                  status: FinishStatus.dnq,
-                ),
-                RaceResultEntry(
-                  driverId: 'f-driver',
-                  constructorId: 'f-team',
-                  driverName: 'F Driver',
-                  constructorName: 'F Team',
-                  status: FinishStatus.unknown,
-                ),
-              ],
-            ),
-          ],
-        ),
+  test(
+    'timing stays visible for other elapsed times or published lap deficits',
+    () {
+      final winner = _race().entries.first;
+      const lapped = RaceResultEntry(
+        driverId: 'oscar-piastri',
+        constructorId: 'mclaren',
+        position: 2,
+        status: FinishStatus.lapped,
+        lapsBehind: 1,
       );
-
-      expect(find.textContaining('DNF'), findsOneWidget);
-      expect(find.textContaining('DNS'), findsOneWidget);
-      expect(find.textContaining('DSQ'), findsOneWidget);
-      expect(find.textContaining('DNQ'), findsOneWidget);
-      expect(find.textContaining('Lapped'), findsOneWidget);
-      expect(find.textContaining('Status unknown'), findsOneWidget);
-      expect(find.text('+2 laps'), findsOneWidget);
-      // An entry with no position shows a placeholder, never a false zero.
-      expect(find.text('—'), findsNWidgets(5));
-      expect(find.text('0'), findsNothing);
-    });
-
-    testWidgets('duplicate displayed positions render as delivered', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          results: <RaceResult>[
-            _race(
-              entries: const <RaceResultEntry>[
-                RaceResultEntry(
-                  driverId: 'a-driver',
-                  constructorId: 'a-team',
-                  driverName: 'A Driver',
-                  position: 3,
-                  status: FinishStatus.finished,
-                ),
-                RaceResultEntry(
-                  driverId: 'b-driver',
-                  constructorId: 'b-team',
-                  driverName: 'B Driver',
-                  position: 3,
-                  status: FinishStatus.finished,
-                ),
-              ],
-            ),
-          ],
-        ),
+      const timed = RaceResultEntry(
+        driverId: 'oscar-piastri',
+        constructorId: 'mclaren',
+        position: 2,
+        status: FinishStatus.finished,
+        elapsedTime: Duration(hours: 2),
       );
+      for (final second in [lapped, timed]) {
+        final sheet = TimingSheet(_race(entries: [winner, second]), 'en');
+        expect(sheet.hasTime, isTrue);
+        expect(sheet.hasIntervals, isFalse);
+        expect(sheet.value(1, TimingMode.gap), isNotNull);
+      }
+    },
+  );
 
-      expect(find.text('3'), findsNWidgets(2));
-    });
-
-    testWidgets('a fastest lap is marked without hiding anything else', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          results: <RaceResult>[
-            _race(
-              fastestLap: const FastestLap(driverId: 'oscar-piastri', lap: 40),
-            ),
-          ],
-        ),
-      );
-
-      expect(find.textContaining('Fastest lap'), findsOneWidget);
-      expect(find.byType(GvPrimerResultRow), findsNWidgets(2));
-    });
-
-    testWidgets('a provisional classification says so', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          results: <RaceResult>[_race(status: ResultStatus.provisional)],
-        ),
-      );
-
-      expect(find.text('Provisional'), findsOneWidget);
-    });
-
-    testWidgets('a result failure with no cache is scoped to its section', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          onRefreshResults: (int s, int r) async => const RefreshFailure(
-            ApiFailure(kind: ApiFailureKind.serverUnavailable),
-          ),
-        ),
-      );
-
-      expect(find.text("Can't load results"), findsOneWidget);
-      // The weekend information is untouched.
-      expect(_inHero('Belgian Grand Prix'), findsOneWidget);
-      expect(_sessionRows, findsNWidgets(5));
-    });
-
-    testWidgets('a result failure with cache keeps the classification', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          results: <RaceResult>[_race()],
-          onRefreshResults: (int s, int r) async => const RefreshFailure(
-            ApiFailure(kind: ApiFailureKind.networkUnavailable),
-          ),
-        ),
-      );
-
-      expect(find.byType(GvPrimerResultRow), findsNWidgets(2));
-      expect(find.text("Can't load results"), findsNothing);
-    });
-
-    testWidgets('cached results survive a hasResults flag that says false', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed),
-          results: <RaceResult>[_race()],
-        ),
-      );
-
-      expect(find.byType(GvPrimerResultRow), findsNWidgets(2));
-      expect(find.text('Results not available yet'), findsNothing);
-    });
+  test('intervals use adjacent comparable published gaps and keep nulls', () {
+    final sample = _race();
+    final entries = [
+      ...sample.entries,
+      const RaceResultEntry(
+        driverId: 'norris',
+        constructorId: 'mclaren',
+        position: 2,
+        status: FinishStatus.finished,
+        laps: 44,
+        gapToLeader: Duration(seconds: 5),
+      ),
+      const RaceResultEntry(
+        driverId: 'hamilton',
+        constructorId: 'ferrari',
+        position: 4,
+        status: FinishStatus.finished,
+        laps: 44,
+        gapText: '+6.000',
+      ),
+      const RaceResultEntry(
+        driverId: 'russell',
+        constructorId: 'mercedes',
+        position: 5,
+        status: FinishStatus.finished,
+        laps: 44,
+        gapToLeader: Duration(seconds: 7),
+      ),
+      const RaceResultEntry(
+        driverId: 'leclerc',
+        constructorId: 'ferrari',
+        status: FinishStatus.lapped,
+        lapsBehind: 1,
+        laps: 43,
+      ),
+    ];
+    final sheet = TimingSheet(_race(entries: entries), 'en');
+    expect(sheet.entries.map((row) => row.position), [1, 2, 2, 4, 5, null]);
+    expect(sheet.interval(1), '+4.120');
+    expect(sheet.interval(2), '+0.880');
+    expect(sheet.interval(3), isNull);
+    expect(sheet.interval(4), isNull);
+    expect(sheet.interval(5), isNull);
+    expect(sheet.gap(5), '+1 lap');
+    expect(sheet.value(0, TimingMode.interval), '1:25:03.456');
   });
 
-  group('Detail freshness', () {
-    testWidgets('a detail failure keeps the cached weekend visible', (
-      WidgetTester tester,
-    ) async {
+  testWidgets(
+    'cover, Session Pass and actual race columns render at reference width',
+    (tester) async {
       await _open(
         tester,
-        repository: _repo(
-          onRefreshGrandPrix: (int s, int r) async => const RefreshFailure(
-            ApiFailure(kind: ApiFailureKind.networkUnavailable),
-          ),
-        ),
+        now: DateTime.utc(2026, 8, 1),
+        repository: _repo(results: [_race()]),
+        surfaceSize: const Size(411, 914),
       );
+      expect(find.text('Race Weekend'), findsOneWidget);
+      expect(find.byType(CommandCover), findsOneWidget);
+      final cover = tester.widget<CommandCover>(find.byType(CommandCover));
+      expect(NavDock.extents(cover.link.facts), (134.0, 46.0));
+      expect(find.text('GRAND PRIX · FINAL CLASSIFICATION'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-      expect(_sessionRows, findsNWidgets(5));
-      expect(
-        find.text("Couldn't refresh — showing saved data."),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('a stale detail shows a cached-data notice with its content', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
+  testWidgets(
+    'direct sprint result selects sprint and follows the current weekend on NOW',
+    (tester) async {
+      await _open(
         tester,
-        initialLocation: '/calendar/2026/13',
-        repository: _repo(),
-        surfaceSize: _tall,
-        disableAnimations: true,
-        // The detail presents its own sync record, so that record is the one
-        // that expires.
-        syncMetadata: (String key) => key == ResourceKey.grandPrix(2026, 13)
-            ? syncedMetadata(key, staleAfter: DateTime.utc(2026, 7, 18, 12, 15))
-            : syncedMetadata(key),
-        // Past that staleAfter.
-        clock: DateTime.utc(2026, 7, 18, 12, 30),
+        location: '/calendar/2026/13?section=results&session=sprint',
+        now: DateTime.utc(2026, 8, 1),
+        repository: _repo(results: [_race(), _sprint()]),
       );
-
-      expect(find.byType(GvPrimerNotice), findsOneWidget);
-      expect(_sessionRows, findsNWidgets(5));
-    });
-  });
-
-  group('Navigation', () {
-    testWidgets('system back from detail returns to the Calendar branch', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/calendar',
-        repository: _repo(),
-        surfaceSize: const Size(400, 1200),
-        disableAnimations: true,
-      );
-      await tester.tap(find.text('Belgian Grand Prix'));
+      final cover = tester.widget<CommandCover>(find.byType(CommandCover));
+      expect(cover.link.session?.type, SessionType.sprint);
+      expect(find.text('SPRINT · FINAL CLASSIFICATION'), findsOneWidget);
+      await tester.tap(find.byType(NowButton));
       await tester.pumpAndSettle();
-      expect(find.byType(GrandPrixDetailScreen), findsOneWidget);
+      expect(find.text('GRAND PRIX · FINAL CLASSIFICATION'), findsOneWidget);
+      expect(find.byType(NowButton), findsNothing);
+    },
+  );
 
+  testWidgets(
+    'manual session survives appearance changes and has no unsupported controls',
+    (tester) async {
+      await _open(
+        tester,
+        repository: _repo(results: [_race()]),
+        now: DateTime.utc(2026, 8, 1),
+      );
+      await _select(tester, SessionType.qualifying);
+      expect(find.text('CLASSIFICATION UNAVAILABLE'), findsOneWidget);
+      expect(find.byType(TimingHeading), findsNothing);
+      await tester.tap(find.bySemanticsLabel('Switch to light appearance'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<CommandCover>(find.byType(CommandCover))
+            .link
+            .session
+            ?.type,
+        SessionType.qualifying,
+      );
+      await tester.tap(find.byType(NowButton));
+      await tester.pumpAndSettle();
+      expect(find.text('GRAND PRIX · FINAL CLASSIFICATION'), findsOneWidget);
+    },
+  );
+
+  testWidgets('an elapsed race without results has an unpublished state', (
+    tester,
+  ) async {
+    await _open(tester, now: DateTime.utc(2026, 8, 1));
+    expect(find.text('Scheduled start elapsed'), findsWidgets);
+    expect(find.text('CLASSIFICATION UNPUBLISHED'), findsOneWidget);
+    expect(find.text('Session completed'), findsNothing);
+    expect(find.byType(TimingHeading), findsNothing);
+  });
+
+  testWidgets(
+    'published result mode switches and pins at approved dimensions',
+    (tester) async {
+      await _open(
+        tester,
+        location: '/calendar/2026/13?section=results',
+        repository: _repo(results: [_race()]),
+        now: DateTime.utc(2026, 8, 1),
+        surfaceSize: const Size(411, 914),
+      );
+      final headings = find.byType(TimingHeading);
+      expect(tester.getSize(headings).height, 72);
+      await tester.tap(find.text('INT').first);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TimingHeading>(headings).mode, TimingMode.interval);
+      expect(find.text('+4.120'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'rows navigate to existing profiles and Back preserves expanded result',
+    (tester) async {
+      await _open(
+        tester,
+        location: '/calendar/2026/13?section=results',
+        repository: _repo(results: [_race()]),
+        now: DateTime.utc(2026, 8, 1),
+      );
+      await tester.tap(_key('timing-row-max-verstappen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Driver profile'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DriverDetailScreen), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-
-      expect(find.byType(CalendarScreen), findsOneWidget);
-      expect(find.byType(GrandPrixDetailScreen), findsNothing);
-    });
-
-    testWidgets('a deep link opens the detail directly', (
-      WidgetTester tester,
-    ) async {
-      await _open(tester, location: '/calendar/2026/13');
-      expect(find.byType(GrandPrixDetailScreen), findsOneWidget);
-      expect(_inHero('Belgian Grand Prix'), findsOneWidget);
-    });
-
-    testWidgets('an invalid season or round stays controlled', (
-      WidgetTester tester,
-    ) async {
-      await _open(tester, location: '/calendar/not-a-year/13');
-      expect(find.byType(NotFoundScreen), findsOneWidget);
-      expect(find.text('Invalid link'), findsOneWidget);
-    });
-  });
-
-  group('Accessibility', () {
-    testWidgets('result rows announce position, driver, team and points', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          results: <RaceResult>[_race()],
-        ),
-      );
-
-      expect(
-        find.bySemanticsLabel(
-          RegExp('1, Max Verstappen, Red Bull Racing, Finished, 25 Points'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.bySemanticsLabel('Open team Red Bull Racing'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('the page survives a large text scale', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          results: <RaceResult>[_sprint(), _race()],
-        ),
-        textScale: 2,
-        surfaceSize: const Size(400, 4000),
-      );
-
-      expect(find.byType(GvPrimerResultRow), findsWidgets);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('renders Spanish copy for the new strings', (
-      WidgetTester tester,
-    ) async {
-      await _open(tester, locale: const Locale('es'));
-
-      expect(find.text('Fin de semana al sprint'), findsOneWidget);
-      expect(find.text('Resultados aún no disponibles'), findsOneWidget);
-      expect(find.text('Tu zona horaria'), findsOneWidget);
-    });
-  });
-
-  group('unresolved competitor identities', () {
-    /// A classification whose competitors have not synchronised yet: the
-    /// document carries identifiers only, and the local profiles are still
-    /// referential stubs, so both names arrive null.
-    RaceResult unresolvedRace({String? driverName, String? constructorName}) =>
-        _race(
-          entries: <RaceResultEntry>[
-            RaceResultEntry(
-              driverId: 'unsynced-driver',
-              constructorId: 'unsynced-team',
-              driverName: driverName,
-              constructorName: constructorName,
-              position: 1,
-              points: 25,
-              status: FinishStatus.finished,
-              laps: 44,
-            ),
-          ],
-        );
-
-    /// Everything the removed fallback used to render, so a regression to it
-    /// fails loudly rather than quietly reappearing.
-    void expectNoIdentifierText(WidgetTester tester) {
-      for (final String forbidden in <String>[
-        'unsynced-driver',
-        'Unsynced Driver',
-        'unsynced-team',
-        'Unsynced Team',
-        'unsynced',
-        'Unsynced',
-      ]) {
-        expect(
-          find.textContaining(forbidden),
-          findsNothing,
-          reason: 'no raw or humanised identifier may be rendered: $forbidden',
-        );
-      }
-      // …and nothing in the semantics tree either.
-      expect(
-        find.bySemanticsLabel(RegExp('unsynced', caseSensitive: false)),
-        findsNothing,
-        reason: 'no identifier-derived text may reach an accessibility label',
-      );
-    }
-
-    testWidgets('an unresolved driver name shows the localized fallback', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          results: <RaceResult>[
-            unresolvedRace(constructorName: 'Red Bull Racing'),
-          ],
-        ),
-      );
-
-      expect(find.text('Driver name unavailable'), findsOneWidget);
-      // The rest of the row is unaffected.
-      expect(find.text('Red Bull Racing'), findsWidgets);
-      expect(find.text('25 pts'), findsWidgets);
-      expectNoIdentifierText(tester);
-    });
-
-    testWidgets('an unresolved driver still navigates by its stable id', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          results: <RaceResult>[
-            unresolvedRace(constructorName: 'Red Bull Racing'),
-          ],
-        ),
-      );
-
-      await tester.tap(find.text('Driver name unavailable'));
+      expect(find.text('Driver profile'), findsOneWidget);
+      await tester.tap(find.text('Red Bull Racing'));
       await tester.pumpAndSettle();
-
-      expect(find.byType(DriverDetailScreen), findsOneWidget);
-      expect(
-        tester
-            .widget<DriverDetailScreen>(find.byType(DriverDetailScreen))
-            .driverId,
-        'unsynced-driver',
-      );
-    });
-
-    testWidgets('an unresolved team name shows the localized fallback', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          results: <RaceResult>[unresolvedRace(driverName: 'Max Verstappen')],
-        ),
-      );
-
-      expect(_teamFallback(), findsWidgets);
-      expect(find.text('Max Verstappen'), findsWidgets);
-      // The team action is still a labelled button, with no identifier in it.
-      expect(find.bySemanticsLabel('Open team'), findsOneWidget);
-      expectNoIdentifierText(tester);
-    });
-
-    testWidgets('an unresolved team still navigates by its stable id', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          results: <RaceResult>[unresolvedRace(driverName: 'Max Verstappen')],
-        ),
-      );
-
-      await tester.tap(find.bySemanticsLabel('Open team'));
-      await tester.pumpAndSettle();
-
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
-      expect(
-        tester
-            .widget<ConstructorDetailScreen>(
-              find.byType(ConstructorDetailScreen),
-            )
-            .constructorId,
-        'unsynced-team',
-      );
-    });
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Driver profile'), findsOneWidget);
+    },
+  );
 
-    testWidgets('both names unresolved stays readable and accessible', (
-      WidgetTester tester,
-    ) async {
+  testWidgets(
+    'cached results survive independent refresh failure and false result flag',
+    (tester) async {
+      const offline = RefreshFailure(
+        ApiFailure(kind: ApiFailureKind.networkUnavailable),
+      );
       await _open(
         tester,
         repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          results: <RaceResult>[unresolvedRace()],
+          results: [_race()],
+          onRefreshGrandPrix: (s, r) async => offline,
+          onRefreshResults: (s, r) async => offline,
         ),
+        now: DateTime.utc(2026, 8, 1),
       );
-
-      // The two unavailable slots are distinguishable rather than one repeated
-      // word, so the row still reads unambiguously.
-      expect(find.text('Driver name unavailable'), findsOneWidget);
-      expect(_teamFallback(), findsWidgets);
-      // The classification is still fully rendered: position, points, laps.
-      expect(find.text('1'), findsWidgets);
-      expect(find.text('25 pts'), findsWidgets);
+      expect(find.text('GRAND PRIX · FINAL CLASSIFICATION'), findsOneWidget);
+      expect(_key('timing-row-max-verstappen'), findsOneWidget);
       expect(tester.takeException(), isNull);
-      expectNoIdentifierText(tester);
-    });
+    },
+  );
 
-    testWidgets('the row semantics use localized unavailable wording', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          results: <RaceResult>[unresolvedRace()],
-        ),
-      );
-
-      expect(
-        find.bySemanticsLabel(
-          RegExp(
-            '1, Driver name unavailable, Team name unavailable, '
-            'Finished, 25 Points',
+  testWidgets('missing programme and invalid parameters are controlled', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      repository: _repo(detail: _detail(sessions: const [])),
+    );
+    expect(find.text('Programme unavailable'), findsOneWidget);
+    expect(find.text('Dates unavailable'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _open(tester, location: '/calendar/2026/0');
+    expect(find.byType(NotFoundScreen), findsOneWidget);
+  });
+  testWidgets(
+    'clipped content cannot receive taps beneath either pinned block',
+    (tester) async {
+      final cover = GlobalKey(), header = GlobalKey();
+      int hits = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Stack(
+            children: [
+              Positioned.fill(
+                child: ClipBeneath(
+                  anchor: cover,
+                  alsoBelow: header,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => hits++,
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(child: SizedBox(key: cover, height: 58)),
+              ),
+              Positioned(
+                top: 58,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(child: SizedBox(key: header, height: 72)),
+              ),
+            ],
           ),
         ),
-        findsOneWidget,
       );
-      expectNoIdentifierText(tester);
-    });
-
-    testWidgets('Spanish renders the localized fallbacks', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        locale: const Locale('es'),
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          results: <RaceResult>[unresolvedRace()],
-        ),
-      );
-
-      expect(find.text('Nombre del piloto no disponible'), findsOneWidget);
-      expect(find.text('Nombre del equipo no disponible'), findsWidgets);
-      expect(find.bySemanticsLabel('Abrir el equipo'), findsOneWidget);
-      expectNoIdentifierText(tester);
-    });
-
-    testWidgets('a resolved classification is unchanged', (
-      WidgetTester tester,
-    ) async {
-      await _open(
-        tester,
-        repository: _repo(
-          detail: _detail(status: EventStatus.completed, hasResults: true),
-          results: <RaceResult>[_race()],
-        ),
-      );
-
-      expect(find.text('Max Verstappen'), findsWidgets);
-      expect(find.text('Red Bull Racing'), findsWidgets);
-      expect(find.text('Driver name unavailable'), findsNothing);
-      expect(_teamFallback(), findsNothing);
-      expect(find.bySemanticsLabel('Open team Red Bull Racing'), findsWidgets);
-    });
-  });
+      await tester.tapAt(const Offset(20, 50));
+      await tester.tapAt(const Offset(20, 100));
+      expect(hits, 0);
+      await tester.tapAt(const Offset(20, 150));
+      expect(hits, 1);
+    },
+  );
 }

@@ -8,9 +8,9 @@
   "@navHome": {
     "description": "Bottom navigation label for the Home branch."
   },
-  "navCalendar": "Calendar",
-  "@navCalendar": {
-    "description": "Bottom navigation label for the Calendar branch."
+  "navAtlas": "Atlas",
+  "@navAtlas": {
+    "description": "Bottom navigation label for the Season Atlas branch."
   },
   "navStandings": "Standings",
   "@navStandings": {
@@ -1068,7 +1068,7 @@
   "@homeUpcomingUnavailable": {
     "description": "Shown when the season calendar has no materialized local representation, so upcoming events cannot be calculated."
   },
-  "homeViewCalendar": "View Calendar",
+  "homeViewCalendar": "View Season Atlas",
   "@homeViewCalendar": {
     "description": "Action opening the Calendar branch."
   },
@@ -1228,6 +1228,26 @@
   "@settingsSaveFailed": {
     "description": "Non-fatal failure when a preference write fails."
   },
+  "settingsAppearance": "Appearance",
+  "@settingsAppearance": {
+    "description": "Settings row and dialog title for the light, dark or system appearance preference."
+  },
+  "settingsAcknowledgements": "Acknowledgements",
+  "@settingsAcknowledgements": {
+    "description": "Settings row and dialog title for data, map, circuit and image credits."
+  },
+  "settingsMapCredit": "Maps and imagery · Natural Earth, NASA Earth Observatory and GEBCO/BODC",
+  "@settingsMapCredit": {
+    "description": "Acknowledgements credit for the bundled Season Atlas geography and globe imagery. Source names are not translated."
+  },
+  "settingsCircuitCredit": "Circuit outlines · Tomislav Bacinger",
+  "@settingsCircuitCredit": {
+    "description": "Acknowledgements credit for the bundled circuit outlines used by Atlas, Race Weekend and Circuit Detail."
+  },
+  "settingsLicences": "Licences and notices",
+  "@settingsLicences": {
+    "description": "Opens the offline licence and notice viewer."
+  },
   "mediaCategoryPortrait": "Portrait",
   "@mediaCategoryPortrait": {
     "description": "Media category: a driver portrait."
@@ -1309,5 +1329,44 @@
         "type": "String"
       }
     }
+  },
+  "horizonCountdownDays": "{days, plural, one{In 1 day} other{In {days} days}}",
+  "horizonCountdownTime": "{hours, plural, =0{In {minutes} min} other{In {hours} h {minutes} min}}",
+  "horizonChampionshipGap": "GAP",
+  "@horizonChampionshipGap": {
+    "description": "Short column heading in the Home championship table: points behind the leader."
+  },
+  "horizonChampionshipInterval": "INT",
+  "@horizonChampionshipInterval": {
+    "description": "Short column heading in the Home championship table: points behind the position above."
+  },
+  "@horizonCountdownDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "@horizonCountdownTime": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "horizonDataDetails": "Data details",
+  "@horizonDataDetails": {
+    "description": "Action that opens the Home data freshness details."
+  },
+  "horizonLastCheck": "Last successful check",
+  "@horizonLastCheck": {
+    "description": "Label for when the app last checked the data source successfully."
+  },
+  "horizonSourceUpdated": "Source last updated",
+  "@horizonSourceUpdated": {
+    "description": "Label for when the data source last published an update."
   }
 }

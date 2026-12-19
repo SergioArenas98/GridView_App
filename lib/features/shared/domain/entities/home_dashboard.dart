@@ -91,9 +91,14 @@ class HomeDashboardView {
     this.focus,
     this.latestCompleted,
     this.latestRaceResult,
+    this.latestRaceResultEvent,
+    this.latestPublishedRaceEvent,
+    this.calendar = const <CalendarEntry>[],
     this.upcoming = const <CalendarEntry>[],
     this.driverLeaders = const <DriverStandingEntry>[],
     this.constructorLeaders = const <ConstructorStandingEntry>[],
+    this.driverStandings = const <DriverStandingEntry>[],
+    this.constructorStandings = const <ConstructorStandingEntry>[],
   });
 
   /// The season this Home representation describes — the persisted Home
@@ -110,10 +115,23 @@ class HomeDashboardView {
   /// The season's most recently finished event, from the **calendar**.
   final CalendarEntry? latestCompleted;
 
-  /// The already-cached **race** classification for [latestCompleted], when one
-  /// is stored locally. Never the sprint classification, and never requested by
-  /// Home: absent simply means the result resource has not been synchronised.
+  /// The calendar event named by the latest result module, when available.
+  final CalendarEntry? latestRaceResultEvent;
+
+  /// Newest calendar-announced race result, even if the ticker still displays
+  /// an earlier cached classification.
+  final CalendarEntry? latestPublishedRaceEvent;
+
+  /// The already-cached **race** classification for the result event, when one
+  /// is stored locally. An absent value can still have a calendar publication
+  /// flag that allows the sync coordinator to request the document.
   final RaceResult? latestRaceResult;
+
+  /// The same season calendar and delivered order used by Calendar.
+  final List<CalendarEntry> calendar;
+
+  final List<DriverStandingEntry> driverStandings;
+  final List<ConstructorStandingEntry> constructorStandings;
 
   /// The season's upcoming events in calendar order, from the **calendar**,
   /// already bounded and with cancelled events excluded.

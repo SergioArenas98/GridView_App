@@ -3,10 +3,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/core/api/errors/api_failure.dart';
 import 'package:gridview/core/preferences/preference_values.dart';
-import 'package:gridview/core/theme/theme.dart';
-import 'package:gridview/core/widgets/widgets.dart';
+import 'package:gridview/core/theme/red_horizon/adaptive_capsule.dart';
+import 'package:gridview/core/theme/red_horizon/data_state.dart';
+import 'package:gridview/core/theme/red_horizon/red_horizon.dart';
 import 'package:gridview/features/home/presentation/home_screen.dart';
-import 'package:gridview/features/home/presentation/widgets/home_card_style.dart';
 import 'package:gridview/features/shared/domain/entities/calendar_entry.dart';
 import 'package:gridview/features/shared/domain/entities/enums.dart';
 import 'package:gridview/features/shared/domain/entities/home_dashboard.dart';
@@ -79,8 +79,8 @@ Future<void> _failHomeRefresh(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-List<GvPrimerNotice> _notices(WidgetTester tester) => tester
-    .widgetList<GvPrimerNotice>(find.byType(GvPrimerNotice))
+List<HorizonDataNotice> _notices(WidgetTester tester) => tester
+    .widgetList<HorizonDataNotice>(find.byType(HorizonDataNotice))
     .toList(growable: false);
 
 void main() {
@@ -90,15 +90,15 @@ void main() {
       await _pump(tester, staleKeys: <String>{'home:2026'});
       await _failHomeRefresh(tester);
 
-      final List<GvPrimerNotice> notices = _notices(tester);
+      final List<HorizonDataNotice> notices = _notices(tester);
       expect(notices, hasLength(1));
-      expect(notices.single.cause, GvPrimerNoticeCause.failure);
+      expect(notices.single.icon, Icons.sync_problem);
       expect(
         notices.single.message,
         "Couldn't refresh. Saved data may be out of date.",
       );
       // Cached content is retained.
-      expect(find.text('Belgian Grand Prix'), findsWidgets);
+      expect(find.bySemanticsLabel('Belgian Grand Prix'), findsWidgets);
     });
 
     testWidgets('the combined wording is the approved Spanish text', (
@@ -122,10 +122,10 @@ void main() {
       await _pump(tester, staleKeys: <String>{'standings:drivers:2026'});
       await _failHomeRefresh(tester);
 
-      final List<GvPrimerNotice> notices = _notices(tester);
-      expect(notices.map((GvPrimerNotice n) => n.cause), <GvPrimerNoticeCause>[
-        GvPrimerNoticeCause.failure,
-        GvPrimerNoticeCause.stale,
+      final List<HorizonDataNotice> notices = _notices(tester);
+      expect(notices.map((HorizonDataNotice n) => n.icon), <IconData>[
+        Icons.sync_problem,
+        Icons.schedule,
       ]);
       expect(notices.first.message, 'Update failed');
       expect(notices.last.message, 'Some information may be outdated');
@@ -133,9 +133,9 @@ void main() {
 
     testWidgets('stale only: one clock notice', (WidgetTester tester) async {
       await _pump(tester, staleKeys: <String>{'calendar:2026'});
-      final List<GvPrimerNotice> notices = _notices(tester);
+      final List<HorizonDataNotice> notices = _notices(tester);
       expect(notices, hasLength(1));
-      expect(notices.single.cause, GvPrimerNoticeCause.stale);
+      expect(notices.single.icon, Icons.schedule);
     });
 
     testWidgets('failure only: one alert notice over the cached dashboard', (
@@ -143,11 +143,11 @@ void main() {
     ) async {
       await _pump(tester);
       await _failHomeRefresh(tester);
-      final List<GvPrimerNotice> notices = _notices(tester);
+      final List<HorizonDataNotice> notices = _notices(tester);
       expect(notices, hasLength(1));
-      expect(notices.single.cause, GvPrimerNoticeCause.failure);
+      expect(notices.single.icon, Icons.sync_problem);
       expect(notices.single.message, 'Update failed');
-      expect(find.text('Belgian Grand Prix'), findsWidgets);
+      expect(find.bySemanticsLabel('Belgian Grand Prix'), findsWidgets);
       expect(find.byKey(const ValueKey<String>('home-hero-open')), findsOne);
     });
 
@@ -169,10 +169,9 @@ void main() {
         ),
       );
       await _failHomeRefresh(tester);
-      expect(
-        _notices(tester).map((GvPrimerNotice n) => n.cause),
-        <GvPrimerNoticeCause>[GvPrimerNoticeCause.failure],
-      );
+      expect(_notices(tester).map((HorizonDataNotice n) => n.icon), <IconData>[
+        Icons.sync_problem,
+      ]);
       expect(find.text('Leader unavailable'), findsOneWidget);
     });
 
@@ -190,9 +189,9 @@ void main() {
       );
       await _failHomeRefresh(tester);
       expect(find.byKey(const ValueKey<String>('home-season-empty')), findsOne);
-      final List<GvPrimerNotice> notices = _notices(tester);
+      final List<HorizonDataNotice> notices = _notices(tester);
       expect(notices, hasLength(1));
-      expect(notices.single.cause, GvPrimerNoticeCause.failure);
+      expect(notices.single.icon, Icons.sync_problem);
     });
 
     testWidgets('each notice is a polite live region read once', (
@@ -209,8 +208,8 @@ void main() {
   });
 
   group('status vocabulary (VS-1)', () {
-    testWidgets('an unknown event status is the dashed chip, never Completed', (
-      WidgetTester tester,
+    testWidgets('unknown event status stays distinct from Completed', (
+      tester,
     ) async {
       await _pump(
         tester,
@@ -218,64 +217,57 @@ void main() {
           focus: homeFocusFixture(status: EventStatus.unknown),
         ),
       );
-      final GvPrimerStatusChip chip = tester.widget<GvPrimerStatusChip>(
-        find
-            .descendant(
-              of: find.byKey(const ValueKey<String>('home-hero-open')),
-              matching: find.byType(GvPrimerStatusChip),
-            )
-            .first,
+      final cover = find.byKey(const ValueKey<String>('home-dynamic-cover'));
+      expect(
+        find.descendant(of: cover, matching: find.text('Status unknown')),
+        findsNothing,
       );
-      expect(chip.kind, GvPrimerChipKind.unknown);
-      expect(chip.label, 'Status unknown');
+      expect(
+        find.descendant(of: cover, matching: find.text('FINISHED  ·  ')),
+        findsNothing,
+      );
     });
 
     testWidgets('a live sprint weekend keeps race context and live status', (
-      WidgetTester tester,
+      tester,
     ) async {
       await _pump(
         tester,
         dashboard: homeDashboardFixture(
-          // The Belgian fixture is a sprint weekend.
           focus: homeFocusFixture(status: EventStatus.inProgress),
         ),
       );
-      final Iterable<GvPrimerStatusChip> chips = tester
-          .widgetList<GvPrimerStatusChip>(
-            find.descendant(
-              of: find.byKey(const ValueKey<String>('home-hero-open')),
-              matching: find.byType(GvPrimerStatusChip),
-            ),
-          );
-      expect(chips.map((GvPrimerStatusChip c) => c.kind), <GvPrimerChipKind>[
-        GvPrimerChipKind.context,
-        GvPrimerChipKind.live,
-      ]);
+      final cover = find.byKey(const ValueKey<String>('home-dynamic-cover'));
+      expect(
+        find.descendant(
+          of: cover,
+          matching: find.textContaining('SPRINT WEEKEND'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: cover,
+          matching: find.bySemanticsLabel('Belgian Grand Prix'),
+        ),
+        findsOneWidget,
+      );
     });
   });
 
   group('themes', () {
-    for (final (AppThemePreference pref, GvPrimerRoles roles)
-        in <(AppThemePreference, GvPrimerRoles)>[
-          (AppThemePreference.dark, GvPrimerRoles.dark),
-          (AppThemePreference.light, GvPrimerRoles.light),
-        ]) {
-      testWidgets('${pref.wire}: Home paints the pilot page surface', (
-        WidgetTester tester,
+    for (final (pref, palette) in [
+      (AppThemePreference.dark, redHorizonDark),
+      (AppThemePreference.light, redHorizonLight),
+    ]) {
+      testWidgets('${pref.wire}: Home uses the Red Horizon palette', (
+        tester,
       ) async {
         await _pump(tester, theme: pref);
-        final Scaffold scaffold = tester.widget<Scaffold>(
-          find
-              .descendant(
-                of: find.byType(HomeScreen),
-                matching: find.byType(Scaffold),
-              )
-              .first,
+        final context = tester.element(
+          find.byKey(const ValueKey<String>('home-dynamic-cover')),
         );
-        expect(
-          scaffold.backgroundColor,
-          pref == AppThemePreference.dark ? homeDarkPage : roles.surface.page,
-        );
+        expect(context.palette, same(palette));
       });
     }
   });
@@ -285,8 +277,9 @@ void main() {
       testWidgets('${locale.languageCode}: every text fits its box', (
         WidgetTester tester,
       ) async {
-        // Real Archivo metrics (the default test font is 1em per glyph).
+        // Use the bundled typefaces for the cover and the retained modules.
         await loadArchivo(tester);
+        await loadExo2(tester);
         // The whole page laid out at once, so every paragraph is measured.
         // The default fixture carries fractional points ("460,5 pts").
         await _pump(
@@ -351,19 +344,23 @@ void main() {
               matching: find.byType(Scrollable),
             )
             .first;
-        final Finder explore = find.byKey(
-          const ValueKey<String>('home-quick-circuits'),
+        final Finder lastTarget = find.byKey(
+          const ValueKey<String>('home-constructor-table'),
         );
-        await tester.scrollUntilVisible(explore, 300, scrollable: scrollable);
+        await tester.scrollUntilVisible(
+          lastTarget,
+          300,
+          scrollable: scrollable,
+        );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(explore, findsOneWidget);
+        expect(lastTarget, findsOneWidget);
 
         // The last target clears the shell's bottom navigation.
         await tester.drag(scrollable, const Offset(0, -4000));
         await tester.pumpAndSettle();
-        final Rect last = tester.getRect(explore);
-        final Rect nav = tester.getRect(find.byType(GvPrimerBottomNav));
+        final Rect last = tester.getRect(lastTarget);
+        final Rect nav = tester.getRect(find.byType(AdaptiveCapsule));
         expect(last.bottom, lessThanOrEqualTo(nav.top), reason: name);
       });
     }

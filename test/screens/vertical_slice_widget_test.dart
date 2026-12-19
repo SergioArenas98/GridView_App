@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/core/api/errors/api_failure.dart';
-import 'package:gridview/core/widgets/widgets.dart';
+import 'package:gridview/core/theme/red_horizon/data_state.dart';
 import 'package:gridview/features/calendar/presentation/grand_prix_detail_screen.dart';
+import 'package:gridview/features/calendar/presentation/weekend/command_cover.dart';
 import 'package:gridview/features/shared/domain/entities/grand_prix_view.dart';
 import 'package:gridview/features/shared/domain/refresh_result.dart';
 
@@ -31,7 +32,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(GrandPrixDetailScreen), findsOneWidget);
-      expect(find.text('Race'), findsWidgets);
+      expect(find.byType(CommandCover), findsOneWidget);
     });
   });
 
@@ -46,32 +47,14 @@ void main() {
       );
 
       expect(find.byType(GrandPrixDetailScreen), findsOneWidget);
-      // All five sprint-weekend sessions render.
-      for (final String name in <String>[
+      final cover = tester.widget<CommandCover>(find.byType(CommandCover));
+      expect(cover.link.facts.sessions.map((session) => session.name), [
         'Practice 1',
         'Sprint Qualifying',
         'Sprint',
         'Qualifying',
         'Race',
-      ]) {
-        expect(find.text(name), findsOneWidget, reason: name);
-      }
-    });
-
-    testWidgets('sessions are displayed in weekend order', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/calendar/2026/13',
-        surfaceSize: _tallDetail,
-      );
-
-      double dyOf(String name) => tester.getTopLeft(find.text(name)).dy;
-      expect(dyOf('Practice 1'), lessThan(dyOf('Sprint Qualifying')));
-      expect(dyOf('Sprint Qualifying'), lessThan(dyOf('Sprint')));
-      expect(dyOf('Sprint'), lessThan(dyOf('Qualifying')));
-      expect(dyOf('Qualifying'), lessThan(dyOf('Race')));
+      ]);
     });
 
     testWidgets('a missing Grand Prix shows a controlled not-found state', (
@@ -110,9 +93,8 @@ void main() {
         surfaceSize: _tallDetail,
       );
 
-      expect(find.text('Race'), findsWidgets);
-      // The Primer V2 Grand Prix detail (Step 55C.12) uses GvPrimerNotice.
-      expect(find.byType(GvPrimerNotice), findsOneWidget);
+      expect(find.byType(CommandCover), findsOneWidget);
+      expect(find.byType(HorizonDataNotice), findsOneWidget);
     });
   });
 }

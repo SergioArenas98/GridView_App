@@ -3,8 +3,10 @@ import '../../shared/domain/collection_materialization.dart';
 import '../../shared/domain/entities/calendar_entry.dart';
 import '../../shared/domain/entities/enums.dart';
 import '../../shared/domain/entities/home_dashboard.dart';
+import '../../shared/domain/entities/race_result.dart';
 import '../../shared/domain/entities/season.dart';
 import '../../shared/domain/entities/session.dart';
+import '../../shared/domain/entities/standing_entry.dart';
 import '../../shared/domain/entities/sync_state.dart';
 import '../../shared/domain/freshness_evaluator.dart';
 import '../domain/home_leader.dart';
@@ -24,7 +26,11 @@ import '../domain/home_temporal_state.dart';
 /// ([presentedFreshness]). Otherwise its freshness is **null**: unknown, and
 /// presented as neither fresh nor stale.
 class HomeSectionFreshness {
-  const HomeSectionFreshness({this.freshness, this.lastSuccessAt});
+  const HomeSectionFreshness({
+    this.freshness,
+    this.lastSuccessAt,
+    this.sourceUpdatedAt,
+  });
 
   /// Freshness of this section's own resource, or `null` when it has none yet.
   final FreshnessState? freshness;
@@ -33,6 +39,9 @@ class HomeSectionFreshness {
   /// when it never has under its own key. Never borrowed from bootstrap and
   /// never from another resource.
   final DateTime? lastSuccessAt;
+
+  /// The upstream publication's source time, independent of the last check.
+  final DateTime? sourceUpdatedAt;
 
   bool get isStale => freshness == FreshnessState.stale;
 
@@ -43,6 +52,7 @@ class HomeSectionFreshness {
       : HomeSectionFreshness(
           freshness: evaluateResourceFreshness(metadata, now),
           lastSuccessAt: metadata!.lastSuccessAt,
+          sourceUpdatedAt: metadata.sourceUpdatedAt,
         );
 }
 
@@ -54,6 +64,7 @@ class HomeEventModule {
     required this.sessionFocus,
     required this.scheduleWindow,
     required this.provenance,
+    this.programmeProvenance,
   });
 
   final HomeFocus focus;
@@ -69,6 +80,7 @@ class HomeEventModule {
   /// The provenance of the resource the featured event actually came from: the
   /// Home resource for a contract-defined focus, the calendar for the fallback.
   final HomeSectionFreshness provenance;
+  final HomeSectionFreshness? programmeProvenance;
 
   int get season => focus.season;
   int get round => focus.round;
@@ -115,6 +127,8 @@ class HomeLatestResultModule {
     this.resultProvenance,
     this.winner,
     this.resultStatus,
+    this.classification,
+    this.showingEarlierClassification = false,
   });
 
   /// The completed event, from the calendar.
@@ -141,6 +155,8 @@ class HomeLatestResultModule {
   /// rendered through the same formatter the Grand Prix screen uses. Nothing is
   /// claimed to be final unless the stored status says so.
   final ResultStatus? resultStatus;
+  final RaceResult? classification;
+  final bool showingEarlierClassification;
 
   int get season => event.season;
   int get round => event.round;
@@ -235,8 +251,12 @@ class HomeReady extends HomeState {
     required this.teamLeader,
     required this.upcoming,
     this.latestResult,
+    this.calendar = const <CalendarEntry>[],
+    this.driverStandings = const <DriverStandingEntry>[],
+    this.constructorStandings = const <ConstructorStandingEntry>[],
     this.refreshing = false,
     this.refreshError,
+    this.sportingRefreshFailed = false,
   });
 
   final int seasonYear;
@@ -260,6 +280,9 @@ class HomeReady extends HomeState {
   /// Its absence is by design, never a data gap, so it is not part of
   /// [isPartial].
   final HomeLatestResultModule? latestResult;
+  final List<CalendarEntry> calendar;
+  final List<DriverStandingEntry> driverStandings;
+  final List<ConstructorStandingEntry> constructorStandings;
 
   /// A refresh is in flight; every cached module stays visible throughout.
   final bool refreshing;
@@ -267,6 +290,7 @@ class HomeReady extends HomeState {
   /// A refresh failure that kept the cached content visible. Non-blocking by
   /// construction — it never replaces the screen.
   final ApiFailure? refreshError;
+  final bool sportingRefreshFailed;
 
   HomeTemporalPhase get phase => event.phase;
 
@@ -292,6 +316,7 @@ class HomeReady extends HomeState {
   bool get hasStaleSection => <HomeSectionFreshness?>[
     homeProvenance,
     event.provenance,
+    event.programmeProvenance,
     driverLeader.provenance,
     teamLeader.provenance,
     latestResult?.provenance,
@@ -325,6 +350,8 @@ class HomeStateInputs {
     required this.syncSettled,
     required this.now,
     this.bootstrapFreshness = false,
+    this.programmeMetadata,
+    this.sportingRefreshFailed = false,
   });
 
   /// The locally resolved current season, or `null` while none is stored.
@@ -343,6 +370,8 @@ class HomeStateInputs {
   /// The metadata of the exact result resource enriching the latest event, when
   /// one is cached.
   final ResourceSyncState? resultMetadata;
+  final ResourceSyncState? programmeMetadata;
+  final bool sportingRefreshFailed;
 
   /// Bootstrap's **own** record. It decides whether an accepted bootstrap
   /// materialized this exact season's collections. When [bootstrapFreshness] is
@@ -495,6 +524,10 @@ HomeState computeHomeState(HomeStateInputs input) {
     ),
     sessionFocus: sessionFocus,
     scheduleWindow: homeSessionWindow(focus.sessions, sessionFocus?.session),
+    programmeProvenance:
+        focus.sessions.isEmpty || input.programmeMetadata?.lastSuccessAt == null
+        ? null
+        : input.provenanceOf(input.programmeMetadata),
     // Exact provenance: a calendar-derived fallback focus carries the
     // calendar's record, never the Home resource's.
     provenance: focus.source == HomeFocusSource.homeSnapshot
@@ -502,7 +535,8 @@ HomeState computeHomeState(HomeStateInputs input) {
         : calendarProvenance,
   );
 
-  final CalendarEntry? latest = dashboard.latestCompleted;
+  final CalendarEntry? latest =
+      dashboard.latestRaceResultEvent ?? dashboard.latestCompleted;
   final HomeLeader driverLeader = resolveDriverLeader(dashboard.driverLeaders);
   final HomeLeader teamLeader = resolveConstructorLeader(
     dashboard.constructorLeaders,
@@ -512,6 +546,9 @@ HomeState computeHomeState(HomeStateInputs input) {
     season: dashboard.season,
     event: event,
     homeProvenance: homeProvenance,
+    calendar: dashboard.calendar,
+    driverStandings: dashboard.driverStandings,
+    constructorStandings: dashboard.constructorStandings,
     driverLeader: HomeLeaderModule(
       leader: driverLeader,
       availability: input.availabilityOf(
@@ -548,6 +585,12 @@ HomeState computeHomeState(HomeStateInputs input) {
                 : input.provenanceOf(input.resultMetadata),
             winner: resolveHomeRaceWinner(dashboard.latestRaceResult),
             resultStatus: dashboard.latestRaceResult?.status,
+            classification: dashboard.latestRaceResult,
+            showingEarlierClassification:
+                dashboard.latestRaceResult?.entries.isNotEmpty == true &&
+                ((dashboard.latestPublishedRaceEvent?.round ?? 0) >
+                        latest.round ||
+                    (dashboard.latestCompleted?.round ?? 0) > latest.round),
           ),
     upcoming: HomeUpcomingModule(
       events: dashboard.upcoming,
@@ -562,5 +605,6 @@ HomeState computeHomeState(HomeStateInputs input) {
     ),
     refreshing: input.refreshing,
     refreshError: refreshError,
+    sportingRefreshFailed: input.sportingRefreshFailed,
   );
 }

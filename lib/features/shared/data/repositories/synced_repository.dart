@@ -145,7 +145,10 @@ abstract class SyncedRepository {
     // Read the stored metadata once: its ETag drives the conditional request and
     // its success state feeds the resource-specific representation check.
     final ResourceSyncState? storedMeta = await sync.read(key);
-    final String? storedEtag = bypassValidator ? null : storedMeta?.etag;
+    final needsRematerialization = storedMeta?.needsRematerialization ?? false;
+    final String? storedEtag = bypassValidator || needsRematerialization
+        ? null
+        : storedMeta?.etag;
     final RemoteResult<T> result = await fetch(
       etag: storedEtag,
       cancellation: cancellation,
@@ -166,7 +169,7 @@ abstract class SyncedRepository {
       );
     }
     if (result is RemoteNotModified<T>) {
-      if (await hasLocalRepresentation(storedMeta)) {
+      if (!needsRematerialization && await hasLocalRepresentation(storedMeta)) {
         // A present local representation (including a valid empty collection):
         // update synchronization metadata only, no domain write, no retry.
         await sync.recordNotModified(key, scope, now(), newEtag: result.etag);

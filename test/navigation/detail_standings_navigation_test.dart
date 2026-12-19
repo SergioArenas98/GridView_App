@@ -16,7 +16,6 @@ import 'package:go_router/go_router.dart';
 import 'package:gridview/app/router/app_shell.dart';
 import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
-import 'package:gridview/features/explore/presentation/explore_screen.dart';
 import 'package:gridview/features/home/presentation/home_screen.dart';
 import 'package:gridview/features/shared/domain/entities/entity_profile.dart';
 import 'package:gridview/features/shared/domain/entities/season_card.dart';
@@ -90,8 +89,10 @@ Future<GoRouter> _pump(
   );
 }
 
-Finder get _driversLink => find.text("View drivers' standings");
-Finder get _teamsLink => find.text("View constructors' standings");
+Finder get _driversLink =>
+    find.byKey(const ValueKey<String>('driver-standings-link'));
+Finder get _teamsLink =>
+    find.byKey(const ValueKey<String>('team-standings-link'));
 
 /// The one visible Standings table, its championship and season.
 (StandingsChampionship?, int?) _table(WidgetTester tester) {
@@ -108,7 +109,9 @@ void _expectSingleShell(WidgetTester tester) {
 }
 
 Future<void> _openDriverFromHome(WidgetTester tester) async {
-  await tester.tap(find.byKey(const ValueKey<String>('home-driver-leader')));
+  await tester.tap(
+    find.byKey(const ValueKey<String>('home-standing-max-verstappen')),
+  );
   await tester.pumpAndSettle();
   expect(find.byType(DriverDetailScreen), findsOneWidget);
 }
@@ -131,29 +134,6 @@ void main() {
       expect(shellLocation(router), '/standings/drivers/2026');
     });
 
-    testWidgets('C: from Explore it opens the table; Explore keeps its state', (
-      WidgetTester tester,
-    ) async {
-      final GoRouter router = await _pump(tester, at: '/explore/drivers');
-      await tester.tap(find.text('Max Verstappen'));
-      await tester.pumpAndSettle();
-      expect(find.byType(DriverDetailScreen), findsOneWidget);
-
-      await tester.tap(_driversLink);
-      await tester.pumpAndSettle();
-
-      _expectSingleShell(tester);
-      expect(find.byType(DriverDetailScreen), findsNothing);
-      expect(_table(tester), (StandingsChampionship.drivers, 2026));
-      expect(shellLocation(router), '/standings/drivers/2026');
-
-      // The Explore branch is where the user left it.
-      await tapNav(tester, 'Explore');
-      expect(find.byType(ExploreScreen), findsOneWidget);
-      expect(shellLocation(router), '/explore/drivers');
-      expect(find.text('Max Verstappen'), findsOneWidget);
-    });
-
     testWidgets('A: from a historical table it returns to that same table '
         'and scroll position', (WidgetTester tester) async {
       final GoRouter router = await _pump(
@@ -168,9 +148,9 @@ void main() {
           )
           .last;
       final Finder card = find.byKey(
-        const ValueKey<String>('driver-standing-lando-norris'),
+        const ValueKey<String>('standing-lando-norris'),
       );
-      await tester.scrollUntilVisible(card, 100, scrollable: list);
+      await tester.drag(list, const Offset(0, -180));
       await tester.pumpAndSettle();
       final double offset = tester.state<ScrollableState>(list).position.pixels;
       expect(offset, greaterThan(0));
@@ -178,7 +158,7 @@ void main() {
       await tester.tap(card);
       await tester.pumpAndSettle();
       expect(find.byType(DriverDetailScreen), findsOneWidget);
-      expect(find.text('2024 season'), findsOneWidget);
+      expect(find.textContaining('2024 \u00b7 Standings'), findsOneWidget);
 
       await tester.scrollUntilVisible(
         _driversLink,
@@ -210,7 +190,7 @@ void main() {
           at: '/drivers/max-verstappen',
           currentSeason: season,
         );
-        expect(find.text('$season season'), findsOneWidget);
+        expect(find.textContaining('$season \u00b7 Standings'), findsOneWidget);
         await tester.tap(_driversLink);
         await tester.pumpAndSettle();
 
@@ -274,9 +254,7 @@ void main() {
     ) async {
       final GoRouter router = await _pump(tester, at: '/');
       await _openDriverFromHome(tester);
-      await tester.tap(
-        find.bySemanticsLabel('Open team Oracle Red Bull Racing'),
-      );
+      await tester.tap(find.text('Constructor'));
       await tester.pumpAndSettle();
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
       await tester.tap(find.text('Max Verstappen').first);
@@ -296,7 +274,9 @@ void main() {
       WidgetTester tester,
     ) async {
       final GoRouter router = await _pump(tester, at: '/');
-      await tester.tap(find.byKey(const ValueKey<String>('home-team-leader')));
+      await tester.tap(
+        find.byKey(const ValueKey<String>('home-standing-mclaren')),
+      );
       await tester.pumpAndSettle();
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
 

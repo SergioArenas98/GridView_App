@@ -156,7 +156,8 @@ void main() {
         .first;
     final int? resultRound = dashboard?.latestRaceResult == null
         ? null
-        : dashboard!.latestCompleted?.round;
+        : (dashboard!.latestRaceResultEvent ?? dashboard.latestCompleted)
+              ?.round;
     return computeHomeState(
           HomeStateInputs(
             season: 2026,
@@ -191,18 +192,22 @@ void main() {
   /// The phone's state before the publication: bootstrap, then every core
   /// resource and the manifest at `…1c`. With [openGrandPrix] the user also
   /// opened the latest Grand Prix once, caching its classification at `…1c`.
-  Future<void> settleOnC1({required bool openGrandPrix}) async {
+  Future<void> settleOnC1({bool seedClassification = true}) async {
     final ScriptedGridViewApi first = ScriptedGridViewApi()
       ..bootstrap = (_) => bootstrapModified(bootstrapEnvelope());
     await launch(first, DateTime.utc(2026, 10, 14, 16, 20)).coordinator.start();
 
     final ScriptedGridViewApi second = ScriptedGridViewApi();
     serveBatch(second, c1);
+    if (!seedClassification) {
+      second.results = (_) => const RemoteFailure<RaceResultDto>(
+        ApiFailure(kind: ApiFailureKind.networkUnavailable),
+      );
+    }
     final SyncHarness h = launch(second, DateTime.utc(2026, 10, 14, 16, 21));
     await h.coordinator.start();
-    expect(callsOf(second)['results'], isNull);
-    if (openGrandPrix) {
-      await h.repositories.results.refreshResults(season: 2026, round: round);
+    expect(callsOf(second)['results'], 1);
+    if (seedClassification) {
       expect(
         (await record(resultKey))?.generatedAt,
         DateTime.parse(c1.generatedAt),
@@ -224,10 +229,55 @@ void main() {
   );
 
   test(
+    'bootstrap hydrates one programme and the latest published race',
+    () async {
+      final programme = modifiedFromFixture<GrandPrixDto>(
+        'grand-prix/sprint-weekend.json',
+        (data) => GrandPrixDto.fromJson(data! as Map<String, dynamic>),
+        etag: 'W/"programme"',
+        staleAfter: '2026-07-18T12:15:00Z',
+      );
+      final api = ScriptedGridViewApi();
+      api.bootstrap = (_) => bootstrapModified(bootstrapEnvelope());
+      api.grandPrix = (etag) => etag == programme.etag
+          ? const RemoteNotModified<GrandPrixDto>()
+          : programme;
+      serveResultsByRound(api, {12: c1});
+      final now = DateTime.utc(2026, 7, 18, 12);
+      final h = launch(api, now);
+      await h.coordinator.start();
+
+      expect(api.resultRounds, [12]);
+      expect(api.callsFor('grandPrix'), 1);
+      final view = (await h.repositories.home.watchHomeDashboard().first)!;
+      expect(view.focus?.round, 13);
+      expect(view.focus?.sessions, hasLength(5));
+      expect((await homeAt(h, now)).latestResult?.classification?.round, 12);
+
+      await h.coordinator.refreshNow();
+      expect(api.callsFor('grandPrix'), 1, reason: 'programme is still fresh');
+      expect(api.resultRounds, [
+        12,
+      ], reason: 'manual refresh does not force results');
+
+      final resumed = launch(api, DateTime.utc(2026, 7, 18, 12, 16));
+      await resumed.coordinator.refreshNow();
+      expect(api.callsFor('grandPrix'), 2);
+      expect(api.lastEtag['grandPrix'], programme.etag);
+      expect(
+        (await resumed.repositories.home.watchHomeDashboard().first)
+            ?.focus
+            ?.sessions,
+        hasLength(5),
+      );
+    },
+  );
+
+  test(
     'the run that adopts a newer publication refreshes the cached latest '
     'result, and Home clears its notice without opening the Grand Prix',
     () async {
-      await settleOnC1(openGrandPrix: true);
+      await settleOnC1();
       final ScriptedGridViewApi api = ScriptedGridViewApi();
       serveBatch(api, d1);
       final SyncHarness h = launch(api, resumedAt);
@@ -267,7 +317,7 @@ void main() {
 
   test('a failed result refresh keeps the cached result and the notice, and '
       'is retried once per run', () async {
-    await settleOnC1(openGrandPrix: true);
+    await settleOnC1();
     final ScriptedGridViewApi api = ScriptedGridViewApi();
     serveBatch(api, d1);
     api.results = (_) => offline;
@@ -310,7 +360,7 @@ void main() {
   test(
     'a cache that keeps serving the older result costs one request per run',
     () async {
-      await settleOnC1(openGrandPrix: true);
+      await settleOnC1();
       final ScriptedGridViewApi api = ScriptedGridViewApi();
       serveBatch(
         api,
@@ -334,26 +384,30 @@ void main() {
     },
   );
 
-  test('a result that was never loaded stays on demand', () async {
-    await settleOnC1(openGrandPrix: false);
-    final ScriptedGridViewApi api = ScriptedGridViewApi();
-    serveBatch(api, d1);
-    final SyncHarness h = launch(api, resumedAt);
-    await h.coordinator.start();
+  test(
+    'a published result missing on startup loads without visiting detail',
+    () async {
+      await settleOnC1(seedClassification: false);
+      final ScriptedGridViewApi api = ScriptedGridViewApi();
+      serveBatch(api, d1);
+      final SyncHarness h = launch(api, resumedAt);
+      await h.coordinator.start();
 
-    expect(callsOf(api), <String, int>{
-      for (final String e in coreEndpoints) e: 1,
-      'contentManifest': 1,
-    });
-    expect(await record(resultKey), isNull);
-    final HomeReady home = await homeAt(h, resumedAt);
-    expect(home.latestResult?.resultProvenance, isNull);
-    expect(home.hasStaleSection, isFalse);
-  });
+      expect(callsOf(api), <String, int>{
+        for (final String e in coreEndpoints) e: 1,
+        'contentManifest': 1,
+        'results': 1,
+      });
+      expect((await record(resultKey))?.lastSuccessAt, isNotNull);
+      final HomeReady home = await homeAt(h, resumedAt);
+      expect(home.latestResult?.winner, isNotNull);
+      expect(home.hasStaleSection, isFalse);
+    },
+  );
 
   test('a result already on the current release is never requested again, '
       'not by its own expiry nor by a manual refresh', () async {
-    await settleOnC1(openGrandPrix: true);
+    await settleOnC1();
     final ScriptedGridViewApi api = ScriptedGridViewApi();
     serveBatch(api, d1);
     await launch(api, resumedAt).coordinator.start();
@@ -372,7 +426,6 @@ void main() {
     api.calls.clear();
     await evening.coordinator.refreshNow();
     expect(api.callsFor('results'), 0);
-    expect(api.callsFor('grandPrix'), 0);
 
     // Past the horizon with no newer batch: every core resource is checked,
     // and the result, now expired like Home itself, is still not requested.
@@ -386,6 +439,35 @@ void main() {
   });
 
   final String r13 = ResourceKey.grandPrixResults(2026, 13);
+
+  test(
+    'a failed newer result leaves the cached race visible until retry',
+    () async {
+      await settleOnC1();
+      final api = ScriptedGridViewApi();
+      serveBatch(api, d1);
+      serveJolpicaCalendar(
+        api,
+        d1,
+        classified: {12, 13},
+        sourceUpdatedAt: d1.generatedAt,
+      );
+      api.resultsByRound = (_, _) => offline;
+      final h = launch(api, resumedAt);
+      await h.coordinator.start();
+      expect(api.resultRounds, [13]);
+      var home = await homeAt(h, resumedAt);
+      expect(home.latestResult?.classification?.round, 12);
+      expect(home.latestResult?.showingEarlierClassification, isTrue);
+
+      serveResultsByRound(api, {13: d1});
+      await h.coordinator.refreshNow();
+      expect(api.resultRounds, [13, 13]);
+      home = await homeAt(h, resumedAt);
+      expect(home.latestResult?.classification?.round, 13);
+      expect(home.latestResult?.showingEarlierClassification, isFalse);
+    },
+  );
 
   /// The P2 sequence (PR #80 review) up to the run that must converge. On
   /// `…1c` the calendar classifies R12, and the user opened both R12 and R13

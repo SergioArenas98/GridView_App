@@ -2,20 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/theme/theme.dart';
+import '../../../core/theme/red_horizon/red_horizon.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/application/providers.dart';
 import '../domain/release_history.dart';
-import 'widgets/settings_app_bar.dart';
-import 'widgets/settings_information.dart';
-import 'widgets/settings_primer_text.dart';
+import 'red_horizon/settings_horizon.dart';
 
 /// The release history shown by [WhatsNewScreen]. Overridable in tests.
 final Provider<List<ReleaseNote>> releaseHistoryProvider =
     Provider<List<ReleaseNote>>((Ref ref) => releaseHistory);
 
-/// The release history (`/settings/whats-new`): newest first, entirely offline,
-/// read from the repository-owned [releaseHistory].
+/// The release history (`/settings/whats-new`) in the Settings appearance:
+/// newest first, entirely offline, read from the repository-owned
+/// [releaseHistory].
 ///
 /// Type, spacing and one hairline between releases; no cards or timeline.
 /// Only published releases are listed. A drafted upcoming entry appears
@@ -37,22 +36,25 @@ class WhatsNewScreen extends ConsumerWidget {
         if (note.status == ReleaseStatus.published || showsDrafts) note,
     ];
 
-    return SettingsPrimerScaffold(
+    // Built eagerly, as before: the history is short, and every release stays
+    // in the semantics tree at large text sizes.
+    return SettingsHorizonScaffold.box(
       title: l10n.settingsWhatsNew,
-      body: (BuildContext context, double bottomPadding) =>
-          SingleChildScrollView(
-            padding: EdgeInsets.only(
-              top: settingsInformationTop,
-              bottom: bottomPadding,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                for (int i = 0; i < visible.length; i++)
-                  _Release(key: releaseKey(i), note: visible[i], first: i == 0),
-              ],
-            ),
-          ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          horizonGutter,
+          20,
+          horizonGutter,
+          28 + MediaQuery.paddingOf(context).bottom,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (int i = 0; i < visible.length; i++)
+              _Release(key: releaseKey(i), note: visible[i], first: i == 0),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -67,7 +69,7 @@ class _Release extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final Locale locale = Localizations.localeOf(context);
-    final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
+    final MeridianPalette p = context.palette;
 
     final DateTime? date = note.parsedDate;
     final String? dateLabel = date == null
@@ -79,85 +81,63 @@ class _Release extends StatelessWidget {
         : dateLabel;
     final String? title = note.title?.resolve(locale);
 
-    return Padding(
-      padding: EdgeInsets.only(top: first ? 0 : 28),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          if (!first)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 28),
-              child: SizedBox(
-                height: 1,
-                child: ColoredBox(color: roles.line.subtle),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: GvPrimerLayout.gutter,
-            ),
-            child: MergeSemantics(
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: first ? null : Border(top: BorderSide(color: p.line)),
+      ),
+      child: Padding(
+        padding: EdgeInsets.only(top: first ? 0 : 22, bottom: 22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            MergeSemantics(
               child: Semantics(
                 header: true,
                 child: Wrap(
                   crossAxisAlignment: WrapCrossAlignment.end,
-                  spacing: 12,
+                  spacing: 10,
                   runSpacing: 2,
                   children: <Widget>[
-                    Text(
-                      heading,
-                      style: SettingsType.sourceName.style().copyWith(
-                        color: roles.text.primary,
-                      ),
-                    ),
+                    Text(heading, style: context.type.body(17, bold: true)),
                     if (caption != null)
                       Text(
                         caption,
-                        style: SettingsType.factLabel.style().copyWith(
-                          color: roles.text.secondary,
-                        ),
+                        style: context.type.body(12, color: p.muted),
                       ),
                   ],
                 ),
               ),
             ),
-          ),
-          if (title != null) SettingsProse(title, top: 8),
-          for (final ReleaseText change in note.changes)
-            _Bullet(text: change.resolve(locale)),
-        ],
-      ),
-    );
-  }
-}
-
-class _Bullet extends StatelessWidget {
-  const _Bullet({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final GvPrimerRoles roles = GvPrimerSurface.of(context).roles;
-    final TextStyle style = SettingsType.reading.style().copyWith(
-      color: roles.text.primary,
-    );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        GvPrimerLayout.gutter,
-        10,
-        GvPrimerLayout.gutter,
-        0,
-      ),
-      child: SettingsMeasure(
-        size: SettingsType.reading.size,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            ExcludeSemantics(
-              child: SizedBox(width: 18, child: Text('•', style: style)),
-            ),
-            Expanded(child: Text(text, style: style)),
+            if (title != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(title, style: context.type.body(14, bold: true)),
+              ),
+            for (final ReleaseText change in note.changes)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    ExcludeSemantics(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 7, right: 10),
+                        child: SizedBox(
+                          width: 5,
+                          height: 5,
+                          child: ColoredBox(color: p.accent),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        change.resolve(locale),
+                        style: context.type.body(14),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),

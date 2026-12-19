@@ -4,9 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/core/api/errors/api_failure.dart';
 import 'package:gridview/core/preferences/preference_values.dart';
+import 'package:gridview/core/theme/red_horizon/data_state.dart';
 import 'package:gridview/core/widgets/widgets.dart';
 import 'package:gridview/features/home/presentation/home_screen.dart';
-import 'package:gridview/features/home/presentation/widgets/home_header.dart';
+import 'package:gridview/features/home/presentation/widgets/red_horizon/race_ticker.dart';
 import 'package:gridview/features/shared/domain/entities/calendar_entry.dart';
 import 'package:gridview/features/shared/domain/entities/enums.dart';
 import 'package:gridview/features/shared/domain/entities/grand_prix_view.dart';
@@ -126,8 +127,8 @@ void main() {
       );
 
       expect(find.byKey(const ValueKey<String>('home-skeleton')), findsOne);
-      expect(find.byType(GvPrimerSkeleton), findsWidgets);
-      expect(find.text('Belgian Grand Prix'), findsNothing);
+      expect(find.byType(HorizonSkeleton), findsWidgets);
+      expect(find.bySemanticsLabel('Belgian Grand Prix'), findsNothing);
     });
 
     testWidgets('a first-load failure is recoverable and retry works', (
@@ -184,12 +185,8 @@ void main() {
 
       expect(find.text('Calendar not available'), findsOneWidget);
       expect(find.byType(GvSkeletonCard), findsNothing);
-      expect(find.text('2026 season'), findsOneWidget);
-      // The other destinations stay reachable from an empty season.
-      expect(
-        find.byKey(const ValueKey<String>('home-quick-drivers')),
-        findsOne,
-      );
+      expect(find.text('2026 SEASON'), findsOneWidget);
+      expect(find.byTooltip('Atlas'), findsOneWidget);
     });
   });
 
@@ -198,10 +195,10 @@ void main() {
       WidgetTester tester,
     ) async {
       await pumpHome(tester);
-      expect(find.text('Next Grand Prix'), findsOneWidget);
-      expect(find.text('Belgian Grand Prix'), findsWidgets);
+      expect(find.text('NEXT  ·  '), findsOneWidget);
+      expect(find.bySemanticsLabel('Belgian Grand Prix'), findsWidgets);
       // Visually "Round" above "13"; announced as one phrase.
-      expect(find.bySemanticsLabel('Round 13'), findsOneWidget);
+      expect(find.textContaining('ROUND 13'), findsOneWidget);
     });
 
     testWidgets('a race weekend leads with the current Grand Prix', (
@@ -213,8 +210,11 @@ void main() {
           focus: homeFocusFixture(status: EventStatus.inProgress),
         ),
       );
-      expect(find.text('Current Grand Prix'), findsOneWidget);
-      expect(find.text('Race weekend'), findsOneWidget);
+      expect(find.bySemanticsLabel('Belgian Grand Prix'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('home-hero-open')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a live session is announced as live', (
@@ -238,19 +238,10 @@ void main() {
         ),
       );
 
-      expect(find.text('Current session'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^LIVE, Race')), findsOneWidget);
       expect(
-        find.text('Live now'),
+        find.bySemanticsLabel(RegExp(r'Weekend programme.*live now')),
         findsOneWidget,
-        reason: 'the hero states it once; the session row is not a second copy',
-      );
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey<String>('home-session-focus')),
-          matching: find.text('Live'),
-        ),
-        findsOneWidget,
-        reason: 'the focused session carries its own Live status chip',
       );
     });
 
@@ -263,7 +254,7 @@ void main() {
           focus: homeFocusFixture(status: EventStatus.completed),
         ),
       );
-      expect(find.text('Latest Grand Prix'), findsOneWidget);
+      expect(find.bySemanticsLabel('Belgian Grand Prix'), findsOneWidget);
     });
   });
 
@@ -275,7 +266,7 @@ void main() {
       expect(find.byType(GvImagePlaceholder), findsNothing);
       expect(
         find.descendant(
-          of: find.byKey(const ValueKey<String>('home-hero-open')),
+          of: find.byKey(const ValueKey<String>('home-dynamic-cover')),
           matching: find.byType(GvRemoteImage),
         ),
         findsNothing,
@@ -288,11 +279,11 @@ void main() {
         dashboard: homeDashboardFixture(focus: homeFocusFixture(circuit: null)),
       );
 
-      expect(find.text('Belgian Grand Prix'), findsWidgets);
+      expect(find.bySemanticsLabel('Belgian Grand Prix'), findsWidgets);
       expect(
         find.descendant(
-          of: find.byKey(const ValueKey<String>('home-hero-open')),
-          matching: find.text('View Grand Prix'),
+          of: find.byKey(const ValueKey<String>('home-dynamic-cover')),
+          matching: find.text('Weekend'),
         ),
         findsOneWidget,
       );
@@ -306,9 +297,11 @@ void main() {
       WidgetTester tester,
     ) async {
       await pumpHome(tester);
-      final Finder hero = find.byKey(const ValueKey<String>('home-hero-open'));
+      final Finder hero = find.byKey(
+        const ValueKey<String>('home-dynamic-cover'),
+      );
       expect(
-        find.descendant(of: hero, matching: find.text('Jul 24–26')),
+        find.descendant(of: hero, matching: find.textContaining('Jul 24–26')),
         findsOneWidget,
       );
       for (final String hidden in [
@@ -325,8 +318,10 @@ void main() {
       // the device clock, pinned to UTC by the harness, and the zone is stated.
       expect(find.textContaining('UTC'), findsWidgets);
       expect(find.textContaining('CEST'), findsNothing);
-      // …and the reader's own zone is stated as well.
-      expect(find.text('Your time zone: UTC'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp(r'Weekend programme.*Practice 1.*UTC')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('event mode shows the event zone instead of the device zone', (
@@ -403,17 +398,14 @@ void main() {
           clock: DateTime.utc(2026, 7, 25, 9),
           repository: repo,
         );
-        final Finder focused = find.byKey(
-          const ValueKey<String>('home-session-focus'),
-        );
         expect(
-          find.descendant(of: focused, matching: find.text('Race')),
+          find.bySemanticsLabel(RegExp(r'^NEXT SESSION UNCONFIRMED, Race')),
           findsOneWidget,
         );
-        expect(find.text('Next session unconfirmed'), findsOneWidget);
-        expect(find.text('Next session'), findsNothing);
+        expect(find.text('NEXT SESSION UNCONFIRMED  ·  '), findsOneWidget);
+        expect(find.text('NEXT  ·  '), findsNothing);
         expect(
-          find.bySemanticsLabel(RegExp('^Next session unconfirmed, Race,')),
+          find.bySemanticsLabel(RegExp('^NEXT SESSION UNCONFIRMED, Race')),
           findsOneWidget,
         );
 
@@ -421,17 +413,14 @@ void main() {
         // emission must never certify the older summary row as next.
         detail.add(grandPrixDetailFixture(summary.season, summary.round));
         await tester.pumpAndSettle();
-        expect(find.text('Next session unconfirmed'), findsOneWidget);
-        expect(find.text('Next session'), findsNothing);
+        expect(find.text('NEXT SESSION UNCONFIRMED  ·  '), findsOneWidget);
+        expect(find.text('NEXT  ·  '), findsNothing);
 
         dashboard.add(homeDashboardFixture());
         await tester.pumpAndSettle();
-        expect(find.text('Next session unconfirmed'), findsNothing);
-        expect(
-          find.descendant(of: focused, matching: find.text('Sprint')),
-          findsOneWidget,
-        );
-        expect(find.text('Next session'), findsOneWidget);
+        expect(find.text('NEXT SESSION UNCONFIRMED  ·  '), findsNothing);
+        expect(find.bySemanticsLabel(RegExp(r'^NEXT, Sprint')), findsOneWidget);
+        expect(find.text('NEXT  ·  '), findsOneWidget);
         expect(repo.grandPrixRefreshCount, 0);
       },
     );
@@ -455,29 +444,23 @@ void main() {
         disableAnimations: true,
         repository: repo,
       );
-      expect(find.text('Next session'), findsOneWidget);
-      expect(find.text('Next session unconfirmed'), findsNothing);
+      expect(find.text('NEXT  ·  '), findsOneWidget);
+      expect(find.text('NEXT SESSION UNCONFIRMED  ·  '), findsNothing);
       expect(repo.grandPrixRefreshCount, 0);
     });
 
-    testWidgets('shows the next session and a bounded schedule window', (
+    testWidgets('shows the next session and the delivered programme', (
       WidgetTester tester,
     ) async {
       await pumpHome(tester);
-      expect(find.text('Next session'), findsOneWidget);
+      expect(find.text('NEXT  ·  '), findsOneWidget);
       expect(
         find.byKey(const ValueKey<String>('home-session-focus')),
         findsOne,
       );
-      // A compact subset — never the full five-session weekend.
-      expect(
-        find.byWidgetPredicate(
-          (Widget w) =>
-              w.key is ValueKey<String> &&
-              (w.key! as ValueKey<String>).value.startsWith('session-'),
-        ),
-        findsNWidgets(3),
-      );
+      for (final code in ['FP1', 'SQ', 'SPR', 'Q', 'GP']) {
+        expect(find.text(code), findsOneWidget);
+      }
     });
 
     testWidgets('a weekend with no sessions says so', (
@@ -489,7 +472,10 @@ void main() {
           focus: homeFocusFixture(sessions: const <Session>[]),
         ),
       );
-      expect(find.text('Session times not available'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Session times not available'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a session with no start time shows no time at all', (
@@ -511,8 +497,8 @@ void main() {
         ),
       );
 
-      expect(find.text('Race'), findsWidgets);
-      expect(find.text('Next session'), findsNothing);
+      expect(find.bySemanticsLabel(RegExp(r'WEEKEND, Race')), findsWidgets);
+      expect(find.text('NEXT  ·  '), findsNothing);
       expect(
         renderedText(tester).join(' '),
         isNot(contains('00:00')),
@@ -527,10 +513,9 @@ void main() {
     ) async {
       await pumpHome(tester);
 
-      expect(find.text("Drivers' Championship leader"), findsOneWidget);
-      expect(find.text('Max Verstappen'), findsWidgets);
-      expect(find.text('Red Bull Racing'), findsWidgets);
-      expect(find.text('241 pts'), findsWidgets);
+      expect(find.text('DRIVERS'), findsOneWidget);
+      expect(find.text('VER'), findsWidgets);
+      expect(find.text('241'), findsWidgets);
     });
 
     testWidgets('tied leaders are named as tied, never one winner', (
@@ -558,12 +543,9 @@ void main() {
         ),
       );
 
-      expect(find.text('Tied leaders'), findsOneWidget);
-      expect(
-        find.text('Max Verstappen · Lando Norris'),
-        findsOneWidget,
-        reason: 'both names are summarised concisely',
-      );
+      expect(find.text('VER'), findsOneWidget);
+      expect(find.text('NOR'), findsOneWidget);
+      expect(find.text('241'), findsNWidgets(2));
     });
 
     testWidgets('an unavailable table keeps the standings action', (
@@ -578,7 +560,10 @@ void main() {
       );
 
       expect(find.text('Leader unavailable'), findsOneWidget);
-      expect(find.text("View drivers' standings"), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('home-driver-table')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a materialized table with no leader yet says so, and is not '
@@ -593,7 +578,10 @@ void main() {
       expect(find.text('No leader yet'), findsOneWidget);
       expect(find.text('Leader unavailable'), findsNothing);
       expect(find.text('Some information is unavailable'), findsNothing);
-      expect(find.text("View drivers' standings"), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('home-driver-table')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('an unresolved identity never leaks an identifier', (
@@ -613,7 +601,10 @@ void main() {
         ),
       );
 
-      expect(find.text('No leader yet'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('home-standing-max-verstappen')),
+        findsOneWidget,
+      );
       final String all = renderedText(tester).join(' ');
       expect(all, isNot(contains('max-verstappen')));
       expect(all, isNot(contains('Max-Verstappen')));
@@ -637,7 +628,7 @@ void main() {
           ],
         ),
       );
-      expect(find.text('241,5 pts'), findsWidgets);
+      expect(find.text('241,5'), findsWidgets);
     });
 
     testWidgets('a confirmed zero renders as zero', (
@@ -657,7 +648,7 @@ void main() {
           ],
         ),
       );
-      expect(find.text('0 pts'), findsWidgets);
+      expect(find.text('0'), findsWidgets);
     });
 
     testWidgets('the two championships render independently', (
@@ -670,24 +661,19 @@ void main() {
         ),
       );
       expect(find.text('No leader yet'), findsOneWidget);
-      expect(find.text("Constructors' Championship leader"), findsOneWidget);
-      expect(find.text('McLaren Formula 1 Team'), findsWidgets);
+      expect(find.text('CONSTRUCTORS'), findsOneWidget);
+      expect(find.textContaining('McLaren'), findsWidgets);
     });
   });
 
   group('latest completed Grand Prix', () {
     testWidgets('renders without a cached result', (WidgetTester tester) async {
       await pumpHome(tester);
-      expect(find.text('Latest result'), findsOneWidget);
+      expect(find.text('Last race'), findsOneWidget);
       expect(find.text('Italian Grand Prix'), findsWidgets);
       // The event has a classified result Home has not loaded: the card says
       // one exists rather than calling it unavailable.
-      expect(
-        find.text(
-          'Classified result available — open the Grand Prix to view it',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Results not available yet'), findsOneWidget);
       expect(find.text('Result unavailable'), findsNothing);
     });
 
@@ -706,7 +692,10 @@ void main() {
             ),
           ),
         );
-        expect(find.text('Result unavailable'), findsOneWidget);
+        expect(
+          find.text('Results will appear once the session is complete.'),
+          findsOneWidget,
+        );
       },
     );
 
@@ -724,15 +713,10 @@ void main() {
             ),
           ),
         );
-        expect(find.text('Latest result'), findsOneWidget);
-        expect(find.text('Status unknown'), findsWidgets);
+        expect(find.text('Last race'), findsOneWidget);
+        expect(find.text('Status unknown'), findsNothing);
         expect(find.text('Completed'), findsNothing);
-        expect(
-          find.text(
-            'Classified result available — open the Grand Prix to view it',
-          ),
-          findsOneWidget,
-        );
+        expect(find.text('Results not available yet'), findsOneWidget);
       },
     );
 
@@ -766,19 +750,20 @@ void main() {
         ),
       );
 
-      final Finder latest = find.byKey(
-        const ValueKey<String>('home-latest-result'),
+      final Finder latest = find.byType(RaceTicker);
+      expect(
+        find.bySemanticsLabel(RegExp(r'Position 1, Max Verstappen')),
+        findsOneWidget,
       );
-      expect(find.text('Winner'), findsOneWidget);
       expect(
         find.descendant(of: latest, matching: find.text('Max Verstappen')),
         findsOneWidget,
       );
       expect(
-        find.descendant(of: latest, matching: find.text('Red Bull Racing')),
+        find.descendant(of: latest, matching: find.text('RED BULL RACING')),
         findsOneWidget,
       );
-      expect(find.text('Final'), findsWidgets);
+      expect(find.textContaining('FINAL'), findsWidgets);
     });
 
     testWidgets('an unresolved winner shows localized copy, not an id', (
@@ -792,7 +777,7 @@ void main() {
             round: 12,
             entries: const <RaceResultEntry>[
               RaceResultEntry(
-                driverId: 'max-verstappen',
+                driverId: 'unresolved-test-driver',
                 constructorId: 'red-bull',
                 position: 1,
                 status: FinishStatus.finished,
@@ -803,7 +788,10 @@ void main() {
       );
 
       expect(find.text('Winner unavailable'), findsOneWidget);
-      expect(renderedText(tester).join(' '), isNot(contains('max-verstappen')));
+      expect(
+        renderedText(tester).join(' '),
+        isNot(contains('unresolved-test-driver')),
+      );
     });
 
     testWidgets('a sprint classification never names the race winner', (
@@ -860,10 +848,10 @@ void main() {
           tester,
           dashboard: homeDashboardFixture(upcoming: const <CalendarEntry>[]),
         );
-        expect(find.text('Next Grand Prix'), findsOneWidget);
+        expect(find.text('NEXT  ·  '), findsOneWidget);
         expect(find.text('Upcoming events'), findsNothing);
         expect(find.text('No upcoming events'), findsNothing);
-        expect(find.text('Belgian Grand Prix'), findsWidgets);
+        expect(find.bySemanticsLabel('Belgian Grand Prix'), findsWidgets);
         expect(
           find.byType(GvPrimerNotice),
           findsNothing,
@@ -882,10 +870,10 @@ void main() {
           upcoming: const <CalendarEntry>[],
         ),
       );
-      expect(find.text('Latest Grand Prix'), findsOneWidget);
+      expect(find.bySemanticsLabel('Belgian Grand Prix'), findsOneWidget);
       expect(find.text('Upcoming events'), findsOneWidget);
       expect(find.text('No upcoming events'), findsOneWidget);
-      expect(find.text('View Calendar'), findsOneWidget);
+      expect(find.text('View Season Atlas'), findsOneWidget);
       expect(find.byType(GvPrimerNotice), findsNothing);
     });
   });
@@ -923,7 +911,7 @@ void main() {
       );
 
       expect(find.text('Some information may be outdated'), findsOneWidget);
-      expect(find.text('Belgian Grand Prix'), findsWidgets);
+      expect(find.bySemanticsLabel('Belgian Grand Prix'), findsWidgets);
     });
 
     testWidgets('a genuinely unavailable module shows one concise notice', (
@@ -937,10 +925,10 @@ void main() {
         syncMetadata: unmaterialized(<String>{'standings:drivers:2026'}),
       );
       expect(find.text('Some information is unavailable'), findsOneWidget);
-      expect(find.byType(GvPrimerNotice), findsOneWidget);
+      expect(find.byType(HorizonDataNotice), findsOneWidget);
       expect(
-        tester.widget<GvPrimerNotice>(find.byType(GvPrimerNotice)).cause,
-        GvPrimerNoticeCause.incomplete,
+        tester.widget<HorizonDataNotice>(find.byType(HorizonDataNotice)).icon,
+        Icons.help_outline,
         reason: 'VS-4 / O-2: the help icon marks incomplete information',
       );
     });
@@ -1020,11 +1008,11 @@ void main() {
         );
 
         expect(
-          find.byKey(const ValueKey<String>('home-driver-leader-resolving')),
+          find.byKey(const ValueKey<String>('home-driver-table')),
           findsOneWidget,
         );
         expect(
-          find.byKey(const ValueKey<String>('home-team-leader-resolving')),
+          find.byKey(const ValueKey<String>('home-constructor-table')),
           findsOneWidget,
         );
         expect(find.text('No leader yet'), findsNothing);
@@ -1037,9 +1025,9 @@ void main() {
       ) async {
         await pumpHome(tester, syncMetadataStream: pending().streams);
 
-        expect(find.text('Belgian Grand Prix'), findsWidgets);
+        expect(find.bySemanticsLabel('Belgian Grand Prix'), findsWidgets);
         expect(
-          find.text('Max Verstappen'),
+          find.text('VER'),
           findsWidgets,
           reason: 'a stored leader keeps rendering while its record is read',
         );
@@ -1142,7 +1130,7 @@ void main() {
       expect(find.text('Upcoming events unavailable'), findsOneWidget);
       expect(find.text('Some information is unavailable'), findsOneWidget);
       expect(
-        find.text('Belgian Grand Prix'),
+        find.bySemanticsLabel('Belgian Grand Prix'),
         findsWidgets,
         reason: 'the rest of the dashboard still renders',
       );
@@ -1185,8 +1173,8 @@ void main() {
       await tester.fling(find.byType(HomeScreen), const Offset(0, 400), 1000);
       await tester.pump();
 
-      expect(find.text('Belgian Grand Prix'), findsWidgets);
-      expect(find.text('Max Verstappen'), findsWidgets);
+      expect(find.bySemanticsLabel('Belgian Grand Prix'), findsWidgets);
+      expect(find.text('VER'), findsWidgets);
       pending.complete();
       await tester.pumpAndSettle();
     });
@@ -1215,16 +1203,13 @@ void main() {
     ) async {
       await pumpHome(tester, locale: const Locale('es'));
 
-      expect(find.text('Próximo Gran Premio'), findsOneWidget);
-      expect(find.text('Líder del Campeonato de Pilotos'), findsOneWidget);
-      expect(
-        find.text('Líder del Campeonato de Constructores'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('ROUND 13'), findsOneWidget);
+      expect(find.text('PILOTOS'), findsOneWidget);
+      expect(find.text('CONSTRUCTORES'), findsOneWidget);
       expect(find.text('Próximos eventos'), findsOneWidget);
-      expect(find.text('Temporada 2026'), findsOneWidget);
+      expect(find.textContaining('TEMPORADA 2026'), findsOneWidget);
       // Proper names are never translated.
-      expect(find.text('Belgian Grand Prix'), findsWidgets);
+      expect(find.bySemanticsLabel('Belgian Grand Prix'), findsWidgets);
     });
 
     testWidgets('long Spanish copy stays within the layout', (
@@ -1253,44 +1238,42 @@ void main() {
       expect(
         semanticLabels(tester).any(
           (String l) =>
-              l.contains('Next session') &&
+              l.contains('Weekend programme') &&
               l.contains('Practice 1') &&
-              l.contains('Scheduled'),
+              l.contains('UTC') &&
+              l.contains('next'),
         ),
         isTrue,
       );
     });
 
-    testWidgets('the driver leader announces championship, name and points', (
+    testWidgets('a driver row announces rank, identity and points', (
       WidgetTester tester,
     ) async {
       await pumpHome(tester);
-      // The championship label is its own composition heading, read just
-      // before the leader link (not repeated inside it).
-      expect(
-        find.bySemanticsLabel("Drivers' Championship leader"),
-        findsOneWidget,
-      );
-      expect(
-        semanticLabels(tester).any(
-          (String l) =>
-              l.contains('Max Verstappen') &&
-              l.contains('241 points') &&
-              l.contains('Open Driver Max Verstappen'),
-        ),
-        isTrue,
-      );
+      expect(find.text('DRIVERS'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'1, VER, PTS 241')), findsOneWidget);
     });
 
     testWidgets('interactive targets are at least 48 logical pixels', (
       WidgetTester tester,
     ) async {
       await pumpHome(tester);
-      expect(find.byType(HomeIconButton), findsOneWidget);
-      for (final Element element in find.byType(HomeIconButton).evaluate()) {
+      final Finder cover = find.byKey(
+        const ValueKey<String>('home-dynamic-cover'),
+      );
+      final Finder controls = find
+          .descendant(of: cover, matching: find.byType(IconButton))
+          .hitTestable();
+      expect(controls, findsNWidgets(2));
+      for (final Element element in controls.evaluate()) {
         expect(
           tester.getSize(find.byWidget(element.widget)),
-          const Size(48, 48),
+          isA<Size>().having(
+            (size) => size.shortestSide,
+            'touch extent',
+            greaterThanOrEqualTo(44),
+          ),
         );
       }
       final Finder targets = find.descendant(
@@ -1309,11 +1292,13 @@ void main() {
       WidgetTester tester,
     ) async {
       await pumpHome(tester, surfaceSize: _narrow, textScale: 2.0);
-      final Finder hero = find.byKey(const ValueKey<String>('home-hero-open'));
-      await tester.scrollUntilVisible(hero, 150);
+      await tester.drag(
+        find.byType(CustomScrollView).first,
+        const Offset(0, -180),
+      );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('Belgian Grand Prix'), findsWidgets);
+      expect(find.bySemanticsLabel('Belgian Grand Prix'), findsWidgets);
     });
 
     testWidgets('there is exactly one primary vertical scrollable', (

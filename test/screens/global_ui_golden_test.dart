@@ -6,37 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gridview/app/environment/app_environment.dart';
 import 'package:gridview/core/preferences/preference_values.dart';
-import 'package:gridview/core/widgets/widgets.dart';
+import 'package:gridview/core/theme/red_horizon/adaptive_capsule.dart';
 import 'package:gridview/features/shared/domain/fixture_data_identity.dart';
 import 'package:gridview/features/shared/presentation/widgets/mock_data_banner.dart';
 
+import '../support/primer_fonts.dart';
 import '../support/router_harness.dart';
 
-// Step 55C.15F: isolated canonical goldens for the Primer V2 global surfaces
-// (DD GI-1 to GI-11): the bottom navigation, the environment strip with its
-// continuous badge, and the fixture-data banner.
-//
-// Each is captured through the real router and shell, cropped to the one
-// surface, with theme, locale, viewport, text scale, insets and fixture data
-// pinned and animations disabled.
-//
-// The canonical test font (Ahem) is kept (owner decision D2). Ahem draws
-// every glyph as a 1em square, so each navigation label measures wider than
-// in Archivo and the bar takes its 2 × 2 layout here even at 390 @100%, where
-// the app shows one row. Real-font geometry is covered by the Archivo layout
-// tests (`test/app/app_shell_primer_test.dart`,
-// `test/app/short_viewport_primer_test.dart`) and the review captures.
-//
-// Each golden is cropped from the image of the surface's nearest repaint
-// boundary to the surface's own rectangle: neither the navigation nor the
-// strip is a repaint boundary, so a plain finder golden would record the
-// whole screen. The navigation crop is the bar itself (its top hairline
-// included); the outer shadow falls on the page above and is left out, so
-// the golden does not depend on the content behind it.
-//
-// The navigation goldens select Standings, so they record the Primer bar
-// glyph and the selected-label fallback (GI-2), unlike `primary_shell_nav`
-// (Home selected).
+// Crop the real shell with the live Standings backdrop. The full-screen
+// primary goldens cover the underlay and bottom spacing in each destination.
 
 Future<void> _pump(
   WidgetTester tester, {
@@ -133,6 +111,7 @@ void main() {
           ),
         ]) {
       testWidgets('golden: $name', (WidgetTester tester) async {
+        await loadExo2(tester);
         await _pump(
           tester,
           location: '/standings',
@@ -142,7 +121,7 @@ void main() {
         );
         final ui.Image image = await _crop(
           tester,
-          find.byType(GvPrimerBottomNav),
+          find.byType(AdaptiveCapsule),
         );
         await expectLater(image, matchesGoldenFile('goldens/$name.png'));
       });

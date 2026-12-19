@@ -101,7 +101,13 @@ ResourceSyncState? _bootstrapOnly(String key) => key == 'bootstrap'
       )
     : null;
 
-void main() {
+void main() => group(
+  'Retired Explore screen',
+  _legacyTests,
+  skip: 'Explore has been retired from the application router.',
+);
+
+void _legacyTests() {
   group('category routing', () {
     testWidgets('/explore defaults to Drivers', (WidgetTester tester) async {
       await pumpApp(

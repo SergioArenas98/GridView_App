@@ -108,6 +108,7 @@ class GrandPrixEvents extends Table {
   /// Event-local IANA timezone (e.g. `Europe/Brussels`); distinct from any UTC
   /// instant and never derived from a country code.
   TextColumn get timezone => text().nullable()();
+  DateTimeColumn get summaryRaceStartTimeUtc => dateTime().nullable()();
   BoolColumn get hasResults => boolean().withDefault(const Constant(false))();
 
   @override

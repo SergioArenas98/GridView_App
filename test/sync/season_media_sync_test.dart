@@ -162,7 +162,12 @@ void main() {
       expect(last, isA<AppSyncCompleted>());
       expect(
         last.outcomes.map((ResourceSyncOutcome o) => o.resourceKey),
-        <String>[ResourceKey.bootstrap(), mediaKey],
+        <String>[
+          ResourceKey.bootstrap(),
+          ResourceKey.grandPrix(2026, 13),
+          ResourceKey.grandPrixResults(2026, 12),
+          mediaKey,
+        ],
       );
       // Nothing reported a running state after the first completion.
       final int firstDone = states.indexWhere(

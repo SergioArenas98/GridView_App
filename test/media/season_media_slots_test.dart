@@ -177,189 +177,196 @@ void main() {
     });
   });
 
-  group('slots read the persisted catalog', () {
-    late Directory tmp;
-    late File bytes;
+  group(
+    'slots read the persisted catalog',
+    () {
+      late Directory tmp;
+      late File bytes;
 
-    setUp(() {
-      tmp = Directory.systemTemp.createTempSync('gv_m7_slots');
-      bytes = writePng(tmp, 'm7.png', bandedPng(16, 16));
-    });
-    tearDown(() {
-      if (tmp.existsSync()) tmp.deleteSync(recursive: true);
-    });
-
-    SeasonMediaCatalog portraitCatalog(int season, {String version = 'v1'}) =>
-        SeasonMediaCatalog(
-          season: season,
-          catalogVersion: kCatalogDigestA,
-          assets: <MediaAsset>[
-            portraitOf('m7-portrait-$season', 'm7-driver', version: version),
-          ],
-          driverPortraits: <SeasonDriverPortraitLink>[
-            SeasonDriverPortraitLink(
-              driverId: 'm7-driver',
-              constructorId: 'm7-team',
-              mediaId: 'm7-portrait-$season',
-            ),
-          ],
-        );
-
-    FakeDriverRepository drivers(int season) => FakeDriverRepository(
-      cards: (int year) => <SeasonDriverCard>[
-        driverCard(
-          season: year,
-          driverId: 'm7-driver',
-          name: 'M7 Driver',
-          order: 0,
-          constructorId: 'm7-team',
-          teamName: 'M7 Team',
-        ),
-      ],
-    );
-
-    testWidgets('Explore requests the exact season portrait', (
-      WidgetTester tester,
-    ) async {
-      final _RecordingLoader loader = _RecordingLoader(bytes);
-      final FakeSeasonMediaRepository media = FakeSeasonMediaRepository(
-        <int, SeasonMediaCatalog>{
-          2025: portraitCatalog(2025),
-          2026: portraitCatalog(2026),
-        },
-      );
-      await pumpApp(
-        tester,
-        initialLocation: '/explore/drivers',
-        surfaceSize: const Size(400, 900),
-        disableAnimations: true,
-        mediaLoader: loader,
-        drivers: drivers(2026),
-        seasonMedia: media,
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        loader.keys.any((String k) => k.contains('m7-portrait-2026')),
-        isTrue,
-      );
-      expect(
-        loader.keys.any((String k) => k.contains('m7-portrait-2025')),
-        isFalse,
-        reason: 'never another season\x27s portrait',
-      );
-      expect(media.onDemandSeasons, isEmpty, reason: 'current season');
-    });
-
-    testWidgets('a correction reaches the visible slot on its own', (
-      WidgetTester tester,
-    ) async {
-      final _RecordingLoader loader = _RecordingLoader(bytes);
-      final FakeSeasonMediaRepository media = FakeSeasonMediaRepository(
-        <int, SeasonMediaCatalog>{2026: portraitCatalog(2026)},
-      );
-      await pumpApp(
-        tester,
-        initialLocation: '/explore/drivers',
-        surfaceSize: const Size(400, 900),
-        disableAnimations: true,
-        mediaLoader: loader,
-        drivers: drivers(2026),
-        seasonMedia: media,
-      );
-      await tester.pumpAndSettle();
-      expect(loader.keys.any((String k) => k.contains('|v1|')), isTrue);
-
-      media.emit(<int, SeasonMediaCatalog>{
-        2026: portraitCatalog(2026, version: 'v2'),
+      setUp(() {
+        tmp = Directory.systemTemp.createTempSync('gv_m7_slots');
+        bytes = writePng(tmp, 'm7.png', bandedPng(16, 16));
       });
-      await tester.pumpAndSettle();
-      expect(loader.keys.any((String k) => k.contains('|v2|')), isTrue);
-    });
+      tearDown(() {
+        if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+      });
 
-    testWidgets('an empty or missing catalog keeps the placeholder', (
-      WidgetTester tester,
-    ) async {
-      final _RecordingLoader loader = _RecordingLoader(bytes);
-      await pumpApp(
-        tester,
-        initialLocation: '/explore/drivers',
-        surfaceSize: const Size(400, 900),
-        disableAnimations: true,
-        mediaLoader: loader,
-        drivers: drivers(2026),
-        seasonMedia: FakeSeasonMediaRepository(<int, SeasonMediaCatalog>{
-          2026: SeasonMediaCatalog(season: 2026),
-        }),
-      );
-      await tester.pumpAndSettle();
-      expect(loader.keys, isEmpty);
-    });
+      SeasonMediaCatalog portraitCatalog(int season, {String version = 'v1'}) =>
+          SeasonMediaCatalog(
+            season: season,
+            catalogVersion: kCatalogDigestA,
+            assets: <MediaAsset>[
+              portraitOf('m7-portrait-$season', 'm7-driver', version: version),
+            ],
+            driverPortraits: <SeasonDriverPortraitLink>[
+              SeasonDriverPortraitLink(
+                driverId: 'm7-driver',
+                constructorId: 'm7-team',
+                mediaId: 'm7-portrait-$season',
+              ),
+            ],
+          );
 
-    testWidgets('a review override keeps precedence over the catalog', (
-      WidgetTester tester,
-    ) async {
-      final _RecordingLoader loader = _RecordingLoader(bytes);
-      const MediaImageRequest review = MediaImageRequest(
-        url: 'https://media.gridview.invalid/review/portrait.webp',
-        cacheKey: 'review-portrait',
-      );
-      await pumpApp(
-        tester,
-        initialLocation: '/explore/drivers',
-        surfaceSize: const Size(400, 900),
-        disableAnimations: true,
-        mediaLoader: loader,
-        drivers: drivers(2026),
-        seasonMedia: FakeSeasonMediaRepository(<int, SeasonMediaCatalog>{
-          2026: portraitCatalog(2026),
-        }),
-        providerOverrides: [
-          driverStandingsPortraitsProvider.overrideWithValue({
-            (season: 2026, driverId: 'm7-driver', constructorId: 'm7-team'):
-                review,
-          }),
+      FakeDriverRepository drivers(int season) => FakeDriverRepository(
+        cards: (int year) => <SeasonDriverCard>[
+          driverCard(
+            season: year,
+            driverId: 'm7-driver',
+            name: 'M7 Driver',
+            order: 0,
+            constructorId: 'm7-team',
+            teamName: 'M7 Team',
+          ),
         ],
       );
-      await tester.pumpAndSettle();
-      expect(loader.keys, contains('review-portrait'));
-      expect(loader.keys.any((String k) => k.contains('m7-portrait')), isFalse);
-    });
 
-    testWidgets('a historical season asks for its catalog on demand', (
-      WidgetTester tester,
-    ) async {
-      final _RecordingLoader loader = _RecordingLoader(bytes);
-      final FakeSeasonMediaRepository media = FakeSeasonMediaRepository(
-        <int, SeasonMediaCatalog>{2024: portraitCatalog(2024)},
-      );
-      await pumpApp(
-        tester,
-        initialLocation: '/explore/drivers',
-        surfaceSize: const Size(400, 900),
-        disableAnimations: true,
-        mediaLoader: loader,
-        drivers: FakeDriverRepository(
-          cards: (int year) => <SeasonDriverCard>[
-            driverCard(
-              season: 2024,
-              driverId: 'm7-driver',
-              name: 'M7 Driver',
-              order: 0,
-              constructorId: 'm7-team',
-            ),
+      testWidgets('Explore requests the exact season portrait', (
+        WidgetTester tester,
+      ) async {
+        final _RecordingLoader loader = _RecordingLoader(bytes);
+        final FakeSeasonMediaRepository media = FakeSeasonMediaRepository(
+          <int, SeasonMediaCatalog>{
+            2025: portraitCatalog(2025),
+            2026: portraitCatalog(2026),
+          },
+        );
+        await pumpApp(
+          tester,
+          initialLocation: '/explore/drivers',
+          surfaceSize: const Size(400, 900),
+          disableAnimations: true,
+          mediaLoader: loader,
+          drivers: drivers(2026),
+          seasonMedia: media,
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          loader.keys.any((String k) => k.contains('m7-portrait-2026')),
+          isTrue,
+        );
+        expect(
+          loader.keys.any((String k) => k.contains('m7-portrait-2025')),
+          isFalse,
+          reason: 'never another season\x27s portrait',
+        );
+        expect(media.onDemandSeasons, isEmpty, reason: 'current season');
+      });
+
+      testWidgets('a correction reaches the visible slot on its own', (
+        WidgetTester tester,
+      ) async {
+        final _RecordingLoader loader = _RecordingLoader(bytes);
+        final FakeSeasonMediaRepository media = FakeSeasonMediaRepository(
+          <int, SeasonMediaCatalog>{2026: portraitCatalog(2026)},
+        );
+        await pumpApp(
+          tester,
+          initialLocation: '/explore/drivers',
+          surfaceSize: const Size(400, 900),
+          disableAnimations: true,
+          mediaLoader: loader,
+          drivers: drivers(2026),
+          seasonMedia: media,
+        );
+        await tester.pumpAndSettle();
+        expect(loader.keys.any((String k) => k.contains('|v1|')), isTrue);
+
+        media.emit(<int, SeasonMediaCatalog>{
+          2026: portraitCatalog(2026, version: 'v2'),
+        });
+        await tester.pumpAndSettle();
+        expect(loader.keys.any((String k) => k.contains('|v2|')), isTrue);
+      });
+
+      testWidgets('an empty or missing catalog keeps the placeholder', (
+        WidgetTester tester,
+      ) async {
+        final _RecordingLoader loader = _RecordingLoader(bytes);
+        await pumpApp(
+          tester,
+          initialLocation: '/explore/drivers',
+          surfaceSize: const Size(400, 900),
+          disableAnimations: true,
+          mediaLoader: loader,
+          drivers: drivers(2026),
+          seasonMedia: FakeSeasonMediaRepository(<int, SeasonMediaCatalog>{
+            2026: SeasonMediaCatalog(season: 2026),
+          }),
+        );
+        await tester.pumpAndSettle();
+        expect(loader.keys, isEmpty);
+      });
+
+      testWidgets('a review override keeps precedence over the catalog', (
+        WidgetTester tester,
+      ) async {
+        final _RecordingLoader loader = _RecordingLoader(bytes);
+        const MediaImageRequest review = MediaImageRequest(
+          url: 'https://media.gridview.invalid/review/portrait.webp',
+          cacheKey: 'review-portrait',
+        );
+        await pumpApp(
+          tester,
+          initialLocation: '/explore/drivers',
+          surfaceSize: const Size(400, 900),
+          disableAnimations: true,
+          mediaLoader: loader,
+          drivers: drivers(2026),
+          seasonMedia: FakeSeasonMediaRepository(<int, SeasonMediaCatalog>{
+            2026: portraitCatalog(2026),
+          }),
+          providerOverrides: [
+            driverStandingsPortraitsProvider.overrideWithValue({
+              (season: 2026, driverId: 'm7-driver', constructorId: 'm7-team'):
+                  review,
+            }),
           ],
-        ),
-        seasonMedia: media,
-      );
-      await tester.pumpAndSettle();
-      expect(media.onDemandSeasons, contains(2024));
-      expect(
-        loader.keys.any((String k) => k.contains('m7-portrait-2024')),
-        isTrue,
-      );
-    });
-  });
+        );
+        await tester.pumpAndSettle();
+        expect(loader.keys, contains('review-portrait'));
+        expect(
+          loader.keys.any((String k) => k.contains('m7-portrait')),
+          isFalse,
+        );
+      });
+
+      testWidgets('a historical season asks for its catalog on demand', (
+        WidgetTester tester,
+      ) async {
+        final _RecordingLoader loader = _RecordingLoader(bytes);
+        final FakeSeasonMediaRepository media = FakeSeasonMediaRepository(
+          <int, SeasonMediaCatalog>{2024: portraitCatalog(2024)},
+        );
+        await pumpApp(
+          tester,
+          initialLocation: '/explore/drivers',
+          surfaceSize: const Size(400, 900),
+          disableAnimations: true,
+          mediaLoader: loader,
+          drivers: FakeDriverRepository(
+            cards: (int year) => <SeasonDriverCard>[
+              driverCard(
+                season: 2024,
+                driverId: 'm7-driver',
+                name: 'M7 Driver',
+                order: 0,
+                constructorId: 'm7-team',
+              ),
+            ],
+          ),
+          seasonMedia: media,
+        );
+        await tester.pumpAndSettle();
+        expect(media.onDemandSeasons, contains(2024));
+        expect(
+          loader.keys.any((String k) => k.contains('m7-portrait-2024')),
+          isTrue,
+        );
+      });
+    },
+    skip: 'Explore has been retired from the application router.',
+  );
 
   group('call sites use their exact context', () {
     late Directory tmp;
@@ -420,23 +427,27 @@ void main() {
           ],
         );
 
-    testWidgets('constructor standings request the season car', (
-      WidgetTester tester,
-    ) async {
-      final _RecordingLoader loader = await pumpAt(
-        tester,
-        '/standings/constructors/2026',
-        <int, SeasonMediaCatalog>{
-          2025: constructorCatalog(2025, 'mclaren'),
-          2026: constructorCatalog(2026, 'mclaren'),
-        },
-      );
-      expect(requested(loader, 'mclaren-car-2026'), isTrue);
-      expect(requested(loader, 'mclaren-car-2025'), isFalse);
-      expect(requested(loader, 'mclaren-logo-2026'), isFalse);
-    });
+    testWidgets(
+      'the Championship Tower uses its film panel without media requests',
+      (WidgetTester tester) async {
+        final _RecordingLoader loader = await pumpAt(
+          tester,
+          '/standings/constructors/2026',
+          <int, SeasonMediaCatalog>{
+            2025: constructorCatalog(2025, 'mclaren'),
+            2026: constructorCatalog(2026, 'mclaren'),
+          },
+        );
+        expect(requested(loader, 'mclaren-car-2026'), isFalse);
+        expect(requested(loader, 'mclaren-car-2025'), isFalse);
+        expect(requested(loader, 'mclaren-logo-2026'), isFalse);
+      },
+    );
 
-    testWidgets('team detail requests its season car and logo only', (
+    // Red Horizon: the approved Constructor Profile, Driver Profile and
+    // Circuit Detail render no catalogue media, so a catalogue that offers
+    // media for them must not be fetched (no prefetch for absent slots).
+    testWidgets('team detail requests no car or logo media', (
       WidgetTester tester,
     ) async {
       final _RecordingLoader loader = await pumpAt(
@@ -447,13 +458,13 @@ void main() {
           2026: constructorCatalog(2026, 'alpine'),
         },
       );
-      expect(requested(loader, 'alpine-car-2026'), isTrue);
-      expect(requested(loader, 'alpine-logo-2026'), isTrue);
+      expect(requested(loader, 'alpine-car-2026'), isFalse);
+      expect(requested(loader, 'alpine-logo-2026'), isFalse);
       expect(requested(loader, 'alpine-car-2025'), isFalse);
       expect(requested(loader, 'alpine-logo-2025'), isFalse);
     });
 
-    testWidgets('driver detail requests the portrait of the team it shows', (
+    testWidgets('driver detail requests no portrait', (
       WidgetTester tester,
     ) async {
       final _RecordingLoader loader = await pumpAt(
@@ -482,7 +493,7 @@ void main() {
           ),
         },
       );
-      expect(requested(loader, 'max-red-bull-2026'), isTrue);
+      expect(requested(loader, 'max-red-bull-2026'), isFalse);
       expect(requested(loader, 'max-other-team-2026'), isFalse);
     });
 
@@ -508,7 +519,7 @@ void main() {
       ),
     );
 
-    testWidgets('circuit detail requests the layout of its exact edition', (
+    testWidgets('circuit detail requests no layout media', (
       WidgetTester tester,
     ) async {
       final _RecordingLoader loader = await pumpAt(
@@ -517,7 +528,7 @@ void main() {
         <int, SeasonMediaCatalog>{2026: layoutCatalog('spa-francorchamps')},
         circuits: circuitWithEdition(),
       );
-      expect(requested(loader, 'round-13-layout'), isTrue);
+      expect(requested(loader, 'round-13-layout'), isFalse);
     });
 
     testWidgets(
@@ -532,39 +543,6 @@ void main() {
         expect(requested(loader, 'round-13-layout'), isFalse);
       },
     );
-
-    testWidgets('the Explore team row falls back to the same season logo', (
-      WidgetTester tester,
-    ) async {
-      final _RecordingLoader loader = await pumpAt(
-        tester,
-        '/explore/teams',
-        <int, SeasonMediaCatalog>{
-          2026: SeasonMediaCatalog(
-            season: 2026,
-            catalogVersion: kCatalogDigestA,
-            assets: <MediaAsset>[logoOf('m7-team-logo-2026', 'm7-team')],
-            constructorLogos: const <SeasonConstructorLink>[
-              SeasonConstructorLink(
-                constructorId: 'm7-team',
-                mediaId: 'm7-team-logo-2026',
-              ),
-            ],
-          ),
-        },
-        constructors: FakeConstructorRepository(
-          cards: (int season) => <SeasonTeamCard>[
-            teamCard(
-              season: season,
-              constructorId: 'm7-team',
-              stableName: 'M7 Team',
-              order: 0,
-            ),
-          ],
-        ),
-      );
-      expect(requested(loader, 'm7-team-logo-2026'), isTrue);
-    });
   });
 }
 

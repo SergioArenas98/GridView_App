@@ -20,13 +20,13 @@ import 'route_paths.dart';
 /// It stays optional: no origin simply means "resolve the current season".
 @immutable
 class EntityNavigationOrigin {
-  const EntityNavigationOrigin(this.location, {this.season});
+  const EntityNavigationOrigin(this.location, {this.season, this.round});
 
   final String location;
 
   /// The exact season the originating screen was showing, or `null` when the
   /// origin has no season context of its own.
-  final int? season;
+  final int? season, round;
 }
 
 /// Navigation helpers for opening entity detail screens and Settings.
@@ -49,16 +49,21 @@ extension GridViewNavigation on BuildContext {
   /// handed to the target so a season-scoped detail resource resolves the exact
   /// same season the user came from. Omitting it leaves the target to resolve
   /// the locally current season.
-  void openEntity(String location, {int? season}) {
+  void openEntity(String location, {int? season, int? round}) {
     final GoRouterState state = GoRouterState.of(this);
     final Object? origin = state.extra;
     if (origin is EntityNavigationOrigin &&
+        Uri.parse(location).queryParameters['section'] != 'results' &&
         _samePath(origin.location, location)) {
       pop();
     } else {
       push(
         location,
-        extra: EntityNavigationOrigin(state.uri.toString(), season: season),
+        extra: EntityNavigationOrigin(
+          state.uri.toString(),
+          season: season,
+          round: round,
+        ),
       );
     }
   }

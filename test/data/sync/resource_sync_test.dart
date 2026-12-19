@@ -60,6 +60,49 @@ void main() {
     expect(s.lastFailureCategory, isNull);
   });
 
+  test(
+    'an upgraded cache reapplies the same calendar revision exactly once',
+    () async {
+      const calendar = 'calendar:2026';
+      const calendarScope = ResourceScope(season: 2026);
+      final at = DateTime.utc(2026, 7, 20);
+      int writes = 0;
+      await sync.applySnapshot(
+        key: calendar,
+        scope: calendarScope,
+        incoming: meta(),
+        at: at,
+        writeDomain: () async {},
+      );
+      final stored = (await sync.read(calendar))!;
+      await db.syncMetadataDao.upsert(
+        stored.copyWith(needsRematerialization: true),
+      );
+      await sync.applySnapshot(
+        key: calendar,
+        scope: calendarScope,
+        at: at,
+        incoming: meta(
+          generated: stored.generatedAt!.subtract(const Duration(seconds: 1)),
+        ),
+        writeDomain: () async => writes++,
+      );
+      expect(writes, 0);
+      expect((await sync.read(calendar))!.needsRematerialization, isTrue);
+      for (var attempt = 0; attempt < 2; attempt++) {
+        await sync.applySnapshot(
+          key: calendar,
+          scope: calendarScope,
+          incoming: meta(),
+          at: at,
+          writeDomain: () async => writes++,
+        );
+      }
+      expect(writes, 1);
+      expect((await sync.read(calendar))!.needsRematerialization, isFalse);
+    },
+  );
+
   test('a metadata failure rolls back the domain write', () async {
     // Seed a prior success so we can prove no partial change survives.
     await sync.applySnapshot(

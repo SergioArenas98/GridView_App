@@ -6,13 +6,13 @@ import '../../features/calendar/presentation/grand_prix_detail_screen.dart';
 import '../../features/circuits/presentation/circuit_detail_screen.dart';
 import '../../features/constructors/presentation/constructor_detail_screen.dart';
 import '../../features/drivers/presentation/driver_detail_screen.dart';
-import '../../features/explore/application/explore_state.dart';
-import '../../features/explore/presentation/explore_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/settings/presentation/about_screen.dart';
 import '../../features/settings/presentation/preference_screens.dart';
+import '../../features/settings/presentation/red_horizon/settings_horizon.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/settings/presentation/whats_new_screen.dart';
+import '../../features/shared/domain/entities/enums.dart';
 import '../../features/shared/presentation/not_found_screen.dart';
 import '../../features/standings/application/standings_state.dart';
 import '../../features/standings/presentation/standings_screen.dart';
@@ -25,8 +25,8 @@ import 'shell_branch_resets.dart';
 
 /// Builds the GridView router.
 ///
-/// A [StatefulShellRoute.indexedStack] preserves the navigation stack and scroll
-/// state of each of the four primary branches. Grand Prix detail and every
+/// A [StatefulShellRoute] preserves the navigation stack and scroll state of the
+/// three primary branches through the Capsule transition. Grand Prix detail and every
 /// entity/Settings route open on the **root** navigator, above the shell, so the
 /// active branch (and its scroll position) is preserved for the user to return
 /// to. Unknown routes and invalid parameters resolve to a recoverable
@@ -48,8 +48,6 @@ GoRouter buildGridViewRouter({String initialLocation = RoutePaths.home}) {
       GlobalKey<NavigatorState>(debugLabel: 'gv-calendar');
   final GlobalKey<NavigatorState> standingsNavigatorKey =
       GlobalKey<NavigatorState>(debugLabel: 'gv-standings');
-  final GlobalKey<NavigatorState> exploreNavigatorKey =
-      GlobalKey<NavigatorState>(debugLabel: 'gv-explore');
   final ShellBranchResets branchResets = ShellBranchResets();
 
   return GoRouter(
@@ -58,7 +56,12 @@ GoRouter buildGridViewRouter({String initialLocation = RoutePaths.home}) {
     errorBuilder: (BuildContext context, GoRouterState state) =>
         const NotFoundScreen(),
     routes: <RouteBase>[
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
+        navigatorContainerBuilder: (_, shell, children) =>
+            PrimaryNavigatorStack(
+              index: shell.currentIndex,
+              children: children,
+            ),
         builder:
             (
               BuildContext context,
@@ -81,7 +84,7 @@ GoRouter buildGridViewRouter({String initialLocation = RoutePaths.home}) {
             ],
           ),
 
-          // --- Calendar branch ---
+          // --- Atlas branch (existing Calendar URLs) ---
           StatefulShellBranch(
             navigatorKey: calendarNavigatorKey,
             routes: <RouteBase>[
@@ -111,6 +114,12 @@ GoRouter buildGridViewRouter({String initialLocation = RoutePaths.home}) {
                       return GrandPrixDetailScreen(
                         season: season,
                         round: round,
+                        showResults:
+                            state.uri.queryParameters['section'] == 'results',
+                        resultSession:
+                            state.uri.queryParameters['session'] == 'sprint'
+                            ? SessionType.sprint
+                            : SessionType.race,
                       );
                     },
                   ),
@@ -158,42 +167,29 @@ GoRouter buildGridViewRouter({String initialLocation = RoutePaths.home}) {
               ),
             ],
           ),
-
-          // --- Explore branch ---
-          // The three categories are route-addressable **siblings**, not
-          // children, so selecting one replaces the Explore page inside the
-          // branch instead of stacking a second Explore page on top of it. The
-          // branch root opens the default category (Drivers).
-          StatefulShellBranch(
-            navigatorKey: exploreNavigatorKey,
-            initialLocation: RoutePaths.explore,
-            routes: <RouteBase>[
-              GoRoute(
-                path: RoutePaths.explore,
-                name: RouteNames.explore,
-                builder: (_, _) => const ExploreScreen(),
-              ),
-              GoRoute(
-                path: RoutePaths.exploreDriversPattern,
-                name: RouteNames.exploreDrivers,
-                builder: (_, _) =>
-                    const ExploreScreen(category: ExploreCategory.drivers),
-              ),
-              GoRoute(
-                path: RoutePaths.exploreTeamsPattern,
-                name: RouteNames.exploreTeams,
-                builder: (_, _) =>
-                    const ExploreScreen(category: ExploreCategory.teams),
-              ),
-              GoRoute(
-                path: RoutePaths.exploreCircuitsPattern,
-                name: RouteNames.exploreCircuits,
-                builder: (_, _) =>
-                    const ExploreScreen(category: ExploreCategory.circuits),
-              ),
-            ],
-          ),
         ],
+      ),
+
+      // Retired discovery links resolve to the equivalent primary surface.
+      GoRoute(
+        path: RoutePaths.explore,
+        name: RouteNames.explore,
+        redirect: (_, _) => RoutePaths.standings,
+      ),
+      GoRoute(
+        path: RoutePaths.exploreDriversPattern,
+        name: RouteNames.exploreDrivers,
+        redirect: (_, _) => RoutePaths.standings,
+      ),
+      GoRoute(
+        path: RoutePaths.exploreTeamsPattern,
+        name: RouteNames.exploreTeams,
+        redirect: (_, _) => RoutePaths.standings,
+      ),
+      GoRoute(
+        path: RoutePaths.exploreCircuitsPattern,
+        name: RouteNames.exploreCircuits,
+        redirect: (_, _) => RoutePaths.calendar,
       ),
 
       // --- Root-level detail + Settings routes (above the shell) ---
@@ -215,6 +211,10 @@ GoRouter buildGridViewRouter({String initialLocation = RoutePaths.home}) {
           return DriverDetailScreen(
             driverId: id,
             originSeason: _originSeason(state),
+            originRound: switch (state.extra) {
+              EntityNavigationOrigin(:final round) => round,
+              _ => null,
+            },
           );
         },
       ),
@@ -232,6 +232,10 @@ GoRouter buildGridViewRouter({String initialLocation = RoutePaths.home}) {
           return ConstructorDetailScreen(
             constructorId: id,
             originSeason: _originSeason(state),
+            originRound: switch (state.extra) {
+              EntityNavigationOrigin(:final round) => round,
+              _ => null,
+            },
           );
         },
       ),
@@ -253,6 +257,8 @@ GoRouter buildGridViewRouter({String initialLocation = RoutePaths.home}) {
         },
       ),
       // Settings and every one of its sub-screens live on the root navigator.
+      // The preference and Acknowledgements routes keep their URLs and present
+      // the approved Red Horizon dialogs over Settings.
       // Settings is therefore never a shell branch: opening it leaves the active
       // primary branch — and its scroll position — exactly as the user left it,
       // and back walks down through the Settings stack to that same origin.
@@ -266,19 +272,31 @@ GoRouter buildGridViewRouter({String initialLocation = RoutePaths.home}) {
             path: RoutePaths.settingsLanguageRelative,
             name: RouteNames.settingsLanguage,
             parentNavigatorKey: rootNavigatorKey,
-            builder: (_, _) => const LanguageSettingsScreen(),
+            pageBuilder: (_, GoRouterState state) => SettingsDialogPage<void>(
+              key: state.pageKey,
+              name: state.name,
+              child: const LanguageSettingsScreen(),
+            ),
           ),
           GoRoute(
             path: RoutePaths.settingsThemeRelative,
             name: RouteNames.settingsTheme,
             parentNavigatorKey: rootNavigatorKey,
-            builder: (_, _) => const ThemeSettingsScreen(),
+            pageBuilder: (_, GoRouterState state) => SettingsDialogPage<void>(
+              key: state.pageKey,
+              name: state.name,
+              child: const ThemeSettingsScreen(),
+            ),
           ),
           GoRoute(
             path: RoutePaths.settingsTimeRelative,
             name: RouteNames.settingsTime,
             parentNavigatorKey: rootNavigatorKey,
-            builder: (_, _) => const TimeDisplaySettingsScreen(),
+            pageBuilder: (_, GoRouterState state) => SettingsDialogPage<void>(
+              key: state.pageKey,
+              name: state.name,
+              child: const TimeDisplaySettingsScreen(),
+            ),
           ),
           GoRoute(
             path: RoutePaths.settingsWhatsNewRelative,
@@ -308,7 +326,11 @@ GoRouter buildGridViewRouter({String initialLocation = RoutePaths.home}) {
             path: RoutePaths.settingsAboutRelative,
             name: RouteNames.settingsAbout,
             parentNavigatorKey: rootNavigatorKey,
-            builder: (_, _) => const AboutSettingsScreen(),
+            pageBuilder: (_, GoRouterState state) => SettingsDialogPage<void>(
+              key: state.pageKey,
+              name: state.name,
+              child: const AboutSettingsScreen(),
+            ),
           ),
         ],
       ),

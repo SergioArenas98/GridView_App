@@ -3,11 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:gridview/core/widgets/widgets.dart';
 
 import 'package:gridview/features/calendar/presentation/calendar_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
-import 'package:gridview/features/explore/presentation/explore_screen.dart';
 import 'package:gridview/features/home/presentation/home_screen.dart';
 
 import '../support/router_harness.dart';
@@ -26,38 +24,29 @@ void main() {
   testWidgets('a branch preserves its selected route across tab switches', (
     WidgetTester tester,
   ) async {
-    final GoRouter router = await pumpApp(tester, initialLocation: '/explore');
-    expect(find.byType(ExploreScreen), findsOneWidget);
-
-    // Select a category. It replaces the Explore page inside the branch rather
-    // than stacking a second one.
-    // The Primer selector paints each label twice (slab and option layers):
-    // the option is found through its focus target.
-    await tester.tap(
-      find.descendant(
-        of: find.byType(GvPrimerFocusTarget),
-        matching: find.text('Circuits'),
-      ),
+    const location = '/standings/constructors/2026';
+    final router = await pumpApp(
+      tester,
+      initialLocation: location,
+      disableAnimations: true,
     );
-    await tester.pumpAndSettle();
-    expect(shellLocation(router), '/explore/circuits');
-    expect(find.byType(ExploreScreen), findsOneWidget);
+    await tapNav(tester, 'Atlas');
+    await tapNav(tester, 'Standings');
+    expect(shellLocation(router), location);
 
-    // Leave and return to Explore: the selected category is still there.
-    await tapNav(tester, 'Home');
-    await tapNav(tester, 'Explore');
-    expect(shellLocation(router), '/explore/circuits');
-
-    // Re-selecting the active branch returns it to its root.
-    await tapNav(tester, 'Explore');
-    expect(shellLocation(router), '/explore');
-    expect(find.byType(ExploreScreen), findsOneWidget);
+    // Re-selecting the active Capsule destination preserves its route.
+    await tapNav(tester, 'Standings');
+    expect(shellLocation(router), location);
   });
 
   testWidgets('a branch preserves its scroll position across tab switches', (
     WidgetTester tester,
   ) async {
-    await pumpApp(tester, surfaceSize: const Size(400, 640));
+    await pumpApp(
+      tester,
+      surfaceSize: const Size(400, 640),
+      disableAnimations: true,
+    );
 
     await tester.drag(
       find.descendant(
@@ -70,7 +59,7 @@ void main() {
     final double scrolled = _homeScrollOffset(tester);
     expect(scrolled, greaterThan(0));
 
-    await tapNav(tester, 'Calendar');
+    await tapNav(tester, 'Atlas');
     await tapNav(tester, 'Home');
 
     expect(_homeScrollOffset(tester), closeTo(scrolled, 0.5));
@@ -79,8 +68,8 @@ void main() {
   testWidgets('a detail pushed from a branch returns to that branch on back', (
     WidgetTester tester,
   ) async {
-    final GoRouter router = await pumpApp(tester);
-    await tapNav(tester, 'Calendar');
+    final GoRouter router = await pumpApp(tester, disableAnimations: true);
+    await tapNav(tester, 'Atlas');
     expect(find.byType(CalendarScreen), findsOneWidget);
 
     unawaited(router.push('/drivers/a-driver'));

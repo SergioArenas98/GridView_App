@@ -2,14 +2,13 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/core/preferences/preference_values.dart';
-import 'package:gridview/core/theme/theme.dart';
+import 'package:gridview/core/theme/red_horizon/red_horizon.dart';
 import 'package:gridview/core/widgets/widgets.dart';
 import 'package:gridview/features/home/presentation/home_status_kinds.dart';
-import 'package:gridview/features/home/presentation/widgets/home_explore_strip.dart';
-import 'package:gridview/features/home/presentation/widgets/home_primer_parts.dart';
+import 'package:gridview/features/home/presentation/widgets/red_horizon/last_race_kit.dart';
+import 'package:gridview/features/home/presentation/widgets/red_horizon/race_ticker.dart';
 import 'package:gridview/features/shared/domain/entities/enums.dart';
 import 'package:gridview/features/shared/domain/entities/home_dashboard.dart';
 import 'package:gridview/features/shared/domain/entities/race_result.dart';
@@ -80,16 +79,12 @@ HomeDashboardView _dashboard({
         ),
 );
 
-/// The latest-result section's chip words, in order.
-List<String> _chips(WidgetTester tester) => tester
-    .widgetList<GvPrimerStatusChip>(
-      find.descendant(
-        of: find.byKey(const ValueKey<String>('home-latest-result')),
-        matching: find.byType(GvPrimerStatusChip),
-      ),
-    )
-    .map((GvPrimerStatusChip c) => c.label)
-    .toList();
+final _publication = find.byKey(
+  const ValueKey<String>('home-race-publication'),
+);
+
+String _resultContext(WidgetTester tester) =>
+    tester.widget<Text>(_publication).data!;
 
 void main() {
   late AppLocalizations en;
@@ -102,21 +97,16 @@ void main() {
       WidgetTester tester,
     ) async {
       await _pump(tester, dashboard: _dashboard());
-      expect(_chips(tester), <String>['Final']);
-      final GvPrimerStatusChip chip = tester.widget(
-        find.descendant(
-          of: find.byKey(const ValueKey<String>('home-latest-result')),
-          matching: find.byType(GvPrimerStatusChip),
-        ),
-      );
-      expect(chip.kind, GvPrimerChipKind.finalResult);
+      expect(_resultContext(tester), contains('FINAL'));
+      expect(_resultContext(tester), isNot(contains('COMPLETED')));
     });
 
     testWidgets('Spanish: "Definitivo" alone, no "Finalizado"', (
       WidgetTester tester,
     ) async {
       await _pump(tester, dashboard: _dashboard(), locale: const Locale('es'));
-      expect(_chips(tester), <String>['Definitivo']);
+      expect(_resultContext(tester), contains('DEFINITIVO'));
+      expect(_resultContext(tester), isNot(contains('FINALIZADO')));
     });
 
     for (final (EventStatus event, ResultStatus? result)
@@ -128,28 +118,47 @@ void main() {
           (EventStatus.cancelled, ResultStatus.finalResult),
           (EventStatus.postponed, ResultStatus.finalResult),
         ]) {
-      testWidgets('${event.wire} + ${result!.name}: both facts stay', (
-        WidgetTester tester,
-      ) async {
-        await _pump(
-          tester,
-          dashboard: _dashboard(event: event, result: result),
-        );
-        final List<String> chips = _chips(tester);
-        expect(chips, hasLength(2), reason: '$chips');
-        expect(chips.last, switch (result) {
-          ResultStatus.finalResult => en.resultStatusFinal,
-          ResultStatus.provisional => en.resultStatusProvisional,
-          ResultStatus.unavailable => en.resultStatusUnavailable,
-          ResultStatus.unknown => en.resultStatusUnknown,
-        });
-      });
+      testWidgets(
+        '${event.wire} + ${result!.name}: keeps relevant status facts',
+        (WidgetTester tester) async {
+          await _pump(
+            tester,
+            dashboard: _dashboard(event: event, result: result),
+          );
+          final context = _resultContext(tester);
+          expect(
+            context,
+            contains(
+              (switch (result) {
+                ResultStatus.finalResult => en.resultStatusFinal,
+                ResultStatus.provisional => en.resultStatusProvisional,
+                ResultStatus.unavailable => en.resultStatusUnavailable,
+                ResultStatus.unknown => en.resultStatusUnknown,
+              }).toUpperCase(),
+            ),
+          );
+          final status = switch (event) {
+            EventStatus.completed => en.eventStateCompleted,
+            EventStatus.cancelled => en.eventStateCancelled,
+            EventStatus.postponed => en.eventStatePostponed,
+            _ => null,
+          };
+          if (status != null) {
+            expect(context, contains(status.toUpperCase()));
+          } else {
+            expect(
+              context,
+              isNot(contains(en.eventStateUnknown.toUpperCase())),
+            );
+          }
+        },
+      );
     }
 
     testWidgets('completed without a cached classification keeps '
         '"Completed"', (WidgetTester tester) async {
       await _pump(tester, dashboard: _dashboard(result: null));
-      expect(_chips(tester), <String>['Completed']);
+      expect(_resultContext(tester), contains('COMPLETED'));
     });
 
     test('only completed + final is covered (truth table)', () {
@@ -170,44 +179,6 @@ void main() {
   });
 
   group('Explore: the approved Primer V2 pictograms', () {
-    testWidgets('drivers, teams, circuits; same size and accent colour', (
-      WidgetTester tester,
-    ) async {
-      await _pump(tester, dashboard: homeDashboardFixture());
-      final Finder strip = find.byType(HomeExploreStrip);
-      expect(
-        find.descendant(of: strip, matching: find.byType(Icon)),
-        findsNothing,
-        reason: 'no Material stand-in remains',
-      );
-      final List<GvPrimerIcon> icons = tester
-          .widgetList<GvPrimerIcon>(
-            find.descendant(of: strip, matching: find.byType(GvPrimerIcon)),
-          )
-          .toList();
-      expect(icons.map((GvPrimerIcon i) => i.glyph), <GvPrimerGlyph>[
-        GvPrimerGlyph.driver,
-        GvPrimerGlyph.team,
-        GvPrimerGlyph.circuit,
-      ]);
-      // The accent (Ember) is reserved for live and error states, so the
-      // pictograms use the shared steel link colour.
-      final Color accent = homeLinkColor(
-        GvPrimerSurface.of(tester.element(strip)).roles,
-      );
-      for (final GvPrimerIcon icon in icons) {
-        expect(icon.size, 24);
-        expect(icon.color, accent);
-        expect(icon.strokeWidth, GvPrimerIconStroke.regular);
-      }
-      for (final String key in <String>['drivers', 'teams', 'circuits']) {
-        final Size target = tester.getSize(
-          find.byKey(ValueKey<String>('home-quick-$key')),
-        );
-        expect(target.height, greaterThanOrEqualTo(48), reason: key);
-      }
-    });
-
     // Geometry from the prototype's SVG: points on each primitive are inked,
     // and the mirror points a wrong arc direction would ink are not.
     for (final (GvPrimerGlyph glyph, List<Offset> inked, List<Offset> blank)
@@ -293,146 +264,50 @@ void main() {
     }
   });
 
-  group('latest result: heading start, chips end (`.result__head`)', () {
-    final Finder head = find.byKey(
-      const ValueKey<String>('home-latest-result-head'),
-    );
-    Finder inLatest(Finder f) => find.descendant(
-      of: find.byKey(const ValueKey<String>('home-latest-result')),
-      matching: f,
-    );
-
-    /// The heading and the chip group's rects, after checking that nothing
-    /// in the row is clipped or truncated.
-    (Rect, Rect) layoutOf(WidgetTester tester) {
-      final Rect title = tester.getRect(
-        inLatest(find.byType(GvPrimerSectionTitle)),
-      );
-      final List<Rect> chips = tester
-          .widgetList<GvPrimerStatusChip>(
-            inLatest(find.byType(GvPrimerStatusChip)),
-          )
-          .map((GvPrimerStatusChip c) => tester.getRect(find.byWidget(c)))
-          .toList();
-      final Rect group = chips.reduce((Rect a, Rect b) => a.expandToInclude(b));
-      for (final RenderParagraph p in tester.renderObjectList<RenderParagraph>(
-        find.descendant(of: head, matching: find.byType(RichText)),
-      )) {
-        expect(p.didExceedMaxLines, isFalse);
-        expect(
-          p.size.height,
-          greaterThanOrEqualTo(p.getMaxIntrinsicHeight(p.size.width) - 0.5),
-        );
-        expect(
-          p.size.width,
-          greaterThanOrEqualTo(p.getMinIntrinsicWidth(double.infinity) - 0.5),
-        );
-      }
-      return (title, group);
-    }
-
-    /// Against the screen's own gutters (not the row's box, which would
-    /// shrink with its content if the row stopped spanning the width).
-    void expectOppositeOrStacked(
-      WidgetTester tester,
-      String name, {
-      required double width,
-    }) {
-      final double start = GvPrimerLayout.gutter;
-      final double end = width - GvPrimerLayout.gutter;
-      final (Rect title, Rect chips) = layoutOf(tester);
-      expect(tester.getRect(head).right, closeTo(end, 0.5), reason: name);
-      expect(title.left, closeTo(start, 0.5), reason: name);
-      if (chips.top < title.bottom - 0.5) {
-        // One row: opposite sides, vertically centred together.
-        expect(chips.right, closeTo(end, 0.5), reason: name);
-        expect(chips.center.dy, closeTo(title.center.dy, 1), reason: name);
-      } else {
-        // Stacked: the chips start the next line.
-        expect(chips.left, closeTo(start, 0.5), reason: name);
-        expect(chips.top, greaterThanOrEqualTo(title.bottom), reason: name);
-      }
-    }
-
-    for (final AppThemePreference theme in const <AppThemePreference>[
-      AppThemePreference.dark,
-      AppThemePreference.light,
+  group('Race Ticker identity and continuous surface', () {
+    for (final (width, scale, locale) in [
+      (390.0, 1.0, const Locale('en')),
+      (320.0, 2.0, const Locale('en')),
+      (320.0, 2.0, const Locale('es')),
     ]) {
-      testWidgets('390 @100% ${theme.wire}: one row, chip on the trailing '
-          'gutter', (WidgetTester tester) async {
-        await loadArchivo(tester);
-        await _pump(tester, dashboard: _dashboard(), width: 390, theme: theme);
-        expect(tester.takeException(), isNull);
-        final Rect row = tester.getRect(head);
-        final (Rect title, Rect chip) = layoutOf(tester);
-        expect(chip.top, lessThan(title.bottom), reason: 'same row');
-        expect(title.left, closeTo(GvPrimerLayout.gutter, 0.5));
-        expect(chip.right, closeTo(390 - GvPrimerLayout.gutter, 0.5));
-        expect(row.right, closeTo(390 - GvPrimerLayout.gutter, 0.5));
-        expect(chip.center.dy, closeTo(title.center.dy, 1));
-      });
-
-      for (final Locale locale in const <Locale>[Locale('en'), Locale('es')]) {
-        testWidgets('320 @200% ${locale.languageCode} ${theme.wire}: opposite '
-            'sides or stacked, never clipped', (WidgetTester tester) async {
+      for (final theme in [AppThemePreference.dark, AppThemePreference.light]) {
+        testWidgets('$width @ $scale ${locale.languageCode} ${theme.wire}', (
+          tester,
+        ) async {
           await loadArchivo(tester);
+          await loadExo2(tester);
           await _pump(
             tester,
             dashboard: _dashboard(),
-            width: 320,
-            textScale: 2,
+            width: width,
+            textScale: scale,
             theme: theme,
             locale: locale,
           );
           expect(tester.takeException(), isNull);
-          expectOppositeOrStacked(
-            tester,
-            '320 @200% ${locale.languageCode}',
-            width: 320,
+          final ticker = find.byType(RaceTicker);
+          final heading = tester.getRect(find.byType(LastRaceTitle));
+          final identity = tester.getRect(find.byType(RaceIdentity));
+          final context = tester.getRect(_publication);
+          final board = find.descendant(
+            of: ticker,
+            matching: find.byType(Panel),
           );
+          expect(board, findsOneWidget);
+          expect(heading.left, closeTo(19, .5));
+          expect(identity.top, greaterThanOrEqualTo(heading.bottom));
+          expect(context.right, lessThanOrEqualTo(width - 18.5));
+          expect(tester.getRect(board).top, greaterThan(identity.bottom));
         });
       }
     }
 
-    for (final (String name, EventStatus event, ResultStatus result)
-        in <(String, EventStatus, ResultStatus)>[
-          (
-            'completed + provisional',
-            EventStatus.completed,
-            ResultStatus.provisional,
-          ),
-          ('unknown + final', EventStatus.unknown, ResultStatus.finalResult),
-        ]) {
-      for (final (double width, double scale) in const <(double, double)>[
-        (390, 1),
-        (320, 2),
-      ]) {
-        testWidgets('$name at ${width.toInt()} @${(scale * 100).toInt()}%: '
-            'both chips, same rule', (WidgetTester tester) async {
-          await loadArchivo(tester);
-          await _pump(
-            tester,
-            dashboard: _dashboard(event: event, result: result),
-            width: width,
-            textScale: scale,
-          );
-          expect(tester.takeException(), isNull);
-          expect(_chips(tester), hasLength(2));
-          expectOppositeOrStacked(tester, name, width: width);
-        });
-      }
-    }
-
-    testWidgets('reading order: heading, then the chip, then the event', (
-      WidgetTester tester,
+    testWidgets('reading order follows the heading, event and publication', (
+      tester,
     ) async {
-      final SemanticsHandle handle = tester.ensureSemantics();
+      final handle = tester.ensureSemantics();
       await _pump(tester, dashboard: _dashboard(), width: 390);
-      expectReadingOrder(tester, <String>[
-        'Latest result',
-        'Final',
-        'Italian Grand Prix',
-      ]);
+      expectReadingOrder(tester, ['Last race', 'Italian Grand Prix', 'FINAL']);
       handle.dispose();
     });
   });

@@ -7,7 +7,8 @@ import '../../shared/domain/entities/sync_state.dart';
 /// 1. it has never synchronised successfully (`lastSuccessAt` is null);
 /// 2. the server flagged it stale (`serverStale` is true), even if `staleAfter`
 ///    is in the future or null;
-/// 3. its server-provided expiry has passed (`staleAfter` is non-null and
+/// 3. a schema upgrade requires the resource body to be materialized again;
+/// 4. its server-provided expiry has passed (`staleAfter` is non-null and
 ///    `<= now`).
 ///
 /// A successfully-synced resource with a null `staleAfter` and `serverStale` not
@@ -25,6 +26,7 @@ import '../../shared/domain/entities/sync_state.dart';
 bool isResourceDue(ResourceSyncState? state, DateTime now) {
   if (state == null) return true;
   if (state.lastSuccessAt == null) return true;
+  if (state.needsRematerialization) return true;
   if (state.serverStale ?? false) return true;
   final DateTime? staleAfter = state.staleAfter;
   return staleAfter != null && !staleAfter.isAfter(now);

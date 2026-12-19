@@ -264,102 +264,107 @@ void main() {
     }
   });
 
-  group('Explore rows with media', () {
-    testWidgets('golden: explore drivers with loaded portraits', (
-      WidgetTester tester,
-    ) async {
-      await _pumpExplore(
-        tester,
-        location: '/explore',
-        loader: _CachedLoader(_square),
-      );
-      await expectLater(
-        find.byType(ExploreScreen),
-        matchesGoldenFile('goldens/explore_drivers_media_dark.png'),
-      );
-    });
+  group(
+    'Explore rows with media',
+    () {
+      testWidgets('golden: explore drivers with loaded portraits', (
+        WidgetTester tester,
+      ) async {
+        await _pumpExplore(
+          tester,
+          location: '/explore',
+          loader: _CachedLoader(_square),
+        );
+        await expectLater(
+          find.byType(ExploreScreen),
+          matchesGoldenFile('goldens/explore_drivers_media_dark.png'),
+        );
+      });
 
-    testWidgets('golden: explore drivers with no media at all', (
-      WidgetTester tester,
-    ) async {
-      // The fallback every row falls back to, at the same size as the loaded
-      // state above: the two images must differ only inside the leading slot.
-      await _pumpExplore(
-        tester,
-        location: '/explore',
-        loader: _CachedLoader(_square),
-        drivers: _drivers(withMedia: false),
-      );
-      await expectLater(
-        find.byType(ExploreScreen),
-        matchesGoldenFile('goldens/explore_drivers_no_media.png'),
-      );
-    });
+      testWidgets('golden: explore drivers with no media at all', (
+        WidgetTester tester,
+      ) async {
+        // The fallback every row falls back to, at the same size as the loaded
+        // state above: the two images must differ only inside the leading slot.
+        await _pumpExplore(
+          tester,
+          location: '/explore',
+          loader: _CachedLoader(_square),
+          drivers: _drivers(withMedia: false),
+        );
+        await expectLater(
+          find.byType(ExploreScreen),
+          matchesGoldenFile('goldens/explore_drivers_no_media.png'),
+        );
+      });
 
-    testWidgets('golden: explore drivers when every image fails', (
-      WidgetTester tester,
-    ) async {
-      // Must be visually identical to the no-media golden: a user cannot be
-      // shown the difference between "there is no picture" and "the picture
-      // did not arrive".
-      await _pumpExplore(
-        tester,
-        location: '/explore',
-        loader: _FailingLoader(),
-      );
-      await expectLater(
-        find.byType(ExploreScreen),
-        matchesGoldenFile('goldens/explore_drivers_media_failed.png'),
-      );
-    });
+      testWidgets('golden: explore drivers when every image fails', (
+        WidgetTester tester,
+      ) async {
+        // Must be visually identical to the no-media golden: a user cannot be
+        // shown the difference between "there is no picture" and "the picture
+        // did not arrive".
+        await _pumpExplore(
+          tester,
+          location: '/explore',
+          loader: _FailingLoader(),
+        );
+        await expectLater(
+          find.byType(ExploreScreen),
+          matchesGoldenFile('goldens/explore_drivers_media_failed.png'),
+        );
+      });
 
-    testWidgets('golden: explore teams with loaded marks', (
-      WidgetTester tester,
-    ) async {
-      await _pumpExplore(
-        tester,
-        location: '/explore/teams',
-        loader: _CachedLoader(_square),
-      );
-      await expectLater(
-        find.byType(ExploreScreen),
-        matchesGoldenFile('goldens/explore_teams_media_dark.png'),
-      );
-    });
+      testWidgets('golden: explore teams with loaded marks', (
+        WidgetTester tester,
+      ) async {
+        await _pumpExplore(
+          tester,
+          location: '/explore/teams',
+          loader: _CachedLoader(_square),
+        );
+        await expectLater(
+          find.byType(ExploreScreen),
+          matchesGoldenFile('goldens/explore_teams_media_dark.png'),
+        );
+      });
 
-    testWidgets('golden: explore circuits with loaded layouts', (
-      WidgetTester tester,
-    ) async {
-      await _pumpExplore(
-        tester,
-        location: '/explore/circuits',
-        loader: _CachedLoader(_wide),
-      );
-      await expectLater(
-        find.byType(ExploreScreen),
-        matchesGoldenFile('goldens/explore_circuits_media_dark.png'),
-      );
-    });
+      testWidgets('golden: explore circuits with loaded layouts', (
+        WidgetTester tester,
+      ) async {
+        await _pumpExplore(
+          tester,
+          location: '/explore/circuits',
+          loader: _CachedLoader(_wide),
+        );
+        await expectLater(
+          find.byType(ExploreScreen),
+          matchesGoldenFile('goldens/explore_circuits_media_dark.png'),
+        );
+      });
 
-    testWidgets('golden: explore drivers with loaded portraits, light theme', (
-      WidgetTester tester,
-    ) async {
-      await _pumpExplore(
-        tester,
-        location: '/explore',
-        loader: _CachedLoader(_square),
-        preferences: const AppPreferences(
-          language: AppLanguagePreference.system,
-          theme: AppThemePreference.light,
-          timeDisplay: TimeDisplayPreference.device,
-        ),
+      testWidgets(
+        'golden: explore drivers with loaded portraits, light theme',
+        (WidgetTester tester) async {
+          await _pumpExplore(
+            tester,
+            location: '/explore',
+            loader: _CachedLoader(_square),
+            preferences: const AppPreferences(
+              language: AppLanguagePreference.system,
+              theme: AppThemePreference.light,
+              timeDisplay: TimeDisplayPreference.device,
+            ),
+          );
+          await expectLater(
+            find.byType(ExploreScreen),
+            matchesGoldenFile('goldens/explore_drivers_media_light.png'),
+          );
+        },
       );
-      await expectLater(
-        find.byType(ExploreScreen),
-        matchesGoldenFile('goldens/explore_drivers_media_light.png'),
-      );
-    });
-  });
+    },
+    skip: 'Explore has been retired from the application router.',
+  );
 
   group('app information', () {
     testWidgets('golden: app information with media credits', (

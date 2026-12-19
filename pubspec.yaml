@@ -65,6 +65,9 @@ flutter:
   assets:
     # GridView's launcher mark, cropped for the Constructors header.
     - assets/branding/gridview-mark.png
+    - assets/branding/red-horizon-miami.webp
+    - assets/atlas/geo/
+    - assets/atlas/globe/
     # Dev/staging-only fixture snapshots served by the injected fixture API.
     # OpenAPI-valid; never used in production builds (see FixtureGridViewApi).
     - assets/dev_fixtures/
@@ -76,6 +79,11 @@ flutter:
     # registered with LicenseRegistry at startup (gv_font_licenses.dart).
     # Provenance: assets/fonts/archivo/README.md.
     - assets/fonts/archivo/OFL.txt
+    - assets/fonts/exo2/OFL.txt
+
+  shaders:
+    - assets/shaders/red_horizon_atmosphere.frag
+    - assets/shaders/globe_orbital.frag
 
   # Archivo, the Primer V2 typeface (google/fonts ofl/archivo, Version 2.001).
   # One variable file covers every approved weight (wght 100-900) and width
@@ -85,3 +93,8 @@ flutter:
     - family: Archivo
       fonts:
         - asset: assets/fonts/archivo/Archivo-Variable.ttf
+    - family: Exo2
+      fonts:
+        - asset: assets/fonts/exo2/Exo2-Variable.ttf
+        - asset: assets/fonts/exo2/Exo2-Italic-Variable.ttf
+          style: italic

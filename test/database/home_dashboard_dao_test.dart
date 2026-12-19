@@ -78,6 +78,7 @@ void main() {
       final HomeDashboardView view = (await dao.readDashboard(now))!;
       expect(view.seasonYear, 2026);
       expect(view.season?.year, 2026);
+      expect(view.calendar.map((event) => event.round), [11, 12, 13, 14, 15]);
     });
 
     test(
@@ -214,28 +215,19 @@ void main() {
       },
     );
 
-    test('no completed event yields none', () async {
-      // Authoritative statuses without classified results: before the season
-      // the date rule finds nothing finished. (A classified result would count
-      // whatever the clock says.)
+    test('an elapsed date alone does not make an event completed', () async {
       await db.calendarDao.replaceCalendar(2026, <GrandPrix>[
-        calendarEntry(
-          round: 11,
-          name: 'Round 11 Grand Prix',
-          startDate: '2026-07-03',
-          endDate: '2026-07-05',
-          status: EventStatus.completed,
-        ).grandPrix,
         calendarEntry(
           round: 12,
           name: 'Round 12 Grand Prix',
           startDate: '2026-07-10',
           endDate: '2026-07-12',
+          status: EventStatus.scheduled,
         ).grandPrix,
       ], const <Circuit>[]);
       await writeHomeSnapshot();
       expect(
-        (await dao.readDashboard(DateTime.utc(2026, 1, 1)))!.latestCompleted,
+        (await dao.readDashboard(DateTime.utc(2026, 8, 1)))!.latestCompleted,
         isNull,
       );
     });
@@ -400,17 +392,70 @@ void main() {
       },
     );
 
-    test('a lapsed final round falls back to the latest result', () async {
-      await writeJolpicaSeason(lastRound: 17);
-      final DateTime aged = DateTime.utc(2026, 10, 12, 9);
+    test(
+      'the cover retains an elapsed finale and the ticker retains the result',
+      () async {
+        await writeJolpicaSeason(lastRound: 17);
+        final DateTime aged = DateTime.utc(2026, 10, 12, 9);
 
-      final HomeDashboardView view = (await dao.readDashboard(aged))!;
-      expect(view.focus!.round, 16);
-      expect(view.focus!.source, HomeFocusSource.calendarFallback);
-      expect(view.upcoming, isEmpty);
-      expect(await calendarNext(aged), isNull);
-    });
+        final HomeDashboardView view = (await dao.readDashboard(aged))!;
+        expect(view.focus!.round, 17);
+        expect(view.latestRaceResultEvent?.round, 16);
+        expect(view.focus!.source, HomeFocusSource.homeSnapshot);
+        expect(view.upcoming, isEmpty);
+        expect(await calendarNext(aged), isNull);
+      },
+    );
   });
+
+  test(
+    'hydrating the undated finale keeps its programme on Home after its start',
+    () async {
+      await db.calendarDao.replaceCalendar(2026, [
+        calendarEntry(
+          round: 12,
+          name: 'Italian Grand Prix',
+          status: EventStatus.unknown,
+          hasResults: true,
+        ).grandPrix,
+        calendarEntry(
+          round: 13,
+          name: 'Belgian Grand Prix',
+          status: EventStatus.unknown,
+        ).grandPrix,
+        calendarEntry(
+          round: 14,
+          name: 'Dutch Grand Prix',
+          status: EventStatus.unknown,
+        ).grandPrix,
+      ], const <Circuit>[]);
+      await writeHomeSnapshot(
+        featured: calendarEntry(
+          round: 13,
+          name: 'Belgian Grand Prix',
+          status: EventStatus.unknown,
+          endDate: '2026-07-26',
+        ).grandPrix,
+      );
+      final aged = DateTime.utc(2026, 8, 8);
+      expect((await dao.readDashboard(aged))?.focus?.round, 14);
+
+      await db.verticalSliceDao.writeGrandPrixSnapshot(
+        grandPrix: calendarEntry(
+          round: 14,
+          name: 'Dutch Grand Prix',
+          status: EventStatus.unknown,
+          endDate: '2026-08-02',
+        ).grandPrix,
+        freshness: freshness(generatedAt: aged),
+        force: true,
+      );
+      final view = (await dao.readDashboard(aged))!;
+      expect(view.focus?.round, 14);
+      expect(view.latestCompleted?.round, 12);
+      expect(view.upcoming, isEmpty);
+    },
+  );
 
   group('championship leaders', () {
     Future<void> writeDriverStandings(List<DriverStanding> rows) =>
@@ -626,7 +671,7 @@ void main() {
       expect((await dao.readDashboard(now))!.latestRaceResult, isNull);
     });
 
-    test('a result for another round is not attached', () async {
+    test('an earlier cached result keeps its own event identity', () async {
       await writeCalendar();
       await writeHomeSnapshot();
       await writeResult(
@@ -641,7 +686,10 @@ void main() {
           ),
         ],
       );
-      expect((await dao.readDashboard(now))!.latestRaceResult, isNull);
+      final view = (await dao.readDashboard(now))!;
+      expect(view.latestCompleted?.round, 12);
+      expect(view.latestRaceResultEvent?.round, 11);
+      expect(view.latestRaceResult?.round, 11);
     });
   });
 

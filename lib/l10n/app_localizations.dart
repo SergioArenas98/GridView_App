@@ -110,11 +110,11 @@ abstract class AppLocalizations {
   /// **'Home'**
   String get navHome;
 
-  /// Bottom navigation label for the Calendar branch.
+  /// Bottom navigation label for the Season Atlas branch.
   ///
   /// In en, this message translates to:
-  /// **'Calendar'**
-  String get navCalendar;
+  /// **'Atlas'**
+  String get navAtlas;
 
   /// Bottom navigation label for the Standings branch.
   ///
@@ -1523,7 +1523,7 @@ abstract class AppLocalizations {
   /// Action opening the Calendar branch.
   ///
   /// In en, this message translates to:
-  /// **'View Calendar'**
+  /// **'View Season Atlas'**
   String get homeViewCalendar;
 
   /// Section title for the Drivers / Teams / Circuits shortcuts.
@@ -1742,6 +1742,36 @@ abstract class AppLocalizations {
   /// **'That setting could not be saved. Please try again.'**
   String get settingsSaveFailed;
 
+  /// Settings row and dialog title for the light, dark or system appearance preference.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearance;
+
+  /// Settings row and dialog title for data, map, circuit and image credits.
+  ///
+  /// In en, this message translates to:
+  /// **'Acknowledgements'**
+  String get settingsAcknowledgements;
+
+  /// Acknowledgements credit for the bundled Season Atlas geography and globe imagery. Source names are not translated.
+  ///
+  /// In en, this message translates to:
+  /// **'Maps and imagery · Natural Earth, NASA Earth Observatory and GEBCO/BODC'**
+  String get settingsMapCredit;
+
+  /// Acknowledgements credit for the bundled circuit outlines used by Atlas, Race Weekend and Circuit Detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Circuit outlines · Tomislav Bacinger'**
+  String get settingsCircuitCredit;
+
+  /// Opens the offline licence and notice viewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Licences and notices'**
+  String get settingsLicences;
+
   /// Media category: a driver portrait.
   ///
   /// In en, this message translates to:
@@ -1837,6 +1867,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{source} does not endorse this application or guarantee data uptime, availability or accuracy.'**
   String settingsAboutDataDisclaimer(String source);
+
+  /// No description provided for @horizonCountdownDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, one{In 1 day} other{In {days} days}}'**
+  String horizonCountdownDays(int days);
+
+  /// No description provided for @horizonCountdownTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours, plural, =0{In {minutes} min} other{In {hours} h {minutes} min}}'**
+  String horizonCountdownTime(int hours, int minutes);
+
+  /// Short column heading in the Home championship table: points behind the leader.
+  ///
+  /// In en, this message translates to:
+  /// **'GAP'**
+  String get horizonChampionshipGap;
+
+  /// Short column heading in the Home championship table: points behind the position above.
+  ///
+  /// In en, this message translates to:
+  /// **'INT'**
+  String get horizonChampionshipInterval;
+
+  /// Action that opens the Home data freshness details.
+  ///
+  /// In en, this message translates to:
+  /// **'Data details'**
+  String get horizonDataDetails;
+
+  /// Label for when the app last checked the data source successfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Last successful check'**
+  String get horizonLastCheck;
+
+  /// Label for when the data source last published an update.
+  ///
+  /// In en, this message translates to:
+  /// **'Source last updated'**
+  String get horizonSourceUpdated;
 }
 
 class _AppLocalizationsDelegate

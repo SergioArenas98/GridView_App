@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/app/environment/app_environment.dart';
 import 'package:gridview/core/preferences/preference_values.dart';
+import 'package:gridview/core/theme/red_horizon/adaptive_capsule.dart';
 import 'package:gridview/core/theme/theme.dart';
 import 'package:gridview/core/widgets/widgets.dart';
 import 'package:gridview/features/shared/domain/fixture_data_identity.dart';
@@ -25,7 +26,7 @@ final Finder _strip = find.byKey(
 );
 final Finder _badge = find.byType(GvEnvironmentBadge);
 final Finder _banner = find.byType(MockDataBanner);
-final Finder _nav = find.byType(GvPrimerBottomNav);
+final Finder _nav = find.byType(AdaptiveCapsule);
 
 const List<AppThemePreference> _themes = <AppThemePreference>[
   AppThemePreference.dark,
@@ -289,10 +290,19 @@ void main() {
           padding: const EdgeInsets.only(top: 24),
         );
         expect(tester.takeException(), isNull);
+        // Red Horizon Home places the banner below the race cover, so at 200%
+        // it starts below the fold; scrolled into view it must clear both the
+        // pinned cover, which carries the build identity, and the floating
+        // Adaptive Capsule.
+        await tester.ensureVisible(_banner);
+        await tester.pumpAndSettle();
         final Rect banner = tester.getRect(_banner);
         final Rect nav = tester.getRect(_nav);
-        final Rect strip = tester.getRect(_strip);
-        expect(banner.top, greaterThanOrEqualTo(strip.bottom));
+        final Finder cover = find.byKey(
+          const ValueKey<String>('home-dynamic-cover'),
+        );
+        // The compact cover stays pinned above the scrolled content.
+        expect(banner.top, greaterThanOrEqualTo(tester.getRect(cover).bottom));
         expect(banner.bottom, lessThanOrEqualTo(nav.top));
         expect(banner.width, lessThanOrEqualTo(320));
         final RenderParagraph p = tester.renderObject<RenderParagraph>(

@@ -6,7 +6,6 @@ import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart
 import 'package:gridview/features/home/presentation/home_screen.dart';
 import 'package:gridview/features/settings/presentation/preference_screens.dart';
 import 'package:gridview/features/settings/presentation/settings_screen.dart';
-import 'package:gridview/features/shared/presentation/widgets/primer_detail_app_bar.dart';
 
 import '../support/router_harness.dart';
 
@@ -27,12 +26,27 @@ Future<void> openSettingsFromAppBar(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// The circular Primer back of every Settings screen (Steps 55C.13A and
-/// 55C.13B).
+/// The Back control in the Red Horizon Settings header.
 Future<void> tapBack(WidgetTester tester) async {
-  await tester.tap(find.byType(PrimerDetailBackButton));
+  await tester.tap(find.byKey(SettingsScreen.backKey));
   await tester.pumpAndSettle();
 }
+
+/// The Android system Back, which also closes a Settings dialog.
+Future<void> systemBack(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await tester.pumpAndSettle();
+}
+
+/// Home's vertical scroll view.
+Finder homeScroll() => find
+    .descendant(
+      of: find.byType(HomeScreen),
+      matching: find.byWidgetPredicate(
+        (Widget w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+      ),
+    )
+    .first;
 
 void main() {
   group('Settings is secondary', () {
@@ -114,7 +128,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(ThemeSettingsScreen), findsOneWidget);
 
-        await tapBack(tester);
+        // The approved dialog closes with the system Back.
+        await systemBack(tester);
         expect(find.byType(ThemeSettingsScreen), findsNothing);
         expect(find.byType(SettingsScreen), findsOneWidget);
 
@@ -123,6 +138,46 @@ void main() {
         expect(find.byType(HomeScreen), findsOneWidget);
       },
     );
+  });
+
+  group('Home scroll restoration', () {
+    testWidgets('Back from Settings restores the Home scroll position', (
+      WidgetTester tester,
+    ) async {
+      await pumpApp(
+        tester,
+        surfaceSize: const Size(400, 900),
+        disableAnimations: true,
+      );
+      await tester.drag(homeScroll(), const Offset(0, -420));
+      await tester.pumpAndSettle();
+      final double before = tester
+          .state<ScrollableState>(homeScroll())
+          .position
+          .pixels;
+      expect(before, greaterThan(0));
+
+      tester.element(find.byType(HomeScreen)).openSettings();
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      // A preference change underneath must not reset the origin either.
+      await tester.tap(find.byKey(const ValueKey<String>('settings-theme')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(
+          const ValueKey<Object?>('preference-option-AppThemePreference.light'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await systemBack(tester);
+      await systemBack(tester);
+
+      expect(find.byType(SettingsScreen), findsNothing);
+      expect(
+        tester.state<ScrollableState>(homeScroll()).position.pixels,
+        before,
+      );
+    });
   });
 
   group('preferences do not disturb navigation', () {

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -85,9 +86,16 @@ class GvEnvironmentBadge extends ConsumerWidget {
 /// In production the badge does not exist and [child] is returned unchanged,
 /// so production layout is exactly what it would be without this widget.
 class EnvironmentBadgeOverlay extends ConsumerWidget {
-  const EnvironmentBadgeOverlay({super.key, required this.child});
+  const EnvironmentBadgeOverlay({
+    super.key,
+    required this.child,
+    this.inlineIdentity = false,
+  });
 
   final Widget child;
+
+  /// Red Horizon destinations integrate the label into their own headers.
+  final bool inlineIdentity;
 
   /// Minimum space above the badge when the status-bar inset is smaller.
   static const double minTop = 6;
@@ -98,7 +106,9 @@ class EnvironmentBadgeOverlay extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(appEnvironmentProvider).isProduction) return child;
+    final production = ref.watch(appEnvironmentProvider).isProduction;
+    if (production && !kDebugMode) return child;
+    final showStrip = !inlineIdentity && !production;
 
     final EdgeInsets insets = MediaQuery.paddingOf(context);
     // A Material, not a bare box: the strip sits above the navigator, outside
@@ -121,8 +131,9 @@ class EnvironmentBadgeOverlay extends ConsumerWidget {
     );
     return Column(
       children: <Widget>[
-        strip,
+        if (showStrip) strip,
         Expanded(
+          key: const ValueKey('environment-content'),
           // A semantics container around the app: every route's modal
           // barrier carries a BlockSemantics, which drops whatever was painted
           // before it in the same container. Without this boundary that is
@@ -132,8 +143,17 @@ class EnvironmentBadgeOverlay extends ConsumerWidget {
             container: true,
             child: MediaQuery.removePadding(
               context: context,
-              removeTop: true,
-              child: child,
+              removeTop: showStrip,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  child,
+                  if (!inlineIdentity && kDebugMode)
+                    const IgnorePointer(
+                      child: CheckedModeBanner(child: SizedBox.expand()),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

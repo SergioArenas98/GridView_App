@@ -15,7 +15,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get navHome => 'Inicio';
 
   @override
-  String get navCalendar => 'Calendario';
+  String get navAtlas => 'Atlas';
 
   @override
   String get navStandings => 'Clasificaciones';
@@ -800,7 +800,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get homeUpcomingUnavailable => 'Próximos eventos no disponibles';
 
   @override
-  String get homeViewCalendar => 'Ver calendario';
+  String get homeViewCalendar => 'Ver atlas de la temporada';
 
   @override
   String get homeQuickLinks => 'Explorar';
@@ -927,6 +927,23 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo guardar ese ajuste. Inténtalo de nuevo.';
 
   @override
+  String get settingsAppearance => 'Apariencia';
+
+  @override
+  String get settingsAcknowledgements => 'Agradecimientos';
+
+  @override
+  String get settingsMapCredit =>
+      'Mapas e imágenes · Natural Earth, NASA Earth Observatory y GEBCO/BODC';
+
+  @override
+  String get settingsCircuitCredit =>
+      'Trazados de circuitos · Tomislav Bacinger';
+
+  @override
+  String get settingsLicences => 'Licencias y avisos';
+
+  @override
   String get mediaCategoryPortrait => 'Retrato';
 
   @override
@@ -979,4 +996,41 @@ class AppLocalizationsEs extends AppLocalizations {
   String settingsAboutDataDisclaimer(String source) {
     return '$source no respalda esta aplicación ni garantiza el tiempo de actividad, la disponibilidad o la exactitud de los datos.';
   }
+
+  @override
+  String horizonCountdownDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'En $days días',
+      one: 'En 1 día',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String horizonCountdownTime(int hours, int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: 'En $hours h $minutes min',
+      zero: 'En $minutes min',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get horizonChampionshipGap => 'DIF';
+
+  @override
+  String get horizonChampionshipInterval => 'INT';
+
+  @override
+  String get horizonDataDetails => 'Detalles de los datos';
+
+  @override
+  String get horizonLastCheck => 'Última comprobación correcta';
+
+  @override
+  String get horizonSourceUpdated => 'Última actualización de la fuente';
 }
