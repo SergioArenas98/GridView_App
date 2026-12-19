@@ -85,6 +85,9 @@ export interface CanonicalFieldSpec {
    * one.
    */
   readonly optional?: boolean;
+  /** Omit a new nullable field entirely when absent or null, so revisions
+   * computed before the field was introduced still verify. */
+  readonly omitWhenNull?: boolean;
 }
 
 export const text = (): CanonicalSpec => ({ kind: 'string', nullable: false });
@@ -269,7 +272,9 @@ function projectObject(
 
   const entries: CanonicalEntry[] = [];
   for (const field of fields) {
-    entries.push({ key: field.key, value: readField(record, field) });
+    const value = readField(record, field);
+    if (field.omitWhenNull && value === canonicalNull) continue;
+    entries.push({ key: field.key, value });
   }
   return { kind: 'object', entries };
 }

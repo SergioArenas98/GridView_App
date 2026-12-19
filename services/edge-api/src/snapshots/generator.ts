@@ -25,6 +25,7 @@ import {
   selectCurrentDriverEntry,
 } from '../contract/participation';
 import { addSeconds } from '../runtime/clock';
+import { canonicalInstant } from '../publication/canonical/instant';
 import type { ProviderSeasonSource } from '../providers/formula-one-provider';
 import {
   resolveSeasonChronology,
@@ -341,6 +342,17 @@ function summaryForEvent(
   event: GrandPrix,
   source: ProviderSeasonSource,
 ): GrandPrixSummary {
+  let raceStartTime: string | null = null;
+  for (const session of event.sessions) {
+    if (
+      session.type !== 'race' ||
+      session.status === 'cancelled' ||
+      session.startTime === null
+    )
+      continue;
+    raceStartTime = canonicalInstant(session.startTime);
+    if (raceStartTime !== null) break;
+  }
   return {
     id: event.id,
     season: event.season,
@@ -356,6 +368,7 @@ function summaryForEvent(
     startDate: event.startDate,
     endDate: event.endDate,
     timezone: event.timezone,
+    raceStartTime,
     hasResults: event.hasResults,
   };
 }

@@ -156,6 +156,7 @@ export interface GrandPrixSummary {
   startDate: string | null;
   endDate: string | null;
   timezone: string | null;
+  raceStartTime?: string | null;
   hasResults: boolean;
 }
 

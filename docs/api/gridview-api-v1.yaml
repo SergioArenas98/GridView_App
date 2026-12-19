@@ -1452,6 +1452,11 @@ components:
           format: date
         timezone:
           type: [string, "null"]
+        raceStartTime:
+          type: [string, "null"]
+          format: date-time
+          pattern: 'Z$'
+          description: Verified UTC start of the race session, when published. Older snapshots may omit this field.
         hasResults:
           type: boolean
 

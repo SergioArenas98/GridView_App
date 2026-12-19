@@ -2,6 +2,7 @@ import type { ValidationIssue } from '../contract/validation';
 import { validateMeta } from '../contract/validation';
 import type { StoredSnapshot } from '../storage/types';
 import { validateSeasonMediaCatalog } from '../contract/normalized/season-media';
+import { canonicalInstant } from '../publication/canonical/instant';
 
 export interface SnapshotValidator {
   validate(document: StoredSnapshot): ValidationIssue[];
@@ -21,6 +22,7 @@ export class RuntimeSnapshotValidator implements SnapshotValidator {
     if (document.documentName === 'calendar' && !Array.isArray(document.data)) {
       issues.push({ path: 'data', message: 'must be an array' });
     }
+    validateSummaryRaceStarts(document.documentName, document.data, issues);
     if (document.documentName === 'drivers' && !Array.isArray(document.data)) {
       issues.push({ path: 'data', message: 'must be an array' });
     }
@@ -69,6 +71,47 @@ export class RuntimeSnapshotValidator implements SnapshotValidator {
       });
     }
     return issues;
+  }
+}
+
+function validateSummaryRaceStarts(
+  documentName: string,
+  data: unknown,
+  issues: ValidationIssue[],
+): void {
+  const summary = (value: unknown, path: string) => {
+    if (!isRecord(value) || !Object.hasOwn(value, 'raceStartTime')) return;
+    const instant = value.raceStartTime;
+    if (instant === null) return;
+    if (
+      typeof instant !== 'string' ||
+      !instant.endsWith('Z') ||
+      canonicalInstant(instant) === null
+    ) {
+      issues.push({
+        path: `${path}.raceStartTime`,
+        message: 'must be a UTC date-time or null',
+      });
+    }
+  };
+  const list = (value: unknown, path: string) => {
+    if (Array.isArray(value))
+      value.forEach((item, index) => summary(item, `${path}[${index}]`));
+  };
+  const home = (value: unknown, path: string) => {
+    if (!isRecord(value)) return;
+    summary(value.featuredEvent, `${path}.featuredEvent`);
+    summary(value.latestCompletedEvent, `${path}.latestCompletedEvent`);
+    list(value.upcomingEvents, `${path}.upcomingEvents`);
+  };
+  if (documentName === 'calendar') list(data, 'data');
+  if (documentName === 'home') home(data, 'data');
+  if (documentName === 'bootstrap' && isRecord(data)) {
+    list(data.calendar, 'data.calendar');
+    home(data.home, 'data.home');
+  }
+  if (documentName.startsWith('circuit:') && isRecord(data)) {
+    summary(data.grandPrix, 'data.grandPrix');
   }
 }
 
