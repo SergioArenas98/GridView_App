@@ -110,6 +110,8 @@ export function harness(
     activator = credential(['reader', 'activator'], 'synthetic-activator');
   const config: Env = {
     IDENTITY_ADMIN_MODE: 'review',
+    // Synthetic and historical R0 seeds are mock content (ADR 0033 D2).
+    IDENTITY_CONTENT_POLICY: 'mock-allowed',
     IDENTITY_INSTALLATION_ID: installation,
     IDENTITY_REVIEWER_CREDENTIALS: JSON.stringify([
       owner.entry,

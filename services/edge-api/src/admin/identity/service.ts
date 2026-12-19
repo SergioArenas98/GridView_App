@@ -24,6 +24,7 @@ import {
 } from './responses';
 import { readIdentity } from './reads';
 import { mutateIdentity } from './mutations';
+import { resolveIdentityContentPolicy } from '../../identity/catalog/published-content';
 
 /** Called only by the private catalog namespace, and independently verifies the
  * individual credential. No body/header actor metadata crosses this boundary. */
@@ -134,6 +135,7 @@ export async function serveIdentityAdmin(
       principal,
       capability,
       syntheticTests,
+      resolveIdentityContentPolicy(env.IDENTITY_CONTENT_POLICY),
     );
     const receipt = workflow.receiptFor(
       principal.principalId,

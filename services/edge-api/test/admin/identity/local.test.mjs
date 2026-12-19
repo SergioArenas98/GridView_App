@@ -23,6 +23,8 @@ async function start() {
     bindings: {
       IDENTITY_INSTALLATION_ID: installation,
       IDENTITY_ADMIN_MODE: 'review',
+      // The synthetic seed is mock content (ADR 0033 D2).
+      IDENTITY_CONTENT_POLICY: 'mock-allowed',
       IDENTITY_REVIEWER_CREDENTIALS: JSON.stringify([person.entry]),
     },
     durableObjects: {

@@ -108,6 +108,8 @@ export async function localInstallation(index = 0, options = {}) {
           ENVIRONMENT: index === 2 ? 'production' : 'staging',
           IDENTITY_INSTALLATION_ID: installation,
           IDENTITY_ADMIN_MODE: 'review',
+          // The historical R0 seed is mock content (ADR 0033 D2).
+          IDENTITY_CONTENT_POLICY: 'mock-allowed',
           IDENTITY_REVIEWER_CREDENTIALS: JSON.stringify([person.entry]),
           IDENTITY_CATALOG_MODE: 'runtime',
           PROVIDER_MODE: 'none',

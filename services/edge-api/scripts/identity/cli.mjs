@@ -38,6 +38,8 @@ Read filters: --season --source --state --entity --status --unread --limit --cur
 History: --candidate-id --revision-id --principal --after-sequence
 Authentication: transient GRIDVIEW_IDENTITY_TOKEN environment only; no token arguments.
 Configuration: GRIDVIEW_IDENTITY_URL and GRIDVIEW_IDENTITY_INSTALLATION_ID.
+seed and import-base accept only curated published sources unless
+GRIDVIEW_IDENTITY_CONTENT_POLICY=mock-allowed names a local test installation.
 Approval creates a proposal. Activation is separate and updates only the catalog.
 No provider requests, evidence URL retrieval, sync or publication commands exist.`;
 
@@ -241,7 +243,7 @@ export function commandFor(position, options) {
   );
   return { operation, path, write };
 }
-export async function readProposal(path, operation) {
+export async function readProposal(path, operation, contentPolicy) {
   const cap = ['seed', 'import-base'].includes(operation)
     ? 2 * 1024 * 1024
     : 256 * 1024;
@@ -267,14 +269,23 @@ export async function readProposal(path, operation) {
       .decode(bytes.subarray(0, length))
       .replace(/^\uFEFF/u, '');
     const request = validateMutation(JSON.parse(text), operation);
-    await validateLocalProposal(request, operation);
+    await validateLocalProposal(request, operation, contentPolicy);
     return {
       request,
       fileHash: createHash('sha256')
         .update(bytes.subarray(0, length))
         .digest('hex'),
     };
-  } catch {
+  } catch (error) {
+    if (
+      error?.message === 'SOURCE_NOT_CURATED' &&
+      Array.isArray(error.problems)
+    )
+      throw new OperatorError(
+        'A published installation accepts only the published source layout with every source curated (ADR 0033). Not curated: ' +
+          error.problems.join('; ') +
+          '. No request was sent.',
+      );
     throw new OperatorError(
       'Review file is unreadable, oversized, malformed JSON or fails the closed ' +
         operation +
@@ -313,7 +324,13 @@ export async function run(argv, env = process.env, dependencies = {}) {
   }
   const command = commandFor(position, options);
   const proposal = command.write
-    ? await readProposal(options.file, command.operation)
+    ? await readProposal(
+        options.file,
+        command.operation,
+        // ADR 0033 D2: only a local development installation says it may
+        // take mock content; absent is curated-only, as on the installation.
+        env.GRIDVIEW_IDENTITY_CONTENT_POLICY,
+      )
     : null;
   if (proposal) {
     // Detect accidental credential pastes even inside otherwise valid rationale.

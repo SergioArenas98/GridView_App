@@ -19,6 +19,8 @@ import { verifyRevisionExport } from '../../../src/identity/catalog/revision-exp
 import { sqliteHost } from '../../identity/catalog/sqlite-support';
 import { prepareActiveCatalogFixture } from '../../identity/catalog/u4-support';
 import { forbidProviderNetwork } from '../../support/provider-network';
+import { prepareSeed } from '../../../src/identity/catalog/seed';
+import { publishedCorpus } from '../../identity/catalog/published-corpus';
 
 forbidProviderNetwork('U5 external network forbidden');
 
@@ -933,6 +935,114 @@ describe('U5 authenticated local administrative HTTP API', () => {
       expect(JSON.parse(stored.body).activeRevisionId).toBeNull();
     } finally {
       h.db.close();
+    }
+  });
+  it('refuses a mock seed in a published installation and admits a curated published one (ADR 0033 D2)', async () => {
+    const h = sqliteHost();
+    try {
+      const dossier = {
+        claims: [
+          {
+            field: 'fullName',
+            value: 'Synthetic Seed Review',
+            sourceField: null,
+          },
+        ],
+        references: [
+          {
+            kind: 'citation',
+            httpsUrl: 'https://example.invalid/synthetic-seed',
+            claimSummary: 'Synthetic isolated bootstrap.',
+          },
+        ],
+        rationale: 'Reviewed synthetic source closure.',
+        synthetic: true,
+      };
+      const seedRequest = async (candidate: unknown) => {
+        const artifact = {
+          format: 'gridview-reviewed-seed/1',
+          seed: candidate,
+          dossier,
+        };
+        return {
+          ...f.envelope({
+            seedArtifact: artifact,
+            seedArtifactHash: await hashIdentityProjection(artifact),
+            approvedImportDossierId: await hashIdentityProjection(dossier),
+          }),
+          expectedActiveRevisionId: null,
+          expectedActivationSequence: 0,
+        };
+      };
+      const call = (
+        env: Record<string, unknown>,
+        path: string,
+        body: { operationId: string },
+      ) =>
+        serveIdentityAdmin(
+          new Request('https://local.test/internal/admin/identity' + path, {
+            method: 'POST',
+            headers: {
+              Authorization: 'Bearer ' + f.owner.token,
+              'Content-Type': 'application/json',
+              'Idempotency-Key': body.operationId,
+            },
+            body: JSON.stringify(body),
+          }),
+          env as typeof f.config,
+          h.storage,
+          true,
+        );
+      // Absent is published: curated-only.
+      const { IDENTITY_CONTENT_POLICY: _, ...published } = f.config;
+      void _;
+      const mock = await call(published, '/seed', await seedRequest(seed));
+      expect(mock.status).toBe(422);
+      expect(await mock.json()).toMatchObject({
+        error: { code: 'SOURCE_NOT_CURATED' },
+      });
+      // An unknown policy is a configuration error, never permissive.
+      expect(
+        (
+          await call(
+            { ...f.config, IDENTITY_CONTENT_POLICY: 'curated' },
+            '/seed',
+            await seedRequest(seed),
+          )
+        ).status,
+      ).toBe(503);
+      // The published files relabelled `curated` pass the same check.
+      const curated = await prepareSeed(
+        publishedCorpus((_path, document) => {
+          document.status = 'curated';
+        }),
+      );
+      const proposed = await data(
+        await call(published, '/seed', await seedRequest(curated)),
+      );
+      expect(proposed.status).toBe('proposed');
+    } finally {
+      h.db.close();
+    }
+  });
+  it('refuses a mock base import in a published installation (ADR 0033 D2)', async () => {
+    const p = await reviewProposal('synthetic_base_not_curated');
+    const request = f.envelope({
+      baseArtifact: seed,
+      baseArtifactHash: await hashIdentityProjection(seed),
+      support: p.support,
+    });
+    // The catalog object reads this configuration; absent is curated-only.
+    const before = f.config.IDENTITY_CONTENT_POLICY;
+    delete f.config.IDENTITY_CONTENT_POLICY;
+    try {
+      const response = await f.call('/base-imports', request);
+      expect(response.status).toBe(422);
+      expect(await response.json()).toMatchObject({
+        error: { code: 'SOURCE_NOT_CURATED' },
+      });
+    } finally {
+      f.config.IDENTITY_CONTENT_POLICY = before;
     }
   });
   it('approves a profile under the same canonical ID with exact profile-hash concurrency', async () => {

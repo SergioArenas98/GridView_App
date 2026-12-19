@@ -17,6 +17,11 @@ import type { ReviewResult } from '../../identity/catalog/workflow';
 import type { CatalogRevision } from '../../identity/catalog/revision';
 import type { Route } from './requests';
 import { AdminError } from './responses';
+import {
+  artifactSourceStatuses,
+  uncuratedArtifactSources,
+  type IdentityContentPolicy,
+} from '../../identity/catalog/published-content';
 
 interface CandidateRef {
   candidateId: IdentityHash;
@@ -73,7 +78,18 @@ export async function mutateIdentity(
   p: CatalogPrincipal,
   cap: unknown,
   synthetic: boolean,
+  contentPolicy: IdentityContentPolicy,
 ): Promise<void> {
+  // ADR 0033 D2, point 2: a published installation refuses a new artifact
+  // that is not exactly the published layout with every source `curated`.
+  // Sealed history is never re-checked; only these two operations create.
+  const requireCurated = (artifact: unknown) => {
+    if (contentPolicy === 'mock-allowed') return;
+    const sources = artifactSourceStatuses(artifact);
+    if (sources === null) throw new AdminError(422, 'CATALOG_INVALID');
+    if (uncuratedArtifactSources(sources).length > 0)
+      throw new AdminError(422, 'SOURCE_NOT_CURATED');
+  };
   const payload = r.payload,
     id = route.id!,
     context = w.context!;
@@ -114,6 +130,7 @@ export async function mutateIdentity(
         payload.approvedImportDossierId
     )
       throw new AdminError(422, 'CATALOG_INVALID');
+    requireCurated(artifact.seed);
     const dossier = decodeDossier(artifact.dossier);
     if (dossier.synthetic && !synthetic)
       throw new AdminError(422, 'EVIDENCE_INSUFFICIENT');
@@ -150,6 +167,7 @@ export async function mutateIdentity(
     return;
   }
   if (route.operation === 'import-base') {
+    requireCurated(payload.baseArtifact);
     const support = payload.support as Support;
     await w.checkedSupport(support.evidenceIds);
     const parent = await w.readRevision(r.expectedActiveRevisionId!);
