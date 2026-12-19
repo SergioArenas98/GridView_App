@@ -39,15 +39,43 @@ class _AppShellState extends State<AppShell> {
     widget.navigationShell.goBranch(index, initialLocation: reset);
   }
 
+  bool get _onHome =>
+      widget.navigationShell.currentIndex == Destination.home.index;
+
+  /// System Back at the root of another primary destination returns to Home,
+  /// as the Home destination in the Capsule would. Back at Home leaves the
+  /// app. Screens opened above the shell pop before this is consulted.
+  void _onBack(bool didPop, Object? _) {
+    if (didPop || _onHome) return;
+    _onSelect(Destination.home);
+  }
+
+  /// A branch navigator at its root reports that it cannot handle Back, and
+  /// the root navigator passes that on unchanged, so Android would close the
+  /// app without asking Flutter. Away from Home the shell handles that Back,
+  /// so the report is replaced, as a Navigator does for a route it can pop.
+  bool _onNavigation(NavigationNotification notification) {
+    if (notification.canHandlePop || _onHome) return false;
+    const NavigationNotification(canHandlePop: true).dispatch(context);
+    return true;
+  }
+
   @override
-  Widget build(BuildContext context) => RedHorizon(
-    child: Scaffold(
-      backgroundColor: Colors.transparent,
-      extendBody: true,
-      body: widget.navigationShell,
-      bottomNavigationBar: AdaptiveCapsule(
-        selected: Destination.values[widget.navigationShell.currentIndex],
-        onSelect: _onSelect,
+  Widget build(BuildContext context) => PopScope<Object?>(
+    canPop: _onHome,
+    onPopInvokedWithResult: _onBack,
+    child: RedHorizon(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        extendBody: true,
+        body: NotificationListener<NavigationNotification>(
+          onNotification: _onNavigation,
+          child: widget.navigationShell,
+        ),
+        bottomNavigationBar: AdaptiveCapsule(
+          selected: Destination.values[widget.navigationShell.currentIndex],
+          onSelect: _onSelect,
+        ),
       ),
     ),
   );

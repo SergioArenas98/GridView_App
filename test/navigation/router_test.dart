@@ -182,11 +182,11 @@ void main() {
       expect(find.byType(StandingsScreen), findsOneWidget);
 
       // Nothing was stacked to pop back to: system back does not peel off a
-      // sibling Standings page.
+      // sibling Standings page. At the branch root it returns to Home.
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(shellLocation(router), '/standings/drivers/2026');
-      expect(find.byType(StandingsScreen), findsOneWidget);
+      expect(shellLocation(router), '/');
+      expect(find.byType(StandingsScreen), findsNothing);
     });
   });
 

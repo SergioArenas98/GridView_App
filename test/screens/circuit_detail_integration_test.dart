@@ -12,6 +12,7 @@ import 'package:gridview/features/calendar/presentation/grand_prix_detail_screen
 import 'package:gridview/features/circuits/presentation/circuit_detail_screen.dart';
 import 'package:gridview/features/circuits/presentation/red_horizon/circuit_detail_facts.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
+import 'package:gridview/features/home/presentation/home_screen.dart';
 import 'package:gridview/features/shared/domain/entities/circuit.dart';
 import 'package:gridview/features/shared/domain/entities/entity_profile.dart';
 import 'package:gridview/features/shared/domain/entities/enums.dart';
@@ -465,6 +466,14 @@ void main() {
       expect(container.read(atlasSelectionProvider), (season: 2026, round: 13));
       expect(find.byType(CircuitDetailScreen), findsNothing);
       expect(find.byType(CalendarScreen), findsOneWidget);
+
+      // Locate switches to the Atlas destination, so system Back there
+      // returns to Home instead of closing the app.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(find.byType(CalendarScreen), findsNothing);
+      expect(container.read(atlasSelectionProvider), (season: 2026, round: 13));
     });
 
     testWidgets('a winner opens the driver in that race context', (
