@@ -2195,3 +2195,20 @@ Status: Accepted architecture; implementation and activation pending separate ap
 [ADR 0030](0030-provider-driver-inventory-and-required-identity-closure.md) supplements D10/D11 with explicit private driver-inventory accounting and assembly-owned required-driver profile closure from one pinned catalog. The adapter still resolves exact provider keys, and the coordinator never guesses identities. Only valid unmapped inventory-only driver observations are optional after the separately gated U9/U10 implementation; constructor inventory and required race/standings identities remain strict.
 
 A1 actual request accounting, A2 classification normalization, A3 standings coherence, selection/source preference, completed-run assembly and guarded D11 publication remain authoritative. No predecessor resource repairs a current candidate. A4's offline batch path gains future v2 catalog provenance and restricted v1 admission under [ADR 0031](0031-identity-review-authority-and-catalog-cutover.md) D4; capture review, completeness and publication fencing remain required. No batch schema changes in U0.
+
+## Note 2026-12-19: C-8 and S-3 unchanged for v1 (ADR 0033)
+
+The owner decided on 2026-12-19
+([ADR 0033](0033-published-curated-content.md) D7, D8):
+
+- **C-8 is not amended.** Every temporal gap stays `null`, and from the next
+  Play release (2.1.0 on `master`) the app hides the GAP column.
+  - Same-lap gaps from the per-row `Time.millis` are **future work**. They need
+    their own amendment to A2.3/A2.5.
+  - They also need an e2e rehearsal proving whether a normalizer change to
+    settled classifications counts as a correction after settlement. If it
+    does, it withholds the whole season (O-5(a)).
+- **S-3 is unchanged.** A driver standing listing more than one constructor
+  keeps `constructorId: null`. The app shows the team from the driver's season
+  entry whose ADR 0026 span covers the latest classified round, and the
+  backend infers nothing.

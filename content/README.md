@@ -226,3 +226,22 @@ confidential document or a raw provider payload.**
 Procedure, including how to read an unmapped-identity signal:
 `../docs/operations/GridView_Provider_Mapping_Guide.md`. Decision and
 rationale: `../docs/adr/0022-curated-provider-identifier-mappings.md`.
+
+## Note 2026-12-19: published curated content
+
+[ADR 0033](../docs/adr/0033-published-curated-content.md) separates the mock
+development data described above from published curated content.
+
+- **Status.** Published files carry `status: "curated"` and have no `.mock`
+  or `.development` suffix.
+- **Refusal.** Staging and production refuse every other status.
+- **Mock files.** They remain fixtures for the mock provider and tests, and are
+  never corrected in place to serve publication.
+- **Provider-derived values.** Some curated fields may hold values approved
+  from Jolpica evidence: driver facts and constructor nationality.
+  - Those values are adapted material under CC BY-NC-SA 4.0, attributed to
+    Jolpica F1 through `attribution/data-sources.json`.
+  - Each such field keeps its `jolpica` or `manual` provenance.
+
+Until that work lands, the statements above about mock status remain accurate
+for every file in this directory.

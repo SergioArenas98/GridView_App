@@ -1048,6 +1048,13 @@ ADR 0022 amendment A1 requires. None was derived by software from a `raceName`:
 - **Round 16** retains the Bahrain Grand Prix identity despite its 2026
   relocation to Sepang. The circuit belongs to the season's provider locator,
   not to the identity.
+  - *Note 2026-12-19 (ADR 0033 D6):* the identity decision stands, but the
+    published name was wrong.
+    - The registry's reviewer label "Bahrain Grand Prix" was published as
+      `GrandPrix.name`.
+    - The displayed name now comes from a manually curated, season-scoped
+      display name, expected to be "Bahrain Grand Prix in Malaysia".
+    - `eventSlug` and the edition ID are unchanged.
 - **Round 20** uses the official contemporary event identity
   `sao-paulo-grand-prix`, although Jolpica exposes `Brazilian Grand Prix`.
 - **Eight slugs that already appeared in mocks, contract fixtures or tests** -
@@ -1139,6 +1146,22 @@ reconciled, and none of them is a conflict of identity:
   real localities of the same circuit, which straddles them.
 - `monza` - observed `Autodromo Nazionale di Monza` against the registry's
   `Autodromo Nazionale Monza`: the same venue, with and without the preposition.
+
+**Note 2026-12-19 ([ADR 0033](../adr/0033-published-curated-content.md)).**
+The "illustrative development data" above reached staging and production.
+
+- **How.** The Jolpica ports and the identity seeds R0 and P0 read the same
+  mock files. P0 records them as `"sourceStatus": "mock"`.
+- **What it showed.** The 2026-12-19 validation found, for example, the Spa lap
+  record shown as Verstappen 2020, 1:46.286.
+  - Correct value: Sergio Pérez 2024, 1:44.701 (formula1.com).
+  - The time shown, 1:46.286, is Valtteri Bottas's 2018 lap.
+- **What changes.** Under ADR 0033 D1-D4, published circuit facts and venue
+  timezones become manually curated values with citations, held in `curated`
+  files separate from the mock fixtures.
+  - Jolpica circuit names, locations and coordinates stay unused, even as
+    evidence.
+  - The observations above remain identity evidence only.
 
 ##### The seventeen curated on 2026-09-20 (new canonical identities)
 
@@ -1310,6 +1333,13 @@ pass-through, and no provider nationality, URL or other optional fact was
 imported into curated content. Each observed `constructorId` is corroborated
 only by its own row in the response.
 
+- *Note 2026-12-19 (ADR 0033 D1, D3):* the `sauber` row kept fixture facts
+  from the July 2026 mock content when it was renamed, and those facts were
+  published: Swiss nationality, `#52e252` and a fixture biography.
+  - Owner decision for the curated dataset: German nationality (`DE`,
+    corroborated by Jolpica's constructor nationality as reviewed evidence),
+    the 2026 Audi livery colours, curated manually, and no biography.
+  - The stable ID `sauber` and the name "Audi" are unchanged.
 - **`audi` continues the existing `sauber` identity.** Jolpica now returns
   `constructorId` `audi` with the name "Audi", and no `sauber` row. The
   provider's ID change is not a GridView lineage ruling: the mapping

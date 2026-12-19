@@ -1,5 +1,20 @@
 # GridView 2.0.0 — production release plan
 
+## Published curated content — owner decisions 2026-12-19
+
+The 2026-12-19 real-data validation found that production publishes fixture
+facts from the mock registries, null event timezones and a reviewer label as
+round 16's name. [ADR 0033](../adr/0033-published-curated-content.md) records
+the owner decisions and the remediation sequence:
+
+- staging first;
+- then one production republication that also carries `raceStartTime`
+  (PR #134);
+- each step with its own approval.
+
+The next Play release candidate (2.1.0) is checked against production after
+that republication.
+
 ## Published release and artifact custody — owner confirmation 2026-11-25
 
 The product owner confirms that **2.0.0+9 is correct and already published on

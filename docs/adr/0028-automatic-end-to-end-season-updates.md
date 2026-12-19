@@ -403,6 +403,14 @@ publishes and displays **race results only**.
   status vocabulary, polling plan, publication guard and gate. This ADR and
   PR #86 deliver none of them.
 
+**Reaffirmed 2026-12-19** ([ADR 0033](0033-published-curated-content.md) D9):
+
+- No sprint, qualifying or practice results in the next Play release (2.1.0 on
+  `master`), as in the published 2.0.0.
+- The app changes its wording for a past session that has no published
+  classification. That wording no longer suggests the session's status is in
+  doubt.
+
 ### D13. Owner acceptance of AU-D1 and AU-D5 (2026-10-21)
 
 On 2026-10-21 the owner explicitly accepted AU-D1 and AU-D5
