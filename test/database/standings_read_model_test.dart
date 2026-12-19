@@ -13,7 +13,8 @@ import 'package:gridview/features/shared/domain/entities/standing_entry.dart';
 ///
 /// These prove what the championship tables are allowed to say about their rows:
 /// the delivered order is authoritative, the team comes from the standing's own
-/// `constructorId` and nothing optional is ever turned into a false value.
+/// `constructorId` (else the driver's latest season participation) and nothing
+/// optional is ever turned into a false value.
 void main() {
   late GridViewDatabase db;
   late StandingsDao dao;
@@ -106,17 +107,116 @@ void main() {
       },
     );
 
-    test('a null constructorId does not guess a team', () async {
+    test(
+      'a null constructorId shows the latest season team (ADR 0033 D8)',
+      () async {
+        await seedCompetitors();
+        // Two stints: McLaren first, Red Bull from round 15. The standing
+        // names no constructor because the driver raced for both (S-3).
+        await competitors.replaceDriverSeasonEntries(2026, <DriverSeasonEntry>[
+          const DriverSeasonEntry(
+            id: 'dse-ver-2026-1',
+            season: 2026,
+            driverId: 'max-verstappen',
+            constructorId: 'mclaren',
+            startRound: 1,
+            endRound: 14,
+          ),
+          const DriverSeasonEntry(
+            id: 'dse-ver-2026-15',
+            season: 2026,
+            driverId: 'max-verstappen',
+            constructorId: 'red-bull',
+            startRound: 15,
+          ),
+        ]);
+        await dao.replaceDriverStandings(2026, <DriverStanding>[
+          const DriverStanding(
+            season: 2026,
+            driverId: 'max-verstappen',
+            position: 1,
+            points: 10,
+          ),
+        ]);
+
+        final List<DriverStandingEntry> rows = await dao.driverStandingEntries(
+          2026,
+        );
+        // The standing itself is unchanged: no team identity is invented.
+        expect(rows.single.constructorId, isNull);
+        // The shown team is the latest participation's.
+        expect(rows.single.constructorName, 'Red Bull Racing');
+        expect(rows.single.teamColor, '#1E41FF');
+        expect(rows.single.driverName, 'Max Verstappen');
+      },
+    );
+
+    test('a single open participation is the latest team', () async {
       await seedCompetitors();
-      // The driver *does* have a season participation entry for a team; the
-      // standing still names no constructor, so no team is shown.
       await competitors.replaceDriverSeasonEntries(2026, <DriverSeasonEntry>[
         const DriverSeasonEntry(
-          id: 'dse-ver-2026',
+          id: 'dse-nor-2026',
           season: 2026,
+          driverId: 'lando-norris',
+          constructorId: 'mclaren',
+        ),
+      ]);
+      await dao.replaceDriverStandings(2026, <DriverStanding>[
+        const DriverStanding(
+          season: 2026,
+          driverId: 'lando-norris',
+          position: 1,
+          points: 10,
+        ),
+      ]);
+
+      final List<DriverStandingEntry> rows = await dao.driverStandingEntries(
+        2026,
+      );
+      // Season branding still wins over the stable name.
+      expect(rows.single.constructorName, 'McLaren Formula 1 Team');
+      expect(rows.single.teamColor, '#FF8000');
+    });
+
+    test(
+      'a named standing team is never replaced by a participation',
+      () async {
+        await seedCompetitors();
+        await competitors.replaceDriverSeasonEntries(2026, <DriverSeasonEntry>[
+          const DriverSeasonEntry(
+            id: 'dse-ver-2026',
+            season: 2026,
+            driverId: 'max-verstappen',
+            constructorId: 'mclaren',
+            startRound: 20,
+          ),
+        ]);
+        await dao.replaceDriverStandings(2026, <DriverStanding>[
+          const DriverStanding(
+            season: 2026,
+            driverId: 'max-verstappen',
+            constructorId: 'red-bull',
+            position: 1,
+            points: 10,
+          ),
+        ]);
+
+        final List<DriverStandingEntry> rows = await dao.driverStandingEntries(
+          2026,
+        );
+        expect(rows.single.constructorId, 'red-bull');
+        expect(rows.single.constructorName, 'Red Bull Racing');
+      },
+    );
+
+    test('another season\'s participation is never used', () async {
+      await seedCompetitors();
+      await competitors.replaceDriverSeasonEntries(2025, <DriverSeasonEntry>[
+        const DriverSeasonEntry(
+          id: 'dse-ver-2025',
+          season: 2025,
           driverId: 'max-verstappen',
           constructorId: 'red-bull',
-          raceNumber: 1,
         ),
       ]);
       await dao.replaceDriverStandings(2026, <DriverStanding>[
@@ -131,11 +231,7 @@ void main() {
       final List<DriverStandingEntry> rows = await dao.driverStandingEntries(
         2026,
       );
-      expect(rows.single.constructorId, isNull);
       expect(rows.single.constructorName, isNull);
-      expect(rows.single.teamColor, isNull);
-      // Stable identity is unaffected.
-      expect(rows.single.driverName, 'Max Verstappen');
     });
 
     test(
