@@ -615,8 +615,18 @@ class _MotionLayout extends MultiChildLayoutDelegate {
     );
 
     // The readout: bottom-anchored and left-aligned when expanded, centred in
-    // the bar and right-aligned against the action when resting.
-    final slot = BoxConstraints.loose(Size(inner - 56, double.infinity));
+    // the bar and right-aligned against the action when resting. Resting, it
+    // keeps clear of the compact name: with large text both grow, and the
+    // readout (which scales down to fit its slot) gives way.
+    final rightEdge = size.width - margin - 42;
+    final nameRight = margin - 3 + name.width * compactScale;
+    final restingRoom = math.max(40.0, rightEdge - nameRight - 10);
+    final slot = BoxConstraints.loose(
+      Size(
+        lerpDouble(inner - 56, math.min(inner - 56, restingRoom), eased)!,
+        double.infinity,
+      ),
+    );
     final label = layoutChild(_Slot.label, slot);
     final time = layoutChild(_Slot.time, slot);
     final action = layoutChild(
@@ -630,7 +640,6 @@ class _MotionLayout extends MultiChildLayoutDelegate {
     )!;
     final timeY = timeBottom - time.height;
     final labelY = timeY - lerpDouble(4, 3, eased)! - label.height;
-    final rightEdge = size.width - margin - 42;
     positionChild(
       _Slot.label,
       Offset(lerpDouble(margin, rightEdge - label.width, eased)!, labelY),
