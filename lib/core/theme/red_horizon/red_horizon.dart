@@ -6,6 +6,7 @@ import 'atmosphere.dart';
 import 'radii.dart';
 import 'typography.dart';
 
+export 'large_text_fit.dart';
 export 'radii.dart';
 export 'typography.dart';
 
