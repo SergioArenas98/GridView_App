@@ -1109,4 +1109,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String weekendHoldingScheduledStartAt(String time) {
     return 'Inicio programado · $time';
   }
+
+  @override
+  String get timeTrackUnavailableLabel =>
+      'Tu hora (hora del circuito no disponible)';
 }

@@ -622,6 +622,37 @@ class SessionTravel {
   }
 }
 
+/// Says that the weekend's times are the device's because the circuit's
+/// time zone is unavailable, instead of falling back silently.
+class TrackTimeNote extends StatelessWidget {
+  const TrackTimeNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Padding(
+      key: const ValueKey<String>('weekend-track-time-unavailable'),
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(Icons.schedule, size: 14, color: p.muted),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              AppLocalizations.of(context).timeTrackUnavailableLabel,
+              style: context.type.body(11.5, color: p.muted),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The circuit: its outline from the bundled geometry and the facts the
 /// replay holds, none estimated.
 class CircuitCard extends StatelessWidget {

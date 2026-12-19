@@ -2041,6 +2041,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scheduled start · {time}'**
   String weekendHoldingScheduledStartAt(String time);
+
+  /// Shown next to session times when the reader asked for the circuit's time but the event publishes no usable time zone, so GridView shows the device's time instead.
+  ///
+  /// In en, this message translates to:
+  /// **'Your time (track time unavailable)'**
+  String get timeTrackUnavailableLabel;
 }
 
 class _AppLocalizationsDelegate

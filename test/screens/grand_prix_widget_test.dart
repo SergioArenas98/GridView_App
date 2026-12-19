@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/core/api/errors/api_failure.dart';
+import 'package:gridview/core/preferences/preference_values.dart';
 import 'package:gridview/core/time/session_time.dart';
 import 'package:gridview/core/widgets/gv_primer_notice.dart';
 import 'package:gridview/features/calendar/application/grand_prix_detail_state.dart';
@@ -11,6 +12,8 @@ import 'package:gridview/features/calendar/presentation/weekend/results_kit.dart
     show ClipBeneath, NowButton;
 import 'package:gridview/features/calendar/presentation/weekend/timing_sheet.dart';
 import 'package:gridview/features/calendar/presentation/weekend/weekend_facts.dart';
+import 'package:gridview/features/calendar/presentation/weekend/weekend_kit.dart'
+    show TimeSwitch;
 import 'package:gridview/features/calendar/presentation/widgets/grand_prix_notices.dart';
 import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
@@ -150,6 +153,7 @@ Future<void> _open(
   Size surfaceSize = _tall,
   Locale locale = const Locale('en'),
   DateTime? now,
+  TimeDisplayPreference timeDisplay = TimeDisplayPreference.fallback,
 }) => pumpApp(
   tester,
   initialLocation: location,
@@ -159,6 +163,7 @@ Future<void> _open(
   locale: locale,
   clock: now,
   disableAnimations: true,
+  preferences: AppPreferences.defaults.copyWith(timeDisplay: timeDisplay),
 );
 
 Finder _key(String key) => find.byKey(ValueKey(key));
@@ -552,6 +557,49 @@ void main() {
     );
     expect(find.text('Session completed'), findsNothing);
     expect(find.byType(TimingHeading), findsNothing);
+  });
+
+  group('track time unavailable (item 7)', () {
+    for (final preference in [
+      TimeDisplayPreference.event,
+      TimeDisplayPreference.both,
+    ]) {
+      testWidgets('${preference.name}: a missing zone is labelled', (
+        tester,
+      ) async {
+        await _open(
+          tester,
+          repository: _repo(detail: _detail(timezone: null)),
+          timeDisplay: preference,
+        );
+        expect(_key('weekend-track-time-unavailable'), findsOneWidget);
+        expect(find.text('Your time (track time unavailable)'), findsOneWidget);
+        expect(find.byType(TimeSwitch), findsNothing);
+      });
+    }
+
+    testWidgets('a resolvable zone or the device preference adds no note', (
+      tester,
+    ) async {
+      await _open(tester, timeDisplay: TimeDisplayPreference.event);
+      expect(_key('weekend-track-time-unavailable'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _open(tester, repository: _repo(detail: _detail(timezone: null)));
+      expect(_key('weekend-track-time-unavailable'), findsNothing);
+    });
+
+    testWidgets('the note reads in Spanish', (tester) async {
+      await _open(
+        tester,
+        repository: _repo(detail: _detail(timezone: null)),
+        timeDisplay: TimeDisplayPreference.event,
+        locale: const Locale('es'),
+      );
+      expect(
+        find.text('Tu hora (hora del circuito no disponible)'),
+        findsOneWidget,
+      );
+    });
   });
 
   group('neutral wording for sessions without results (M5, D8)', () {

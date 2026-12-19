@@ -449,5 +449,6 @@
   "weekendHoldingBandRaceOnly": "SOLO RESULTADOS DE CARRERA",
   "weekendHoldingBandNotPublished": "RESULTADOS AÚN NO PUBLICADOS",
   "weekendHoldingBandNoResults": "SIN RESULTADOS",
-  "weekendHoldingScheduledStartAt": "Inicio programado · {time}"
+  "weekendHoldingScheduledStartAt": "Inicio programado · {time}",
+  "timeTrackUnavailableLabel": "Tu hora (hora del circuito no disponible)"
 }

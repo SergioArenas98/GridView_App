@@ -811,6 +811,16 @@ class _Upper extends StatelessWidget {
           const SizedBox(height: 14),
           WeekendTimeline(facts: facts),
         ],
+        if (facts.trackTimeUnavailable) ...[
+          const SizedBox(height: 6),
+          ExcludeSemantics(
+            child: Text(
+              AppLocalizations.of(context).timeTrackUnavailableLabel,
+              key: const ValueKey<String>('cover-track-time-unavailable'),
+              style: context.type.body(11, color: coverSoft),
+            ),
+          ),
+        ],
       ],
     );
   }

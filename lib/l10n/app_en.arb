@@ -1462,5 +1462,9 @@
         "example": "Sun 14:00"
       }
     }
+  },
+  "timeTrackUnavailableLabel": "Your time (track time unavailable)",
+  "@timeTrackUnavailableLabel": {
+    "description": "Shown next to session times when the reader asked for the circuit's time but the event publishes no usable time zone, so GridView shows the device's time instead."
   }
 }

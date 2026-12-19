@@ -331,6 +331,12 @@ class WeekendFacts {
       false;
   bool get hasDistinctClocks => sessions.any((s) => showsBoth(s.start));
 
+  /// Whether the reader asked for the circuit's clock but this event has no
+  /// usable zone, so every time on the weekend is the device's and says so.
+  bool get trackTimeUnavailable =>
+      sessions.any((s) => s.start != null) &&
+      presenter.trackTimeUnavailable(race.timezone);
+
   String weekday(DateTime? t, TimeContext time) =>
       displayTime(t, time)?.weekday ?? '';
   String dayBand(DateTime? t, TimeContext view) => t == null

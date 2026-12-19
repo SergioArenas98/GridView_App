@@ -57,10 +57,19 @@ class DisplayedTime {
 /// something new — an event whose zone equals the device's produces one value,
 /// not the same value printed twice.
 class PresentedTime {
-  const PresentedTime({required this.primary, this.secondary});
+  const PresentedTime({
+    required this.primary,
+    this.secondary,
+    this.trackTimeUnavailable = false,
+  });
 
   final DisplayedTime primary;
   final DisplayedTime? secondary;
+
+  /// Whether the reader asked for the circuit's clock ([TimeDisplayPreference]
+  /// event or both) but the event has no usable zone, so [primary] is the
+  /// device clock instead. Surfaces say so rather than falling back silently.
+  final bool trackTimeUnavailable;
 
   /// Whether two distinct clocks are being shown.
   bool get hasBoth => secondary != null;
@@ -118,7 +127,10 @@ class SessionTimePresenter {
       TimeDisplayPreference.device => PresentedTime(primary: device),
       // With no resolvable event zone there is nothing to show but the device
       // clock — and it is labelled as such.
-      TimeDisplayPreference.event => PresentedTime(primary: event ?? device),
+      TimeDisplayPreference.event => PresentedTime(
+        primary: event ?? device,
+        trackTimeUnavailable: event == null,
+      ),
       TimeDisplayPreference.both => _both(event, device),
     };
   }
@@ -149,8 +161,17 @@ class SessionTimePresenter {
     return fmt.format((start ?? end)!);
   }
 
+  /// Whether the reader asked for the circuit's clock but [eventTimeZone]
+  /// cannot be resolved, so every time of that event is shown in the device
+  /// clock instead.
+  bool trackTimeUnavailable(String? eventTimeZone) =>
+      preference != TimeDisplayPreference.device &&
+      tryLocation(eventTimeZone) == null;
+
   PresentedTime _both(DisplayedTime? event, DisplayedTime device) {
-    if (event == null) return PresentedTime(primary: device);
+    if (event == null) {
+      return PresentedTime(primary: device, trackTimeUnavailable: true);
+    }
     // Identical output in both clocks is one fact, not two. Printing it twice
     // adds a line and no information.
     if (event.time == device.time &&

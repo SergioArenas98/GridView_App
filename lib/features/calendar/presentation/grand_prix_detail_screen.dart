@@ -474,6 +474,7 @@ class _GrandPrixDetailScreenState extends ConsumerState<GrandPrixDetailScreen>
                           notice(spec, state.refreshError, _refreshProgramme),
                         if (state.refreshing)
                           const LinearProgressIndicator(minHeight: 2),
+                        if (facts.trackTimeUnavailable) const TrackTimeNote(),
                         if (selectedResultSupported) ...[
                           for (final spec in resultNotices)
                             notice(spec, ready?.refreshError, _refreshResults),
