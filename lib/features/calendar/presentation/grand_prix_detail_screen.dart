@@ -535,7 +535,9 @@ class _GrandPrixDetailScreenState extends ConsumerState<GrandPrixDetailScreen>
                   child: KeyedSubtree(
                     key: _heading,
                     child: SizedBox(
-                      height: headings.height,
+                      height: headings.heightFor(
+                        MediaQuery.textScalerOf(context),
+                      ),
                       child: ClipBeneath(
                         anchor: _coverBottom,
                         child: part(headings),

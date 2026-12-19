@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
@@ -132,6 +134,36 @@ String? finishLabel(RaceResultEntry row) => switch (row.status) {
   _ => null,
 };
 
+/// How much Timing Sheet's fixed columns grow with the reader's text size.
+///
+/// The columns keep their approved widths at the default size and widen with
+/// larger text, capped so the driver column keeps room. Every cell also
+/// scales its text down to fit rather than wrapping, so a two-digit position
+/// never breaks and adjacent figures (laps, points) never run together.
+double timingColumnScale(BuildContext context) =>
+    (MediaQuery.textScalerOf(context).scale(10) / 10).clamp(1.0, 1.6);
+
+/// One line of [text] that scales down to fit its column instead of wrapping.
+class FitLine extends StatelessWidget {
+  const FitLine(
+    this.text, {
+    super.key,
+    required this.style,
+    this.alignment = Alignment.centerRight,
+  });
+
+  final String text;
+  final TextStyle style;
+  final AlignmentGeometry alignment;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: alignment,
+    child: Text(text, maxLines: 1, softWrap: false, style: style),
+  );
+}
+
 class TimingHeading extends StatelessWidget {
   const TimingHeading({
     super.key,
@@ -144,14 +176,18 @@ class TimingHeading extends StatelessWidget {
   final TimingMode mode;
   final ValueChanged<TimingMode> onMode;
 
-  double get height => sheet.hasIntervals ? 72 : 24;
+  /// The pinned height: the approved 24 (72 with the GAP / INT switch) at
+  /// the default text size, growing with larger text.
+  double heightFor(TextScaler scaler) =>
+      (sheet.hasIntervals ? 48 : 0) + math.max(24.0, scaler.scale(7) * 1.6 + 6);
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final k = timingColumnScale(context);
     Widget title(String text, double width) => SizedBox(
-      width: width,
-      child: Text(text, textAlign: TextAlign.right, style: headLabel(context)),
+      width: width * k,
+      child: FitLine(text, style: headLabel(context)),
     );
     return ColoredBox(
       color: p.resultHeader,
@@ -186,16 +222,22 @@ class TimingHeading extends StatelessWidget {
                 child: Row(
                   children: [
                     SizedBox(
-                      width: 30,
-                      child: Text(
+                      width: 30 * k,
+                      child: FitLine(
                         'POS',
-                        textAlign: TextAlign.center,
+                        alignment: Alignment.center,
                         style: headLabel(context),
                       ),
                     ),
                     const SizedBox(width: 10),
-                    if (sheet.hasNumbers) const SizedBox(width: 25),
-                    Expanded(child: Text('DRIVER', style: headLabel(context))),
+                    if (sheet.hasNumbers) SizedBox(width: 25 * k),
+                    Expanded(
+                      child: FitLine(
+                        'DRIVER',
+                        alignment: Alignment.centerLeft,
+                        style: headLabel(context),
+                      ),
+                    ),
                     if (sheet.hasStatus) title('STATUS', 42),
                     if (sheet.hasLaps) title('LAPS', 30),
                     if (sheet.hasTime)
@@ -256,6 +298,11 @@ class TimingRow extends StatelessWidget {
         AppLocalizations.of(context).driverNameUnavailable;
     final timing = sheet.value(index, mode);
     final points = sheet.format.points(entry.points);
+    final k = timingColumnScale(context);
+    final rowHeight = math.max(
+      40.0,
+      MediaQuery.textScalerOf(context).scale(14.5) * 1.5,
+    );
     Widget cell(
       String? value,
       double width, {
@@ -264,13 +311,13 @@ class TimingRow extends StatelessWidget {
     }) {
       final style = bold ? type.score(12.5) : type.timing(10.5, color: p.ink);
       return SizedBox(
-        width: width,
-        child: Align(
-          alignment: Alignment.centerRight,
-          child: roll
-              ? ValueRoll(value ?? '', style: style)
-              : Text(value ?? '', maxLines: 1, style: style),
-        ),
+        width: width * k,
+        child: roll
+            ? Align(
+                alignment: Alignment.centerRight,
+                child: ValueRoll(value ?? '', style: style),
+              )
+            : FitLine(value ?? '', style: style),
       );
     }
 
@@ -302,17 +349,21 @@ class TimingRow extends StatelessWidget {
                 onTap: onTap,
                 child: ExcludeSemantics(
                   child: SizedBox(
-                    height: 40,
+                    height: rowHeight,
                     child: Row(
                       children: [
                         SizedBox(
-                          width: 30,
-                          height: 40,
+                          width: 30 * k,
+                          height: rowHeight,
                           child: ColoredBox(
                             color: p.isDark ? p.film : p.ink,
-                            child: Center(
-                              child: Text(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 2,
+                              ),
+                              child: FitLine(
                                 entry.position?.toString() ?? '—',
+                                alignment: Alignment.center,
                                 style: type.score(
                                   14.5,
                                   color: entry.position == 1
@@ -330,7 +381,7 @@ class TimingRow extends StatelessWidget {
                         const SizedBox(width: 7),
                         if (sheet.hasNumbers)
                           SizedBox(
-                            width: 25,
+                            width: 25 * k,
                             child: Text(
                               identity?.entry.raceNumber?.toString() ?? '',
                               style: type.timing(10.5, color: p.muted),
