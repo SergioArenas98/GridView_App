@@ -246,6 +246,18 @@ with longer timeouts. All 97 focused Flutter tests and 15 Home, Calendar
 and shell golden checks passed. Focused Dart analysis, API type checking and
 OpenAPI lint also passed.
 
+#### Production rollout decision (2026-12-19)
+
+Production does not return `raceStartTime` yet. The owner decided on
+2026-12-19 ([ADR 0033](../adr/0033-published-curated-content.md) D10):
+
+- The PR #134 code reaches production in the same Worker deploy as the
+  curated-content support.
+- Both reach clients through **one** production republication, step 8 of the
+  ADR 0033 sequence.
+
+No production deployment or publication has been made for it.
+
 #### Staging rollout on 2026-12-16
 
 The owner approved deployment and activation on staging. The scoped backend

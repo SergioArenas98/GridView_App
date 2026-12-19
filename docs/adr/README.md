@@ -57,6 +57,18 @@ GridView reconstruction.
 | --- | --- | --- |
 | [0032](0032-season-media-catalog.md) | Season media catalog | Accepted |
 
+### Published content ADRs
+
+| ADR | Title | Status |
+| --- | --- | --- |
+| [0033](0033-published-curated-content.md) | Published curated content | Accepted |
+
+ADR 0033 was accepted on 2026-12-19. It records owner decisions D1-D9 of the
+backend data remediation plan and the remediation sequence. It changes no
+code, content, catalog revision or publication, and each step in its sequence
+needs separate approval. ADRs 0019, 0022, 0023, 0028 and 0031 carry dated
+notes that point to it. None is superseded.
+
 ADR 0032 was accepted on 2026-11-29 as **architecture only**. Nothing in it is
 implemented. M3-M11 each need separate approval, and the ADR authorizes no
 deployment, provisioning, acquisition or publication. It amends two ADRs, and

@@ -405,3 +405,22 @@ post-merge CI is green.
 - `GridView_Implementation_Plan.md` §14
 - `GridView_Media.md` — the separate media rights and publication process
 - CC BY-NC-SA 4.0 deed, legal code and FAQ — cited with access dates in the evaluation document
+
+## Note 2026-12-19: provider values in curated content (ADR 0033)
+
+[ADR 0033](0033-published-curated-content.md) D3 lets Jolpica values pre-fill
+some curated fields, but only as reviewed evidence. The fields are driver
+names, code, date of birth, nationality and numbers, which must be confirmed
+against the FIA entry list, and constructor nationality. The following
+conditions apply:
+
+- **Licence.** Approved values are adapted material under CC BY-NC-SA 4.0.
+- **Notices.** The curated files and the `content/` README state this, and
+  every field keeps its `jolpica` or `manual` provenance. That keeps D6's
+  boundary technically separable.
+- **Attribution** stays per-source data in
+  `content/attribution/data-sources.json`.
+- **Excluded from pre-fill.** Circuit facts, constructor branding and event
+  names are manual curation from official sources, and Jolpica location data
+  is not used.
+- **Unchanged.** The licence choices and exclusions in D5 are unchanged.

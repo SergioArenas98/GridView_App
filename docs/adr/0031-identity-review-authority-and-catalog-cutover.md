@@ -290,3 +290,23 @@ beside the lineage.
 cost independent of history, for example by storing each immutable revision's
 canonical lineage once instead of rebuilding it on every pin. The 10 s
 deadline is accepted for the 2026 rollout; no other change is made now.
+
+## Note 2026-12-19: curated sources for staging and production (ADR 0033)
+
+[ADR 0033](0033-published-curated-content.md) D2 adds a fail-closed source
+check to the seed builder and the base-import validator. A staging or
+production artifact is refused if any source has a `sourceStatus` other
+than `curated`. Existing revisions R0, P0 and R2 stay valid history.
+
+The runtime publication guard of ADR 0033 D2 is enabled per environment only
+after that environment's first curated revision is active. The ADR 0033
+sequence orders the steps for each environment:
+
+1. code deploy;
+2. base import;
+3. validation;
+4. activation;
+5. one guarded republication.
+
+Each step needs its own approval, as in section 10 of the Identity Catalog
+Runbook.

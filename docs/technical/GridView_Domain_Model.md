@@ -502,6 +502,17 @@ and their implementation status differs by rule:
 Until a calendar source is actually wired, every published season still comes
 from the mock provider.
 
+**Note 2026-12-19 ([ADR 0033](../adr/0033-published-curated-content.md)).**
+These rules apply to the coordinated Jolpica path and are decided, not yet
+implemented:
+
+- `name` is a manually curated, season-scoped display name. It is never the
+  event registry's reviewer label.
+- `timezone` is the host circuit's manually curated IANA zone.
+- `startDate` and `endDate` are the local dates, in that zone, of the
+  earliest and latest session starts. They stay `null` without a zone.
+- `officialName` stays `null`.
+
 ### 6.6 Session
 
 Identity: `id` (`{grandPrixId}-{sessionType}`). One entry per scheduled session.

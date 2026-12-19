@@ -10,6 +10,9 @@
   absent)
 - Noted: 2026-09-23 — [current constructor name versus stable ID](#d2---gridview-owns-stable-identity)
   (the curator-approved `sauber` → `Audi` naming decision; the ID is unchanged)
+- Noted: 2026-12-19 — [published curated content](#note-2026-12-19-published-curated-content-adr-0033)
+  (ADR 0033: published status, season display names, venue timezones and the
+  A8 refinement for weekend dates)
 - Closes: gap **G8** (Provider Evaluation §14.4 **G-e**, Backend Scheme
   §8.1) — **the mechanism only.** The mapping **dataset** is deliberately
   limited to identifiers already recorded in Provider Evaluation §8; live
@@ -1053,3 +1056,34 @@ D7's repository-only review/provenance mechanism is replaced after cutover by du
 D10 permits bounded sanitized internal discovery evidence under ADR 0029 and the driver-inventory exception under ADR 0030. All required classification/standings identities and constructor inventory remain strict; no unresolved required row is omitted. D1-D5, D8-D9, the event-identity amendment and D10's public secrecy remain authoritative. A reviewer may explicitly create a new canonical identity with sufficient evidence before its binding can activate; lookup never creates one.
 
 [ADR 0031](0031-identity-review-authority-and-catalog-cutover.md) owns pinning, compatibility, versions and cutover. All original reasoning above is retained as the historical decision. This amendment creates no mapping/ID, changes no dataset and approves no implementation or deployment.
+
+## Note 2026-12-19: published curated content (ADR 0033)
+
+[ADR 0033](0033-published-curated-content.md) records owner decisions of
+2026-12-19. They leave this ADR's identity rules intact and change four things:
+
+- **Event names (ADR 0033 D6).**
+  - The event registry's `name` is a reviewer label, as its schema says. It
+    is never published.
+  - `GrandPrix.name` comes from a manually curated, season-scoped display
+    name that every round of a published season must have.
+  - Event slugs and edition IDs are unchanged. Round 16 keeps
+    `bahrain-grand-prix` under the 2026-09-19 decision (A1).
+- **Venue timezones (ADR 0033 D4).**
+  - A manually curated IANA zone per circuit is copied into
+    `GrandPrix.timezone`.
+  - It is never inferred from a country, coordinates or an offset.
+- **A8 refinement (ADR 0033 D5).**
+  - When an event has a curated zone, `startDate` and `endDate` are the
+    local dates of its earliest and latest session starts.
+  - That derives a date from existing instants and a curated zone. It
+    manufactures no time.
+  - Every other A8 rule is unchanged.
+- **D6 published sources (ADR 0033 D1, D2).**
+  - The version-controlled registries become `curated` files, separate from
+    mock fixtures.
+  - Staging and production refuse any non-`curated` source at the repository,
+    seed and base import, and runtime publication.
+- **Unchanged.** A6 (status `unknown`) and A10 (format) are unchanged.
+
+This note changes no code, content or publication.
