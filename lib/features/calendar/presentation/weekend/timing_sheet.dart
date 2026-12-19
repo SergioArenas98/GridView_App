@@ -547,12 +547,14 @@ class SheetMasthead extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.fade,
-                            softWrap: false,
-                            style: type.label(6.3, tracking: .9),
+                          LargeTextFit(
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.fade,
+                              softWrap: false,
+                              style: type.label(6.3, tracking: .9),
+                            ),
                           ),
                           const SizedBox(height: 3),
                           FittedBox(
@@ -565,15 +567,17 @@ class SheetMasthead extends StatelessWidget {
                             ),
                           ),
                           if (sub != null)
-                            Text(
-                              sub,
-                              maxLines: 1,
-                              overflow: TextOverflow.fade,
-                              softWrap: false,
-                              style: type.label(
-                                6.3,
-                                color: p.accent,
-                                tracking: .8,
+                            LargeTextFit(
+                              child: Text(
+                                sub,
+                                maxLines: 1,
+                                overflow: TextOverflow.fade,
+                                softWrap: false,
+                                style: type.label(
+                                  6.3,
+                                  color: p.accent,
+                                  tracking: .8,
+                                ),
                               ),
                             ),
                         ],
