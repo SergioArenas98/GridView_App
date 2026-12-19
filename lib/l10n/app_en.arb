@@ -1368,5 +1368,9 @@
   "horizonSourceUpdated": "Source last updated",
   "@horizonSourceUpdated": {
     "description": "Label for when the data source last published an update."
+  },
+  "circuitLayoutUnavailable": "Track layout not available yet",
+  "@circuitLayoutUnavailable": {
+    "description": "Placeholder on a circuit stage or circuit card when GridView has no verified track outline for the venue."
   }
 }

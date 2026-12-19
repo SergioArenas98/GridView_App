@@ -1026,4 +1026,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get horizonSourceUpdated => 'Source last updated';
+
+  @override
+  String get circuitLayoutUnavailable => 'Track layout not available yet';
 }

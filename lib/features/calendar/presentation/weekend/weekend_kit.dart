@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/theme/red_horizon/blade_border.dart';
 import '../../../../core/theme/red_horizon/red_horizon.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../home/presentation/widgets/red_horizon/championship_kit.dart'
     show duration;
 import '../../../home/presentation/widgets/red_horizon/cover_kit.dart'
@@ -699,13 +700,16 @@ class CircuitCard extends StatelessWidget {
             ),
           ),
         ),
-        if (f.layout != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            'Outline from bundled circuit geometry.',
-            style: type.body(10.5, color: p.muted),
-          ),
-        ],
+        const SizedBox(height: 8),
+        Text(
+          f.layout != null
+              ? 'Outline from bundled circuit geometry.'
+              : AppLocalizations.of(context).circuitLayoutUnavailable,
+          key: f.layout == null
+              ? const ValueKey<String>('weekend-layout-unavailable')
+              : null,
+          style: type.body(10.5, color: p.muted),
+        ),
       ],
     );
   }

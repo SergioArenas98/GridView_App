@@ -1909,6 +1909,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Source last updated'**
   String get horizonSourceUpdated;
+
+  /// Placeholder on a circuit stage or circuit card when GridView has no verified track outline for the venue.
+  ///
+  /// In en, this message translates to:
+  /// **'Track layout not available yet'**
+  String get circuitLayoutUnavailable;
 }
 
 class _AppLocalizationsDelegate

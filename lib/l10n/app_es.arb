@@ -427,5 +427,6 @@
   "horizonChampionshipInterval": "INT",
   "horizonDataDetails": "Detalles de los datos",
   "horizonLastCheck": "Última comprobación correcta",
-  "horizonSourceUpdated": "Última actualización de la fuente"
+  "horizonSourceUpdated": "Última actualización de la fuente",
+  "circuitLayoutUnavailable": "Trazado del circuito aún no disponible"
 }

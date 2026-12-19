@@ -1033,4 +1033,8 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get horizonSourceUpdated => 'Última actualización de la fuente';
+
+  @override
+  String get circuitLayoutUnavailable =>
+      'Trazado del circuito aún no disponible';
 }
