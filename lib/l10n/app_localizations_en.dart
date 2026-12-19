@@ -15,7 +15,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navHome => 'Home';
 
   @override
-  String get navCalendar => 'Calendar';
+  String get navAtlas => 'Atlas';
 
   @override
   String get navStandings => 'Standings';
@@ -795,7 +795,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeUpcomingUnavailable => 'Upcoming events unavailable';
 
   @override
-  String get homeViewCalendar => 'View Calendar';
+  String get homeViewCalendar => 'View Season Atlas';
 
   @override
   String get homeQuickLinks => 'Explore';
@@ -919,6 +919,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsSaveFailed =>
       'That setting could not be saved. Please try again.';
+
+  @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String get settingsAcknowledgements => 'Acknowledgements';
+
+  @override
+  String get settingsMapCredit =>
+      'Maps and imagery · Natural Earth, NASA Earth Observatory and GEBCO/BODC';
+
+  @override
+  String get settingsCircuitCredit => 'Circuit outlines · Tomislav Bacinger';
+
+  @override
+  String get settingsLicences => 'Licences and notices';
 
   @override
   String get mediaCategoryPortrait => 'Portrait';

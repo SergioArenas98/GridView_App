@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:gridview/app/environment/app_environment.dart';
 import 'package:gridview/features/calendar/presentation/calendar_screen.dart';
 import 'package:gridview/features/calendar/presentation/grand_prix_detail_screen.dart';
 import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
-import 'package:gridview/features/explore/presentation/explore_screen.dart';
 import 'package:gridview/features/home/presentation/home_screen.dart';
 import 'package:gridview/features/settings/presentation/settings_screen.dart';
 import 'package:gridview/features/shared/domain/entities/calendar_entry.dart';
@@ -37,9 +37,12 @@ Future<GoRouter> pumpHomeRouter(
   WidgetTester tester, {
   HomeDashboardView? dashboard,
   Size surfaceSize = _tall,
+  AppEnvironment environment = AppEnvironment.production,
 }) => pumpApp(
   tester,
   initialLocation: '/',
+  environment: environment,
+  useGridViewApp: !environment.isProduction,
   surfaceSize: surfaceSize,
   disableAnimations: true,
   repository: FakeRaceWeekendRepository(
@@ -97,19 +100,31 @@ void main() {
       expect(openedGrandPrix(tester), (2026, 13));
     });
 
-    testWidgets('the latest completed event opens its own round', (
+    testWidgets('Full result opens its own round at the results section', (
       WidgetTester tester,
     ) async {
-      await pumpHomeRouter(tester);
+      await pumpHomeRouter(tester, environment: AppEnvironment.staging);
+      final strip = find.byKey(
+        const ValueKey<String>('environment-badge-strip'),
+      );
+      expect(strip, findsNothing);
       await tester.tap(
         find.byKey(const ValueKey<String>('home-latest-result')),
       );
       await tester.pumpAndSettle();
-      expect(
-        openedGrandPrix(tester),
-        (2026, 12),
-        reason: 'the latest completed round, not the featured one',
+      expect(openedGrandPrix(tester), (2026, 12));
+      final detail = tester.widget<GrandPrixDetailScreen>(
+        find.byType(GrandPrixDetailScreen),
       );
+      expect(detail.showResults, isTrue);
+      expect(strip, findsNothing);
+      expect(find.textContaining('STAGING / DEBUG'), findsOneWidget);
+
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeScreen), findsOneWidget);
+      expect(strip, findsNothing);
+      expect(find.text('STAGING / DEBUG'), findsOneWidget);
     });
 
     testWidgets('an upcoming event opens its own round', (
@@ -130,7 +145,7 @@ void main() {
     ) async {
       await pumpHomeRouter(tester);
       await tester.tap(
-        find.byKey(const ValueKey<String>('home-driver-leader')),
+        find.byKey(const ValueKey<String>('home-standing-max-verstappen')),
       );
       await tester.pumpAndSettle();
 
@@ -148,7 +163,9 @@ void main() {
       WidgetTester tester,
     ) async {
       await pumpHomeRouter(tester);
-      await tester.tap(find.byKey(const ValueKey<String>('home-team-leader')));
+      await tester.tap(
+        find.byKey(const ValueKey<String>('home-standing-mclaren')),
+      );
       await tester.pumpAndSettle();
 
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
@@ -167,7 +184,7 @@ void main() {
     ) async {
       await pumpHomeRouter(tester);
       await tester.tap(
-        find.byKey(const ValueKey<String>('home-driver-leader')),
+        find.byKey(const ValueKey<String>('home-standing-max-verstappen')),
       );
       await tester.pumpAndSettle();
 
@@ -205,9 +222,7 @@ void main() {
         ),
       );
 
-      await tester.tap(
-        find.byKey(const ValueKey<String>('home-driver-leader')),
-      );
+      await tester.tap(find.byKey(const ValueKey<String>('home-driver-table')));
       await tester.pumpAndSettle();
 
       expect(find.byType(StandingsScreen), findsOneWidget);
@@ -239,7 +254,9 @@ void main() {
         ),
       );
 
-      await tester.tap(find.byKey(const ValueKey<String>('home-team-leader')));
+      await tester.tap(
+        find.byKey(const ValueKey<String>('home-constructor-table')),
+      );
       await tester.pumpAndSettle();
       expect(shellLocation(router), '/standings/constructors/2026');
     });
@@ -254,9 +271,7 @@ void main() {
         ),
       );
 
-      await tester.tap(
-        find.byKey(const ValueKey<String>('home-driver-leader')),
-      );
+      await tester.tap(find.byKey(const ValueKey<String>('home-driver-table')));
       await tester.pumpAndSettle();
       expect(shellLocation(router), '/standings/drivers/2026');
       expect(find.byType(StandingsScreen), findsOneWidget);
@@ -264,39 +279,30 @@ void main() {
   });
 
   group('section and quick actions', () {
-    testWidgets('View Calendar opens the Calendar branch root', (
+    testWidgets('View Season Atlas opens the existing calendar route', (
       WidgetTester tester,
     ) async {
       final GoRouter router = await pumpHomeRouter(tester);
-      await tester.tap(find.text('View Calendar'));
+      await tester.tap(find.text('View Season Atlas'));
       await tester.pumpAndSettle();
 
       expect(find.byType(CalendarScreen), findsOneWidget);
       expect(shellLocation(router), '/calendar');
     });
 
-    testWidgets('the Explore shortcuts open their exact category', (
-      WidgetTester tester,
-    ) async {
-      for (final (String key, String location) in <(String, String)>[
-        ('home-quick-drivers', '/explore/drivers'),
-        ('home-quick-teams', '/explore/teams'),
-        ('home-quick-circuits', '/explore/circuits'),
-      ]) {
-        final GoRouter router = await pumpHomeRouter(tester);
-        await tester.tap(find.byKey(ValueKey<String>(key)));
-        await tester.pumpAndSettle();
-
-        expect(find.byType(ExploreScreen), findsOneWidget, reason: key);
-        expect(shellLocation(router), location, reason: key);
+    testWidgets('Home has no Explore shortcuts', (tester) async {
+      await pumpHomeRouter(tester);
+      for (final category in ['drivers', 'teams', 'circuits']) {
+        expect(find.byKey(ValueKey('home-quick-$category')), findsNothing);
       }
+      expect(find.text('Explore'), findsNothing);
     });
 
     testWidgets('the standings section actions open the season routes', (
       WidgetTester tester,
     ) async {
       final GoRouter router = await pumpHomeRouter(tester);
-      await tester.tap(find.text("View drivers' standings"));
+      await tester.tap(find.byKey(const ValueKey<String>('home-standings')));
       await tester.pumpAndSettle();
       expect(shellLocation(router), '/standings/drivers/2026');
     });
@@ -336,7 +342,7 @@ void main() {
     ) async {
       final GoRouter router2 = await pumpHomeRouter(tester);
       await tester.tap(
-        find.byKey(const ValueKey<String>('home-driver-leader')),
+        find.byKey(const ValueKey<String>('home-standing-max-verstappen')),
       );
       await tester.pumpAndSettle();
 
@@ -352,13 +358,17 @@ void main() {
     ) async {
       final GoRouter router = await pumpHomeRouter(tester);
       // Leave and return three times. Branch navigation replaces rather than
-      // pushes, so the Explore branch can never accumulate duplicates.
+      // pushes, so the Standings branch can never accumulate duplicates.
       for (int i = 0; i < 3; i++) {
         await tester.tap(
-          find.byKey(const ValueKey<String>('home-quick-teams')),
+          find.byKey(const ValueKey<String>('home-constructor-table')),
         );
         await tester.pumpAndSettle();
-        expect(shellLocation(router), '/explore/teams', reason: 'pass $i');
+        expect(
+          shellLocation(router),
+          '/standings/constructors/2026',
+          reason: 'pass $i',
+        );
         await tapNav(tester, 'Home');
         expect(find.byType(HomeScreen), findsOneWidget, reason: 'pass $i');
       }
@@ -370,7 +380,7 @@ void main() {
       await pumpHomeRouter(tester);
       for (int i = 0; i < 3; i++) {
         await tester.tap(
-          find.byKey(const ValueKey<String>('home-driver-leader')),
+          find.byKey(const ValueKey<String>('home-standing-max-verstappen')),
         );
         await tester.pumpAndSettle();
         expect(find.byType(DriverDetailScreen), findsOneWidget);
@@ -427,7 +437,7 @@ void main() {
       await tester.pumpAndSettle();
       final double offset = homeScrollOffset(tester);
 
-      await tapNav(tester, 'Calendar');
+      await tapNav(tester, 'Atlas');
       await tapNav(tester, 'Home');
 
       expect(homeScrollOffset(tester), offset);

@@ -21,6 +21,7 @@ class ResourceSyncState {
     this.lastSuccessAt,
     this.lastFailureCategory,
     this.serverStale,
+    this.needsRematerialization = false,
   });
 
   final String resourceKey;
@@ -49,6 +50,7 @@ class ResourceSyncState {
 
   /// Server-provided stale flag, when supplied.
   final bool? serverStale;
+  final bool needsRematerialization;
 
   /// Returns a copy with the given fields replaced. Immutable update: never
   /// mutates the receiver. Because every field is nullable, a "clear to null"
@@ -69,6 +71,7 @@ class ResourceSyncState {
     DateTime? lastSuccessAt,
     Object? lastFailureCategory = _unset,
     bool? serverStale,
+    bool? needsRematerialization,
   }) => ResourceSyncState(
     resourceKey: resourceKey ?? this.resourceKey,
     season: season ?? this.season,
@@ -87,6 +90,8 @@ class ResourceSyncState {
         ? this.lastFailureCategory
         : lastFailureCategory as String?,
     serverStale: serverStale ?? this.serverStale,
+    needsRematerialization:
+        needsRematerialization ?? this.needsRematerialization,
   );
 
   static const Object _unset = Object();

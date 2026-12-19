@@ -44,7 +44,7 @@ class HomeNoticeSpec {
 /// - Per-standings-table failures add no notice (N-7); a stale table is
 ///   still covered by the aggregate stale notice.
 List<HomeNoticeSpec> homeReadyNotices(HomeReady state, AppLocalizations l10n) {
-  final bool failed = state.refreshError != null;
+  final bool failed = state.refreshError != null || state.sportingRefreshFailed;
   final bool eventIsHome =
       state.event.focus.source == HomeFocusSource.homeSnapshot;
   final bool homeStale =
@@ -52,6 +52,7 @@ List<HomeNoticeSpec> homeReadyNotices(HomeReady state, AppLocalizations l10n) {
       (eventIsHome && state.event.provenance.isStale);
   final bool otherStale = <HomeSectionFreshness?>[
     if (!eventIsHome) state.event.provenance,
+    state.event.programmeProvenance,
     state.driverLeader.provenance,
     state.teamLeader.provenance,
     state.latestResult?.provenance,
@@ -60,7 +61,11 @@ List<HomeNoticeSpec> homeReadyNotices(HomeReady state, AppLocalizations l10n) {
   ].any((HomeSectionFreshness? s) => s?.isStale ?? false);
   final bool stale = state.hasStaleSection;
 
-  if (failed && stale && homeStale && !otherStale) {
+  if (state.refreshError != null &&
+      !state.sportingRefreshFailed &&
+      stale &&
+      homeStale &&
+      !otherStale) {
     return <HomeNoticeSpec>[
       HomeNoticeSpec(GvPrimerNoticeCause.failure, l10n.homeUpdateFailedStale),
     ];

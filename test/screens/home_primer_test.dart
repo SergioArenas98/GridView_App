@@ -3,9 +3,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/core/api/errors/api_failure.dart';
 import 'package:gridview/core/preferences/preference_values.dart';
+import 'package:gridview/core/theme/red_horizon/adaptive_capsule.dart';
 import 'package:gridview/core/theme/red_horizon/data_state.dart';
 import 'package:gridview/core/theme/red_horizon/red_horizon.dart';
-import 'package:gridview/core/widgets/widgets.dart';
 import 'package:gridview/features/home/presentation/home_screen.dart';
 import 'package:gridview/features/shared/domain/entities/calendar_entry.dart';
 import 'package:gridview/features/shared/domain/entities/enums.dart';
@@ -220,10 +220,10 @@ void main() {
       final cover = find.byKey(const ValueKey<String>('home-dynamic-cover'));
       expect(
         find.descendant(of: cover, matching: find.text('Status unknown')),
-        findsOneWidget,
+        findsNothing,
       );
       expect(
-        find.descendant(of: cover, matching: find.text('Completed')),
+        find.descendant(of: cover, matching: find.text('FINISHED  ·  ')),
         findsNothing,
       );
     });
@@ -239,11 +239,17 @@ void main() {
       );
       final cover = find.byKey(const ValueKey<String>('home-dynamic-cover'));
       expect(
-        find.descendant(of: cover, matching: find.textContaining('SPRINT')),
+        find.descendant(
+          of: cover,
+          matching: find.textContaining('SPRINT WEEKEND'),
+        ),
         findsOneWidget,
       );
       expect(
-        find.descendant(of: cover, matching: find.text('Live')),
+        find.descendant(
+          of: cover,
+          matching: find.bySemanticsLabel('Belgian Grand Prix'),
+        ),
         findsOneWidget,
       );
     });
@@ -338,19 +344,23 @@ void main() {
               matching: find.byType(Scrollable),
             )
             .first;
-        final Finder explore = find.byKey(
-          const ValueKey<String>('home-quick-circuits'),
+        final Finder lastTarget = find.byKey(
+          const ValueKey<String>('home-constructor-table'),
         );
-        await tester.scrollUntilVisible(explore, 300, scrollable: scrollable);
+        await tester.scrollUntilVisible(
+          lastTarget,
+          300,
+          scrollable: scrollable,
+        );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        expect(explore, findsOneWidget);
+        expect(lastTarget, findsOneWidget);
 
         // The last target clears the shell's bottom navigation.
         await tester.drag(scrollable, const Offset(0, -4000));
         await tester.pumpAndSettle();
-        final Rect last = tester.getRect(explore);
-        final Rect nav = tester.getRect(find.byType(GvPrimerBottomNav));
+        final Rect last = tester.getRect(lastTarget);
+        final Rect nav = tester.getRect(find.byType(AdaptiveCapsule));
         expect(last.bottom, lessThanOrEqualTo(nav.top), reason: name);
       });
     }

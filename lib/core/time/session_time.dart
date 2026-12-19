@@ -123,6 +123,18 @@ class SessionTimePresenter {
     };
   }
 
+  /// The wall clock used for [PresentedTime.primary], for placing sessions on
+  /// a timeline under the same policy as their printed times.
+  DateTime primaryLocalTime(DateTime instant, {String? eventTimeZone}) {
+    final utc = instant.toUtc();
+    final location = preference == TimeDisplayPreference.device
+        ? null
+        : tryLocation(eventTimeZone);
+    return location == null
+        ? deviceTimeZone.toDeviceTime(utc)
+        : tz.TZDateTime.from(utc, location);
+  }
+
   /// Formats a calendar-only event date range (`YYYY-MM-DD` strings) with no
   /// timezone conversion, so the shown dates never shift.
   String? formatDateRange(String? startDate, String? endDate) {

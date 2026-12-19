@@ -130,8 +130,8 @@ abstract final class SyncPlanner {
   ///
   /// Detail and historical resources are absent by design — they are refreshed
   /// on demand by whichever feature opens them. The one exception is not part of
-  /// this inventory: Home's cached latest race result, refreshed after the
-  /// run's stages only when it is behind the stored release
+  /// this inventory: Home's latest race result, fetched by the coordinator
+  /// from the calendar's publication flag, then refreshed for later releases
   /// ([isLatestResultBehindRelease]).
   static List<SyncPlanStage> coreStages(int? season) => <SyncPlanStage>[
     SyncPlanStage(SyncStage.seasonContext, <SyncResource>[
@@ -190,10 +190,10 @@ abstract final class SyncPlanner {
   /// would leave Home stale while every core resource is current. The caller
   /// asks once per run, after the run's stages, so [shown] is the result Home
   /// shows once its calendar and Home records are as current as the run makes
-  /// them. The result is still never fetched merely because Home displays it:
+  /// them. The calendar-gated initial read is decided separately:
   ///
   /// - a result that was never cached has no successful record, so it is never
-  ///   behind and stays on demand;
+  ///   behind;
   /// - it is not due through its own expiry or the persisted due query. Without
   ///   a newer release it is no less current than Home itself, and a request
   ///   would only repeat what the result already says;

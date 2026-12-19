@@ -59,6 +59,7 @@ abstract class GrandPrixSummaryDto with _$GrandPrixSummaryDto {
     String? startDate,
     String? endDate,
     String? timezone,
+    String? raceStartTime,
     required bool hasResults,
   }) = _GrandPrixSummaryDto;
 

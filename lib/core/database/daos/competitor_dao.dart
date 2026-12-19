@@ -614,6 +614,10 @@ class CompetitorDao extends DatabaseAccessor<GridViewDatabase>
             );
           })
           .toList(growable: false),
+      recentResults: await attachedDatabase.resultsDao.recentDriverResults(
+        season,
+        driverId,
+      ),
       standing: await attachedDatabase.standingsDao.driverStanding(
         season,
         driverId,
@@ -654,6 +658,10 @@ class CompetitorDao extends DatabaseAccessor<GridViewDatabase>
         constructorId,
       ),
       lineup: lineups[constructorId] ?? const <TeamLineupMember>[],
+      recentResults: await attachedDatabase.resultsDao.recentConstructorResults(
+        season,
+        constructorId,
+      ),
     );
   }
 
@@ -697,6 +705,7 @@ class CompetitorDao extends DatabaseAccessor<GridViewDatabase>
           entryId: entry.id,
           driverId: identity.id,
           name: identity.fullName,
+          countryCode: identity.countryCode,
           shortCode: entry.shortCode ?? identity.shortCode,
           raceNumber: entry.raceNumber,
           role: entry.role == null ? null : DriverRole.fromWire(entry.role),
@@ -784,6 +793,9 @@ class CompetitorDao extends DatabaseAccessor<GridViewDatabase>
         constructors,
         constructorSeasonEntries,
         attachedDatabase.driverStandings,
+        attachedDatabase.raceResults,
+        attachedDatabase.raceResultEntries,
+        attachedDatabase.grandPrixEvents,
         attachedDatabase.driverMedia,
         attachedDatabase.mediaAssets,
         attachedDatabase.mediaAssetVariants,
@@ -796,6 +808,9 @@ class CompetitorDao extends DatabaseAccessor<GridViewDatabase>
         drivers,
         driverSeasonEntries,
         attachedDatabase.constructorStandings,
+        attachedDatabase.raceResults,
+        attachedDatabase.raceResultEntries,
+        attachedDatabase.grandPrixEvents,
         attachedDatabase.constructorMedia,
         attachedDatabase.mediaAssets,
         attachedDatabase.mediaAssetVariants,
@@ -1001,9 +1016,9 @@ class CompetitorDao extends DatabaseAccessor<GridViewDatabase>
       DriversCompanion.insert(
         id: d.id,
         fullName: d.fullName,
-        shortCode: Value<String?>(d.shortCode),
-        permanentNumber: Value<int?>(d.permanentNumber),
-        countryCode: Value<String?>(d.countryCode),
+        shortCode: Value.absentIfNull(d.shortCode),
+        permanentNumber: Value.absentIfNull(d.permanentNumber),
+        countryCode: Value.absentIfNull(d.countryCode),
       );
 
   /// Partial companion: only the summary-known identity columns are set.

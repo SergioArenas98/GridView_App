@@ -29,26 +29,59 @@ import '../support/router_harness.dart';
 /// Development and staging builds took the legacy style from the environment
 /// strip instead.
 ///
+/// Red Horizon screens annotate their own header or cover so the status-bar
+/// icons contrast with it (light icons over Home's race cover in either theme).
+/// Those regions cover only the top of the screen, so the app-level Primer
+/// region remains the single owner of the navigation bar, which is what XS-35
+/// guards.
+///
 /// These are flutter_tester checks of what the app *asks* the platform for
 /// (`SystemChrome`). They do not prove how a particular Android version
 /// renders the bars; that stays a device check (XS-16, Theme Foundation §6r).
 
-final Finder _regions = find.byWidgetPredicate(
-  (Widget w) => w is AnnotatedRegion<SystemUiOverlayStyle>,
-  skipOffstage: false,
+/// The app-level region, installed once by [GvPrimerSystemOverlay].
+final Finder _appRegion = find.descendant(
+  of: find.byType(GvPrimerSystemOverlay),
+  matching: find.byWidgetPredicate(
+    (Widget w) => w is AnnotatedRegion<SystemUiOverlayStyle>,
+    skipOffstage: false,
+  ),
 );
 
 SystemUiOverlayStyle _expected(GvPrimerRoles roles) =>
     gvPrimerSystemOverlayStyle(roles);
 
-/// The single region's value, and the style the platform was last asked for.
+/// The one app-level region carries the Primer style, and the navigation bar
+/// the platform was last asked for is the Primer one. The status-bar icons may
+/// follow a Red Horizon header; the bar itself is never given a colour.
 void _expectApplied(WidgetTester tester, GvPrimerRoles roles, String reason) {
-  expect(_regions, findsOneWidget, reason: '$reason: one owner');
+  expect(
+    find.byType(GvPrimerSystemOverlay),
+    findsOneWidget,
+    reason: '$reason: one owner',
+  );
   final AnnotatedRegion<SystemUiOverlayStyle> region = tester
-      .widget<AnnotatedRegion<SystemUiOverlayStyle>>(_regions);
+      .widget<AnnotatedRegion<SystemUiOverlayStyle>>(_appRegion.first);
   expect(region.value, _expected(roles), reason: '$reason: region');
   // ignore: invalid_use_of_visible_for_testing_member
-  expect(SystemChrome.latestStyle, _expected(roles), reason: '$reason: chrome');
+  final SystemUiOverlayStyle? chrome = SystemChrome.latestStyle;
+  expect(
+    chrome?.systemNavigationBarColor,
+    _expected(roles).systemNavigationBarColor,
+    reason: '$reason: navigation bar colour',
+  );
+  expect(
+    chrome?.systemNavigationBarIconBrightness,
+    _expected(roles).systemNavigationBarIconBrightness,
+    reason: '$reason: navigation bar icons',
+  );
+  // A header that sets only icon brightness leaves the colour unset, which
+  // keeps the transparent bar already applied.
+  expect(
+    chrome?.statusBarColor,
+    anyOf(isNull, const Color(0x00000000)),
+    reason: '$reason: status bar',
+  );
 }
 
 Future<AppPreferencesRepository> _pumpGridViewApp(
@@ -149,13 +182,12 @@ void main() {
             theme: theme,
           );
           _expectApplied(tester, roles, '${environment.name} ${theme.wire}');
-          // The environment strip, when present, sets no style of its own.
-          if (!environment.isProduction) {
-            expect(
-              find.byKey(const ValueKey<String>('environment-badge-strip')),
-              findsOneWidget,
-            );
-          }
+          // Red Horizon Home shows the build identity inline, so the global
+          // environment strip (which sets no style) is not mounted there.
+          expect(
+            find.byKey(const ValueKey<String>('environment-badge-strip')),
+            findsNothing,
+          );
         });
       }
     }
@@ -187,7 +219,7 @@ void main() {
           (AppThemePreference.light, GvPrimerRoles.light),
         ]) {
       testWidgets('${theme.wire}: shell branches, detail, Settings and '
-          'not-found keep the one Primer region', (WidgetTester tester) async {
+          'not-found keep the one Primer owner', (WidgetTester tester) async {
         final GoRouter router = await pumpApp(
           tester,
           surfaceSize: const Size(390, 844),
@@ -196,11 +228,7 @@ void main() {
           preferences: AppPreferences.defaults.copyWith(theme: theme),
         );
         _expectApplied(tester, roles, 'Home');
-        for (final String location in <String>[
-          '/calendar',
-          '/standings',
-          '/explore',
-        ]) {
+        for (final String location in <String>['/calendar', '/standings']) {
           router.go(location);
           await tester.pumpAndSettle();
           _expectApplied(tester, roles, location);

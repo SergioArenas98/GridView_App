@@ -1,3 +1,5 @@
+import '../../features/shared/domain/entities/enums.dart';
+
 /// Route path patterns and typed location builders.
 ///
 /// Patterns (with `:param` placeholders) are used to register routes in the
@@ -8,7 +10,6 @@ abstract final class RoutePaths {
   // --- Branch roots -------------------------------------------------------
   static const String home = '/';
   static const String calendar = '/calendar';
-  static const String explore = '/explore';
 
   /// Standings branch root. Season-agnostic: the screen resolves the active
   /// season from presentation data (and, in later phases, the local database).
@@ -22,12 +23,8 @@ abstract final class RoutePaths {
   static const String standingsConstructorsPattern =
       '/standings/constructors/:season';
 
-  /// Explore's three route-addressable categories.
-  ///
-  /// They are **siblings** of [explore] rather than children of it, so selecting
-  /// a category replaces the Explore page within its branch instead of stacking
-  /// a second one on top. [explore] itself is the season-agnostic branch root and
-  /// opens the default category.
+  // Legacy discovery URLs retained for redirect compatibility.
+  static const String explore = '/explore';
   static const String exploreDriversPattern = '/explore/drivers';
   static const String exploreTeamsPattern = '/explore/teams';
   static const String exploreCircuitsPattern = '/explore/circuits';
@@ -56,6 +53,14 @@ abstract final class RoutePaths {
   // --- Typed location builders --------------------------------------------
   static String grandPrix({required int season, required int round}) =>
       '/calendar/$season/$round';
+
+  static String grandPrixResults({
+    required int season,
+    required int round,
+    SessionType session = SessionType.race,
+  }) =>
+      '${grandPrix(season: season, round: round)}?section=results'
+      '${session == SessionType.sprint ? '&session=sprint' : ''}';
 
   static String standingsDrivers(int season) => '/standings/drivers/$season';
 

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gridview/core/preferences/preference_values.dart';
-import 'package:gridview/core/widgets/widgets.dart';
+import 'package:gridview/core/theme/red_horizon/adaptive_capsule.dart';
 
 import '../support/a11y_harness.dart';
 import '../support/responsive_cases.dart';
@@ -45,6 +45,9 @@ void main() {
     AppThemePreference.dark,
     AppThemePreference.light,
   ];
+
+  /// Screens laid out to the viewport rather than scrolled.
+  const Set<String> fixedCanvas = <String>{'/calendar'};
 
   Cell cell(double width, Locale locale, AppThemePreference theme) =>
       (width: width, locale: locale, theme: theme);
@@ -113,19 +116,17 @@ void main() {
 
     // 3. The primary controls are still reachable and still meet the target.
     if (hasBottomNav) {
-      expect(find.byType(GvPrimerBottomNav), findsOneWidget);
+      expect(find.byType(AdaptiveCapsule), findsOneWidget);
       for (final String destination in <String>[
         spanish ? 'Inicio' : 'Home',
-        spanish ? 'Calendario' : 'Calendar',
+        'Atlas',
       ]) {
-        // Found by name (the tooltip each tab carries): at large text the
-        // bar shows icons and names only the selected destination.
-        final Finder target = find
-            .descendant(
-              of: find.byTooltip(destination),
-              matching: find.byType(ConstrainedBox),
-            )
-            .first;
+        // Found by name: each Adaptive Capsule destination carries a tooltip
+        // around its whole tappable area.
+        final Finder target = find.descendant(
+          of: find.byType(AdaptiveCapsule),
+          matching: find.byTooltip(destination),
+        );
         expect(
           tester.getSize(target).height,
           greaterThanOrEqualTo(48.0),
@@ -137,12 +138,16 @@ void main() {
     }
 
     // 4. The content is still scrollable, so anything the larger text pushed
-    //    off the viewport can still be reached.
-    expect(
-      find.byType(Scrollable),
-      findsWidgets,
-      reason: 'no scrollable survived at ${describe(c)} on $location',
-    );
+    //    off the viewport can still be reached. Season Atlas is a fixed
+    //    canvas that fits its header and panel to the screen and scrolls
+    //    only below its minimum height, so it has nothing to scroll here.
+    if (!fixedCanvas.contains(location)) {
+      expect(
+        find.byType(Scrollable),
+        findsWidgets,
+        reason: 'no scrollable survived at ${describe(c)} on $location',
+      );
+    }
 
     handle.dispose();
   }
@@ -192,14 +197,15 @@ void main() {
       'Settings': (
         '/settings',
         (
-          en: <String>['Settings', 'Language', 'Theme'],
-          es: <String>['Ajustes', 'Idioma', 'Tema'],
+          en: <String>['Settings', 'Language', 'Appearance'],
+          es: <String>['Ajustes', 'Idioma', 'Apariencia'],
         ),
         false,
       ),
+      // The Red Horizon hero sets given and family name on two lines.
       'Driver detail': (
         '/drivers/max-verstappen',
-        (en: <String>['Max Verstappen'], es: <String>['Max Verstappen']),
+        (en: <String>['Verstappen'], es: <String>['Verstappen']),
         false,
       ),
     },
@@ -209,9 +215,7 @@ void main() {
     'representative 2.0 matrix on the remaining families',
     representative,
     <String, Screen>{
-      // The relevant round: the screen opens positioned on it. (With the taller
-      // Primer V2 rows of Step 55C.2, round 11 sits beyond the cache extent
-      // above that position at 320dp / 200%, by scrolling, not by clipping.)
+      // Season Atlas opens on the relevant round, named in its panel.
       'Calendar': (
         '/calendar',
         (
@@ -231,27 +235,6 @@ void main() {
       'Standings constructors': (
         '/standings/constructors/2026',
         (en: <String>['McLaren'], es: <String>['McLaren']),
-        true,
-      ),
-      'Explore drivers': (
-        '/explore/drivers',
-        (en: <String>['Max Verstappen'], es: <String>['Max Verstappen']),
-        true,
-      ),
-      'Explore teams': (
-        '/explore/teams',
-        (
-          en: <String>['BWT Alpine Formula One Team'],
-          es: <String>['BWT Alpine Formula One Team'],
-        ),
-        true,
-      ),
-      'Explore circuits': (
-        '/explore/circuits',
-        (
-          en: <String>['Autodromo Nazionale Monza'],
-          es: <String>['Autodromo Nazionale Monza'],
-        ),
         true,
       ),
       'Team detail': (
@@ -281,8 +264,8 @@ void main() {
       'Settings theme': (
         '/settings/theme',
         (
-          en: <String>['Theme', 'Dark', 'Light'],
-          es: <String>['Tema', 'Oscuro', 'Claro'],
+          en: <String>['Appearance', 'Dark', 'Light'],
+          es: <String>['Apariencia', 'Oscuro', 'Claro'],
         ),
         false,
       ),

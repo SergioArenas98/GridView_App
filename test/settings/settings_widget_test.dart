@@ -1,24 +1,26 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/app/environment/app_environment.dart';
+import 'package:gridview/core/preferences/preference_store.dart';
 import 'package:gridview/core/preferences/preference_values.dart';
+import 'package:gridview/core/preferences/preferences_repository.dart';
+import 'package:gridview/core/theme/red_horizon/atlas_licenses.dart';
+import 'package:gridview/core/theme/red_horizon/red_horizon.dart';
 import 'package:gridview/features/settings/application/app_info.dart';
 import 'package:gridview/features/settings/application/external_links.dart';
 import 'package:gridview/features/settings/domain/data_source_attribution.dart';
 import 'package:gridview/features/settings/domain/release_history.dart';
 import 'package:gridview/features/settings/presentation/about_screen.dart';
+import 'package:gridview/features/settings/presentation/preference_choice_screen.dart';
+import 'package:gridview/features/settings/presentation/preference_screens.dart';
 import 'package:gridview/features/settings/presentation/settings_screen.dart';
 import 'package:gridview/features/settings/presentation/whats_new_screen.dart';
-import 'package:gridview/features/settings/presentation/widgets/settings_navigation_row.dart';
-import 'package:gridview/features/settings/presentation/widgets/settings_primer_text.dart';
 import 'package:gridview/features/shared/domain/entities/enums.dart';
 import 'package:gridview/features/shared/domain/entities/media.dart';
-import 'package:gridview/features/shared/presentation/widgets/primer_detail_app_bar.dart';
 
-import '../support/a11y_harness.dart';
-import '../support/component_harness.dart';
 import '../support/router_harness.dart';
 
 const Size _tall = Size(400, 1800);
@@ -28,6 +30,7 @@ Future<void> pumpSettings(
   String location = '/settings',
   Locale locale = const Locale('en'),
   AppPreferences preferences = AppPreferences.defaults,
+  PreferenceStore? preferenceStore,
   AppEnvironment environment = AppEnvironment.development,
   ExternalLinkConfig linkConfig = const ExternalLinkConfig(),
   ExternalLinkLauncher? linkLauncher,
@@ -36,35 +39,27 @@ Future<void> pumpSettings(
   ),
   double textScale = 1.0,
   Size surfaceSize = _tall,
-  bool mockData = false,
   Future<DataSourceAttributions> Function()? dataSourceAttributions,
   List<MediaAttribution> mediaAttributions = const <MediaAttribution>[],
   List<Override> providerOverrides = const <Override>[],
-}) => pumpApp(
-  tester,
-  initialLocation: location,
-  locale: locale,
-  preferences: preferences,
-  environment: environment,
-  linkConfig: linkConfig,
-  linkLauncher: linkLauncher,
-  appInfoReader: appInfoReader,
-  textScale: textScale,
-  surfaceSize: surfaceSize,
-  mockData: mockData,
-  dataSourceAttributions: dataSourceAttributions,
-  mediaAttributions: mediaAttributions,
-  providerOverrides: providerOverrides,
-  disableAnimations: true,
-);
-
-/// Taps the app bar's back control, i.e. the Android back affordance: the
-/// circular Primer back of every Settings screen (Steps 55C.13A and
-/// 55C.13B).
-Future<void> tapBack(WidgetTester tester) async {
-  final Finder back = find.byType(PrimerDetailBackButton);
-  expect(back, findsOneWidget, reason: 'a pushed screen must offer back');
-  await tester.tap(back);
+}) async {
+  await pumpApp(
+    tester,
+    initialLocation: location,
+    locale: locale,
+    preferences: preferences,
+    preferenceStore: preferenceStore,
+    environment: environment,
+    linkConfig: linkConfig,
+    linkLauncher: linkLauncher,
+    appInfoReader: appInfoReader,
+    textScale: textScale,
+    surfaceSize: surfaceSize,
+    dataSourceAttributions: dataSourceAttributions,
+    mediaAttributions: mediaAttributions,
+    providerOverrides: providerOverrides,
+    disableAnimations: true,
+  );
   await tester.pumpAndSettle();
 }
 
@@ -74,14 +69,56 @@ List<String> renderedText(WidgetTester tester) => tester
     .map((Text t) => t.data ?? t.textSpan?.toPlainText() ?? '')
     .toList(growable: false);
 
+ValueKey<Object?> _option(Object value) =>
+    ValueKey<Object?>('preference-option-$value');
+
+final ExternalLinkConfig _policy = ExternalLinkConfig(
+  privacyPolicy: ExternalLink.parse('https://example.org/privacy'),
+);
+
+MeridianPalette _settingsPalette(WidgetTester tester) => Theme.of(
+  tester.element(find.byKey(SettingsScreen.footerKey)),
+).extension<MeridianPalette>()!;
+
 void main() {
   group('Settings root', () {
+    testWidgets('shows the approved rows in order, without Feedback', (
+      WidgetTester tester,
+    ) async {
+      await pumpSettings(
+        tester,
+        environment: AppEnvironment.production,
+        linkConfig: _policy,
+      );
+
+      final List<String> titles = <String>[
+        'Appearance',
+        'Language',
+        'Time display',
+        'Acknowledgements',
+        'Privacy policy',
+        "What's new",
+      ];
+      final List<double> tops = <double>[
+        for (final String title in titles)
+          tester.getTopLeft(find.text(title)).dy,
+      ];
+      expect(tops, orderedEquals(<double>[...tops]..sort()));
+      expect(find.text('Feedback'), findsNothing);
+      // Each preference row shows its stored value.
+      expect(find.text('Dark'), findsOneWidget);
+      expect(find.text('System default'), findsOneWidget);
+      expect(find.text('Device time'), findsOneWidget);
+      // The footer reads the installed package metadata.
+      expect(find.text('GridView  ·  Version 9.9.9'), findsOneWidget);
+      // Production carries no environment label and no developer row.
+      expect(find.text('Component catalogue'), findsNothing);
+      expect(find.textContaining('STAGING'), findsNothing);
+    });
+
     testWidgets('preference values are localized copy, not wire tokens', (
       WidgetTester tester,
     ) async {
-      // A token is proved absent by showing the value *changes with the locale*:
-      // an English label such as "Dark" is spelled like its token, so equality
-      // alone cannot distinguish real copy from a leaked token. Spanish can.
       await pumpSettings(
         tester,
         preferences: const AppPreferences(
@@ -92,112 +129,294 @@ void main() {
       );
       final List<String> rendered = renderedText(tester);
 
-      expect(find.text('Ajustes'), findsWidgets);
+      expect(find.text('Ajustes'), findsOneWidget);
+      expect(find.text('Apariencia'), findsOneWidget);
+      expect(find.text('Agradecimientos'), findsOneWidget);
       expect(find.text('Claro'), findsOneWidget);
       expect(find.text('Ambas'), findsOneWidget);
-      // No English label — and therefore no token spelled like one — survives.
-      for (final String english in <String>[
+      for (final String leaked in <String>[
         'Light',
-        'Dark',
         'Both',
-        'Device time',
-        'Event time',
-        'System default',
-      ]) {
-        expect(rendered, isNot(contains(english)), reason: english);
-      }
-      // The multi-word tokens have no label that could coincide with them.
-      for (final String token in <String>[
         'system',
         'device',
         'event',
         'both',
       ]) {
-        expect(rendered, isNot(contains(token)), reason: token);
+        expect(rendered, isNot(contains(leaked)), reason: leaked);
       }
     });
 
-    testWidgets('the developer section is present outside production', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(tester, environment: AppEnvironment.staging);
-      expect(find.text('Developer'), findsOneWidget);
-      expect(find.text('Component catalogue'), findsOneWidget);
-    });
-  });
-
-  group('preference selection', () {
-    testWidgets('changing the time display applies immediately', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(tester);
-
-      await tester.tap(find.byKey(const ValueKey<String>('settings-time')));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.byKey(
-          const ValueKey<Object?>(
-            'preference-option-TimeDisplayPreference.event',
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tapBack(tester);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Event time'), findsOneWidget);
-    });
-  });
-
-  group('Settings navigation', () {
-    testWidgets('the Spanish root names the three application rows', (
+    testWidgets('a staging build carries its label and the developer row', (
       WidgetTester tester,
     ) async {
       await pumpSettings(
         tester,
-        locale: const Locale('es'),
-        environment: AppEnvironment.production,
-        linkConfig: ExternalLinkConfig(
-          privacyPolicy: ExternalLink.parse('https://example.org/privacy'),
+        environment: AppEnvironment.staging,
+        appInfoReader: const FakeAppInfoReader(
+          AppInfo(
+            appName: 'GridView Staging',
+            version: '2.1.0-staging',
+            buildNumber: '11',
+          ),
         ),
       );
 
-      expect(find.text('Novedades'), findsOneWidget);
-      expect(find.text('Información de la aplicación'), findsOneWidget);
-      expect(find.text('Política de privacidad'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.textContaining('STAGING'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Component catalogue'), findsOneWidget);
+      expect(
+        find.text('GridView Staging  ·  Version 2.1.0-staging'),
+        findsOneWidget,
+      );
+      // Settings integrates the label, so the Primer strip is not shown.
+      expect(
+        find.byKey(const ValueKey<String>('environment-badge-strip')),
+        findsNothing,
+      );
     });
 
-    testWidgets('retired routes land on a screen that exists', (
+    testWidgets('unresolvable package metadata omits the version', (
       WidgetTester tester,
     ) async {
-      await pumpSettings(tester, location: '/settings/acknowledgements');
-      await tester.pumpAndSettle();
-      expect(find.byType(AboutSettingsScreen), findsOneWidget);
+      await pumpSettings(
+        tester,
+        appInfoReader: const FakeAppInfoReader(AppInfo.unknown, fails: true),
+      );
+      expect(find.text('GridView'), findsOneWidget);
+      expect(find.textContaining('Version'), findsNothing);
     });
 
-    testWidgets('the retired Data and updates link opens What is new', (
+    testWidgets('Settings follows the light and dark Red Horizon palettes', (
       WidgetTester tester,
     ) async {
-      await pumpSettings(tester, location: '/settings/data');
-      await tester.pumpAndSettle();
-      expect(find.byType(WhatsNewScreen), findsOneWidget);
-    });
+      await pumpSettings(
+        tester,
+        preferences: AppPreferences.defaults.copyWith(
+          theme: AppThemePreference.light,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(_settingsPalette(tester), same(redHorizonLight));
 
-    testWidgets('the retired privacy link returns to Settings', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(tester, location: '/settings/privacy');
-      await tester.pumpAndSettle();
-      expect(find.byType(SettingsScreen), findsOneWidget);
+      await pumpSettings(tester);
+      expect(_settingsPalette(tester), same(redHorizonDark));
     });
   });
 
-  group('App information', () {
+  group('privacy policy', () {
+    testWidgets('opens the configured policy in the browser', (
+      WidgetTester tester,
+    ) async {
+      final RecordingExternalLinkLauncher launcher =
+          RecordingExternalLinkLauncher();
+      await pumpSettings(tester, linkConfig: _policy, linkLauncher: launcher);
+
+      await tester.tap(find.text('Privacy policy'));
+      await tester.pumpAndSettle();
+      expect(launcher.opened, <Uri>[Uri.parse('https://example.org/privacy')]);
+      expect(find.text('That link could not be opened.'), findsNothing);
+    });
+
+    testWidgets('a failed hand-off is reported in plain language', (
+      WidgetTester tester,
+    ) async {
+      await pumpSettings(
+        tester,
+        linkConfig: _policy,
+        linkLauncher: RecordingExternalLinkLauncher(succeeds: false),
+      );
+
+      await tester.tap(find.text('Privacy policy'));
+      await tester.pumpAndSettle();
+      expect(find.text('That link could not be opened.'), findsOneWidget);
+    });
+
+    testWidgets('without a policy, staging states it and production omits it', (
+      WidgetTester tester,
+    ) async {
+      await pumpSettings(tester, environment: AppEnvironment.staging);
+      expect(
+        find.text('No privacy policy is configured in this build.'),
+        findsOneWidget,
+      );
+
+      await pumpSettings(tester, environment: AppEnvironment.production);
+      expect(find.text('Privacy policy'), findsNothing);
+      expect(
+        find.text('No privacy policy is configured in this build.'),
+        findsNothing,
+      );
+    });
+  });
+
+  group('preference dialogs', () {
+    testWidgets('Appearance opens the approved dialog on the preserved route', (
+      WidgetTester tester,
+    ) async {
+      final router = await pumpApp(
+        tester,
+        initialLocation: '/settings',
+        surfaceSize: _tall,
+        disableAnimations: true,
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Appearance'));
+      await tester.pumpAndSettle();
+
+      expect(router.state.uri.path, '/settings/theme');
+      expect(find.byType(ThemeSettingsScreen), findsOneWidget);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      // The dialog sits over Settings, which stays visible beneath it.
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      for (final String label in <String>['System', 'Dark', 'Light']) {
+        expect(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text(label),
+          ),
+          findsOneWidget,
+          reason: label,
+        );
+      }
+    });
+
+    testWidgets('a choice applies immediately, persists and keeps the dialog '
+        'open', (WidgetTester tester) async {
+      final InMemoryPreferenceStore store = InMemoryPreferenceStore();
+      await pumpSettings(tester, preferenceStore: store);
+      expect(_settingsPalette(tester), same(redHorizonDark));
+
+      await tester.tap(find.text('Appearance'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(_option(AppThemePreference.light)));
+      await tester.pumpAndSettle();
+
+      // Applied at once, beneath the dialog that is still open.
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(_settingsPalette(tester), same(redHorizonLight));
+      expect(store.values[PreferenceKeys.theme], 'light');
+
+      // A new repository over the same store is what a cold start reads.
+      final AppPreferencesRepository restarted = AppPreferencesRepository(
+        store: store,
+      );
+      addTearDown(restarted.dispose);
+      expect(restarted.snapshot.theme, AppThemePreference.light);
+
+      await tester.tap(find.byKey(PreferenceChoiceScreen.closeKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Light'), findsOneWidget);
+    });
+
+    testWidgets('time display and language use the stored keys and values', (
+      WidgetTester tester,
+    ) async {
+      final InMemoryPreferenceStore store = InMemoryPreferenceStore();
+      await pumpSettings(tester, preferenceStore: store);
+
+      await tester.tap(find.text('Time display'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(_option(TimeDisplayPreference.both)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(PreferenceChoiceScreen.closeKey));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Language'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(_option(AppLanguagePreference.spanish)));
+      await tester.pumpAndSettle();
+      // The dialog re-renders in place in the new language.
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Idioma'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(PreferenceChoiceScreen.closeKey));
+      await tester.pumpAndSettle();
+
+      expect(store.values, <String, String>{
+        PreferenceKeys.timeDisplay: 'both',
+        PreferenceKeys.language: 'spanish',
+      });
+      expect(find.text('Ambas'), findsOneWidget);
+    });
+
+    testWidgets('system Back closes the dialog and returns to Settings', (
+      WidgetTester tester,
+    ) async {
+      final router = await pumpApp(
+        tester,
+        initialLocation: '/settings/time',
+        surfaceSize: _tall,
+        disableAnimations: true,
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(TimeDisplaySettingsScreen), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.byType(SettingsScreen), findsOneWidget);
+      expect(router.state.uri.path, '/settings');
+    });
+
+    testWidgets('a failed save is reported and the stored value is kept', (
+      WidgetTester tester,
+    ) async {
+      final InMemoryPreferenceStore store = InMemoryPreferenceStore(
+        failingKeys: <String>{PreferenceKeys.theme},
+      );
+      await pumpSettings(tester, preferenceStore: store);
+
+      await tester.tap(find.text('Appearance'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(_option(AppThemePreference.light)));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('That setting could not be saved. Please try again.'),
+        findsOneWidget,
+      );
+      expect(store.values, isEmpty);
+      expect(_settingsPalette(tester), same(redHorizonDark));
+    });
+
+    testWidgets('dialogs stay usable at 200% text on a narrow phone', (
+      WidgetTester tester,
+    ) async {
+      for (final String route in <String>[
+        '/settings',
+        '/settings/language',
+        '/settings/theme',
+        '/settings/time',
+        '/settings/about',
+      ]) {
+        await pumpSettings(
+          tester,
+          location: route,
+          textScale: 2.0,
+          surfaceSize: const Size(320, 1400),
+        );
+        expect(tester.takeException(), isNull, reason: route);
+      }
+    });
+  });
+
+  group('Acknowledgements', () {
     // The sentence that credits the source, whose two names are links.
     final Finder credit = find.byKey(
       const ValueKey<String>('data-source-jolpica-credit'),
     );
-    // Taps the inline link whose text is [text], by the glyphs' own position.
     Future<void> tapInCredit(WidgetTester tester, String text) async {
       final RenderParagraph paragraph = tester.renderObject<RenderParagraph>(
         find.descendant(of: credit, matching: find.byType(RichText)),
@@ -210,31 +429,15 @@ void main() {
       await tester.tapAt(paragraph.localToGlobal(boxes.first.toRect().center));
     }
 
-    testWidgets('unresolvable package metadata omits the version rather than '
-        'guessing one', (WidgetTester tester) async {
-      await pumpSettings(
-        tester,
-        location: '/settings/about',
-        appInfoReader: const FakeAppInfoReader(AppInfo.unknown, fails: true),
-      );
+    testWidgets('opens from Settings as the approved dialog', (
+      WidgetTester tester,
+    ) async {
+      await pumpSettings(tester);
+      await tester.tap(find.text('Acknowledgements'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Version'), findsNothing);
-      expect(find.text('1.2.1'), findsNothing);
-      // The screen still renders.
-      expect(find.text('GridView'), findsOneWidget);
-    });
-
-    testWidgets('credits Jolpica F1 in two sentences, with no ingestion '
-        'detail', (WidgetTester tester) async {
-      await pumpSettings(tester, location: '/settings/about');
-      await tester.pumpAndSettle();
-
-      expect(find.text('Data source'), findsOneWidget);
-      // No images are stored, so there is no Images section and no empty note.
-      expect(find.text('Images'), findsNothing);
-      expect(find.byKey(AboutSettingsScreen.creditsKey), findsNothing);
-
+      expect(find.byType(AboutSettingsScreen), findsOneWidget);
+      expect(find.byType(AlertDialog), findsOneWidget);
       final String all = renderedText(tester).join(' ');
       expect(
         all,
@@ -250,50 +453,36 @@ void main() {
           'uptime, availability or accuracy.',
         ),
       );
-      // The expanded licence name, raw URLs and the old paragraphs are gone.
-      for (final String removed in <String>[
-        'Creative Commons Attribution',
-        'github.com',
-        'https',
-        'transforms, normalizes',
-        'has not reviewed or endorsed',
-        'does not guarantee uptime, availability or correctness',
-        'hourly',
-        'schedule',
-        'batches',
-        'operator',
-        'Not connected yet',
-        'Environment',
-        'API version',
-        'Current season',
-        'OpenF1',
-        'Ergast',
-        'live data',
-        'official data',
-      ]) {
-        expect(all, isNot(contains(removed)), reason: removed);
-      }
+      expect(
+        all,
+        contains(
+          'Maps and imagery · Natural Earth, NASA Earth Observatory and '
+          'GEBCO/BODC',
+        ),
+      );
+      expect(all, contains('Circuit outlines · Tomislav Bacinger'));
+      expect(
+        all,
+        contains(
+          'GridView is an independent application, not affiliated with '
+          'Formula 1, the FIA or its teams.',
+        ),
+      );
+      expect(find.text('Licences and notices'), findsOneWidget);
+      expect(find.text('Terms of use'), findsOneWidget);
+      // The Lab's replay-fixture credit has no production backing.
+      expect(all, isNot(contains('Formula 1 and FIA records')));
+      expect(find.byKey(AboutSettingsScreen.creditsKey), findsNothing);
     });
 
-    testWidgets('credits Jolpica F1 in Spanish, with the disclaimer '
-        'translated', (WidgetTester tester) async {
+    testWidgets('renders in Spanish', (WidgetTester tester) async {
       await pumpSettings(
         tester,
         location: '/settings/about',
         locale: const Locale('es'),
       );
-      await tester.pumpAndSettle();
-
       final String all = renderedText(tester).join(' ');
-      expect(find.text('Fuente de datos'), findsOneWidget);
-      expect(find.text('Versión 9.9.9'), findsOneWidget);
-      expect(
-        all,
-        contains(
-          'GridView es una aplicación independiente, no afiliada a la Fórmula '
-          '1, la FIA ni a sus equipos.',
-        ),
-      );
+      expect(find.text('Agradecimientos'), findsWidgets);
       expect(
         all,
         contains(
@@ -301,53 +490,43 @@ void main() {
           'CC BY-NC-SA 4.0.',
         ),
       );
-      expect(
-        all,
-        contains(
-          'Jolpica F1 no respalda esta aplicación ni garantiza el tiempo de '
-          'actividad, la disponibilidad o la exactitud de los datos.',
-        ),
-      );
-      // The English notice is not shown on a Spanish screen.
-      expect(all, isNot(contains('does not guarantee')));
+      expect(all, contains('Trazados de circuitos · Tomislav Bacinger'));
       expect(find.text('Condiciones de uso'), findsOneWidget);
+      expect(find.text('Licencias y avisos'), findsOneWidget);
+      expect(all, isNot(contains('does not guarantee')));
     });
 
-    testWidgets('the source name, the licence and Terms of use open exactly '
-        'the recorded links', (WidgetTester tester) async {
-      final RecordingExternalLinkLauncher launcher =
-          RecordingExternalLinkLauncher();
-      await pumpSettings(
-        tester,
-        location: '/settings/about',
-        linkLauncher: launcher,
-      );
-      await tester.pumpAndSettle();
+    testWidgets(
+      'the source, licence and Terms of use open the recorded links',
+      (WidgetTester tester) async {
+        final RecordingExternalLinkLauncher launcher =
+            RecordingExternalLinkLauncher();
+        await pumpSettings(
+          tester,
+          location: '/settings/about',
+          linkLauncher: launcher,
+        );
 
-      await tapInCredit(tester, 'Jolpica F1');
-      await tester.pumpAndSettle();
-      await tapInCredit(tester, 'CC BY-NC-SA 4.0');
-      await tester.pumpAndSettle();
-      final Finder terms = find.byKey(
-        const ValueKey<String>('data-source-jolpica-terms'),
-      );
-      await tester.ensureVisible(terms);
-      await tester.tap(terms);
-      await tester.pumpAndSettle();
+        await tapInCredit(tester, 'Jolpica F1');
+        await tester.pumpAndSettle();
+        await tapInCredit(tester, 'CC BY-NC-SA 4.0');
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Terms of use'));
+        await tester.pumpAndSettle();
 
-      expect(launcher.opened, <Uri>[
-        Uri.parse('https://github.com/jolpica/jolpica-f1'),
-        Uri.parse('https://creativecommons.org/licenses/by-nc-sa/4.0/'),
-        Uri.parse('https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md'),
-      ]);
-    });
+        expect(launcher.opened, <Uri>[
+          Uri.parse('https://github.com/jolpica/jolpica-f1'),
+          Uri.parse('https://creativecommons.org/licenses/by-nc-sa/4.0/'),
+          Uri.parse('https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md'),
+        ]);
+      },
+    );
 
     testWidgets('the inline names are announced as links', (
       WidgetTester tester,
     ) async {
       final SemanticsHandle handle = tester.ensureSemantics();
       await pumpSettings(tester, location: '/settings/about');
-      await tester.pumpAndSettle();
 
       final SemanticsNode node = tester.getSemantics(
         find.descendant(of: credit, matching: find.byType(RichText)),
@@ -367,7 +546,7 @@ void main() {
     });
 
     testWidgets('supplied notices are retained and a missing terms link is '
-        'simply absent', (WidgetTester tester) async {
+        'absent', (WidgetTester tester) async {
       await pumpSettings(
         tester,
         location: '/settings/about',
@@ -392,18 +571,75 @@ void main() {
               ],
             }),
       );
-      await tester.pumpAndSettle();
 
       final String all = renderedText(tester).join(' ');
-      expect(all, contains('(c) Example Contributors'));
-      expect(all, contains('Example Creator'));
+      expect(all, contains('Copyright · (c) Example Contributors'));
+      expect(all, contains('Credit · Example Creator'));
       expect(
         find.byKey(const ValueKey<String>('data-source-example-terms')),
         findsNothing,
       );
     });
 
-    group('synthetic media credits', () {
+    testWidgets('an unreadable record says so and keeps the other credits', (
+      WidgetTester tester,
+    ) async {
+      await pumpSettings(
+        tester,
+        location: '/settings/about',
+        dataSourceAttributions: () async =>
+            throw const FormatException('damaged record'),
+      );
+
+      expect(
+        find.byKey(AboutSettingsScreen.sourcesUnavailableKey),
+        findsOneWidget,
+      );
+      expect(find.text('Data source details could not be loaded.'), findsOne);
+      expect(find.byKey(AboutSettingsScreen.assetCreditsKey), findsOneWidget);
+      expect(find.text('Licences and notices'), findsOneWidget);
+    });
+
+    testWidgets('Licences and notices opens the offline licence viewer', (
+      WidgetTester tester,
+    ) async {
+      await pumpSettings(tester, location: '/settings/about');
+      await tester.tap(find.byKey(AboutSettingsScreen.licencesKey));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LicensePage), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(LicensePage), findsNothing);
+      expect(find.byType(AboutSettingsScreen), findsOneWidget);
+    });
+
+    test(
+      'the circuit, map and globe notices are registered licences',
+      () async {
+        TestWidgetsFlutterBinding.ensureInitialized();
+        registerAtlasLicenses();
+        final List<LicenseEntry> entries = await LicenseRegistry.licenses
+            .toList();
+        final Map<String, String> notices = <String, String>{
+          for (final LicenseEntry entry in entries)
+            for (final String package in entry.packages)
+              package: entry.paragraphs
+                  .map((LicenseParagraph p) => p.text)
+                  .join('\n'),
+        };
+        expect(
+          notices['Season Atlas geography and circuit outlines'],
+          allOf(contains('Tomislav Bacinger'), contains('Natural Earth')),
+        );
+        expect(
+          notices['Season Atlas globe imagery'],
+          allOf(contains('NASA'), contains('GEBCO')),
+        );
+      },
+    );
+
+    group('media credits', () {
       const List<MediaAttribution> demo = <MediaAttribution>[
         MediaAttribution(
           category: MediaCategory.portrait,
@@ -431,7 +667,7 @@ void main() {
         expect(visibleMediaCredits(demo, isProduction: false), demo);
       });
 
-      testWidgets('a production screen never shows a synthetic credit', (
+      testWidgets('a production dialog never shows a synthetic credit', (
         WidgetTester tester,
       ) async {
         await pumpSettings(
@@ -440,10 +676,24 @@ void main() {
           environment: AppEnvironment.production,
           mediaAttributions: demo.take(1).toList(),
         );
-        await tester.pumpAndSettle();
         expect(find.byKey(AboutSettingsScreen.creditsKey), findsNothing);
         expect(find.textContaining('synthetic'), findsNothing);
-        expect(find.text('Images'), findsNothing);
+      });
+
+      testWidgets('a real credit is listed with its licence', (
+        WidgetTester tester,
+      ) async {
+        await pumpSettings(
+          tester,
+          location: '/settings/about',
+          environment: AppEnvironment.production,
+          mediaAttributions: demo.skip(1).toList(),
+        );
+        expect(find.byKey(AboutSettingsScreen.creditsKey), findsOneWidget);
+        expect(
+          renderedText(tester).join(' '),
+          contains('Real Rights Holder · CC BY 4.0'),
+        );
       });
     });
   });
@@ -453,7 +703,6 @@ void main() {
       WidgetTester tester,
     ) async {
       await pumpSettings(tester, location: '/settings/whats-new');
-      await tester.pumpAndSettle();
 
       expect(find.text('Coming soon'), findsOneWidget);
       expect(find.text('Draft, not released yet'), findsOneWidget);
@@ -463,28 +712,29 @@ void main() {
       );
     });
 
-    testWidgets('renders in Spanish', (WidgetTester tester) async {
+    testWidgets('production lists published releases only, in Spanish', (
+      WidgetTester tester,
+    ) async {
       await pumpSettings(
         tester,
         location: '/settings/whats-new',
         locale: const Locale('es'),
         environment: AppEnvironment.production,
       );
-      await tester.pumpAndSettle();
 
-      expect(find.text('Novedades'), findsWidgets);
+      expect(find.text('Novedades'), findsOneWidget);
       expect(find.text('Una nueva GridView'), findsOneWidget);
-      expect(find.text('GridView, reconstruida'), findsNothing);
+      expect(find.text('Próximamente'), findsNothing);
+      expect(find.byKey(WhatsNewScreen.releaseKey(1)), findsOneWidget);
+      expect(find.byKey(WhatsNewScreen.releaseKey(2)), findsNothing);
     });
 
-    // No shipped release has a verified date yet, so the date path is proven
-    // with an injected one.
     for (final (Locale locale, String expected) in <(Locale, String)>[
       (const Locale('en'), 'April 19, 2025'),
       (const Locale('es'), '19 de abril de 2025'),
     ]) {
       testWidgets(
-        'a verified date is shown localised (${locale.languageCode})',
+        'a verified date is shown localized (${locale.languageCode})',
         (WidgetTester tester) async {
           await pumpSettings(
             tester,
@@ -502,150 +752,30 @@ void main() {
               ]),
             ],
           );
-          await tester.pumpAndSettle();
           expect(find.text(expected), findsOneWidget);
         },
       );
     }
   });
 
-  group('accessibility', () {
-    testWidgets(
-      'the whole screen stays usable at 200% text on a narrow phone',
-      (WidgetTester tester) async {
-        await pumpSettings(
-          tester,
-          textScale: 2.0,
-          surfaceSize: const Size(320, 3600),
-        );
-
-        expect(tester.takeException(), isNull);
-        expect(find.text('Language'), findsOneWidget);
-        expect(find.text('Time display'), findsOneWidget);
-      },
-    );
-
-    testWidgets('selection screens stay usable at 200% text', (
+  group('retired routes', () {
+    testWidgets('acknowledgements lands on the Acknowledgements dialog', (
       WidgetTester tester,
     ) async {
-      for (final String route in <String>[
-        '/settings/language',
-        '/settings/theme',
-        '/settings/time',
-      ]) {
-        await pumpSettings(
-          tester,
-          location: route,
-          textScale: 2.0,
-          surfaceSize: const Size(320, 1600),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: route);
-      }
+      await pumpSettings(tester, location: '/settings/acknowledgements');
+      expect(find.byType(AboutSettingsScreen), findsOneWidget);
     });
-  });
 
-  group('both themes', () {
-    testWidgets('Settings renders in the light theme without exception', (
+    testWidgets('Data and updates opens What is new', (
       WidgetTester tester,
     ) async {
-      await pumpSettings(
-        tester,
-        preferences: AppPreferences.defaults.copyWith(
-          theme: AppThemePreference.light,
-        ),
-      );
-      expect(tester.takeException(), isNull);
-      expect(find.text('Preferences'), findsOneWidget);
-    });
-  });
-
-  // --- Settings row accessible name -----------------------------------------
-  //
-  // The row composes one label over an excluded subtree, so whatever the
-  // composition omits is simply never spoken. The description was once
-  // omitted, and it is the part that explains what a row does — "Component
-  // catalogue" alone says nothing about "Design-system gallery, development
-  // only". Step 55C.13BR ports these checks from the retired legacy
-  // `GvSettingsRow` to the Primer `SettingsNavigationRow` (Step 55C.13A),
-  // which composes its label with the same rule (`settingsSpokenLabel`).
-  group('SettingsNavigationRow speaks everything it shows', () {
-    testWidgets('a title-only row speaks its title and nothing else', (
-      WidgetTester tester,
-    ) async {
-      final SemanticsHandle handle = tester.ensureSemantics();
-      await pumpComponent(
-        tester,
-        SettingsNavigationRow(title: 'Language', onActivate: () async {}),
-      );
-
-      expect(nodeLabelled(tester, 'Language').flagsCollection.isButton, isTrue);
-      expect(labelOccurrences(tester, 'Language'), 1);
-      handle.dispose();
+      await pumpSettings(tester, location: '/settings/data');
+      expect(find.byType(WhatsNewScreen), findsOneWidget);
     });
 
-    test('the composed label keeps reading order: title, value, then '
-        'description', () {
-      expect(
-        settingsSpokenLabel(<String?>[
-          'Theme',
-          'Dark',
-          'Follows the flagship palette',
-        ]),
-        'Theme, Dark, Follows the flagship palette',
-      );
+    testWidgets('privacy returns to Settings', (WidgetTester tester) async {
+      await pumpSettings(tester, location: '/settings/privacy');
+      expect(find.byType(SettingsScreen), findsOneWidget);
     });
-
-    test('a blank description or value is omitted cleanly', () {
-      expect(
-        settingsSpokenLabel(<String?>['Language', '   ', '', null]),
-        'Language',
-      );
-      expect(
-        settingsFitWidth(
-          text: '   ',
-          role: SettingsType.rowValue,
-          maxWidth: 48,
-          textScaler: TextScaler.noScaling,
-        ),
-        92.0,
-      );
-    });
-
-    for (final (String title, String? value, String? description)
-        in <(String, String?, String?)>[
-          ('Theme', 'Dark', null),
-          (
-            'Component catalogue',
-            null,
-            'Design-system gallery, development only',
-          ),
-        ]) {
-      testWidgets('the visible descendants never repeat the composed label: '
-          '$title', (WidgetTester tester) async {
-        final SemanticsHandle handle = tester.ensureSemantics();
-        await pumpComponent(
-          tester,
-          SettingsNavigationRow(
-            title: title,
-            value: value,
-            description: description,
-            onActivate: () async {},
-          ),
-        );
-
-        expect(
-          renderedLabels(tester),
-          contains(<String>[title, ?value, ?description].join(', ')),
-        );
-        // Each component is visible…
-        for (final String part in <String>[title, ?value, ?description]) {
-          expect(find.text(part), findsOneWidget, reason: part);
-          // …and each is spoken exactly once, from the composed label alone.
-          expect(labelOccurrences(tester, part), 1, reason: part);
-        }
-        handle.dispose();
-      });
-    }
   });
 }

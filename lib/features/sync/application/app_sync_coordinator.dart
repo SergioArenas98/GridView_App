@@ -5,6 +5,8 @@ import 'dart:math' as math;
 import '../../../core/database/daos/sync_metadata_dao.dart';
 import '../../../core/observability/performance_tracer.dart';
 import '../../shared/data/remote/remote_cancellation.dart';
+import '../../shared/domain/entities/enums.dart';
+import '../../shared/domain/entities/home_dashboard.dart';
 import '../../shared/domain/entities/season.dart';
 import '../../shared/domain/entities/sync_state.dart';
 import '../../shared/domain/refresh_result.dart';
@@ -231,23 +233,22 @@ class AppSyncCoordinator {
         final ResourceSyncOutcome? result = outcomes.isEmpty
             ? null
             : outcomes.last;
-        // A successful bootstrap (200 or a valid 304) ends the run: the UI now
-        // renders from that one transaction, and the individual endpoints keep
-        // their own metadata for a later foreground, manual or feature refresh.
-        // The one exception is the season media catalog, fetched once right
-        // after, so a fresh install has media in its first session without
-        // anything waiting on it (ADR 0032 D3, amending ADR 0015).
+        // A successful bootstrap (200 or a valid 304) settles the first screen.
+        // Individual core endpoints keep their own metadata for later runs.
+        // Only the Home sporting resources and the season catalog follow.
         if (_cancelled || result == null) break;
         if (result.isSuccess) {
           // Settle the run on bootstrap's own result first, so no screen
-          // shows a refresh in progress while the catalog loads; the media
-          // step then reports a second, final completed state.
+          // shows a blocking refresh while the follow-up resources load.
           _finish(
             trigger,
             outcomes,
             seasonResolved: await _localSeason() != null,
           );
-          if (await _followSeasonMedia(outcomes, cancellation)) break;
+          final beforeFollowUps = outcomes.length;
+          await _followHomeSporting(trigger, outcomes, cancellation);
+          await _followSeasonMedia(outcomes, cancellation);
+          if (outcomes.length != beforeFollowUps) break;
           return;
         }
         // Bootstrap failed. The shell stays usable and every partial cache is
@@ -304,7 +305,7 @@ class AppSyncCoordinator {
       // Not after a failed bootstrap: its recovery plan is the minimum first
       // screen and nothing else.
       if (!bootstrapAttempted) {
-        await _followHomeLatestResult(outcomes, cancellation);
+        await _followHomeSporting(trigger, outcomes, cancellation);
       }
       break;
     }
@@ -369,7 +370,7 @@ class AppSyncCoordinator {
   /// in practice the resources whose stored copy is behind the release the
   /// manifest just reported. A new batch is therefore adopted by the run that
   /// discovers it, not by the next launch or resume. Home's cached latest race
-  /// result follows afterwards ([_followHomeLatestResult]).
+  /// programme and latest result follow afterwards ([_followHomeSporting]).
   ///
   /// Bounded: it runs at most once per run, only after a successful manifest
   /// answer, and never repeats a key the run already attempted, so a cache
@@ -403,45 +404,84 @@ class AppSyncCoordinator {
     }
   }
 
-  /// Refreshes the race result Home shows from cache when it is behind the
-  /// stored release (`SyncPlanner.isLatestResultBehindRelease`), so Home's
-  /// freshness does not wait for its Grand Prix to be opened.
-  ///
-  /// It runs once, as the run's last step: the dashboard is read only after
-  /// every stage and the release follow-up, so a Calendar or Home refresh in
-  /// this run that moves Home to another round is already reflected, whether
-  /// or not the manifest answered in this run. A result Home does not show from
-  /// cache is never requested, and a key the run already attempted is skipped,
-  /// so each resource is attempted at most once per run.
-  Future<void> _followHomeLatestResult(
+  /// Checks at most one featured programme and one race classification per
+  /// run. Both use the normal detail repositories and their validators.
+  Future<void> _followHomeSporting(
+    SyncTrigger trigger,
     List<ResourceSyncOutcome> outcomes,
     RemoteCancellation cancellation,
   ) async {
     if (_cancelled) return;
     final int? season = await _localSeason();
     if (season == null) return;
-    final ({int season, int round})? cached = await _home
-        .cachedLatestRaceResult();
-    if (cached == null) return;
-    final GrandPrixResultsSyncResource shown = GrandPrixResultsSyncResource(
-      cached.season,
-      cached.round,
+    HomeDashboardView? view = await _home.watchHomeDashboard().first;
+    if (view == null || view.seasonYear != season) return;
+    final checkedCalendarOrPublication = outcomes.any(
+      (outcome) =>
+          outcome.isSuccess &&
+          (outcome.resourceKey == CalendarSyncResource(season).key ||
+              outcome.resourceKey == const ContentManifestSyncResource().key),
     );
-    final bool behind = SyncPlanner.isLatestResultBehindRelease(
+    final retryAllowed =
+        checkedCalendarOrPublication || trigger == SyncTrigger.manual;
+    final manifest = await _metadata.read(
+      const ContentManifestSyncResource().key,
+    );
+
+    final focus = view.focus;
+    if (focus != null && focus.grandPrix.status != EventStatus.cancelled) {
+      final programme = GrandPrixSyncResource(season, focus.round);
+      final record = await _metadata.read(programme.key);
+      final due =
+          (record?.lastAttemptAt == null || retryAllowed) &&
+          isResourceDue(record, _now().toUtc());
+      final behind = isBehindManifestRelease(
+        record,
+        manifest,
+        currentSeason: season,
+      );
+      if ((due || behind) &&
+          !_cancelled &&
+          !outcomes.any((outcome) => outcome.resourceKey == programme.key)) {
+        outcomes.add(await _refresh(programme, cancellation));
+        // The programme can move the cover to a known upcoming round or
+        // announce a result. Read the updated projection without following
+        // another programme in the same run.
+        view = await _home.watchHomeDashboard().first;
+        if (view == null || view.seasonYear != season) return;
+      }
+    }
+
+    if (_cancelled) return;
+    final cached = view.latestRaceResultEvent ?? view.latestCompleted;
+    final published = view.latestPublishedRaceEvent;
+    final event =
+        published != null &&
+            (cached == null ||
+                view.latestRaceResult == null ||
+                published.round > cached.round)
+        ? published
+        : cached;
+    if (event == null || event.season != season) return;
+    final shown = GrandPrixResultsSyncResource(season, event.round);
+    final attempted = outcomes.map((outcome) => outcome.resourceKey).toSet();
+    if (attempted.contains(shown.key)) return;
+
+    final result = await _metadata.read(shown.key);
+    final needsInitialResult =
+        view.latestRaceResult?.round != event.round &&
+        event.grandPrix.hasResults &&
+        result?.lastSuccessAt == null &&
+        (result?.lastAttemptAt == null || retryAllowed);
+    final behind = SyncPlanner.isLatestResultBehindRelease(
       shown: shown,
       currentSeason: season,
-      result: await _metadata.read(shown.key),
-      manifest: await _metadata.read(const ContentManifestSyncResource().key),
-      attemptedKeys: <String>{
-        for (final ResourceSyncOutcome outcome in outcomes) outcome.resourceKey,
-      },
+      result: result,
+      manifest: manifest,
+      attemptedKeys: attempted,
     );
-    if (!behind || _cancelled) return;
-    await _executeStage(
-      SyncPlanStage(SyncStage.firstScreen, <SyncResource>[shown]),
-      outcomes,
-      cancellation,
-    );
+    if ((!needsInitialResult && !behind) || _cancelled) return;
+    outcomes.add(await _refresh(shown, cancellation));
   }
 
   /// Refreshes the season media catalog once after a successful bootstrap

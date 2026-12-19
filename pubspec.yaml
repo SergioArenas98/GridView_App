@@ -66,6 +66,8 @@ flutter:
     # GridView's launcher mark, cropped for the Constructors header.
     - assets/branding/gridview-mark.png
     - assets/branding/red-horizon-miami.webp
+    - assets/atlas/geo/
+    - assets/atlas/globe/
     # Dev/staging-only fixture snapshots served by the injected fixture API.
     # OpenAPI-valid; never used in production builds (see FixtureGridViewApi).
     - assets/dev_fixtures/
@@ -81,6 +83,7 @@ flutter:
 
   shaders:
     - assets/shaders/red_horizon_atmosphere.frag
+    - assets/shaders/globe_orbital.frag
 
   # Archivo, the Primer V2 typeface (google/fonts ofl/archivo, Version 2.001).
   # One variable file covers every approved weight (wght 100-900) and width

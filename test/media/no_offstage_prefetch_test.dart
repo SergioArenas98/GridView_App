@@ -61,7 +61,13 @@ const String _driverMediaId = 'p9-driver-portrait-v1';
 const String _teamMediaId = 'p9-team-logo-v1';
 const String _circuitMediaId = 'p9-circuit-layout-v1';
 
-void main() {
+void main() => group(
+  'Retired Explore screen',
+  _legacyTests,
+  skip: 'Explore has been retired from the application router.',
+);
+
+void _legacyTests() {
   late Directory tmp;
   late File bytes;
 

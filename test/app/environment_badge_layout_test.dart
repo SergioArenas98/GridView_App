@@ -1,12 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/app/environment/app_environment.dart';
-import 'package:gridview/features/explore/presentation/widgets/explore_header.dart';
-import 'package:gridview/features/home/presentation/widgets/red_horizon_cover.dart';
-import 'package:gridview/features/settings/presentation/widgets/settings_app_bar.dart';
+import 'package:gridview/features/calendar/presentation/weekend/weekend_kit.dart'
+    show WeekendTitle;
 import 'package:gridview/features/shared/presentation/widgets/environment_badge.dart';
 import 'package:gridview/features/shared/presentation/widgets/primer_detail_app_bar.dart';
-import 'package:gridview/features/standings/presentation/widgets/standings_header.dart';
+import 'package:gridview/features/standings/presentation/tower/standings_kit.dart';
 
 import '../support/primer_fonts.dart';
 import '../support/router_harness.dart';
@@ -25,7 +25,6 @@ const EdgeInsets _statusBar = EdgeInsets.only(top: 24);
 const Map<String, String> _screens = <String, String>{
   'Home': '/',
   'Standings': '/standings',
-  'Explore': '/explore',
   'Grand Prix detail': '/calendar/2026/13',
   'Settings': '/settings',
   'Data and updates': '/settings/data',
@@ -55,7 +54,6 @@ const Map<String, List<_Layout>> _additionalLayouts = <String, List<_Layout>>{
     (_phone, _es, 1.0),
     (_compact, _en, 1.0),
   ],
-  'Explore': <_Layout>[(_compact, _en, 1.3)],
   'Grand Prix detail': <_Layout>[
     (_compact, _es, 1.3),
     (_phone, _en, 2.0),
@@ -79,11 +77,20 @@ Future<void> _pump(
   double textScale = 1.0,
 }) async {
   await loadArchivo(tester);
+  // Red Horizon screens carry the build identity in their own header.
+  final bool inlineIdentity =
+      location == '/' ||
+      location == '/standings' ||
+      location.startsWith('/calendar/') ||
+      location.startsWith('/settings');
+  if (inlineIdentity) {
+    await loadExo2(tester);
+  }
   await pumpApp(
     tester,
     initialLocation: location,
     environment: environment,
-    environmentBadge: true,
+    environmentBadge: !inlineIdentity,
     padding: _statusBar,
     surfaceSize: surfaceSize,
     locale: locale,
@@ -100,43 +107,11 @@ void _expectBadgeClearOfAppBars(WidgetTester tester, String label) {
     reason: '$label: the badge stays out of the status bar',
   );
 
-  // The Primer V2 Home (Step 55C.1) has no Material app bar: its header
-  // scrolls with the page. The same rules apply to it.
-  final Finder homeHeader = find.byType(HorizonHomeControls);
-  if (homeHeader.evaluate().isNotEmpty) {
-    final Rect header = tester.getRect(homeHeader);
-    expect(
-      header.top,
-      greaterThanOrEqualTo(badge.bottom),
-      reason: '$label: the Home header starts below the badge',
-    );
-    expect(
-      header.top - badge.bottom,
-      lessThan(_statusBar.top),
-      reason: '$label: the status bar is not added to the header again',
-    );
-    final Rect title = tester.getRect(find.text('GridView'));
-    expect(
-      title.overlaps(badge),
-      isFalse,
-      reason: '$label: the GridView wordmark is not covered',
-    );
-    return;
-  }
-
   // The Primer V2 Standings (Step 55C.5) and Explore (Step 55C.7) have their
   // own pinned header instead of a Material app bar, as does the Primer V2
-  // Grand Prix detail (Step 55C.12, the shared Primer detail app bar) and the
-  // Primer V2 Settings screens (Steps 55C.13A and 55C.13B, the wrapping
-  // Settings app bar).
+  // Grand Prix detail (Step 55C.12, the shared Primer detail app bar).
   // The same rules apply.
-  final Finder standingsHeader = find.byWidgetPredicate(
-    (Widget w) =>
-        w is StandingsHeader ||
-        w is ExploreHeader ||
-        w is PrimerDetailAppBar ||
-        w is SettingsAppBar,
-  );
+  final Finder standingsHeader = find.byType(PrimerDetailAppBar);
   if (standingsHeader.evaluate().isNotEmpty) {
     final Rect header = tester.getRect(standingsHeader);
     expect(
@@ -246,6 +221,54 @@ void main() {
         locale: locale,
         textScale: scale,
       );
+      if (screen == 'Home') {
+        expect(find.byType(GvEnvironmentBadge), findsNothing);
+        final title = tester.getRect(find.text('GridView'));
+        final build = tester.getRect(find.text('STAGING / DEBUG'));
+        final settings = tester.getRect(
+          find.byKey(const ValueKey<String>('home-settings')),
+        );
+        expect(title.top, greaterThan(_statusBar.top));
+        expect(build.left, greaterThan(title.right));
+        expect(build.right, lessThanOrEqualTo(settings.left));
+        expect(tester.takeException(), isNull);
+        return;
+      }
+      if (screen == 'Grand Prix detail') {
+        expect(find.byType(GvEnvironmentBadge), findsNothing);
+        final title = tester.getRect(find.byType(WeekendTitle));
+        final build = tester.getRect(find.textContaining('STAGING / DEBUG'));
+        expect(title.top, greaterThan(_statusBar.top));
+        expect(build.top, greaterThan(title.bottom));
+        expect(tester.takeException(), isNull);
+        return;
+      }
+      if (_screens[screen]!.startsWith('/settings')) {
+        // Red Horizon Settings: the label sits in the bar, after the title.
+        expect(find.byType(GvEnvironmentBadge), findsNothing);
+        final Finder bar = find.byType(AppBar).first;
+        final Rect title = tester.getRect(
+          find.descendant(of: bar, matching: find.byType(Text)).first,
+        );
+        final Rect build = tester.getRect(
+          find.byKey(const ValueKey<String>('settings-build-label')),
+        );
+        expect(tester.getRect(bar).top, 0);
+        expect(title.top, greaterThan(_statusBar.top));
+        expect(build.top, greaterThan(_statusBar.top));
+        expect(build.left, greaterThanOrEqualTo(title.right));
+        expect(tester.takeException(), isNull);
+        return;
+      }
+      if (screen == 'Standings') {
+        expect(find.byType(GvEnvironmentBadge), findsNothing);
+        final title = tester.getRect(find.byType(StandingsHeader));
+        final build = tester.getRect(find.text('2026 · STAGING / DEBUG'));
+        expect(title.top, _statusBar.top);
+        expect(title.contains(build.center), isTrue);
+        expect(tester.takeException(), isNull);
+        return;
+      }
       expect(
         find.descendant(
           of: find.byType(GvEnvironmentBadge),
@@ -257,29 +280,19 @@ void main() {
     });
   }
 
-  testWidgets('a development build reserves the same strip for DEV', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('Race Weekend shows its inline DEV label', (tester) async {
     await _pump(
       tester,
       location: '/calendar/2026/13',
       environment: AppEnvironment.development,
-      surfaceSize: const Size(320, 568),
-      locale: const Locale('es'),
     );
-
-    expect(
-      find.descendant(
-        of: find.byType(GvEnvironmentBadge),
-        matching: find.text('DEV'),
-      ),
-      findsOneWidget,
-    );
-    _expectBadgeClearOfAppBars(tester, 'development');
+    expect(find.textContaining('DEV / DEBUG'), findsOneWidget);
+    expect(find.byType(GvEnvironmentBadge), findsNothing);
   });
 
   testWidgets('the badge strip ignores taps', (WidgetTester tester) async {
-    await _pump(tester, location: '/');
+    // A route that still shows the global strip.
+    await _pump(tester, location: '/no-such-screen');
 
     final Finder strip = find.byKey(
       const ValueKey<String>('environment-badge-strip'),
@@ -310,8 +323,7 @@ void main() {
       );
       expect(find.byType(GvEnvironmentBadge), findsNothing);
       if (screen.value == '/') {
-        // Primer V2 Home: the page colour runs under the status bar and the
-        // scrolling header starts right below it.
+        // The cover starts behind the status bar, with its wordmark below it.
         expect(
           tester
               .getRect(find.byKey(const ValueKey<String>('home-dynamic-cover')))
@@ -319,8 +331,8 @@ void main() {
           0,
         );
         expect(
-          tester.getRect(find.byType(HorizonHomeControls)).top,
-          _statusBar.top + 5,
+          tester.getRect(find.text('GridView')).top,
+          greaterThan(_statusBar.top),
         );
         return;
       }
@@ -333,25 +345,39 @@ void main() {
         );
         return;
       }
-      if (screen.value == '/explore') {
-        // Primer V2 Explore (Step 55C.7): as Standings.
-        expect(tester.getRect(find.byType(ExploreHeader)).top, _statusBar.top);
-        return;
-      }
       if (screen.value.startsWith('/calendar/')) {
-        // Primer V2 Grand Prix detail (Step 55C.12): as Standings, with the
-        // shared Primer detail app bar inside the safe area.
         expect(
-          tester.getRect(find.byType(PrimerDetailAppBar)).top,
-          _statusBar.top,
+          tester.getRect(find.byType(WeekendTitle)).top,
+          greaterThan(_statusBar.top),
         );
         return;
       }
       if (screen.value.startsWith('/settings')) {
-        // Primer V2 Settings (Step 55C.13A root, Step 55C.13B information
-        // screens): as Standings, with the Settings app bar inside the safe
-        // area.
-        expect(tester.getRect(find.byType(SettingsAppBar)).top, _statusBar.top);
+        // Red Horizon Settings: the bar runs under the status bar, its title
+        // sits below it, and production names no environment (a debug build
+        // still says DEBUG).
+        expect(tester.getRect(find.byType(AppBar).first).top, 0);
+        expect(
+          tester
+              .getRect(
+                find
+                    .descendant(
+                      of: find.byType(AppBar).first,
+                      matching: find.byType(Text),
+                    )
+                    .first,
+              )
+              .top,
+          greaterThan(_statusBar.top),
+        );
+        final Finder label = find.byKey(
+          const ValueKey<String>('settings-build-label'),
+        );
+        if (kDebugMode) {
+          expect(tester.widget<Text>(label).data, 'DEBUG');
+        } else {
+          expect(label, findsNothing);
+        }
         return;
       }
       // The app bar starts at the top and extends under the status bar,

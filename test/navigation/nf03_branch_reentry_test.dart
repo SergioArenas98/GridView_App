@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gridview/app/router/app_shell.dart';
 import 'package:gridview/app/router/shell_branch_resets.dart';
-import 'package:gridview/core/widgets/widgets.dart';
-import 'package:gridview/features/explore/presentation/explore_screen.dart';
+import 'package:gridview/core/theme/red_horizon/adaptive_capsule.dart';
+import 'package:gridview/features/calendar/presentation/atlas/season_atlas.dart';
 import 'package:gridview/features/shared/presentation/not_found_screen.dart';
 import 'package:gridview/features/standings/presentation/standings_screen.dart';
 
@@ -50,7 +50,7 @@ ShellBranchResets _resets(WidgetTester tester) => tester
 void _expectSingleShell(WidgetTester tester) {
   expect(tester.takeException(), isNull);
   expect(find.byType(AppShell, skipOffstage: false), findsOneWidget);
-  expect(find.byType(GvPrimerBottomNav, skipOffstage: false), findsOneWidget);
+  expect(find.byType(AdaptiveCapsule, skipOffstage: false), findsOneWidget);
 }
 
 /// The valid Standings branch root is on stage, nothing invalid is mounted
@@ -66,7 +66,7 @@ void _expectValidStandings(WidgetTester tester, GoRouter router) {
 /// No invalid page reported and no pending reset, for any branch.
 void _expectNothingStale(WidgetTester tester) {
   final ShellBranchResets resets = _resets(tester);
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 3; i++) {
     expect(resets.hasInvalidPage(i), isFalse, reason: 'branch $i counter');
     expect(resets.isPending(i), isFalse, reason: 'branch $i request');
   }
@@ -115,7 +115,7 @@ void main() {
   group(
     'NF-03: re-entering Standings after leaving an invalid page by tab',
     () {
-      for (final String other in <String>['Home', 'Calendar', 'Explore']) {
+      for (final String other in <String>['Home', 'Atlas']) {
         testWidgets('direct entry, leave by $other: the first Standings tap '
             'opens valid Standings', (WidgetTester tester) async {
           final GoRouter router = await _open(tester, _invalid);
@@ -140,7 +140,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(_notFound, findsOneWidget);
 
-        await tapNav(tester, 'Explore');
+        await tapNav(tester, 'Atlas');
         await tapNav(tester, 'Standings');
         _expectValidStandings(tester, router);
         _expectSingleShell(tester);
@@ -169,7 +169,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(_notFound, findsOneWidget);
 
-        await tapNav(tester, 'Calendar');
+        await tapNav(tester, 'Atlas');
         await tapNav(tester, 'Standings');
         _expectValidStandings(tester, router);
         expect(router.canPop(), isFalse);
@@ -186,7 +186,7 @@ void main() {
         await tester.pumpAndSettle();
         _expectValidStandings(tester, router);
 
-        await tapNav(tester, 'Explore');
+        await tapNav(tester, 'Atlas');
         await tapNav(tester, 'Standings');
         _expectValidStandings(tester, router);
       });
@@ -208,7 +208,7 @@ void main() {
 
         router.go('/standings/constructors/2025');
         await tester.pumpAndSettle();
-        await tapNav(tester, 'Calendar');
+        await tapNav(tester, 'Atlas');
         await tapNav(tester, 'Standings');
         expect(shellLocation(router), '/standings/constructors/2025');
         expect(find.byType(StandingsScreen), findsOneWidget);
@@ -220,8 +220,8 @@ void main() {
         final GoRouter router = await _open(tester, '/standings');
         for (final (String location, String other) in <(String, String)>[
           (_invalid, 'Home'),
-          (_otherInvalid, 'Explore'),
-          (_invalid, 'Calendar'),
+          (_otherInvalid, 'Atlas'),
+          (_invalid, 'Home'),
         ]) {
           router.go(location);
           await tester.pumpAndSettle();
@@ -235,17 +235,22 @@ void main() {
 
       testWidgets('other branches keep their nested state through the '
           're-entry', (WidgetTester tester) async {
-        final GoRouter router = await _open(tester, '/explore/teams');
+        final GoRouter router = await _open(tester, '/calendar');
+        final toggle = find.byKey(
+          const ValueKey(('atlas-view', AtlasView.calendar)),
+        );
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
         router.go(_invalid);
         await tester.pumpAndSettle();
-        await tapNav(tester, 'Explore');
-        expect(shellLocation(router), '/explore/teams');
-        expect(find.byType(ExploreScreen), findsOneWidget);
+        await tapNav(tester, 'Atlas');
+        expect(shellLocation(router), '/calendar');
+        expect(find.byType(SeasonAtlas), findsOneWidget);
 
         await tapNav(tester, 'Standings');
         _expectValidStandings(tester, router);
-        await tapNav(tester, 'Explore');
-        expect(shellLocation(router), '/explore/teams');
+        await tapNav(tester, 'Atlas');
+        expect(shellLocation(router), '/calendar');
       });
 
       testWidgets('an invalid page above the shell reports nothing to any '

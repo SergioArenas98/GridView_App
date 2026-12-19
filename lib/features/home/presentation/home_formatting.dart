@@ -3,6 +3,8 @@ import 'package:intl/intl.dart';
 import '../../../core/time/session_time.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../shared/domain/entities/calendar_entry.dart';
+import '../../shared/domain/entities/grand_prix.dart';
+import '../../shared/domain/entities/session.dart';
 import '../../shared/presentation/result_formatting.dart';
 import '../domain/home_session_focus.dart';
 import '../domain/home_temporal_state.dart';
@@ -76,6 +78,25 @@ class HomeFormatter {
       }
     }
     return '$first – ${monthDay.format(end)}';
+  }
+
+  /// Use published weekend dates when present. The fallback describes only
+  /// the dates spanned by the session starts that are available locally.
+  String? compactWeekendDates(GrandPrix event, {Iterable<Session>? sessions}) {
+    final dates = compactDateRange(event.startDate, event.endDate);
+    if (dates != null) return dates;
+    final instants =
+        (sessions ?? event.sessions)
+            .map((session) => session.startTime)
+            .nonNulls
+            .toList()
+          ..sort();
+    if (instants.isEmpty) return null;
+    final iso = DateFormat('yyyy-MM-dd', 'en');
+    String day(DateTime instant) => iso.format(
+      time.primaryLocalTime(instant, eventTimeZone: event.timezone),
+    );
+    return compactDateRange(day(instants.first), day(instants.last));
   }
 
   /// The circuit / location line for an event, built only from values that

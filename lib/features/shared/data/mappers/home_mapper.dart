@@ -3,6 +3,7 @@ import '../../domain/entities/circuit.dart';
 import '../../domain/entities/enums.dart';
 import '../../domain/entities/grand_prix.dart';
 import '../../domain/entities/session.dart';
+import 'wire.dart';
 
 /// Maps a Grand Prix summary (as carried by Home/calendar responses) to a
 /// domain [GrandPrix]. Summaries have no `officialName`, no media and no
@@ -23,6 +24,7 @@ GrandPrix grandPrixFromSummaryDto(
   startDate: dto.startDate,
   endDate: dto.endDate,
   timezone: dto.timezone,
+  raceStartTime: instantFromWire(dto.raceStartTime),
   sessions: sessions,
   hasResults: dto.hasResults,
 );

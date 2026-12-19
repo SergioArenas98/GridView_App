@@ -98,3 +98,23 @@ class PerformanceTypography extends ThemeExtension<PerformanceTypography> {
     color: color,
   );
 }
+
+double textColumnWidth(
+  BuildContext context,
+  Iterable<(String, TextStyle)> examples, {
+  double minimum = 0,
+}) {
+  final painter = TextPainter(
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  );
+  var width = minimum;
+  for (final (text, style) in examples) {
+    painter.text = TextSpan(text: text, style: style);
+    painter.layout();
+    if (painter.width > width) width = painter.width.ceilToDouble();
+  }
+  painter.dispose();
+  return width;
+}

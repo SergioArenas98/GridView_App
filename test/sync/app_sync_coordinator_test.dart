@@ -5,6 +5,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/core/api/dto/circuit_dto.dart';
 import 'package:gridview/core/api/dto/event_dto.dart';
+import 'package:gridview/core/api/dto/result_dto.dart';
 import 'package:gridview/core/api/dto/season_dto.dart';
 import 'package:gridview/core/api/dto/standing_dto.dart';
 import 'package:gridview/core/api/dto/summary_dto.dart';
@@ -67,6 +68,14 @@ void scriptCoreEndpoints(ScriptedGridViewApi api, {int season = 2026}) {
   api.contentManifest = (_) => modifiedFromFixture<ContentManifestDto>(
     'content/manifest.json',
     (Object? d) => ContentManifestDto.fromJson(d! as Map<String, dynamic>),
+  );
+  api.results = (_) => modifiedFromFixture<RaceResultDto>(
+    'results/race-timing.json',
+    (Object? d) => RaceResultDto.fromJson(d! as Map<String, dynamic>),
+  );
+  api.grandPrix = (_) => modifiedFromFixture<GrandPrixDto>(
+    'grand-prix/sprint-weekend.json',
+    (Object? d) => GrandPrixDto.fromJson(d! as Map<String, dynamic>),
   );
   // The current season's media catalog, published with the manifest's
   // release and the 24-hour media expiry (ADR 0032, M4).
@@ -311,23 +320,32 @@ void main() {
       expect(api.callsFor('home'), 0);
     });
 
-    test('detail resources are never swept by a foreground run', () async {
-      await seedUsableCache();
-      scriptCoreEndpoints(api);
-      // A detail resource that has never synchronised: still not automatic.
-      await db.syncMetadataDao.upsert(
-        ResourceSyncState(resourceKey: ResourceKey.grandPrix(2026, 13)),
-      );
-      await db.syncMetadataDao.upsert(
-        ResourceSyncState(
-          resourceKey: ResourceKey.driver('max-verstappen', 2026),
-        ),
-      );
+    test(
+      'a foreground run follows only the Home programme, not other detail',
+      () async {
+        await seedUsableCache();
+        scriptCoreEndpoints(api);
+        // Other due detail resources remain on demand.
+        await db.syncMetadataDao.upsert(
+          ResourceSyncState(resourceKey: ResourceKey.grandPrix(2026, 14)),
+        );
+        await db.syncMetadataDao.upsert(
+          ResourceSyncState(
+            resourceKey: ResourceKey.driver('max-verstappen', 2026),
+          ),
+        );
 
-      await h.coordinator.onForeground();
-      expect(api.callsFor('grandPrix'), 0);
-      expect(api.callsFor('driver'), 0);
-    });
+        await h.coordinator.onForeground();
+        expect(api.callsFor('grandPrix'), 1);
+        expect(
+          (await db.syncMetadataDao.read(
+            ResourceKey.grandPrix(2026, 14),
+          ))?.lastAttemptAt,
+          isNull,
+        );
+        expect(api.callsFor('driver'), 0);
+      },
+    );
 
     test('a malformed stored key never crashes a run', () async {
       await seedUsableCache();

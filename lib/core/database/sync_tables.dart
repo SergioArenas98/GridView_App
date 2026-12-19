@@ -56,6 +56,10 @@ class ResourceSyncMetadata extends Table {
   /// Server-provided stale flag, when supplied.
   BoolColumn get serverStale => boolean().nullable()();
 
+  /// The cached representation predates a field needed by the current app.
+  BoolColumn get needsRematerialization =>
+      boolean().withDefault(const Constant(false))();
+
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{resourceKey};
 }

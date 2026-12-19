@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../../../features/shared/domain/entities/entity_profile.dart';
 import '../../../features/shared/domain/entities/enums.dart';
 import '../../../features/shared/domain/entities/race_result.dart';
 import '../competitor_tables.dart';
@@ -120,6 +121,134 @@ class ResultsDao extends DatabaseAccessor<GridViewDatabase>
       results.add(_resultFrom(row, await _entriesFor(row.id, row.season)));
     }
     return results;
+  }
+
+  /// Recent rows already present in the local results cache.
+  Future<List<DriverPublishedResult>> recentDriverResults(
+    int season,
+    String driverId,
+  ) async {
+    final events = attachedDatabase.grandPrixEvents;
+    final query =
+        select(raceResults).join([
+            innerJoin(
+              raceResultEntries,
+              raceResultEntries.raceResultId.equalsExp(raceResults.id),
+            ),
+            innerJoin(events, events.id.equalsExp(raceResults.grandPrixId)),
+          ])
+          ..where(
+            raceResults.season.equals(season) &
+                raceResultEntries.driverId.equals(driverId) &
+                raceResults.status.isIn([
+                  ResultStatus.finalResult.wire,
+                  ResultStatus.provisional.wire,
+                ]) &
+                raceResults.sessionType.isIn([
+                  SessionType.race.wire,
+                  SessionType.sprint.wire,
+                ]),
+          )
+          ..orderBy([
+            OrderingTerm.desc(raceResults.round),
+            OrderingTerm.asc(raceResults.sessionType),
+          ])
+          ..limit(12);
+    return [
+      for (final record in await query.get())
+        DriverPublishedResult(
+          round: record.readTable(raceResults).round,
+          eventName: record.readTable(events).name,
+          session: SessionType.fromWire(
+            record.readTable(raceResults).sessionType,
+          ),
+          status: ResultStatus.fromWire(record.readTable(raceResults).status),
+          row: _entryFrom(record.readTable(raceResultEntries)),
+          startDate: record.readTable(events).startDate,
+          endDate: record.readTable(events).endDate,
+          raceStart: record.readTable(events).summaryRaceStartTimeUtc,
+          timezone: record.readTable(events).timezone,
+        ),
+    ];
+  }
+
+  /// Recent published sessions with a recorded entry for this constructor.
+  /// The inner selection limits sessions before the outer query reads all
+  /// matching rows from each session.
+  Future<List<ConstructorPublishedResult>> recentConstructorResults(
+    int season,
+    String constructorId,
+  ) async {
+    final matchingEntries = selectOnly(raceResultEntries)
+      ..addColumns([raceResultEntries.raceResultId])
+      ..where(raceResultEntries.constructorId.equals(constructorId));
+    final recent = selectOnly(raceResults)
+      ..addColumns([raceResults.id])
+      ..where(
+        raceResults.season.equals(season) &
+            raceResults.id.isInQuery(matchingEntries) &
+            raceResults.status.isIn([
+              ResultStatus.finalResult.wire,
+              ResultStatus.provisional.wire,
+            ]) &
+            raceResults.sessionType.isIn([
+              SessionType.race.wire,
+              SessionType.sprint.wire,
+            ]),
+      )
+      ..orderBy([
+        OrderingTerm.desc(raceResults.round),
+        OrderingTerm.asc(raceResults.sessionType),
+      ])
+      ..limit(12);
+    final events = attachedDatabase.grandPrixEvents;
+    final query =
+        select(raceResults).join([
+            innerJoin(events, events.id.equalsExp(raceResults.grandPrixId)),
+            innerJoin(
+              raceResultEntries,
+              raceResultEntries.raceResultId.equalsExp(raceResults.id),
+            ),
+            innerJoin(
+              drivers,
+              drivers.id.equalsExp(raceResultEntries.driverId),
+            ),
+          ])
+          ..where(
+            raceResults.id.isInQuery(recent) &
+                raceResultEntries.constructorId.equals(constructorId),
+          )
+          ..orderBy([
+            OrderingTerm.desc(raceResults.round),
+            OrderingTerm.asc(raceResults.sessionType),
+            OrderingTerm.asc(raceResultEntries.orderIndex),
+          ]);
+    final sessions = <String, ConstructorPublishedResult>{};
+    for (final record in await query.get()) {
+      final result = record.readTable(raceResults);
+      final event = record.readTable(events);
+      final session = sessions.putIfAbsent(
+        result.id,
+        () => ConstructorPublishedResult(
+          round: result.round,
+          eventName: event.name,
+          session: SessionType.fromWire(result.sessionType),
+          status: ResultStatus.fromWire(result.status),
+          startDate: event.startDate,
+          endDate: event.endDate,
+          raceStart: event.summaryRaceStartTimeUtc,
+          timezone: event.timezone,
+          entries: [],
+        ),
+      );
+      session.entries.add(
+        _entryFrom(
+          record.readTable(raceResultEntries),
+          driverName: resolvedDisplayName(record.readTable(drivers).fullName),
+        ),
+      );
+    }
+    return sessions.values.toList(growable: false);
   }
 
   Stream<List<RaceResult>> watchResultsForSeasonRound(int season, int round) =>

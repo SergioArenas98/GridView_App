@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/core/api/errors/api_failure.dart';
 import 'package:gridview/core/network/data_source_config.dart';
+import 'package:gridview/core/theme/red_horizon/data_state.dart';
 import 'package:gridview/core/widgets/widgets.dart';
+import 'package:gridview/features/calendar/presentation/weekend/timing_sheet.dart'
+    show TimingRow;
 import 'package:gridview/features/shared/domain/entities/enums.dart';
 import 'package:gridview/features/shared/domain/entities/grand_prix.dart';
 import 'package:gridview/features/shared/domain/entities/grand_prix_view.dart';
@@ -45,6 +48,9 @@ ResourceSyncState? _firstLaunchMetadata(String key) {
   if (bootstrapOnly.contains(key)) return null;
   return syncedMetadata(key, staleAfter: _staleAfter);
 }
+
+ResourceSyncState? _bootstrapOnlyMetadata(String key) =>
+    key == ResourceKey.bootstrap() ? _firstLaunchMetadata(key) : null;
 
 /// A completed Grand Prix with a cached classification, as R17 was on the phone.
 FakeRaceWeekendRepository _repository({
@@ -118,17 +124,16 @@ Future<void> _pump(
   disableAnimations: true,
   locale: locale,
   clock: _afterStaleAfter,
-  syncMetadata: _firstLaunchMetadata,
+  syncMetadata: location == '/' ? _bootstrapOnlyMetadata : _firstLaunchMetadata,
   mockData: build == _Build.fixture,
   dataSourceMode: build == _Build.fixture
       ? DataSourceMode.fixture
       : DataSourceMode.remote,
 );
 
-/// Legacy screens use `GvOfflineNotice`; the Primer V2 Home (Step 55C.1) uses
-/// `GvPrimerNotice`. Either way exactly one notice must show.
 Finder get _notices => find.byWidgetPredicate(
-  (Widget w) => w is GvOfflineNotice || w is GvPrimerNotice,
+  (Widget w) =>
+      w is GvOfflineNotice || w is GvPrimerNotice || w is HorizonDataNotice,
 );
 
 void main() {
@@ -209,7 +214,7 @@ void main() {
           locale: locale,
         );
 
-        expect(find.byType(GvPrimerResultRow), findsWidgets);
+        expect(find.byType(TimingRow), findsWidgets);
         expect(_notices, findsOneWidget);
         expect(find.text(screenText), findsOneWidget);
       });
@@ -237,7 +242,7 @@ void main() {
       // It sits above the weekend facts, not inside the result section.
       expect(
         tester.getTopLeft(_notices).dy,
-        lessThan(tester.getTopLeft(find.byType(GvPrimerResultRow).first).dy),
+        lessThan(tester.getTopLeft(find.byType(TimingRow).first).dy),
       );
     });
 
@@ -313,7 +318,7 @@ void main() {
       surfaceSize: _tall,
       disableAnimations: true,
       clock: _afterStaleAfter,
-      syncMetadata: _firstLaunchMetadata,
+      syncMetadata: _bootstrapOnlyMetadata,
       mockData: true,
       dataSourceMode: DataSourceMode.remote,
     );

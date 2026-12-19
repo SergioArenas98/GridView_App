@@ -4,6 +4,7 @@ import 'package:gridview/core/preferences/preference_values.dart';
 import 'package:gridview/features/shared/domain/entities/sync_state.dart';
 
 import '../support/domain_fixtures.dart';
+import '../support/primer_fonts.dart';
 import '../support/router_harness.dart';
 
 /// A representative light-theme matrix for the live screens.
@@ -71,14 +72,10 @@ void main() {
   // The densest tabular surface: leader emphasis, tabular figures, segmented
   // control in its selected state.
   testWidgets('golden: standings light', (WidgetTester tester) async {
+    await loadArchivo(tester);
+    await loadExo2(tester);
     await _pumpLight(tester, '/standings');
     await _expectGolden(tester, 'light_standings');
-  });
-
-  // Rows with decorative team accents and media placeholders.
-  testWidgets('golden: explore light', (WidgetTester tester) async {
-    await _pumpLight(tester, '/explore/teams');
-    await _expectGolden(tester, 'light_explore');
   });
 
   // Grand Prix detail: session schedule, times with an explicit zone label.
@@ -96,6 +93,8 @@ void main() {
   // A degraded state, where the stale/warning role must stay legible on a light
   // surface without shouting.
   testWidgets('golden: stale cached state light', (WidgetTester tester) async {
+    await loadArchivo(tester);
+    await loadExo2(tester);
     await _pumpLight(
       tester,
       '/standings',
@@ -103,17 +102,5 @@ void main() {
           syncedMetadata(key, staleAfter: DateTime.utc(2026, 7, 18, 11)),
     );
     await _expectGolden(tester, 'light_standings_stale');
-  });
-
-  // A never-materialized resource that nonetheless has local content: the rows
-  // render and no stale or error affordance appears, because "not yet
-  // synchronised" is not "wrong". The light empty state itself is *not* pinned
-  // here — the circuits fixture is populated — and remains covered only in dark
-  // (`explore_empty`).
-  testWidgets('golden: unsynchronised collection light', (
-    WidgetTester tester,
-  ) async {
-    await _pumpLight(tester, '/explore/circuits', syncMetadata: (_) => null);
-    await _expectGolden(tester, 'light_explore_first_load');
   });
 }

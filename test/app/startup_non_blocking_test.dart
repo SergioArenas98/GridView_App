@@ -7,7 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/app/app.dart';
 import 'package:gridview/app/environment/app_environment.dart';
 import 'package:gridview/core/database/gridview_database.dart';
-import 'package:gridview/core/widgets/widgets.dart';
+import 'package:gridview/core/theme/red_horizon/adaptive_capsule.dart';
+import 'package:gridview/core/theme/red_horizon/data_state.dart';
 import 'package:gridview/features/home/presentation/home_screen.dart';
 import 'package:gridview/features/shared/application/providers.dart';
 import 'package:gridview/features/sync/application/app_sync_lifecycle.dart';
@@ -79,8 +80,8 @@ void main() {
       await tester.pump();
 
       expect(find.byType(HomeScreen), findsOneWidget);
-      expect(find.byType(GvPrimerBottomNav), findsOneWidget);
-      expect(find.text('Calendar'), findsOneWidget);
+      expect(find.byType(AdaptiveCapsule), findsOneWidget);
+      expect(find.text('Atlas'), findsOneWidget);
       await teardownApp(tester);
     },
   );
@@ -95,8 +96,8 @@ void main() {
 
       // The Home branch renders its loading structure inside the real shell.
       expect(find.byType(HomeScreen), findsOneWidget);
-      // Primer V2 Home (Step 55C.1): static Primer placeholders.
-      expect(find.byType(GvPrimerSkeleton), findsWidgets);
+      // Red Horizon Home: static Horizon placeholders.
+      expect(find.byType(HorizonSkeleton), findsWidgets);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       await teardownApp(tester);
     },
@@ -130,7 +131,8 @@ void main() {
     await tester.pump();
 
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.text('Belgian Grand Prix'), findsOneWidget);
+    // The Red Horizon cover paints the name and exposes it as one label.
+    expect(find.bySemanticsLabel('Belgian Grand Prix'), findsOneWidget);
     await teardownApp(tester);
   });
 
@@ -143,6 +145,11 @@ void main() {
     await settle(tester);
 
     expect(api.callsFor('bootstrap'), 1);
+    // Home may hydrate one focus Grand Prix programme and one latest race
+    // classification after bootstrap (the Red Horizon Home sporting
+    // follow-up); nothing else is fetched.
+    expect(api.callsFor('grandPrix'), lessThanOrEqualTo(1));
+    expect(api.callsFor('results'), lessThanOrEqualTo(1));
     for (final String endpoint in <String>[
       'home',
       'calendar',
@@ -154,8 +161,6 @@ void main() {
       'seasonConstructors',
       'seasonCircuits',
       'contentManifest',
-      'grandPrix',
-      'results',
       'driver',
       'constructor',
       'circuit',

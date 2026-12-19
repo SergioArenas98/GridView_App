@@ -545,6 +545,7 @@ class VerticalSliceDao extends DatabaseAccessor<GridViewDatabase>
     startDate: r.startDate,
     endDate: r.endDate,
     timezone: r.timezone,
+    raceStartTime: r.summaryRaceStartTimeUtc,
     sessions: sessions,
     hasResults: r.hasResults,
     media: media,

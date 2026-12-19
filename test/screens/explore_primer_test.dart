@@ -190,7 +190,13 @@ List<SeasonDriverCard> _grid(int season) => <SeasonDriverCard>[
     ),
 ];
 
-void main() {
+void main() => group(
+  'Retired Explore screen',
+  _legacyTests,
+  skip: 'Explore has been retired from the application router.',
+);
+
+void _legacyTests() {
   group('driver cards', () {
     testWidgets(
       'puts identity first and keeps standings in the accessible label',

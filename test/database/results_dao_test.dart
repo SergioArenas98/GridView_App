@@ -135,6 +135,102 @@ void main() {
     },
   );
 
+  test(
+    'profile reads only that driver?s published race and sprint entries',
+    () async {
+      const driver = RaceResultEntry(
+        driverId: 'driver-a',
+        constructorId: 'past-team',
+        status: FinishStatus.dnf,
+        points: 0,
+      );
+      await dao.writeRaceResult(raceOf([driver]));
+      for (final (session, status) in [
+        (SessionType.sprint, ResultStatus.provisional),
+        (SessionType.qualifying, ResultStatus.finalResult),
+        (SessionType.practice1, ResultStatus.unavailable),
+      ]) {
+        await dao.writeRaceResult(
+          RaceResult(
+            id: 'belgium-${session.wire.replaceAll('_', '-')}',
+            grandPrixId: '2026-belgian-grand-prix',
+            season: 2026,
+            round: 13,
+            sessionType: session,
+            status: status,
+            entries: [driver],
+          ),
+        );
+      }
+      final rows = await dao.recentDriverResults(2026, 'driver-a');
+      expect(rows.map((item) => item.session), [
+        SessionType.race,
+        SessionType.sprint,
+      ]);
+      expect(rows.last.status, ResultStatus.provisional);
+      expect(rows.first.eventName, 'Belgian Grand Prix');
+      expect(rows.first.row.constructorId, 'past-team');
+      expect(rows.first.row.status, FinishStatus.dnf);
+      expect(await dao.recentDriverResults(2025, 'driver-a'), isEmpty);
+    },
+  );
+
+  test(
+    'constructor history uses the classification team and preserves every matching row in order',
+    () async {
+      const rows = [
+        RaceResultEntry(
+          driverId: 'first',
+          constructorId: 'other-team',
+          position: 1,
+          points: 25,
+          status: FinishStatus.finished,
+        ),
+        RaceResultEntry(
+          driverId: 'second',
+          constructorId: 'this-team',
+          position: 2,
+          points: 18.5,
+          status: FinishStatus.finished,
+        ),
+        RaceResultEntry(
+          driverId: 'third',
+          constructorId: 'this-team',
+          status: FinishStatus.dnf,
+        ),
+      ];
+      await dao.writeRaceResult(raceOf(rows));
+      await dao.writeRaceResult(
+        const RaceResult(
+          id: 'belgium-sprint',
+          grandPrixId: '2026-belgian-grand-prix',
+          season: 2026,
+          round: 13,
+          sessionType: SessionType.sprint,
+          status: ResultStatus.provisional,
+          entries: [
+            RaceResultEntry(
+              driverId: 'first',
+              constructorId: 'other-team',
+              position: 1,
+              status: FinishStatus.finished,
+            ),
+          ],
+        ),
+      );
+      final history = await dao.recentConstructorResults(2026, 'this-team');
+      expect(history.single.session, SessionType.race);
+      expect(history.single.eventName, 'Belgian Grand Prix');
+      expect(history.single.entries.map((row) => row.driverId), [
+        'second',
+        'third',
+      ]);
+      expect(history.single.entries.map((row) => row.points), [18.5, null]);
+      expect(history.single.entries.last.status, FinishStatus.dnf);
+      expect(await dao.recentConstructorResults(2025, 'this-team'), isEmpty);
+    },
+  );
+
   test('rewriting a result replaces its entries without duplicates', () async {
     await dao.writeRaceResult(
       raceOf(<RaceResultEntry>[

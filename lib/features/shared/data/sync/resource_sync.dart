@@ -127,10 +127,16 @@ class ResourceSync {
           orderedWithinSeason &&
           stored != null &&
           stored.season != scope.season;
-      final SnapshotConflictOutcome outcome = SnapshotConflict.decide(
+      final decision = SnapshotConflict.decide(
         incoming.revision,
         otherSeason ? null : _storedRevision(stored),
       );
+      final outcome =
+          decision == SnapshotConflictOutcome.skippedUpToDate &&
+              (stored?.needsRematerialization ?? false) &&
+              !incoming.generatedAt.isBefore(stored!.generatedAt!)
+          ? SnapshotConflictOutcome.apply
+          : decision;
 
       switch (outcome) {
         case SnapshotConflictOutcome.apply:
@@ -297,6 +303,7 @@ class ResourceSync {
     lastAttemptAt: validated.lastAttemptAt,
     lastSuccessAt: validated.lastSuccessAt,
     lastFailureCategory: validated.lastFailureCategory,
+    needsRematerialization: validated.needsRematerialization,
   );
 
   /// A rejection keeps a stored record's scope: the scope a response would

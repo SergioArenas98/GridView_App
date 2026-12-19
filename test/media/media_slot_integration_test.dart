@@ -259,7 +259,7 @@ void main() {
         expect(find.text('Test Circuit'), findsWidgets);
       },
     );
-  });
+  }, skip: 'Explore has been retired from the application router.');
 
   group('app information', () {
     // The media credits follow the data-source attributions, so each test
@@ -353,8 +353,11 @@ void main() {
         AboutSettingsScreen.creditsKey,
       );
 
-      // The label is a localized category, never an identifier.
-      expect(find.text('Portrait'), findsOneWidget);
+      // The line leads with a localized category, never an identifier.
+      expect(
+        find.text('Portrait · GridView synthetic fixture'),
+        findsOneWidget,
+      );
       expect(find.textContaining('test-shape-portrait-v1'), findsNothing);
       expect(find.textContaining('media.gridview.invalid'), findsNothing);
       expect(find.textContaining('portrait-v1'), findsNothing);

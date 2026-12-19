@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/core/api/errors/api_failure.dart';
 import 'package:gridview/features/calendar/presentation/grand_prix_detail_screen.dart';
+import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
 import 'package:gridview/features/shared/domain/entities/entity_profile.dart';
 import 'package:gridview/features/shared/domain/entities/enums.dart';
@@ -31,6 +32,35 @@ Finder _circuitName(String name) => find.byWidgetPredicate(
   (Widget w) => w is Text && w.data?.replaceAll('⁠', '') == name,
 );
 
+/// A name as read: the Red Horizon profile hero sets given and family name on
+/// separate lines.
+Finder _name(String name) => find.byWidgetPredicate(
+  (Widget w) =>
+      w is Text &&
+      (w.data ?? w.textSpan?.toPlainText())?.replaceAll(RegExp(r'\s+'), ' ') ==
+          name,
+);
+
+/// Whether a statistic [label] is shown with [value] in the same cell.
+bool _stat(WidgetTester tester, String label, String value) {
+  for (final Element element in find.text(label).evaluate()) {
+    bool found = false;
+    element.visitAncestorElements((Element ancestor) {
+      if (ancestor.widget is! Flex) return true;
+      found = find
+          .descendant(
+            of: find.byElementPredicate((Element e) => e == ancestor),
+            matching: find.text(value),
+          )
+          .evaluate()
+          .isNotEmpty;
+      return false;
+    });
+    if (found) return true;
+  }
+  return false;
+}
+
 void main() {
   group('driver detail', () {
     testWidgets('renders a complete profile with no placeholder data', (
@@ -43,19 +73,15 @@ void main() {
       );
 
       expect(find.byType(DriverDetailScreen), findsOneWidget);
-      expect(find.text('Max Verstappen'), findsWidgets);
+      expect(_name('Max Verstappen'), findsOneWidget);
       expect(find.text('Oracle Red Bull Racing'), findsWidgets);
       expect(find.text('Dutch'), findsWidgets);
       expect(find.text('Hasselt, Belgium'), findsOneWidget);
       // Fractional points survive.
       expect(find.text('402.5'), findsOneWidget);
-      // Wins: the inline label/value pair is one paragraph (Step 55C.9).
-      expect(
-        find.textContaining(RegExp(r'Wins.*7'), findRichText: true),
-        findsOneWidget,
-      );
+      expect(_stat(tester, 'Wins', '7'), isTrue);
 
-      // The technical identifier field is gone.
+      // No technical identifier and no placeholder copy.
       expect(find.text('Identifier'), findsNothing);
       expect(find.textContaining('max-verstappen'), findsNothing);
       expect(find.text('Profile placeholder'), findsNothing);
@@ -75,15 +101,15 @@ void main() {
         ),
       );
 
-      expect(find.text('Max Verstappen'), findsWidgets);
+      expect(_name('Max Verstappen'), findsOneWidget);
       expect(
         find.text('Some profile information is unavailable'),
         findsOneWidget,
       );
-      // No empty cards for sections that are genuinely unknown.
-      expect(find.text('Profile'), findsNothing);
-      expect(find.text('About'), findsNothing);
-      expect(find.text('Championship'), findsNothing);
+      // Unknown facts are omitted, never shown as empty rows or zeros.
+      expect(find.text('Nationality'), findsNothing);
+      expect(find.text('Born'), findsNothing);
+      expect(find.text('Position'), findsNothing);
     });
 
     testWidgets('a missing biography, birth data and standing stay hidden', (
@@ -108,12 +134,14 @@ void main() {
         ),
       );
 
-      expect(find.text('Lando Norris'), findsWidgets);
-      expect(find.text('About'), findsNothing);
-      expect(find.text('Date of birth'), findsNothing);
-      expect(find.text('Championship'), findsNothing);
-      // The screen is still useful: participation is present.
-      expect(find.text('Season participation'), findsOneWidget);
+      expect(_name('Lando Norris'), findsOneWidget);
+      expect(find.text('Born'), findsNothing);
+      expect(find.text('Place of birth'), findsNothing);
+      expect(find.text('Nationality'), findsNothing);
+      expect(find.text('Permanent number'), findsNothing);
+      expect(find.text('Position'), findsNothing);
+      // The screen is still useful: the season's team is present.
+      expect(find.text('Team'), findsOneWidget);
     });
 
     testWidgets(
@@ -140,13 +168,16 @@ void main() {
           ),
         );
 
-        expect(find.text('Unaffiliated Entrant'), findsWidgets);
+        expect(_name('Unaffiliated Entrant'), findsOneWidget);
         expect(find.textContaining('not-synced-team'), findsNothing);
-        expect(find.text('Team unavailable'), findsOneWidget);
+        expect(find.textContaining('Not Synced'), findsNothing);
+        // Red Horizon omits the Team section and its Constructor action.
+        expect(find.text('Team'), findsNothing);
+        expect(find.text('Constructor'), findsNothing);
       },
     );
 
-    testWidgets('mid-season spans are both shown, never flattened', (
+    testWidgets('only the span covering the round is presented as the team', (
       WidgetTester tester,
     ) async {
       await pumpApp(
@@ -180,12 +211,12 @@ void main() {
         ),
       );
 
+      // Red Horizon (approved Driver Profile): the relevant affiliation is the
+      // span covering the round (12 in these fixtures), never a flattened
+      // season or an earlier team.
       expect(find.text('BWT Alpine Formula One Team'), findsWidgets);
-      expect(find.text('Williams Racing'), findsOneWidget);
-      // The space before a round number is non-breaking (Step 55C.9), so the
-      // number never wraps away from its words; the copy is unchanged.
-      expect(find.text('From round\u00A07'), findsWidgets);
-      expect(find.text('Until round\u00A06'), findsOneWidget);
+      expect(find.textContaining('Round 12'), findsOneWidget);
+      expect(find.textContaining('Williams'), findsNothing);
     });
 
     testWidgets(
@@ -213,12 +244,12 @@ void main() {
           ),
         );
 
-        expect(find.text('From season start'), findsOneWidget);
+        expect(find.text('Oracle Red Bull Racing'), findsWidgets);
         expect(find.textContaining('Full season'), findsNothing);
       },
     );
 
-    testWidgets('a reserve role reads as a localized role, never blank', (
+    testWidgets('a reserve entry names its team, never a blank or an id', (
       WidgetTester tester,
     ) async {
       await pumpApp(
@@ -243,11 +274,15 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Reserve driver'), findsOneWidget);
+      // The approved layout does not show the participation role (listed as
+      // a remaining limitation); the team is still named, never an id.
+      expect(find.text('BWT Alpine Formula One Team'), findsWidgets);
+      expect(find.textContaining('alpine'), findsNothing);
+      expect(find.textContaining('reserve'), findsNothing);
     });
 
     testWidgets(
-      'an unranked entrant with zero statistics shows no false zero',
+      'an unranked entrant with zero statistics shows no false position',
       (WidgetTester tester) async {
         await pumpApp(
           tester,
@@ -268,12 +303,10 @@ void main() {
           ),
         );
 
-        expect(find.text('Unranked'), findsOneWidget);
-        expect(
-          find.text('0'),
-          findsWidgets,
-          reason: 'a confirmed zero is shown',
-        );
+        // No position is published, so none is shown; confirmed zeros are.
+        expect(find.text('Position'), findsNothing);
+        expect(_stat(tester, 'Points', '0'), isTrue, reason: 'a known zero');
+        expect(_stat(tester, 'Wins', '0'), isTrue, reason: 'a known zero');
         // Podiums was never supplied, so it is absent rather than zero.
         expect(find.text('Podiums'), findsNothing);
       },
@@ -309,7 +342,7 @@ void main() {
               const RefreshFailure(ApiFailure(kind: ApiFailureKind.notFound)),
         ),
       );
-      expect(find.text('Max Verstappen'), findsWidgets);
+      expect(_name('Max Verstappen'), findsOneWidget);
       expect(
         find.text('Some profile information is unavailable'),
         findsOneWidget,
@@ -354,13 +387,14 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Max Verstappen'), findsWidgets);
+      expect(_name('Max Verstappen'), findsOneWidget);
       expect(find.text('Update failed'), findsOneWidget);
     });
 
     testWidgets('the hero name is a semantic heading', (
       WidgetTester tester,
     ) async {
+      final SemanticsHandle handle = tester.ensureSemantics();
       await pumpApp(
         tester,
         initialLocation: '/drivers/max-verstappen',
@@ -368,12 +402,13 @@ void main() {
       );
       expect(
         tester
-            .getSemantics(find.text('Max Verstappen').first)
+            .getSemantics(_name('Max Verstappen'))
             .getSemanticsData()
             .flagsCollection
             .isHeader,
         isTrue,
       );
+      handle.dispose();
     });
 
     testWidgets('large text does not break the layout', (
@@ -390,7 +425,7 @@ void main() {
   });
 
   group('team detail', () {
-    testWidgets('renders season branding, facts and the derived line-up', (
+    testWidgets('renders season branding, facts and the round line-up', (
       WidgetTester tester,
     ) async {
       await pumpApp(
@@ -409,20 +444,20 @@ void main() {
       expect(find.text('Enstone, United Kingdom'), findsOneWidget);
       expect(find.text('A526'), findsOneWidget);
 
-      // The line-up, with both mid-season spans representable. The space
-      // before a round number is non-breaking (Step 55C.10, as Driver
-      // Detail), so the number never wraps away from its words.
+      // Red Horizon (approved Constructor Profile): Drivers lists the spans
+      // covering the round (12 here), with their observed boundary. Jack
+      // Doohan's span ended at round 6, so he is not listed for round 12.
+      expect(find.text('2026 · Round 12'), findsOneWidget);
       expect(find.text('Pierre Gasly'), findsOneWidget);
-      expect(find.text('Jack Doohan'), findsOneWidget);
       expect(find.text('Franco Colapinto'), findsOneWidget);
-      expect(find.textContaining('Until round\u00A06'), findsOneWidget);
-      expect(find.textContaining('From round\u00A07'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'From round\s7\b')), findsOneWidget);
+      expect(find.text('Jack Doohan'), findsNothing);
 
       expect(find.text('Identifier'), findsNothing);
       expect(find.textContaining('alpine'), findsNothing);
     });
 
-    testWidgets('a partial team profile hides empty fact cards', (
+    testWidgets('a partial team profile hides empty fact sections', (
       WidgetTester tester,
     ) async {
       await pumpApp(
@@ -436,8 +471,8 @@ void main() {
         ),
       );
       expect(find.text('BWT Alpine Formula One Team'), findsWidgets);
-      expect(find.text('Team details'), findsNothing);
-      expect(find.text('Drivers'), findsNothing);
+      expect(find.text('Constructor information'), findsNothing);
+      expect(find.text('Position'), findsNothing);
       expect(
         find.text('Some profile information is unavailable'),
         findsOneWidget,
@@ -459,11 +494,15 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Drivers'), findsNothing);
+      // The Drivers section states the gap instead of naming anyone.
+      expect(
+        find.text('No driver entries confirmed for this round.'),
+        findsOneWidget,
+      );
       expect(find.textContaining('Not Synced'), findsNothing);
     });
 
-    testWidgets('a driver who returns to the team keeps one row per span', (
+    testWidgets('a returning driver is listed once, for the covering span', (
       WidgetTester tester,
     ) async {
       await pumpApp(
@@ -491,17 +530,9 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Jack Doohan'), findsNWidgets(2));
-      expect(
-        find.byKey(const ValueKey<String>('team-lineup-2026-jack-doohan')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const ValueKey<String>('team-lineup-2026-jack-doohan-12')),
-        findsOneWidget,
-      );
-      expect(find.textContaining('Until round\u00A06'), findsOneWidget);
-      expect(find.textContaining('From round\u00A012'), findsOneWidget);
+      expect(find.text('Jack Doohan'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'From round\s12\b')), findsOneWidget);
+      expect(find.textContaining(RegExp(r'Until round\s6\b')), findsNothing);
     });
 
     testWidgets('a line-up row opens the driver by stable id', (
@@ -526,7 +557,13 @@ void main() {
         surfaceSize: _tallSurface,
         currentSeason: 2024,
       );
-      await tester.tap(find.text("View constructors' standings"));
+      expect(find.text('2024 · Standings'), findsOneWidget);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ConstructorDetailScreen),
+          matching: find.text('Standings'),
+        ),
+      );
       await tester.pumpAndSettle();
 
       final StandingsScreen standings = tester.widget<StandingsScreen>(
@@ -548,23 +585,24 @@ void main() {
       );
 
       expect(_circuitName('Circuit de Spa-Francorchamps'), findsWidgets);
-      expect(find.text('Stavelot, Belgium'), findsOneWidget);
-      // Step 55C.11: the dimension line sets the figure and the unit apart
-      // (still read as one "7.004 km" value).
+      expect(find.textContaining('STAVELOT, BELGIUM'), findsOneWidget);
+      // Red Horizon circuit file: the figure and its unit label apart.
       expect(find.text('7.004'), findsOneWidget);
-      expect(find.text('km'), findsOneWidget);
+      expect(find.text('LAP LENGTH \u00b7 KM'), findsOneWidget);
       expect(find.text('19'), findsWidgets);
       expect(find.text('Clockwise'), findsOneWidget);
       expect(find.text('1950'), findsOneWidget);
-      expect(find.text('1:46.286'), findsOneWidget);
-      expect(find.text('Valtteri Bottas'), findsOneWidget);
+      expect(
+        find.text('1:46.286 \u00b7 Valtteri Bottas \u00b7 2018'),
+        findsOneWidget,
+      );
       expect(find.text('Belgian Grand Prix'), findsOneWidget);
 
       expect(find.text('Identifier'), findsNothing);
       expect(find.textContaining('spa-francorchamps'), findsNothing);
     });
 
-    testWidgets('a missing lap-record driver uses localized copy, not an id', (
+    testWidgets('a missing lap-record driver is omitted, never an id', (
       WidgetTester tester,
     ) async {
       await pumpApp(
@@ -580,11 +618,12 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Driver unavailable'), findsOneWidget);
+      // Red Horizon omits an unresolved holder: time and year remain.
+      expect(find.text('1:46.286 \u00b7 2018'), findsOneWidget);
       expect(find.textContaining('valtteri-bottas'), findsNothing);
     });
 
-    testWidgets('an unknown direction uses a safe localized fallback', (
+    testWidgets('an unknown direction is omitted from the circuit file', (
       WidgetTester tester,
     ) async {
       await pumpApp(
@@ -599,10 +638,12 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Direction unavailable'), findsOneWidget);
+      expect(find.text('DIRECTION'), findsNothing);
+      expect(find.text('Clockwise'), findsNothing);
+      expect(find.text('7.004'), findsOneWidget);
     });
 
-    testWidgets('an unnamed related event uses localized unavailable copy', (
+    testWidgets('an unnamed related event is never shown by identifier', (
       WidgetTester tester,
     ) async {
       await pumpApp(
@@ -617,7 +658,11 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Grand Prix name unavailable'), findsOneWidget);
+      // With no saved calendar to name it, the event row is omitted.
+      expect(
+        find.byKey(const ValueKey<String>('circuit-event-2026-13')),
+        findsNothing,
+      );
       // Never the Phase 3 skeleton placeholder, and never the identifier.
       expect(find.text('Profile placeholder'), findsNothing);
       expect(find.textContaining('spa-francorchamps'), findsNothing);
@@ -628,7 +673,7 @@ void main() {
     ) async {
       await pumpApp(
         tester,
-        initialLocation: '/circuits/monza',
+        initialLocation: '/circuits/test-venue',
         surfaceSize: _tallSurface,
         circuits: FakeCircuitRepository(
           profile: (int s, String id) => circuitProfileFixture(
@@ -638,8 +683,14 @@ void main() {
           ),
         ),
       );
-      expect(find.text('No Grand Prix this season'), findsOneWidget);
-      expect(find.text('Not available'), findsNothing);
+      // The saved season calendar holds no event at this venue: the absence
+      // is stated, and Locate in Season Atlas has no round to select.
+      expect(
+        find.text('No Grand Prix at this circuit in 2026.'),
+        findsOneWidget,
+      );
+      expect(find.text('Locate in Season Atlas'), findsNothing);
+      expect(_circuitName('Circuit de Spa-Francorchamps'), findsWidgets);
     });
 
     testWidgets('missing physical facts hide the card entirely', (
@@ -778,7 +829,7 @@ void main() {
         ),
       );
       // Rendering never waited for the request.
-      expect(find.text('Max Verstappen'), findsWidgets);
+      expect(_name('Max Verstappen'), findsOneWidget);
 
       gate.complete(const RefreshSuccess());
       await tester.pumpAndSettle();

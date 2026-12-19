@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/core/theme/red_horizon/red_horizon.dart';
 import 'package:gridview/features/home/application/home_championship_summary.dart';
-import 'package:gridview/features/home/presentation/widgets/red_horizon_sections.dart';
+import 'package:gridview/features/home/presentation/widgets/red_horizon/championship_grid.dart';
+import 'package:gridview/features/home/presentation/widgets/red_horizon/race_strip.dart';
+import 'package:gridview/features/home/presentation/widgets/red_horizon/race_ticker.dart';
+import 'package:gridview/features/home/presentation/widgets/red_horizon/weekend_timeline.dart';
 import 'package:gridview/features/shared/domain/entities/enums.dart';
 import 'package:gridview/features/shared/domain/entities/home_dashboard.dart';
 import 'package:gridview/features/shared/domain/entities/race_result.dart';
@@ -11,6 +14,41 @@ import '../support/domain_fixtures.dart';
 import 'home_widget_test.dart' show pumpHome;
 
 void main() {
+  testWidgets('the elapsed finale stays distinct from a completed season', (
+    tester,
+  ) async {
+    final previous = calendarEntry(
+      round: 12,
+      name: 'Italian Grand Prix',
+      status: EventStatus.unknown,
+      hasResults: true,
+    );
+    final finale = calendarEntry(
+      round: 13,
+      name: 'Belgian Grand Prix',
+      endDate: '2026-07-26',
+      status: EventStatus.scheduled,
+    );
+    await pumpHome(
+      tester,
+      clock: DateTime.utc(2026, 8, 1),
+      dashboard: HomeDashboardView(
+        seasonYear: 2026,
+        focus: HomeFocus(
+          grandPrix: finale.grandPrix,
+          source: HomeFocusSource.homeSnapshot,
+        ),
+        calendar: [previous, finale],
+        latestCompleted: previous,
+      ),
+    );
+    expect(find.text('SCHEDULE ELAPSED'), findsWidgets);
+    expect(find.text('ELAPSED'), findsOneWidget);
+    expect(find.text('NO UPCOMING EVENTS'), findsOneWidget);
+    expect(find.text('01/2'), findsOneWidget);
+    expect(find.text('SEASON COMPLETE'), findsNothing);
+  });
+
   testWidgets('a timed result blade fits at 200 percent text', (tester) async {
     await pumpHome(
       tester,
@@ -36,13 +74,13 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
-    final ticker = find.byType(HorizonRaceTicker);
+    final ticker = find.byType(RaceTicker);
     expect(
       find.descendant(of: ticker, matching: find.text('1:32:01.000')),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: ticker, matching: find.text('25 pts')),
+      find.descendant(of: ticker, matching: find.text('25 PTS')),
       findsOneWidget,
     );
   });
@@ -94,15 +132,15 @@ void main() {
           constructorStandings: constructorStandingsFixture(season: 2027),
         ),
       );
-      final strip = find.byType(HorizonRaceStrip);
-      final ticker = find.byType(HorizonRaceTicker);
-      expect(find.textContaining('2027 SEASON'), findsOneWidget);
+      final strip = find.byType(RaceStrip);
+      final ticker = find.byType(RaceTicker);
+      expect(find.text('01/2'), findsOneWidget);
       expect(
-        find.descendant(of: strip, matching: find.text('Melbourne Grand Prix')),
+        find.descendant(of: strip, matching: find.text('MEL')),
         findsOneWidget,
       );
       expect(
-        find.descendant(of: strip, matching: find.byIcon(Icons.bolt)),
+        find.descendant(of: strip, matching: find.text('S')),
         findsOneWidget,
       );
       expect(
@@ -110,17 +148,55 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.descendant(of: ticker, matching: find.text('0 pts')),
+        find.descendant(of: ticker, matching: find.text('0 PTS')),
         findsOneWidget,
       );
       expect(
         find.descendant(of: ticker, matching: find.textContaining('+')),
         findsNothing,
       );
-      expect(find.text('Final'), findsOneWidget);
-      expect(find.byType(HorizonChampionshipGrid), findsOneWidget);
+      expect(find.textContaining('FINAL'), findsOneWidget);
+      expect(find.byType(GridChampionship), findsOneWidget);
     },
   );
+
+  testWidgets('undated later rounds do not get a next-race marker', (
+    tester,
+  ) async {
+    final finished = calendarEntry(
+      round: 12,
+      name: 'Italian Grand Prix',
+      hasResults: true,
+      status: EventStatus.unknown,
+    );
+    final undated = calendarEntry(
+      round: 13,
+      name: 'Belgian Grand Prix',
+      status: EventStatus.unknown,
+    );
+    await pumpHome(
+      tester,
+      dashboard: HomeDashboardView(
+        seasonYear: 2026,
+        focus: HomeFocus(
+          grandPrix: undated.grandPrix,
+          source: HomeFocusSource.calendarFallback,
+        ),
+        latestCompleted: finished,
+        calendar: [finished, undated],
+      ),
+    );
+    final strip = find.byType(RaceStrip);
+    expect(
+      find.descendant(of: strip, matching: find.text('BEL')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: strip, matching: find.text('NEXT')),
+      findsNothing,
+    );
+    expect(find.text('SCHEDULE UNCONFIRMED'), findsOneWidget);
+  });
 
   testWidgets('the cover counts down only to a confirmed upcoming start', (
     tester,
@@ -128,7 +204,7 @@ void main() {
     await pumpHome(tester);
     final cover = find.byKey(const ValueKey<String>('home-dynamic-cover'));
     expect(
-      find.descendant(of: cover, matching: find.text('In 5 days')),
+      find.descendant(of: cover, matching: find.textContaining('IN 5 DAYS')),
       findsOneWidget,
     );
 
@@ -143,12 +219,12 @@ void main() {
     expect(
       find.descendant(
         of: cover,
-        matching: find.textContaining(RegExp(r'^In \d')),
+        matching: find.textContaining(RegExp(r'IN \d')),
       ),
       findsNothing,
     );
-    expect(find.text('Latest Grand Prix'), findsOneWidget);
-    expect(find.text('No upcoming events'), findsOneWidget);
+    expect(find.bySemanticsLabel('Belgian Grand Prix'), findsOneWidget);
+    expect(find.byType(WeekendTimeline), findsOneWidget);
   });
 
   testWidgets('the cover appearance shortcut updates the production theme', (
@@ -157,7 +233,7 @@ void main() {
     await pumpHome(tester);
     final cover = find.byKey(const ValueKey<String>('home-dynamic-cover'));
     expect(tester.element(cover).palette, same(redHorizonDark));
-    await tester.tap(find.byTooltip('Light'));
+    await tester.tap(find.byTooltip('Switch to light appearance'));
     await tester.pumpAndSettle();
     expect(tester.element(cover).palette, same(redHorizonLight));
   });

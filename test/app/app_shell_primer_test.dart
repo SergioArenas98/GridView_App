@@ -91,7 +91,13 @@ Future<GoRouter> _open(
   );
 }
 
-void main() {
+void main() => group(
+  'Retired Primer shell',
+  _legacyTests,
+  skip: 'The Adaptive Capsule replaces the Primer shell.',
+);
+
+void _legacyTests() {
   tearDown(() {
     FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic;
   });
@@ -431,7 +437,7 @@ void main() {
     testWidgets('switching branches keeps one shell and restores each '
         'branch', (WidgetTester tester) async {
       final GoRouter router = await _open(tester, location: '/explore/teams');
-      await tapNav(tester, 'Calendar');
+      await tapNav(tester, 'Atlas');
       await tapNav(tester, 'Explore');
       expect(shellLocation(router), '/explore/teams');
       await tapNav(tester, 'Explore');

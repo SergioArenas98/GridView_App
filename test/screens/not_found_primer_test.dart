@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gridview/app/router/app_shell.dart';
 import 'package:gridview/core/preferences/preference_values.dart';
+import 'package:gridview/core/theme/red_horizon/adaptive_capsule.dart';
 import 'package:gridview/core/theme/theme.dart';
 import 'package:gridview/core/widgets/widgets.dart';
 import 'package:gridview/features/calendar/presentation/calendar_screen.dart';
@@ -170,7 +171,7 @@ void _expectSingleHomeShell(WidgetTester tester, GoRouter router) {
   expect(find.byType(HomeScreen), findsOneWidget);
   expect(_screen, findsNothing);
   expect(find.byType(AppShell, skipOffstage: false), findsOneWidget);
-  expect(find.byType(GvPrimerBottomNav, skipOffstage: false), findsOneWidget);
+  expect(find.byType(AdaptiveCapsule, skipOffstage: false), findsOneWidget);
   expect(shellLocation(router), '/');
   expect(router.canPop(), isFalse);
 }
@@ -512,7 +513,7 @@ void main() {
           find.ancestor(of: _screen, matching: find.byType(AppShell)),
           findsNothing,
         );
-        expect(find.byType(GvPrimerBottomNav), findsNothing);
+        expect(find.byType(AdaptiveCapsule), findsNothing);
       });
     }
 
@@ -526,7 +527,7 @@ void main() {
         find.ancestor(of: _screen, matching: find.byType(AppShell)),
         findsOneWidget,
       );
-      expect(find.byType(GvPrimerBottomNav), findsOneWidget);
+      expect(find.byType(AdaptiveCapsule), findsOneWidget);
       expect(_back, findsNothing);
       // Same detail-size treatment as above the shell (D3).
       expect(
@@ -540,7 +541,7 @@ void main() {
       // The pill sits above the navigation, never under it.
       expect(
         tester.getRect(_home).bottom,
-        lessThanOrEqualTo(tester.getRect(find.byType(GvPrimerBottomNav)).top),
+        lessThanOrEqualTo(tester.getRect(find.byType(AdaptiveCapsule)).top),
       );
     });
   });
@@ -588,7 +589,7 @@ void main() {
       _expectWholeContentReachable(tester, _invalidCopy['es']!);
       expect(
         tester.getRect(_home).bottom,
-        lessThanOrEqualTo(tester.getRect(find.byType(GvPrimerBottomNav)).top),
+        lessThanOrEqualTo(tester.getRect(find.byType(AdaptiveCapsule)).top),
       );
     });
 

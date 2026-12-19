@@ -26,6 +26,7 @@ class RedHorizon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (theme.extension<MeridianPalette>() != null) return child;
     final palette = theme.brightness == Brightness.dark
         ? redHorizonDark
         : redHorizonLight;
@@ -99,60 +100,77 @@ extension MeridianContext on BuildContext {
 }
 
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.title, {super.key, this.action, this.onTap});
+  const SectionTitle(
+    this.title, {
+    super.key,
+    this.action,
+    this.onTap,
+    this.actionKey,
+  });
 
   final String title;
   final String? action;
+  final Key? actionKey;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return LayoutBuilder(
-      builder: (context, constraints) => Row(
+    final heading = Semantics(
+      header: true,
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(title, style: context.type.display(DisplayRole.section)),
+        ),
+      ),
+    );
+    final label = action;
+    if (label == null) return heading;
+    final button = TextButton(
+      key: actionKey,
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        foregroundColor: p.sea,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Text(
-                    title,
-                    style: context.type.display(DisplayRole.section),
-                  ),
-                ),
-              ),
-            ),
+          Flexible(
+            child: Text(label, style: context.type.control(12, color: p.sea)),
           ),
-          if (action case final label?)
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: constraints.maxWidth * .4),
-              child: TextButton(
-                onPressed: onTap,
-                style: TextButton.styleFrom(
-                  foregroundColor: p.sea,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        label,
-                        style: context.type.control(12, color: p.sea),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    const Icon(Icons.arrow_forward_rounded, size: 15),
-                  ],
-                ),
-              ),
-            ),
+          const SizedBox(width: 4),
+          const Icon(Icons.arrow_forward_rounded, size: 15),
         ],
       ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stack =
+            constraints.maxWidth < 360 &&
+            MediaQuery.textScalerOf(context).scale(12) > 18;
+        if (stack) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              heading,
+              Align(alignment: AlignmentDirectional.centerEnd, child: button),
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: heading),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth * .4),
+              child: button,
+            ),
+          ],
+        );
+      },
     );
   }
 }

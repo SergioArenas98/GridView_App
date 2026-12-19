@@ -49,8 +49,7 @@ class HomeController extends Notifier<HomeRefreshState> {
   /// returned future always completes after success, failure or cancellation, so
   /// a refresh indicator can never hang.
   ///
-  /// Detail resources are never in scope: Home owns no Grand Prix, result,
-  /// Driver, Team or Circuit synchronization.
+  /// The coordinator owns the bounded programme and result follow-up.
   Future<void> refresh() async {
     if (state.home.inProgress) return;
     state = const HomeRefreshState(
@@ -157,7 +156,7 @@ final Provider<HomeState> homeStateProvider = Provider<HomeState>((Ref ref) {
   final HomeDashboardView? view = dashboard.value;
   final int? resultRound = view?.latestRaceResult == null
       ? null
-      : view!.latestCompleted?.round;
+      : (view!.latestRaceResultEvent ?? view.latestCompleted)?.round;
 
   // Read every record first, so `metadataReady` below reflects all of them
   // regardless of argument evaluation order.
@@ -178,6 +177,17 @@ final Provider<HomeState> homeStateProvider = Provider<HomeState>((Ref ref) {
         ? null
         : ResourceKey.grandPrixResults(season, resultRound),
   );
+  final focus = view?.focus;
+  final programmeMetadata = focus == null
+      ? null
+      : metadata(ResourceKey.grandPrix(focus.season, focus.round));
+  final published = view?.latestPublishedRaceEvent;
+  final publishedResultMetadata =
+      published == null || published.round == resultRound
+      ? resultMetadata
+      : metadata(
+          ResourceKey.grandPrixResults(published.season, published.round),
+        );
   // Bootstrap's own record. It decides whether an accepted bootstrap
   // materialized *this* season's collections and, in a remote build, what
   // freshness they present until their own records exist. It contributes no
@@ -197,6 +207,10 @@ final Provider<HomeState> homeStateProvider = Provider<HomeState>((Ref ref) {
       driverStandingsMetadata: driverStandingsMetadata,
       constructorStandingsMetadata: constructorStandingsMetadata,
       resultMetadata: resultMetadata,
+      programmeMetadata: programmeMetadata,
+      sportingRefreshFailed:
+          programmeMetadata?.lastFailureCategory != null ||
+          publishedResultMetadata?.lastFailureCategory != null,
       bootstrapMetadata: bootstrapMetadata,
       metadataReady: metadataReady,
       refreshing: status.refreshing,

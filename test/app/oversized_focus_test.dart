@@ -181,7 +181,13 @@ final Finder _classificationRow = find.byWidgetPredicate(
       w is DriverClassificationRow || w is ConstructorClassificationRow,
 );
 
-void main() {
+void main() => group(
+  'Retired Primer focus layout',
+  _legacyTests,
+  skip: 'These cases measure the retired Primer navigation layout.',
+);
+
+void _legacyTests() {
   tearDown(() {
     FocusManager.instance.highlightStrategy = FocusHighlightStrategy.automatic;
   });

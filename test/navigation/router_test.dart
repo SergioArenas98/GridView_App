@@ -5,13 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:gridview/app/environment/app_environment.dart';
-import 'package:gridview/core/widgets/widgets.dart';
 import 'package:gridview/features/calendar/presentation/calendar_screen.dart';
 import 'package:gridview/features/calendar/presentation/grand_prix_detail_screen.dart';
 import 'package:gridview/features/circuits/presentation/circuit_detail_screen.dart';
 import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
-import 'package:gridview/features/explore/presentation/explore_screen.dart';
 import 'package:gridview/features/home/presentation/home_screen.dart';
 import 'package:gridview/features/settings/presentation/settings_screen.dart';
 import 'package:gridview/features/shared/domain/entities/entity_profile.dart';
@@ -23,23 +21,18 @@ import '../support/entity_fixtures.dart';
 import '../support/fake_entity_repository.dart';
 import '../support/router_harness.dart';
 
-/// A Standings championship option. The Primer selector's slab layer repeats
-/// each label invisibly (no semantics, no hit testing), so the plain text
-/// finder matches twice.
-Finder _standingsSegment(String label) => find.descendant(
-  of: find.byType(GvPrimerFocusTarget),
-  matching: find.text(label),
-);
+Finder _standingsSegment(String label) =>
+    find.bySemanticsLabel('$label championship');
 
 void main() {
   group('branch switching', () {
-    testWidgets('the pill navigation switches among all four branches', (
+    testWidgets('the Capsule switches among the three primary branches', (
       WidgetTester tester,
     ) async {
-      final GoRouter router = await pumpApp(tester);
+      final GoRouter router = await pumpApp(tester, disableAnimations: true);
       expect(find.byType(HomeScreen), findsOneWidget);
 
-      await tapNav(tester, 'Calendar');
+      await tapNav(tester, 'Atlas');
       expect(find.byType(CalendarScreen), findsOneWidget);
       expect(shellLocation(router), '/calendar');
 
@@ -48,14 +41,32 @@ void main() {
       // The Standings destination opens the season-agnostic branch root.
       expect(shellLocation(router), '/standings');
 
-      await tapNav(tester, 'Explore');
-      expect(find.byType(ExploreScreen), findsOneWidget);
-      expect(shellLocation(router), '/explore');
-
       await tapNav(tester, 'Home');
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(shellLocation(router), '/');
     });
+  });
+
+  group('legacy discovery links', () {
+    for (final (old, target) in [
+      ('/explore', '/standings'),
+      ('/explore/drivers', '/standings'),
+      ('/explore/teams', '/standings'),
+      ('/explore/circuits', '/calendar'),
+    ]) {
+      testWidgets('$old opens $target without an Explore destination', (
+        tester,
+      ) async {
+        final router = await pumpApp(
+          tester,
+          initialLocation: old,
+          disableAnimations: true,
+        );
+        expect(shellLocation(router), target);
+        expect(find.byTooltip('Explore'), findsNothing);
+        expect(find.byTooltip('Atlas'), findsOneWidget);
+      });
+    }
   });
 
   group('settings', () {
@@ -261,19 +272,20 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(DriverDetailScreen), findsOneWidget);
 
-        // Forward navigation to the current team pushes a new page (the
-        // Primer V2 team link: the relevant span's row, Step 55C.9).
-        await tester.tap(
-          find.bySemanticsLabel('Open team Oracle Red Bull Racing'),
-        );
+        // Forward navigation to the current team pushes a new page (the Red
+        // Horizon Driver Profile's Constructor action in its Team section).
+        final Finder constructor = find.text('Constructor');
+        await tester.ensureVisible(constructor);
+        await tester.pumpAndSettle();
+        await tester.tap(constructor);
         await tester.pumpAndSettle();
         expect(find.byType(ConstructorDetailScreen), findsOneWidget);
 
         // Re-opening the driver that is directly below returns to it instead of
-        // pushing a duplicate. (The Primer V2 banner and strip put the row
-        // beyond the 600px fold and the list's cache, Step 55C.10.)
-        final Finder row = find.byKey(
-          const ValueKey<String>('team-lineup-2026-b-racer'),
+        // pushing a duplicate: the Constructor Profile's Drivers row.
+        final Finder row = find.descendant(
+          of: find.byType(ConstructorDetailScreen),
+          matching: find.text('Bruno Racer'),
         );
         await tester.dragUntilVisible(
           row,

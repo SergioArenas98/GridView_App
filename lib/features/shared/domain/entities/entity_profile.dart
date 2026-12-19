@@ -4,6 +4,7 @@ import 'constructor.dart';
 import 'driver.dart';
 import 'enums.dart';
 import 'media.dart';
+import 'race_result.dart';
 import 'season_card.dart';
 import 'season_entry.dart';
 import 'standing.dart';
@@ -44,6 +45,29 @@ class DriverParticipation {
   int? get endRound => entry.endRound;
 }
 
+/// A cached, published classification row with its original event context.
+class DriverPublishedResult {
+  const DriverPublishedResult({
+    required this.round,
+    required this.eventName,
+    required this.session,
+    required this.status,
+    required this.row,
+    this.startDate,
+    this.endDate,
+    this.raceStart,
+    this.timezone,
+  });
+
+  final int round;
+  final String eventName;
+  final SessionType session;
+  final ResultStatus status;
+  final RaceResultEntry row;
+  final String? startDate, endDate, timezone;
+  final DateTime? raceStart;
+}
+
 /// Driver detail: the stable identity plus everything the local database knows
 /// about that driver in one exact season.
 class DriverProfile {
@@ -52,6 +76,7 @@ class DriverProfile {
     required this.season,
     this.participations = const <DriverParticipation>[],
     this.standing,
+    this.recentResults = const [],
   });
 
   /// The authoritative identity. Never a referential stub.
@@ -67,6 +92,7 @@ class DriverProfile {
   final List<DriverParticipation> participations;
 
   final DriverStanding? standing;
+  final List<DriverPublishedResult> recentResults;
 
   String get driverId => driver.id;
 
@@ -101,6 +127,29 @@ class DriverProfile {
       driver.familyName != null;
 }
 
+/// Published rows solely for the constructor recorded in this classification.
+class ConstructorPublishedResult {
+  const ConstructorPublishedResult({
+    required this.round,
+    required this.eventName,
+    required this.session,
+    required this.status,
+    required this.entries,
+    this.startDate,
+    this.endDate,
+    this.raceStart,
+    this.timezone,
+  });
+
+  final int round;
+  final String eventName;
+  final SessionType session;
+  final ResultStatus status;
+  final List<RaceResultEntry> entries;
+  final String? startDate, endDate, timezone;
+  final DateTime? raceStart;
+}
+
 /// Team detail: stable identity, the season's branding and facts, the
 /// championship standing and the derived line-up.
 class TeamProfile {
@@ -110,6 +159,7 @@ class TeamProfile {
     this.seasonEntry,
     this.standing,
     this.lineup = const <TeamLineupMember>[],
+    this.recentResults = const [],
   });
 
   /// The authoritative stable identity. Never a referential stub, and never
@@ -125,6 +175,7 @@ class TeamProfile {
   /// (the single source of truth for membership). Unresolved driver stubs are
   /// omitted rather than rendered as nameless profiles.
   final List<TeamLineupMember> lineup;
+  final List<ConstructorPublishedResult> recentResults;
 
   String get constructorId => constructor.id;
 
@@ -161,6 +212,28 @@ class TeamProfile {
       (constructor.biography?.trim().isNotEmpty ?? false);
 }
 
+/// A cached published race classification for one event held at a circuit.
+///
+/// The event's own calendar facts travel with it so the circuit's history can
+/// be dated and named without reading the season calendar.
+class CircuitPublishedRace {
+  const CircuitPublishedRace({
+    required this.season,
+    required this.round,
+    required this.result,
+    this.eventName,
+    this.startDate,
+    this.endDate,
+    this.raceStart,
+    this.timezone,
+  });
+
+  final int season, round;
+  final RaceResult result;
+  final String? eventName, startDate, endDate, timezone;
+  final DateTime? raceStart;
+}
+
 /// Circuit detail: the stable circuit identity and physical facts, plus the one
 /// related Grand Prix for the selected season.
 class CircuitProfile {
@@ -169,6 +242,7 @@ class CircuitProfile {
     required this.season,
     this.relatedGrandPrix,
     this.lapRecordDriverName,
+    this.publishedRaces = const <CircuitPublishedRace>[],
   });
 
   /// The authoritative identity. Never a referential stub.
@@ -184,6 +258,11 @@ class CircuitProfile {
   /// unknown or still an unresolved stub. Presentation then uses localized
   /// unavailable copy — never the driver identifier.
   final String? lapRecordDriverName;
+
+  /// Published race classifications already cached for events held at this
+  /// circuit, in any stored season, newest first. Event facts, never circuit
+  /// identity: a winner's completed laps describe that race only.
+  final List<CircuitPublishedRace> publishedRaces;
 
   String get circuitId => circuit.id;
 

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/app/app.dart';
 import 'package:gridview/app/environment/app_environment.dart';
-import 'package:gridview/core/widgets/widgets.dart';
+import 'package:gridview/core/theme/red_horizon/adaptive_capsule.dart';
 import 'package:gridview/features/home/presentation/home_screen.dart';
 import 'package:gridview/features/shared/application/providers.dart';
 import 'package:gridview/features/shared/domain/entities/sync_state.dart';
@@ -47,12 +47,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(find.byType(GvPrimerBottomNav), findsOneWidget);
-    // The four primary destinations are labelled.
-    expect(find.text('Home'), findsWidgets);
-    expect(find.text('Calendar'), findsOneWidget);
-    expect(find.text('Standings'), findsOneWidget);
-    expect(find.text('Explore'), findsOneWidget);
+    expect(find.byType(AdaptiveCapsule), findsOneWidget);
+    // The three Adaptive Capsule destinations are labelled; Explore is
+    // retired.
+    Finder destination(String label) => find.descendant(
+      of: find.byType(AdaptiveCapsule),
+      matching: find.text(label),
+    );
+    expect(destination('Home'), findsOneWidget);
+    expect(destination('Atlas'), findsOneWidget);
+    expect(destination('Standings'), findsOneWidget);
+    expect(destination('Explore'), findsNothing);
   });
 
   test('Spanish localization translates the navigation labels', () async {

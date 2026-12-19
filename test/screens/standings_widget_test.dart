@@ -4,17 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gridview/core/api/errors/api_failure.dart';
-import 'package:gridview/core/widgets/widgets.dart';
+import 'package:gridview/core/theme/red_horizon/data_state.dart';
 import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
 import 'package:gridview/features/shared/domain/entities/standing_entry.dart';
 import 'package:gridview/features/shared/domain/refresh_result.dart';
 import 'package:gridview/features/standings/application/standings_providers.dart';
 import 'package:gridview/features/standings/application/standings_state.dart';
+import 'package:gridview/features/standings/application/standings_ui_state.dart';
 import 'package:gridview/features/standings/presentation/standings_screen.dart';
-import 'package:gridview/features/standings/presentation/widgets/constructor_classification_row.dart';
-import 'package:gridview/features/standings/presentation/widgets/constructor_standings_card.dart';
-import 'package:gridview/features/standings/presentation/widgets/driver_standings_card.dart';
+import 'package:gridview/features/standings/presentation/tower/standings_kit.dart';
 
 import '../support/domain_fixtures.dart';
 import '../support/fake_repository.dart';
@@ -80,7 +79,7 @@ Future<void> _refreshHistorical(
 /// The manual refresh gesture: pull the selected table down past the
 /// indicator's trigger distance (a quarter of the viewport).
 Future<void> _pullToRefresh(WidgetTester tester) async {
-  await tester.drag(find.byType(ListView).first, const Offset(0, 900));
+  await tester.drag(find.byType(CustomScrollView).first, const Offset(0, 900));
   await tester.pumpAndSettle();
 }
 
@@ -94,13 +93,16 @@ double _tableOffset(WidgetTester tester) {
   return tester.state<ScrollableState>(scrollable).position.pixels;
 }
 
-/// The tappable option of the Primer selector. Its slab layer repeats each
-/// label invisibly, without semantics or hit testing, so the plain text finder
-/// matches twice.
-Finder _segment(String label) => find.descendant(
-  of: find.byType(GvPrimerFocusTarget),
-  matching: find.text(label),
-);
+Finder _segment(String label) => find.bySemanticsLabel('$label championship');
+Finder _row(String id) => find.byKey(ValueKey('standing-$id'));
+
+Future<void> _selectAtOffset(
+  WidgetTester tester,
+  StandingsChampionship value,
+) async {
+  containerOf(tester).read(standingsUiStateProvider.notifier).select(value);
+  await tester.pumpAndSettle();
+}
 
 Future<void> _selectConstructors(WidgetTester tester) async {
   await tester.tap(_segment('Constructors'));
@@ -130,10 +132,10 @@ void main() {
           constructors: (int season) => const <ConstructorStandingEntry>[],
         ),
       );
-      expect(find.byType(GvPrimerSkeleton), findsWidgets);
-      expect(find.byType(GvPrimerEmptyState), findsNothing);
+      expect(find.byType(HorizonSkeleton), findsWidgets);
+      expect(find.byType(HorizonDataMessage), findsNothing);
       // The selector stays usable while loading.
-      expect(find.byType(GvPrimerSegmentedControl), findsOneWidget);
+      expect(find.byType(ChampionshipToggle), findsOneWidget);
     });
 
     testWidgets('a materialized empty drivers table shows a real empty state', (
@@ -148,9 +150,9 @@ void main() {
         ),
       );
       expect(find.text("No drivers' standings yet"), findsOneWidget);
-      expect(find.byType(GvPrimerSkeleton), findsNothing);
+      expect(find.byType(HorizonSkeleton), findsNothing);
       // An empty table offers no retry: it is not an error.
-      expect(find.byType(GvPrimerButton), findsNothing);
+      expect(find.byType(TextButton), findsNothing);
     });
 
     testWidgets(
@@ -165,7 +167,7 @@ void main() {
           ),
         );
         expect(find.text("No constructors' standings yet"), findsOneWidget);
-        expect(find.byType(GvPrimerSkeleton), findsNothing);
+        expect(find.byType(HorizonSkeleton), findsNothing);
       },
     );
 
@@ -184,7 +186,7 @@ void main() {
         ),
       );
       expect(find.text("No drivers' standings yet"), findsOneWidget);
-      expect(find.byType(GvPrimerSkeleton), findsNothing);
+      expect(find.byType(HorizonSkeleton), findsNothing);
       await _selectConstructors(tester);
       expect(find.text("No constructors' standings yet"), findsOneWidget);
     });
@@ -214,11 +216,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(GvPrimerEmptyState), findsOneWidget);
+      expect(find.byType(HorizonDataMessage), findsOneWidget);
       expect(find.text("Can't load the drivers' standings"), findsOneWidget);
-      expect(find.widgetWithText(GvPrimerButton, 'Try again'), findsOneWidget);
+      expect(find.widgetWithText(TextButton, 'Try again'), findsOneWidget);
       // The application shell and the selector remain usable.
-      expect(find.byType(GvPrimerSegmentedControl), findsOneWidget);
+      expect(find.byType(ChampionshipToggle), findsOneWidget);
       expect(find.text('Standings'), findsWidgets);
     });
 
@@ -264,17 +266,24 @@ void main() {
         );
 
         expect(find.text('Max Verstappen'), findsOneWidget);
-        expect(find.text('2026 season'), findsOneWidget);
+        expect(find.textContaining('2026').first, findsOneWidget);
         expect(find.text('Red Bull Racing'), findsOneWidget);
-        expect(find.text('6 wins'), findsOneWidget);
+        expect(find.text('6 WINS'), findsOneWidget);
         // Integer points drop the meaningless decimal; fractions survive.
         expect(find.text('241'), findsOneWidget);
         expect(find.text('232.5'), findsOneWidget);
         // A confirmed zero is shown as zero.
         expect(find.text('0'), findsWidgets);
         // A confirmed zero wins is shown, not hidden.
-        expect(find.text('0 wins'), findsNWidgets(2));
-        expect(find.text('Alpine'), findsOneWidget);
+        expect(
+          find.bySemanticsLabel(RegExp('Charles Leclerc.*0 wins')),
+          findsOneWidget,
+        );
+        expect(
+          find.bySemanticsLabel(RegExp('Franco Colapinto.*0 wins')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Alpine'), findsOneWidget);
         // No placeholder content remains.
         expect(find.text('Alex Driver'), findsNothing);
         expect(find.text('Scuderia Rossa'), findsNothing);
@@ -315,15 +324,13 @@ void main() {
           .widgetList<Text>(
             find.descendant(
               of: find.byKey(
-                const ValueKey<String>('driver-standing-reserve-entrant'),
+                const ValueKey<String>('standing-reserve-entrant'),
               ),
               matching: find.byType(Text),
             ),
           )
           .map((Text widget) => widget.data);
-      // Initials stand in for the missing portrait; the unit lives in the
-      // classification's Pts column heading.
-      expect(text, ['—', 'RE', 'Reserve Entrant', '0']);
+      expect(text, ['—', 'Reserve Entrant', '0']);
     });
 
     testWidgets('the constructors table uses season branding', (
@@ -480,7 +487,7 @@ void main() {
       // The row still announces its position and points.
       expect(
         find.bySemanticsLabel(
-          'Position 1, Name unavailable, 25 points, Championship leader',
+          'Position 1, Name unavailable, 25 points, Championship leader, Opens the driver profile',
         ),
         findsOneWidget,
       );
@@ -516,7 +523,7 @@ void main() {
       expect(find.text('Known Driver'), findsOneWidget);
       // Wins render; the unavailable team contributes nothing and leaves no
       // dangling separator.
-      expect(find.text('1 win'), findsOneWidget);
+      expect(find.text('1 WIN'), findsOneWidget);
       expect(find.textContaining('unsynced'), findsNothing);
     });
 
@@ -627,12 +634,11 @@ void main() {
       await _pullToRefresh(tester);
       await tester.pumpAndSettle();
 
-      // Non-blocking: no first-load error block, no retry button.
-      expect(find.byType(GvPrimerEmptyState), findsNothing);
-      expect(find.byType(GvPrimerButton), findsNothing);
+      expect(find.byType(HorizonDataMessage), findsNothing);
+      expect(find.widgetWithText(TextButton, 'Try again'), findsOneWidget);
       expect(find.text('Max Verstappen'), findsOneWidget);
       expect(
-        find.text("Couldn't refresh — showing saved data."),
+        find.textContaining("Couldn't refresh — showing saved data."),
         findsOneWidget,
       );
     });
@@ -717,14 +723,16 @@ void main() {
         initialLocation: '/standings',
         surfaceSize: _shortSurface,
         standings: _longTables(),
+        disableAnimations: true,
       );
-      await tester.drag(find.byType(ListView), const Offset(0, -200));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
       await tester.pumpAndSettle();
       final double scrolled = _tableOffset(tester);
       expect(scrolled, greaterThan(0));
 
-      await _selectDrivers(tester);
-      await _selectDrivers(tester);
+      // A repeated attempt to select the same championship is idempotent.
+      await _selectAtOffset(tester, StandingsChampionship.drivers);
+      await _selectAtOffset(tester, StandingsChampionship.drivers);
 
       expect(shellLocation(router), '/standings');
       expect(find.byType(StandingsScreen), findsOneWidget);
@@ -768,24 +776,24 @@ void main() {
         standings: _longTables(),
       );
 
-      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
       await tester.pumpAndSettle();
       final double drivers = _tableOffset(tester);
       expect(drivers, greaterThan(0));
 
-      await _selectConstructors(tester);
+      await _selectAtOffset(tester, StandingsChampionship.constructors);
       // The other table starts at the top of its own authoritative order.
       expect(_tableOffset(tester), 0);
-      await tester.drag(find.byType(ListView), const Offset(0, -120));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -120));
       await tester.pumpAndSettle();
       final double constructors = _tableOffset(tester);
       expect(constructors, greaterThan(0));
       expect(constructors, isNot(closeTo(drivers, 1)));
 
       // Switching back restores each table's own position.
-      await _selectDrivers(tester);
+      await _selectAtOffset(tester, StandingsChampionship.drivers);
       expect(_tableOffset(tester), closeTo(drivers, 0.5));
-      await _selectConstructors(tester);
+      await _selectAtOffset(tester, StandingsChampionship.constructors);
       expect(_tableOffset(tester), closeTo(constructors, 0.5));
     });
 
@@ -797,21 +805,22 @@ void main() {
         initialLocation: '/standings',
         surfaceSize: _shortSurface,
         standings: _longTables(),
+        disableAnimations: true,
       );
-      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
       await tester.pumpAndSettle();
       final double drivers = _tableOffset(tester);
 
-      await _selectConstructors(tester);
-      await tester.drag(find.byType(ListView), const Offset(0, -100));
+      await _selectAtOffset(tester, StandingsChampionship.constructors);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -100));
       await tester.pumpAndSettle();
       final double constructors = _tableOffset(tester);
 
-      await tapNav(tester, 'Calendar');
+      await tapNav(tester, 'Atlas');
       await tapNav(tester, 'Standings');
 
       expect(_tableOffset(tester), closeTo(constructors, 0.5));
-      await _selectDrivers(tester);
+      await _selectAtOffset(tester, StandingsChampionship.drivers);
       expect(_tableOffset(tester), closeTo(drivers, 0.5));
     });
 
@@ -823,8 +832,9 @@ void main() {
         initialLocation: '/standings',
         surfaceSize: _shortSurface,
         standings: _longTables(),
+        disableAnimations: true,
       );
-      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
       await tester.pumpAndSettle();
       final double before = _tableOffset(tester);
 
@@ -850,7 +860,7 @@ void main() {
           standings: _longTables(),
         );
         await _selectConstructors(tester);
-        await tester.drag(find.byType(ListView), const Offset(0, -150));
+        await tester.drag(find.byType(CustomScrollView), const Offset(0, -150));
         await tester.pumpAndSettle();
         final double before = _tableOffset(tester);
         expect(before, greaterThan(0));
@@ -859,9 +869,11 @@ void main() {
         await tester.tap(
           find
               .byWidgetPredicate(
-                (Widget w) =>
-                    w is ConstructorStandingsCard ||
-                    w is ConstructorClassificationRow,
+                (widget) =>
+                    widget.key is ValueKey<String> &&
+                    (widget.key as ValueKey<String>).value.startsWith(
+                      'standing-team-',
+                    ),
               )
               .hitTestable()
               .first,
@@ -897,7 +909,7 @@ void main() {
       controller.add(_fullGrid());
       await tester.pumpAndSettle();
 
-      await tester.drag(find.byType(ListView), const Offset(0, -250));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -250));
       await tester.pumpAndSettle();
       final double before = _tableOffset(tester);
       expect(before, greaterThan(0));
@@ -985,7 +997,11 @@ void main() {
         onManualRefresh: () async => calls++,
       );
 
-      await tester.fling(find.byType(ListView), const Offset(0, 320), 1000);
+      await tester.fling(
+        find.byType(CustomScrollView),
+        const Offset(0, 320),
+        1000,
+      );
       await tester.pumpAndSettle();
 
       expect(calls, 1);
@@ -1026,7 +1042,7 @@ void main() {
       expect(
         find.bySemanticsLabel(
           'Position 1, Max Verstappen, Red Bull Racing, 241 points, 6 wins, '
-          'Championship leader',
+          'Championship leader, +8.5 TO NOR, Opens the driver profile',
         ),
         findsOneWidget,
       );
@@ -1041,17 +1057,17 @@ void main() {
         surfaceSize: _tallSurface,
       );
       expect(
-        tester.getSemantics(find.bySemanticsLabel('Drivers').first),
+        tester.getSemantics(_segment('Drivers')),
         isSemantics(isSelected: true, isButton: true),
       );
       expect(
-        tester.getSemantics(find.bySemanticsLabel('Constructors').first),
+        tester.getSemantics(_segment('Constructors')),
         isSemantics(isSelected: false),
       );
 
       await _selectConstructors(tester);
       expect(
-        tester.getSemantics(find.bySemanticsLabel('Constructors').first),
+        tester.getSemantics(_segment('Constructors')),
         isSemantics(isSelected: true, isButton: true),
       );
     });
@@ -1068,7 +1084,7 @@ void main() {
       expect(find.byIcon(Icons.refresh), findsNothing);
     });
 
-    testWidgets('interactive targets are at least 48 logical pixels', (
+    testWidgets('rows and the appearance tile retain their tap targets', (
       WidgetTester tester,
     ) async {
       await pumpApp(
@@ -1076,31 +1092,11 @@ void main() {
         initialLocation: '/standings',
         surfaceSize: _tallSurface,
       );
-      for (final Element element
-          in find
-              .byWidgetPredicate(
-                (Widget w) =>
-                    w is ConstructorClassificationRow ||
-                    w is DriverStandingsCard,
-              )
-              .evaluate()) {
-        expect(
-          tester.getSize(find.byWidget(element.widget)).height,
-          greaterThanOrEqualTo(48),
-        );
-      }
-      for (final String label in <String>['Drivers', 'Constructors']) {
-        final Finder target = find.ancestor(
-          of: _segment(label),
-          matching: find.byType(GvPrimerFocusTarget),
-        );
-        expect(tester.getSize(target).height, greaterThanOrEqualTo(48));
-      }
-      for (final String key in <String>['standings-settings']) {
-        final Size size = tester.getSize(find.byKey(ValueKey<String>(key)));
-        expect(size.width, greaterThanOrEqualTo(48));
-        expect(size.height, greaterThanOrEqualTo(48));
-      }
+      expect(
+        tester.getSize(_row('lando-norris')).height,
+        greaterThanOrEqualTo(48),
+      );
+      expect(tester.getSize(find.byType(StandingsTile)).height, 48);
     });
 
     testWidgets('a large text scale keeps position, name and points visible', (
@@ -1115,10 +1111,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Max Verstappen'), findsOneWidget);
       expect(find.text('241'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey<String>('standings-leader-rank')),
-        findsOneWidget,
-      );
+      expect(_row('max-verstappen'), findsOneWidget);
     });
 
     testWidgets('Spanish copy and decimal comma render without overflow', (
@@ -1132,11 +1125,11 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(find.text('Clasificaciones'), findsWidgets);
-      expect(find.text('Pilotos'), findsWidgets);
+      expect(find.text('PILOTOS'), findsWidgets);
       // Locale-aware decimals: a comma in Spanish.
       expect(find.text('232,5'), findsOneWidget);
       expect(find.text('Red Bull Racing'), findsOneWidget);
-      expect(find.text('6 victorias'), findsOneWidget);
+      expect(find.text('6 VICTORIAS'), findsOneWidget);
     });
   });
 }

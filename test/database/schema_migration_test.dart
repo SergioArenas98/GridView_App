@@ -7,18 +7,19 @@ import 'package:gridview/core/database/gridview_database.dart';
 import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v3.dart' as v3;
 
 /// Schema-version and migration coverage for the Drift database.
 ///
 /// Two concerns are covered:
-/// 1. The **fresh v3** schema that `onCreate` produces (a clean install).
-/// 2. The **non-destructive 1 -> 3 and 2 -> 3 migrations**, verified against
-///    the exported `drift_schema_v3.json` and proven to preserve existing rows.
+/// 1. The **fresh v4** schema that `onCreate` produces (a clean install).
+/// 2. The **non-destructive migrations from v1, v2 and v3**, verified against
+///    the exported `drift_schema_v4.json` and proven to preserve existing rows.
 ///
 /// Future schema bumps must add another `verifier.schemaAt(n)` migration step
 /// and extend the expected-tables set below.
 void main() {
-  group('fresh v3 schema (onCreate)', () {
+  group('fresh v4 schema (onCreate)', () {
     late GridViewDatabase db;
 
     setUp(() => db = GridViewDatabase.forTesting(NativeDatabase.memory()));
@@ -44,8 +45,8 @@ void main() {
       'season_grand_prix_layouts', 'season_media_catalogs',
     };
 
-    test('schema version is 3', () {
-      expect(db.schemaVersion, 3);
+    test('schema version is 4', () {
+      expect(db.schemaVersion, 4);
     });
 
     test('onCreate builds every v2 table', () async {
@@ -322,13 +323,13 @@ void main() {
     );
   });
 
-  group('migration v1 -> v3', () {
+  group('migration v1 -> v4', () {
     late SchemaVerifier verifier;
 
     setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
 
     test(
-      'upgrades to the exported v3 schema and preserves every Phase 4 row',
+      'upgrades to the exported v4 schema and preserves every Phase 4 row',
       () async {
         final schema = await verifier.schemaAt(1);
 
@@ -411,8 +412,8 @@ void main() {
         final GridViewDatabase db = GridViewDatabase.forTesting(
           schema.newConnection(),
         );
-        // Throws unless the migrated schema matches the exported v3 schema.
-        await verifier.migrateAndValidate(db, 3);
+        // Throws unless the migrated schema matches the exported v4 schema.
+        await verifier.migrateAndValidate(db, 4);
 
         // --- Every seeded v1 row survives, unchanged. ---
         final List<SeasonRow> seasons = await db.select(db.seasons).get();
@@ -466,7 +467,7 @@ void main() {
     );
   });
 
-  group('migration v2 -> v3', () {
+  group('migration v2 -> v4', () {
     late SchemaVerifier verifier;
 
     setUpAll(() => verifier = SchemaVerifier(GeneratedHelper()));
@@ -498,7 +499,7 @@ void main() {
       final GridViewDatabase db = GridViewDatabase.forTesting(
         schema.newConnection(),
       );
-      await verifier.migrateAndValidate(db, 3);
+      await verifier.migrateAndValidate(db, 4);
 
       expect((await db.select(db.seasons).getSingle()).year, 2026);
       expect((await db.select(db.drivers).getSingle()).id, 'test-driver');
@@ -521,4 +522,36 @@ void main() {
       await db.close();
     });
   });
+
+  test(
+    'v3 upgrade retains a cached race session and adds an empty summary instant',
+    () async {
+      final verifier = SchemaVerifier(GeneratedHelper());
+      final schema = await verifier.schemaAt(3);
+      final oldDb = v3.DatabaseAtV3(schema.newConnection());
+      for (final sql in [
+        "INSERT INTO seasons (year, status) VALUES (2026, 'active')",
+        "INSERT INTO circuits (id, name) VALUES ('sepang', 'Sepang International Circuit')",
+        "INSERT INTO grand_prix (id, season, round, event_slug, name, circuit_id, status, format) VALUES ('event', 2026, 16, 'bahrain-grand-prix', 'Bahrain Grand Prix', 'sepang', 'unknown', 'standard')",
+        "INSERT INTO sessions (id, grand_prix_id, type, start_time_utc, status, order_index) VALUES ('race', 'event', 'race', '2026-10-04T07:00:00Z', 'unknown', 0)",
+        "INSERT INTO resource_sync_metadata (resource_key, season, etag, last_success_at) VALUES ('calendar:2026', 2026, 'calendar-etag', '2026-10-04T08:00:00Z'), ('home', 2026, 'home-etag', '2026-10-04T08:00:00Z')",
+      ]) {
+        await oldDb.customStatement(sql);
+      }
+      await oldDb.close();
+      final db = GridViewDatabase.forTesting(schema.newConnection());
+      addTearDown(db.close);
+      await verifier.migrateAndValidate(db, 4);
+      final row = (await db.calendarDao.calendar(2026)).single;
+      expect(row.raceStartTime, isNull);
+      expect(row.sessions.single.startTime, DateTime.utc(2026, 10, 4, 7));
+      final calendar = (await db.syncMetadataDao.read('calendar:2026'))!;
+      expect(calendar.etag, 'calendar-etag');
+      expect(calendar.needsRematerialization, isTrue);
+      expect(
+        (await db.syncMetadataDao.read('home'))!.needsRematerialization,
+        isFalse,
+      );
+    },
+  );
 }

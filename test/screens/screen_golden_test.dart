@@ -1,10 +1,13 @@
+import 'dart:ui' show FragmentProgram;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gridview/app/environment/app_environment.dart';
 import 'package:gridview/core/api/errors/api_failure.dart';
 import 'package:gridview/core/preferences/preference_values.dart';
-import 'package:gridview/core/widgets/widgets.dart';
+import 'package:gridview/core/theme/red_horizon/adaptive_capsule.dart';
+import 'package:gridview/core/theme/red_horizon/red_horizon.dart';
 import 'package:gridview/features/shared/domain/entities/calendar_entry.dart';
 import 'package:gridview/features/shared/domain/entities/circuit.dart';
 import 'package:gridview/features/shared/domain/entities/enums.dart';
@@ -12,7 +15,6 @@ import 'package:gridview/features/shared/domain/entities/grand_prix.dart';
 import 'package:gridview/features/shared/domain/entities/grand_prix_view.dart';
 import 'package:gridview/features/shared/domain/entities/home_dashboard.dart';
 import 'package:gridview/features/shared/domain/entities/race_result.dart';
-import 'package:gridview/features/shared/domain/entities/season_card.dart';
 import 'package:gridview/features/shared/domain/entities/session.dart';
 import 'package:gridview/features/shared/domain/entities/standing_entry.dart';
 import 'package:gridview/features/shared/domain/entities/sync_state.dart';
@@ -24,6 +26,7 @@ import '../support/domain_fixtures.dart';
 import '../support/entity_fixtures.dart';
 import '../support/fake_entity_repository.dart';
 import '../support/fake_repository.dart';
+import '../support/primer_fonts.dart';
 import '../support/router_harness.dart';
 
 // A small set of full-screen goldens for the primary shell and three
@@ -46,17 +49,11 @@ void main() {
   _phase7dHomeGoldens();
   _notFoundGoldens();
 
-  // The app-shell navigation over Home (Step 55C.15: the Primer V2
-  // GvPrimerBottomNav replaced the legacy pill). The baseline is re-recorded
-  // only in the canonical validation pass after owner approval. Material
-  // icons render as hollow squares in the test font; that is a
-  // test-rendering limitation, not the production design.
-  testWidgets('golden: primary shell pill navigation', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('golden: primary shell Adaptive Capsule', (tester) async {
+    await loadExo2(tester);
     await _pump(tester, '/');
     await expectLater(
-      find.byType(GvPrimerBottomNav),
+      find.byType(AdaptiveCapsule),
       matchesGoldenFile('goldens/primary_shell_nav.png'),
     );
   });
@@ -67,6 +64,8 @@ void main() {
   // The deliberate Standings loading frame: the final screen with the selected
   // table not yet materialized (this supersedes the Phase 3 skeleton golden).
   testWidgets('golden: standings loading', (WidgetTester tester) async {
+    await loadArchivo(tester);
+    await loadExo2(tester);
     await pumpApp(
       tester,
       initialLocation: '/standings',
@@ -92,11 +91,16 @@ void main() {
     );
   });
 
-  // The STAGING badge in its own strip above the Grand Prix title, in Spanish
-  // on a compact phone at 130% text with a status-bar inset.
+  // The inline build identity on a compact phone with a status-bar inset.
   testWidgets('golden: grand prix detail with the staging badge, compact', (
     WidgetTester tester,
   ) async {
+    // The surface size alone leaves MediaQuery at the default 800 dp test
+    // view; Race Weekend fits its place name to MediaQuery's width, so the
+    // view must report the same compact phone for the golden to be faithful.
+    tester.view.physicalSize =
+        const Size(320, 568) * tester.view.devicePixelRatio;
+    addTearDown(tester.view.resetPhysicalSize);
     await pumpApp(
       tester,
       initialLocation: '/calendar/2026/13',
@@ -104,7 +108,6 @@ void main() {
       locale: const Locale('es'),
       textScale: 1.3,
       environment: AppEnvironment.staging,
-      environmentBadge: true,
       padding: const EdgeInsets.only(top: 24),
       disableAnimations: true,
     );
@@ -183,7 +186,7 @@ void main() {
   ) async {
     await pumpApp(
       tester,
-      initialLocation: '/calendar/2026/12',
+      initialLocation: '/calendar/2026/12?section=results',
       surfaceSize: _device,
       disableAnimations: true,
       repository: FakeRaceWeekendRepository(
@@ -193,10 +196,6 @@ void main() {
         results: (int s, int r) => <RaceResult>[_raceDocument()],
       ),
     );
-    // The classification sits below the fold; scroll it into view so the
-    // golden captures what this screen is really about.
-    await tester.drag(find.byType(ListView), const Offset(0, -700));
-    await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/grand_prix_completed_results.png'),
@@ -208,6 +207,8 @@ void main() {
   testWidgets('golden: drivers standings populated', (
     WidgetTester tester,
   ) async {
+    await loadArchivo(tester);
+    await loadExo2(tester);
     await _pump(tester, '/standings');
     await expectLater(
       find.byType(MaterialApp),
@@ -218,6 +219,8 @@ void main() {
   testWidgets('golden: constructors standings populated', (
     WidgetTester tester,
   ) async {
+    await loadArchivo(tester);
+    await loadExo2(tester);
     await _pump(tester, '/standings/constructors/2026');
     await expectLater(
       find.byType(MaterialApp),
@@ -230,6 +233,8 @@ void main() {
   testWidgets('golden: fractional and tied standings', (
     WidgetTester tester,
   ) async {
+    await loadArchivo(tester);
+    await loadExo2(tester);
     await pumpApp(
       tester,
       initialLocation: '/standings',
@@ -289,6 +294,8 @@ void main() {
   });
 
   testWidgets('golden: standings empty', (WidgetTester tester) async {
+    await loadArchivo(tester);
+    await loadExo2(tester);
     await pumpApp(
       tester,
       initialLocation: '/standings',
@@ -308,6 +315,8 @@ void main() {
   testWidgets('golden: standings stale (cached data notice)', (
     WidgetTester tester,
   ) async {
+    await loadArchivo(tester);
+    await loadExo2(tester);
     await pumpApp(
       tester,
       initialLocation: '/standings',
@@ -325,6 +334,8 @@ void main() {
   testWidgets('golden: standings non-blocking refresh failure', (
     WidgetTester tester,
   ) async {
+    await loadArchivo(tester);
+    await loadExo2(tester);
     await pumpApp(
       tester,
       initialLocation: '/standings/drivers/2024',
@@ -339,7 +350,10 @@ void main() {
         ),
       ),
     );
-    await tester.drag(find.byType(ListView).first, const Offset(0, 900));
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, 900),
+    );
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
@@ -352,7 +366,7 @@ void main() {
   ) async {
     await pumpApp(
       tester,
-      initialLocation: '/calendar/2026/12',
+      initialLocation: '/calendar/2026/12?section=results',
       surfaceSize: _device,
       disableAnimations: true,
       repository: FakeRaceWeekendRepository(
@@ -364,8 +378,6 @@ void main() {
         ),
       ),
     );
-    await tester.drag(find.byType(ListView), const Offset(0, -700));
-    await tester.pumpAndSettle();
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/grand_prix_result_error.png'),
@@ -514,22 +526,23 @@ RaceResult _raceDocument() => raceResultFixture(
   ],
 );
 
-// --- Phase 7C: Explore collections and entity details ---------------------
+// --- Phase 7C: Entity details ---------------------
 
-/// Explore and entity-detail goldens.
+/// Entity-detail goldens.
 ///
 /// Every input is pinned — locale, clock, text scale, surface size, device time
 /// zone, provider overrides and the deterministic placeholder state — so the
 /// images depend on nothing outside the test. No remote image is ever
 /// requested: media is always the layout-reserving placeholder.
 void _phase7cGoldens() {
-  Future<void> pumpExplore(
+  Future<void> pumpEntity(
     WidgetTester tester,
     String location, {
     FakeDriverRepository? drivers,
     FakeConstructorRepository? constructors,
     FakeCircuitRepository? circuits,
     ResourceSyncState? Function(String key)? syncMetadata,
+    TransitionBuilder? contentBuilder,
   }) => pumpApp(
     tester,
     initialLocation: location,
@@ -539,51 +552,25 @@ void _phase7cGoldens() {
     constructors: constructors,
     circuits: circuits,
     syncMetadata: syncMetadata,
+    contentBuilder: contentBuilder,
   );
 
-  testWidgets('golden: explore drivers populated', (WidgetTester tester) async {
-    await pumpExplore(tester, '/explore');
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('goldens/explore_drivers_populated.png'),
-    );
-  });
-
-  testWidgets('golden: explore teams populated', (WidgetTester tester) async {
-    await pumpExplore(tester, '/explore/teams');
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('goldens/explore_teams_populated.png'),
-    );
-  });
-
-  testWidgets('golden: explore circuits populated', (
-    WidgetTester tester,
-  ) async {
-    await pumpExplore(tester, '/explore/circuits');
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('goldens/explore_circuits_populated.png'),
-    );
-  });
-
-  // A materialized collection that legitimately carries no entities.
-  testWidgets('golden: explore empty', (WidgetTester tester) async {
-    await pumpExplore(
-      tester,
-      '/explore',
-      drivers: FakeDriverRepository(
-        cards: (int season) => const <SeasonDriverCard>[],
+  Future<TransitionBuilder> teamBackdrop(WidgetTester tester) async {
+    // Load the engine asset outside the widget test's simulated clock so the
+    // golden records the finished backdrop regardless of test order.
+    final program = await tester.runAsync(
+      () => FragmentProgram.fromAsset(
+        'assets/shaders/red_horizon_atmosphere.frag',
       ),
     );
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('goldens/explore_empty.png'),
+    return (BuildContext context, Widget? child) => Theme(
+      data: redHorizonDark.applyTo(Theme.of(context), program!),
+      child: MaterialBackdrop(child: child!),
     );
-  });
+  }
 
   testWidgets('golden: driver detail complete', (WidgetTester tester) async {
-    await pumpExplore(tester, '/drivers/max-verstappen');
+    await pumpEntity(tester, '/drivers/max-verstappen');
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/driver_detail_complete.png'),
@@ -593,7 +580,7 @@ void _phase7cGoldens() {
   // A collection-derived profile: real identity, no detail-owned sections and
   // no media — the state Phase 7C must render honestly.
   testWidgets('golden: driver detail partial', (WidgetTester tester) async {
-    await pumpExplore(
+    await pumpEntity(
       tester,
       '/drivers/max-verstappen',
       drivers: FakeDriverRepository(
@@ -609,7 +596,11 @@ void _phase7cGoldens() {
   });
 
   testWidgets('golden: team detail complete', (WidgetTester tester) async {
-    await pumpExplore(tester, '/constructors/alpine');
+    await pumpEntity(
+      tester,
+      '/constructors/alpine',
+      contentBuilder: await teamBackdrop(tester),
+    );
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/team_detail_complete.png'),
@@ -617,7 +608,7 @@ void _phase7cGoldens() {
   });
 
   testWidgets('golden: team detail partial', (WidgetTester tester) async {
-    await pumpExplore(
+    await pumpEntity(
       tester,
       '/constructors/alpine',
       constructors: FakeConstructorRepository(
@@ -625,6 +616,7 @@ void _phase7cGoldens() {
             partialTeamProfileFixture(season: season, constructorId: id),
       ),
       syncMetadata: (String key) => null,
+      contentBuilder: await teamBackdrop(tester),
     );
     await expectLater(
       find.byType(MaterialApp),
@@ -633,7 +625,7 @@ void _phase7cGoldens() {
   });
 
   testWidgets('golden: circuit detail complete', (WidgetTester tester) async {
-    await pumpExplore(tester, '/circuits/spa-francorchamps');
+    await pumpEntity(tester, '/circuits/spa-francorchamps');
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/circuit_detail_complete.png'),
@@ -643,7 +635,7 @@ void _phase7cGoldens() {
   // No layout media, no physical facts and no related event this season: still
   // a useful, controlled screen.
   testWidgets('golden: circuit detail partial', (WidgetTester tester) async {
-    await pumpExplore(
+    await pumpEntity(
       tester,
       '/circuits/monza',
       circuits: FakeCircuitRepository(
@@ -674,7 +666,7 @@ void _phase7cGoldens() {
   testWidgets('golden: entity detail cached failure', (
     WidgetTester tester,
   ) async {
-    await pumpExplore(
+    await pumpEntity(
       tester,
       '/drivers/max-verstappen',
       drivers: FakeDriverRepository(

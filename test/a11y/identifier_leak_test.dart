@@ -87,7 +87,8 @@ void main() {
       ),
     );
 
-    expect(labelOccurrences(tester, 'Real Leader'), greaterThan(0));
+    // Red Horizon Home names championship rows by family name.
+    expect(labelOccurrences(tester, 'Leader'), greaterThan(0));
     expectNoLeak(tester, <String>[
       driverIdSentinel,
       teamIdSentinel,
@@ -178,7 +179,13 @@ void main() {
       ),
     );
 
-    expect(labelOccurrences(tester, 'Real Driver'), greaterThan(0));
+    // The Driver Profile sets given and family name on two lines.
+    expect(
+      semanticsDataList(
+        tester,
+      ).any((d) => d.label.replaceAll(RegExp(r'\s+'), ' ') == 'Real Driver'),
+      isTrue,
+    );
     expectNoLeak(tester, <String>[driverIdSentinel]);
     handle.dispose();
   });

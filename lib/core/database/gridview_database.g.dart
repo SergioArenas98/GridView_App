@@ -1515,6 +1515,17 @@ class $GrandPrixEventsTable extends GrandPrixEvents
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _summaryRaceStartTimeUtcMeta =
+      const VerificationMeta('summaryRaceStartTimeUtc');
+  @override
+  late final GeneratedColumn<DateTime> summaryRaceStartTimeUtc =
+      GeneratedColumn<DateTime>(
+        'summary_race_start_time_utc',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _hasResultsMeta = const VerificationMeta(
     'hasResults',
   );
@@ -1544,6 +1555,7 @@ class $GrandPrixEventsTable extends GrandPrixEvents
     startDate,
     endDate,
     timezone,
+    summaryRaceStartTimeUtc,
     hasResults,
   ];
   @override
@@ -1646,6 +1658,15 @@ class $GrandPrixEventsTable extends GrandPrixEvents
         timezone.isAcceptableOrUnknown(data['timezone']!, _timezoneMeta),
       );
     }
+    if (data.containsKey('summary_race_start_time_utc')) {
+      context.handle(
+        _summaryRaceStartTimeUtcMeta,
+        summaryRaceStartTimeUtc.isAcceptableOrUnknown(
+          data['summary_race_start_time_utc']!,
+          _summaryRaceStartTimeUtcMeta,
+        ),
+      );
+    }
     if (data.containsKey('has_results')) {
       context.handle(
         _hasResultsMeta,
@@ -1713,6 +1734,10 @@ class $GrandPrixEventsTable extends GrandPrixEvents
         DriftSqlType.string,
         data['${effectivePrefix}timezone'],
       ),
+      summaryRaceStartTimeUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}summary_race_start_time_utc'],
+      ),
       hasResults: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}has_results'],
@@ -1748,6 +1773,7 @@ class GrandPrixRow extends DataClass implements Insertable<GrandPrixRow> {
   /// Event-local IANA timezone (e.g. `Europe/Brussels`); distinct from any UTC
   /// instant and never derived from a country code.
   final String? timezone;
+  final DateTime? summaryRaceStartTimeUtc;
   final bool hasResults;
   const GrandPrixRow({
     required this.id,
@@ -1762,6 +1788,7 @@ class GrandPrixRow extends DataClass implements Insertable<GrandPrixRow> {
     this.startDate,
     this.endDate,
     this.timezone,
+    this.summaryRaceStartTimeUtc,
     required this.hasResults,
   });
   @override
@@ -1786,6 +1813,11 @@ class GrandPrixRow extends DataClass implements Insertable<GrandPrixRow> {
     }
     if (!nullToAbsent || timezone != null) {
       map['timezone'] = Variable<String>(timezone);
+    }
+    if (!nullToAbsent || summaryRaceStartTimeUtc != null) {
+      map['summary_race_start_time_utc'] = Variable<DateTime>(
+        summaryRaceStartTimeUtc,
+      );
     }
     map['has_results'] = Variable<bool>(hasResults);
     return map;
@@ -1813,6 +1845,9 @@ class GrandPrixRow extends DataClass implements Insertable<GrandPrixRow> {
       timezone: timezone == null && nullToAbsent
           ? const Value.absent()
           : Value(timezone),
+      summaryRaceStartTimeUtc: summaryRaceStartTimeUtc == null && nullToAbsent
+          ? const Value.absent()
+          : Value(summaryRaceStartTimeUtc),
       hasResults: Value(hasResults),
     );
   }
@@ -1835,6 +1870,9 @@ class GrandPrixRow extends DataClass implements Insertable<GrandPrixRow> {
       startDate: serializer.fromJson<String?>(json['startDate']),
       endDate: serializer.fromJson<String?>(json['endDate']),
       timezone: serializer.fromJson<String?>(json['timezone']),
+      summaryRaceStartTimeUtc: serializer.fromJson<DateTime?>(
+        json['summaryRaceStartTimeUtc'],
+      ),
       hasResults: serializer.fromJson<bool>(json['hasResults']),
     );
   }
@@ -1854,6 +1892,9 @@ class GrandPrixRow extends DataClass implements Insertable<GrandPrixRow> {
       'startDate': serializer.toJson<String?>(startDate),
       'endDate': serializer.toJson<String?>(endDate),
       'timezone': serializer.toJson<String?>(timezone),
+      'summaryRaceStartTimeUtc': serializer.toJson<DateTime?>(
+        summaryRaceStartTimeUtc,
+      ),
       'hasResults': serializer.toJson<bool>(hasResults),
     };
   }
@@ -1871,6 +1912,7 @@ class GrandPrixRow extends DataClass implements Insertable<GrandPrixRow> {
     Value<String?> startDate = const Value.absent(),
     Value<String?> endDate = const Value.absent(),
     Value<String?> timezone = const Value.absent(),
+    Value<DateTime?> summaryRaceStartTimeUtc = const Value.absent(),
     bool? hasResults,
   }) => GrandPrixRow(
     id: id ?? this.id,
@@ -1885,6 +1927,9 @@ class GrandPrixRow extends DataClass implements Insertable<GrandPrixRow> {
     startDate: startDate.present ? startDate.value : this.startDate,
     endDate: endDate.present ? endDate.value : this.endDate,
     timezone: timezone.present ? timezone.value : this.timezone,
+    summaryRaceStartTimeUtc: summaryRaceStartTimeUtc.present
+        ? summaryRaceStartTimeUtc.value
+        : this.summaryRaceStartTimeUtc,
     hasResults: hasResults ?? this.hasResults,
   );
   GrandPrixRow copyWithCompanion(GrandPrixEventsCompanion data) {
@@ -1903,6 +1948,9 @@ class GrandPrixRow extends DataClass implements Insertable<GrandPrixRow> {
       startDate: data.startDate.present ? data.startDate.value : this.startDate,
       endDate: data.endDate.present ? data.endDate.value : this.endDate,
       timezone: data.timezone.present ? data.timezone.value : this.timezone,
+      summaryRaceStartTimeUtc: data.summaryRaceStartTimeUtc.present
+          ? data.summaryRaceStartTimeUtc.value
+          : this.summaryRaceStartTimeUtc,
       hasResults: data.hasResults.present
           ? data.hasResults.value
           : this.hasResults,
@@ -1924,6 +1972,7 @@ class GrandPrixRow extends DataClass implements Insertable<GrandPrixRow> {
           ..write('startDate: $startDate, ')
           ..write('endDate: $endDate, ')
           ..write('timezone: $timezone, ')
+          ..write('summaryRaceStartTimeUtc: $summaryRaceStartTimeUtc, ')
           ..write('hasResults: $hasResults')
           ..write(')'))
         .toString();
@@ -1943,6 +1992,7 @@ class GrandPrixRow extends DataClass implements Insertable<GrandPrixRow> {
     startDate,
     endDate,
     timezone,
+    summaryRaceStartTimeUtc,
     hasResults,
   );
   @override
@@ -1961,6 +2011,7 @@ class GrandPrixRow extends DataClass implements Insertable<GrandPrixRow> {
           other.startDate == this.startDate &&
           other.endDate == this.endDate &&
           other.timezone == this.timezone &&
+          other.summaryRaceStartTimeUtc == this.summaryRaceStartTimeUtc &&
           other.hasResults == this.hasResults);
 }
 
@@ -1977,6 +2028,7 @@ class GrandPrixEventsCompanion extends UpdateCompanion<GrandPrixRow> {
   final Value<String?> startDate;
   final Value<String?> endDate;
   final Value<String?> timezone;
+  final Value<DateTime?> summaryRaceStartTimeUtc;
   final Value<bool> hasResults;
   final Value<int> rowid;
   const GrandPrixEventsCompanion({
@@ -1992,6 +2044,7 @@ class GrandPrixEventsCompanion extends UpdateCompanion<GrandPrixRow> {
     this.startDate = const Value.absent(),
     this.endDate = const Value.absent(),
     this.timezone = const Value.absent(),
+    this.summaryRaceStartTimeUtc = const Value.absent(),
     this.hasResults = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2008,6 +2061,7 @@ class GrandPrixEventsCompanion extends UpdateCompanion<GrandPrixRow> {
     this.startDate = const Value.absent(),
     this.endDate = const Value.absent(),
     this.timezone = const Value.absent(),
+    this.summaryRaceStartTimeUtc = const Value.absent(),
     this.hasResults = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -2031,6 +2085,7 @@ class GrandPrixEventsCompanion extends UpdateCompanion<GrandPrixRow> {
     Expression<String>? startDate,
     Expression<String>? endDate,
     Expression<String>? timezone,
+    Expression<DateTime>? summaryRaceStartTimeUtc,
     Expression<bool>? hasResults,
     Expression<int>? rowid,
   }) {
@@ -2047,6 +2102,8 @@ class GrandPrixEventsCompanion extends UpdateCompanion<GrandPrixRow> {
       if (startDate != null) 'start_date': startDate,
       if (endDate != null) 'end_date': endDate,
       if (timezone != null) 'timezone': timezone,
+      if (summaryRaceStartTimeUtc != null)
+        'summary_race_start_time_utc': summaryRaceStartTimeUtc,
       if (hasResults != null) 'has_results': hasResults,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2065,6 +2122,7 @@ class GrandPrixEventsCompanion extends UpdateCompanion<GrandPrixRow> {
     Value<String?>? startDate,
     Value<String?>? endDate,
     Value<String?>? timezone,
+    Value<DateTime?>? summaryRaceStartTimeUtc,
     Value<bool>? hasResults,
     Value<int>? rowid,
   }) {
@@ -2081,6 +2139,8 @@ class GrandPrixEventsCompanion extends UpdateCompanion<GrandPrixRow> {
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
       timezone: timezone ?? this.timezone,
+      summaryRaceStartTimeUtc:
+          summaryRaceStartTimeUtc ?? this.summaryRaceStartTimeUtc,
       hasResults: hasResults ?? this.hasResults,
       rowid: rowid ?? this.rowid,
     );
@@ -2125,6 +2185,11 @@ class GrandPrixEventsCompanion extends UpdateCompanion<GrandPrixRow> {
     if (timezone.present) {
       map['timezone'] = Variable<String>(timezone.value);
     }
+    if (summaryRaceStartTimeUtc.present) {
+      map['summary_race_start_time_utc'] = Variable<DateTime>(
+        summaryRaceStartTimeUtc.value,
+      );
+    }
     if (hasResults.present) {
       map['has_results'] = Variable<bool>(hasResults.value);
     }
@@ -2149,6 +2214,7 @@ class GrandPrixEventsCompanion extends UpdateCompanion<GrandPrixRow> {
           ..write('startDate: $startDate, ')
           ..write('endDate: $endDate, ')
           ..write('timezone: $timezone, ')
+          ..write('summaryRaceStartTimeUtc: $summaryRaceStartTimeUtc, ')
           ..write('hasResults: $hasResults, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -10663,6 +10729,21 @@ class $ResourceSyncMetadataTable extends ResourceSyncMetadata
       'CHECK ("server_stale" IN (0, 1))',
     ),
   );
+  static const VerificationMeta _needsRematerializationMeta =
+      const VerificationMeta('needsRematerialization');
+  @override
+  late final GeneratedColumn<bool> needsRematerialization =
+      GeneratedColumn<bool>(
+        'needs_rematerialization',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("needs_rematerialization" IN (0, 1))',
+        ),
+        defaultValue: const Constant(false),
+      );
   @override
   List<GeneratedColumn> get $columns => [
     resourceKey,
@@ -10678,6 +10759,7 @@ class $ResourceSyncMetadataTable extends ResourceSyncMetadata
     lastSuccessAt,
     lastFailureCategory,
     serverStale,
+    needsRematerialization,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -10795,6 +10877,15 @@ class $ResourceSyncMetadataTable extends ResourceSyncMetadata
         ),
       );
     }
+    if (data.containsKey('needs_rematerialization')) {
+      context.handle(
+        _needsRematerializationMeta,
+        needsRematerialization.isAcceptableOrUnknown(
+          data['needs_rematerialization']!,
+          _needsRematerializationMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -10859,6 +10950,10 @@ class $ResourceSyncMetadataTable extends ResourceSyncMetadata
         DriftSqlType.bool,
         data['${effectivePrefix}server_stale'],
       ),
+      needsRematerialization: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}needs_rematerialization'],
+      )!,
     );
   }
 
@@ -10901,6 +10996,9 @@ class ResourceSyncMetadataRow extends DataClass
 
   /// Server-provided stale flag, when supplied.
   final bool? serverStale;
+
+  /// The cached representation predates a field needed by the current app.
+  final bool needsRematerialization;
   const ResourceSyncMetadataRow({
     required this.resourceKey,
     this.season,
@@ -10915,6 +11013,7 @@ class ResourceSyncMetadataRow extends DataClass
     this.lastSuccessAt,
     this.lastFailureCategory,
     this.serverStale,
+    required this.needsRematerialization,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -10956,6 +11055,7 @@ class ResourceSyncMetadataRow extends DataClass
     if (!nullToAbsent || serverStale != null) {
       map['server_stale'] = Variable<bool>(serverStale);
     }
+    map['needs_rematerialization'] = Variable<bool>(needsRematerialization);
     return map;
   }
 
@@ -10996,6 +11096,7 @@ class ResourceSyncMetadataRow extends DataClass
       serverStale: serverStale == null && nullToAbsent
           ? const Value.absent()
           : Value(serverStale),
+      needsRematerialization: Value(needsRematerialization),
     );
   }
 
@@ -11020,6 +11121,9 @@ class ResourceSyncMetadataRow extends DataClass
         json['lastFailureCategory'],
       ),
       serverStale: serializer.fromJson<bool?>(json['serverStale']),
+      needsRematerialization: serializer.fromJson<bool>(
+        json['needsRematerialization'],
+      ),
     );
   }
   @override
@@ -11039,6 +11143,7 @@ class ResourceSyncMetadataRow extends DataClass
       'lastSuccessAt': serializer.toJson<DateTime?>(lastSuccessAt),
       'lastFailureCategory': serializer.toJson<String?>(lastFailureCategory),
       'serverStale': serializer.toJson<bool?>(serverStale),
+      'needsRematerialization': serializer.toJson<bool>(needsRematerialization),
     };
   }
 
@@ -11056,6 +11161,7 @@ class ResourceSyncMetadataRow extends DataClass
     Value<DateTime?> lastSuccessAt = const Value.absent(),
     Value<String?> lastFailureCategory = const Value.absent(),
     Value<bool?> serverStale = const Value.absent(),
+    bool? needsRematerialization,
   }) => ResourceSyncMetadataRow(
     resourceKey: resourceKey ?? this.resourceKey,
     season: season.present ? season.value : this.season,
@@ -11080,6 +11186,8 @@ class ResourceSyncMetadataRow extends DataClass
         ? lastFailureCategory.value
         : this.lastFailureCategory,
     serverStale: serverStale.present ? serverStale.value : this.serverStale,
+    needsRematerialization:
+        needsRematerialization ?? this.needsRematerialization,
   );
   ResourceSyncMetadataRow copyWithCompanion(
     ResourceSyncMetadataCompanion data,
@@ -11116,6 +11224,9 @@ class ResourceSyncMetadataRow extends DataClass
       serverStale: data.serverStale.present
           ? data.serverStale.value
           : this.serverStale,
+      needsRematerialization: data.needsRematerialization.present
+          ? data.needsRematerialization.value
+          : this.needsRematerialization,
     );
   }
 
@@ -11134,7 +11245,8 @@ class ResourceSyncMetadataRow extends DataClass
           ..write('lastAttemptAt: $lastAttemptAt, ')
           ..write('lastSuccessAt: $lastSuccessAt, ')
           ..write('lastFailureCategory: $lastFailureCategory, ')
-          ..write('serverStale: $serverStale')
+          ..write('serverStale: $serverStale, ')
+          ..write('needsRematerialization: $needsRematerialization')
           ..write(')'))
         .toString();
   }
@@ -11154,6 +11266,7 @@ class ResourceSyncMetadataRow extends DataClass
     lastSuccessAt,
     lastFailureCategory,
     serverStale,
+    needsRematerialization,
   );
   @override
   bool operator ==(Object other) =>
@@ -11171,7 +11284,8 @@ class ResourceSyncMetadataRow extends DataClass
           other.lastAttemptAt == this.lastAttemptAt &&
           other.lastSuccessAt == this.lastSuccessAt &&
           other.lastFailureCategory == this.lastFailureCategory &&
-          other.serverStale == this.serverStale);
+          other.serverStale == this.serverStale &&
+          other.needsRematerialization == this.needsRematerialization);
 }
 
 class ResourceSyncMetadataCompanion
@@ -11189,6 +11303,7 @@ class ResourceSyncMetadataCompanion
   final Value<DateTime?> lastSuccessAt;
   final Value<String?> lastFailureCategory;
   final Value<bool?> serverStale;
+  final Value<bool> needsRematerialization;
   final Value<int> rowid;
   const ResourceSyncMetadataCompanion({
     this.resourceKey = const Value.absent(),
@@ -11204,6 +11319,7 @@ class ResourceSyncMetadataCompanion
     this.lastSuccessAt = const Value.absent(),
     this.lastFailureCategory = const Value.absent(),
     this.serverStale = const Value.absent(),
+    this.needsRematerialization = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ResourceSyncMetadataCompanion.insert({
@@ -11220,6 +11336,7 @@ class ResourceSyncMetadataCompanion
     this.lastSuccessAt = const Value.absent(),
     this.lastFailureCategory = const Value.absent(),
     this.serverStale = const Value.absent(),
+    this.needsRematerialization = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : resourceKey = Value(resourceKey);
   static Insertable<ResourceSyncMetadataRow> custom({
@@ -11236,6 +11353,7 @@ class ResourceSyncMetadataCompanion
     Expression<DateTime>? lastSuccessAt,
     Expression<String>? lastFailureCategory,
     Expression<bool>? serverStale,
+    Expression<bool>? needsRematerialization,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -11253,6 +11371,8 @@ class ResourceSyncMetadataCompanion
       if (lastFailureCategory != null)
         'last_failure_category': lastFailureCategory,
       if (serverStale != null) 'server_stale': serverStale,
+      if (needsRematerialization != null)
+        'needs_rematerialization': needsRematerialization,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -11271,6 +11391,7 @@ class ResourceSyncMetadataCompanion
     Value<DateTime?>? lastSuccessAt,
     Value<String?>? lastFailureCategory,
     Value<bool?>? serverStale,
+    Value<bool>? needsRematerialization,
     Value<int>? rowid,
   }) {
     return ResourceSyncMetadataCompanion(
@@ -11287,6 +11408,8 @@ class ResourceSyncMetadataCompanion
       lastSuccessAt: lastSuccessAt ?? this.lastSuccessAt,
       lastFailureCategory: lastFailureCategory ?? this.lastFailureCategory,
       serverStale: serverStale ?? this.serverStale,
+      needsRematerialization:
+          needsRematerialization ?? this.needsRematerialization,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -11335,6 +11458,11 @@ class ResourceSyncMetadataCompanion
     if (serverStale.present) {
       map['server_stale'] = Variable<bool>(serverStale.value);
     }
+    if (needsRematerialization.present) {
+      map['needs_rematerialization'] = Variable<bool>(
+        needsRematerialization.value,
+      );
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -11357,6 +11485,7 @@ class ResourceSyncMetadataCompanion
           ..write('lastSuccessAt: $lastSuccessAt, ')
           ..write('lastFailureCategory: $lastFailureCategory, ')
           ..write('serverStale: $serverStale, ')
+          ..write('needsRematerialization: $needsRematerialization, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -14208,6 +14337,7 @@ typedef $$GrandPrixEventsTableCreateCompanionBuilder =
       Value<String?> startDate,
       Value<String?> endDate,
       Value<String?> timezone,
+      Value<DateTime?> summaryRaceStartTimeUtc,
       Value<bool> hasResults,
       Value<int> rowid,
     });
@@ -14225,6 +14355,7 @@ typedef $$GrandPrixEventsTableUpdateCompanionBuilder =
       Value<String?> startDate,
       Value<String?> endDate,
       Value<String?> timezone,
+      Value<DateTime?> summaryRaceStartTimeUtc,
       Value<bool> hasResults,
       Value<int> rowid,
     });
@@ -14388,6 +14519,11 @@ class $$GrandPrixEventsTableFilterComposer
 
   ColumnFilters<String> get timezone => $composableBuilder(
     column: $table.timezone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get summaryRaceStartTimeUtc => $composableBuilder(
+    column: $table.summaryRaceStartTimeUtc,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -14577,6 +14713,11 @@ class $$GrandPrixEventsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get summaryRaceStartTimeUtc => $composableBuilder(
+    column: $table.summaryRaceStartTimeUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get hasResults => $composableBuilder(
     column: $table.hasResults,
     builder: (column) => ColumnOrderings(column),
@@ -14669,6 +14810,11 @@ class $$GrandPrixEventsTableAnnotationComposer
 
   GeneratedColumn<String> get timezone =>
       $composableBuilder(column: $table.timezone, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get summaryRaceStartTimeUtc => $composableBuilder(
+    column: $table.summaryRaceStartTimeUtc,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<bool> get hasResults => $composableBuilder(
     column: $table.hasResults,
@@ -14845,6 +14991,7 @@ class $$GrandPrixEventsTableTableManager
                 Value<String?> startDate = const Value.absent(),
                 Value<String?> endDate = const Value.absent(),
                 Value<String?> timezone = const Value.absent(),
+                Value<DateTime?> summaryRaceStartTimeUtc = const Value.absent(),
                 Value<bool> hasResults = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => GrandPrixEventsCompanion(
@@ -14860,6 +15007,7 @@ class $$GrandPrixEventsTableTableManager
                 startDate: startDate,
                 endDate: endDate,
                 timezone: timezone,
+                summaryRaceStartTimeUtc: summaryRaceStartTimeUtc,
                 hasResults: hasResults,
                 rowid: rowid,
               ),
@@ -14877,6 +15025,7 @@ class $$GrandPrixEventsTableTableManager
                 Value<String?> startDate = const Value.absent(),
                 Value<String?> endDate = const Value.absent(),
                 Value<String?> timezone = const Value.absent(),
+                Value<DateTime?> summaryRaceStartTimeUtc = const Value.absent(),
                 Value<bool> hasResults = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => GrandPrixEventsCompanion.insert(
@@ -14892,6 +15041,7 @@ class $$GrandPrixEventsTableTableManager
                 startDate: startDate,
                 endDate: endDate,
                 timezone: timezone,
+                summaryRaceStartTimeUtc: summaryRaceStartTimeUtc,
                 hasResults: hasResults,
                 rowid: rowid,
               ),
@@ -23702,6 +23852,7 @@ typedef $$ResourceSyncMetadataTableCreateCompanionBuilder =
       Value<DateTime?> lastSuccessAt,
       Value<String?> lastFailureCategory,
       Value<bool?> serverStale,
+      Value<bool> needsRematerialization,
       Value<int> rowid,
     });
 typedef $$ResourceSyncMetadataTableUpdateCompanionBuilder =
@@ -23719,6 +23870,7 @@ typedef $$ResourceSyncMetadataTableUpdateCompanionBuilder =
       Value<DateTime?> lastSuccessAt,
       Value<String?> lastFailureCategory,
       Value<bool?> serverStale,
+      Value<bool> needsRematerialization,
       Value<int> rowid,
     });
 
@@ -23793,6 +23945,11 @@ class $$ResourceSyncMetadataTableFilterComposer
 
   ColumnFilters<bool> get serverStale => $composableBuilder(
     column: $table.serverStale,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get needsRematerialization => $composableBuilder(
+    column: $table.needsRematerialization,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -23870,6 +24027,11 @@ class $$ResourceSyncMetadataTableOrderingComposer
     column: $table.serverStale,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get needsRematerialization => $composableBuilder(
+    column: $table.needsRematerialization,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ResourceSyncMetadataTableAnnotationComposer
@@ -23937,6 +24099,11 @@ class $$ResourceSyncMetadataTableAnnotationComposer
     column: $table.serverStale,
     builder: (column) => column,
   );
+
+  GeneratedColumn<bool> get needsRematerialization => $composableBuilder(
+    column: $table.needsRematerialization,
+    builder: (column) => column,
+  );
 }
 
 class $$ResourceSyncMetadataTableTableManager
@@ -23995,6 +24162,7 @@ class $$ResourceSyncMetadataTableTableManager
                 Value<DateTime?> lastSuccessAt = const Value.absent(),
                 Value<String?> lastFailureCategory = const Value.absent(),
                 Value<bool?> serverStale = const Value.absent(),
+                Value<bool> needsRematerialization = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ResourceSyncMetadataCompanion(
                 resourceKey: resourceKey,
@@ -24010,6 +24178,7 @@ class $$ResourceSyncMetadataTableTableManager
                 lastSuccessAt: lastSuccessAt,
                 lastFailureCategory: lastFailureCategory,
                 serverStale: serverStale,
+                needsRematerialization: needsRematerialization,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -24027,6 +24196,7 @@ class $$ResourceSyncMetadataTableTableManager
                 Value<DateTime?> lastSuccessAt = const Value.absent(),
                 Value<String?> lastFailureCategory = const Value.absent(),
                 Value<bool?> serverStale = const Value.absent(),
+                Value<bool> needsRematerialization = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ResourceSyncMetadataCompanion.insert(
                 resourceKey: resourceKey,
@@ -24042,6 +24212,7 @@ class $$ResourceSyncMetadataTableTableManager
                 lastSuccessAt: lastSuccessAt,
                 lastFailureCategory: lastFailureCategory,
                 serverStale: serverStale,
+                needsRematerialization: needsRematerialization,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

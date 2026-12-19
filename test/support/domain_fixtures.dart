@@ -176,6 +176,10 @@ HomeDashboardView homeDashboardFixture({
         ? (latestCompleted ?? entryForRound(12))
         : null,
     latestRaceResult: latestRaceResult,
+    driverStandings:
+        driverLeaders ?? driverStandingsFixture(season: seasonYear),
+    constructorStandings:
+        constructorLeaders ?? constructorStandingsFixture(season: seasonYear),
     upcoming: upcoming ?? <CalendarEntry>[entryForRound(14), entryForRound(15)],
     driverLeaders:
         driverLeaders ??

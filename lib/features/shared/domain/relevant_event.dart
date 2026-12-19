@@ -45,12 +45,14 @@ RelevantEvent? resolveRelevantEvent(
   Iterable<GrandPrix> events,
   DateTime now, {
   int? seasonCurrentRound,
+  bool excludeElapsedSchedule = false,
 }) {
   final List<GrandPrix> all = events.toList(growable: false);
   final String today = utcDateString(now);
 
   GrandPrix? live;
   for (final GrandPrix event in all) {
+    if (excludeElapsedSchedule && hasElapsedRaceSchedule(event, now)) continue;
     if (event.status == EventStatus.cancelled) continue;
     // A classified race result outranks an `in_progress` status or a date
     // window: the generator already treats the event as settled. Its
@@ -66,17 +68,18 @@ RelevantEvent? resolveRelevantEvent(
   final int horizon = _horizonRound(all, now, today, seasonCurrentRound);
   final GrandPrix? next = _earliest(<GrandPrix>[
     for (final GrandPrix event in all)
-      if (_isUpcomingCandidate(event, now, today, horizon)) event,
+      if (_isUpcomingCandidate(event, now, today, horizon) &&
+          (!excludeElapsedSchedule || !hasElapsedRaceSchedule(event, now)))
+        event,
   ]);
   return next == null ? null : RelevantEvent(event: next, inProgress: false);
 }
 
 /// The season's most recently finished event at [now].
 ///
-/// The single rule shared by the calendar query and the Home dashboard, so the
-/// two can never name a different "latest completed Grand Prix". Ordering is by
-/// end date descending when both events have one, with `round` as the stable
-/// tie-breaker; nothing is inferred from list position.
+/// Ordering is by end date descending when both events have one, with
+/// `round` as the stable tie-breaker. Home sets [confirmedOnly] to require
+/// published completion or classification evidence.
 ///
 /// What counts as finished:
 /// - a classified race result (`hasResults`, ADR 0022 A7), under any status —
@@ -90,12 +93,15 @@ RelevantEvent? resolveRelevantEvent(
 ///   lifecycle.
 GrandPrix? resolveLatestCompletedEvent(
   Iterable<GrandPrix> events,
-  DateTime now,
-) {
+  DateTime now, {
+  bool confirmedOnly = false,
+}) {
   final String today = utcDateString(now);
   GrandPrix? latest;
   for (final GrandPrix event in events) {
-    if (!_isFinished(event, today)) continue;
+    if (confirmedOnly ? !isEventSettled(event) : !_isFinished(event, today)) {
+      continue;
+    }
     if (latest == null || _isLater(event, latest)) latest = event;
   }
   return latest;
@@ -179,18 +185,21 @@ GrandPrix? _earliest(List<GrandPrix> candidates) {
 bool isEventSettled(GrandPrix event) =>
     event.status == EventStatus.completed || event.hasResults;
 
-/// The explicit UTC start of the event's race session, when one is stored.
+/// The explicit UTC start of the race, using a stored race session first.
 ///
 /// Only a non-cancelled session of type `race` with a delivered start instant
-/// counts; no time is ever derived from a date, another session or the clock.
+/// counts. A stored race session with no usable start still takes precedence
+/// over the compact calendar summary. Never derive an instant from a date.
 DateTime? raceStartOf(GrandPrix event) {
+  var hasRaceSession = false;
   for (final Session session in event.sessions) {
     if (session.type != SessionType.race) continue;
+    hasRaceSession = true;
     if (session.status == SessionStatus.cancelled) continue;
     final DateTime? start = session.startTime;
     if (start != null) return start;
   }
-  return null;
+  return hasRaceSession ? null : event.raceStartTime;
 }
 
 /// Whether a featured event can no longer be presented as the next one at
@@ -206,6 +215,22 @@ bool hasFeaturedEventLapsed(GrandPrix event, DateTime now) {
   final DateTime? raceStart = raceStartOf(event);
   return raceStart != null && !raceStart.isAfter(now);
 }
+
+/// Whether only the published schedule has elapsed. Active, postponed,
+/// cancelled or settled events retain their sporting status.
+bool hasElapsedRaceSchedule(GrandPrix event, DateTime now) {
+  if ((event.status != EventStatus.unknown &&
+          event.status != EventStatus.scheduled &&
+          event.status != EventStatus.upcoming) ||
+      isEventSettled(event) ||
+      event.sessions.any((session) => session.status == SessionStatus.live)) {
+    return false;
+  }
+  return _isBehind(event, now, utcDateString(now));
+}
+
+bool hasRaceSchedule(GrandPrix event) =>
+    raceStartOf(event) != null || _lastDayOf(event) != null;
 
 bool _isUpcomingCandidate(
   GrandPrix event,

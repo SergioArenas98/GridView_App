@@ -23,7 +23,7 @@ void main() {
   });
 
   test(
-    'migrates a v1 on-disk database to v3 and preserves data across reopen',
+    'migrates a v1 on-disk database to v4 and preserves data across reopen',
     () async {
       // Create the v1 schema on disk and seed a Phase 4 row.
       final v1.DatabaseAtV1 oldDb = v1.DatabaseAtV1(NativeDatabase(dbFile));
@@ -50,7 +50,7 @@ void main() {
       final GridViewDatabase migrated = GridViewDatabase.forTesting(
         NativeDatabase(dbFile),
       );
-      expect(migrated.schemaVersion, 3);
+      expect(migrated.schemaVersion, 4);
       expect((await migrated.select(migrated.seasons).get()).single.year, 2026);
       // A new v2 table is usable on the migrated file.
       await migrated
@@ -58,11 +58,11 @@ void main() {
           .insert(DriversCompanion.insert(id: 'x', fullName: 'X'));
       await migrated.close();
 
-      // Reopen at v3: no re-migration, all data persists.
+      // Reopen at v4: no re-migration, all data persists.
       final GridViewDatabase reopened = GridViewDatabase.forTesting(
         NativeDatabase(dbFile),
       );
-      expect(reopened.schemaVersion, 3);
+      expect(reopened.schemaVersion, 4);
       expect((await reopened.select(reopened.seasons).get()).single.year, 2026);
       expect((await reopened.select(reopened.drivers).get()).single.id, 'x');
       await reopened.close();
