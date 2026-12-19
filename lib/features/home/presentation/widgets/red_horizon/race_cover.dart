@@ -179,17 +179,72 @@ class CoverMetrics {
     )..layout(maxWidth: width - 38);
     final placeHeight = place.height;
     place.dispose();
+    // The "Grand Prix" line under the name: one line at the default size, but
+    // a wider face or larger text can wrap it, and then it is measured.
+    var suffixHeight = 0.0;
+    if (facts.hasGrandPrixSuffix) {
+      final suffix = TextPainter(
+        text: TextSpan(
+          text: 'Grand Prix',
+          style: context.type
+              .display(DisplayRole.grandPrix, color: coverWhite)
+              .copyWith(fontSize: 24),
+        ),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout(maxWidth: width - 38);
+      suffixHeight = suffix.computeLineMetrics().length > 1
+          ? suffix.height
+          : line(24, 1.06);
+      suffix.dispose();
+    }
+    // The round line beside the settings and appearance buttons: one line at
+    // the default size, but large text wraps it, and every extra line pushes
+    // the name down.
+    final headline = TextPainter(
+      text: TextSpan(
+        text: facts.headline,
+        style: context.type.label(
+          9.5,
+          color: context.palette.filmAccent,
+          tracking: 1.2,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+    )..layout(maxWidth: width - 32 - 48 - 44);
+    final headlineHeight = headline.computeLineMetrics().length > 1
+        ? headline.height
+        : line(10.15, 1.2);
+    headline.dispose();
+    // The note that times are the reader's own, shown under the timeline when
+    // the track's time zone is unknown; it pushes the name up, so the cover
+    // grows by its height.
+    var noteHeight = 0.0;
+    if (facts.trackTimeUnavailable) {
+      final note = TextPainter(
+        text: TextSpan(
+          text: AppLocalizations.of(context).timeTrackUnavailableLabel,
+          style: context.type.body(11, color: coverSoft),
+        ),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout(maxWidth: width - 38);
+      noteHeight = 6 + note.height;
+      note.dispose();
+    }
     final bar = math.max(60.0, line(9.65, 1.2) + line(13.65, 1.2) + 26);
     final readout = math.max(48.0, line(10.15, 1.2) + 4 + line(20.65, 1.2));
     final content =
         4 +
-        math.max(48, 9 + line(19, 1.25) + 6 + line(10.15, 1.2)) +
+        math.max(48, 9 + line(19, 1.25) + 6 + headlineHeight) +
         16 +
         name.size.height +
-        (facts.hasGrandPrixSuffix ? line(24, 1.06) : 0) +
+        suffixHeight +
         4 +
         placeHeight +
         (facts.sessions.isEmpty ? 0 : 14 + WeekendTimeline.heightFor(scaler)) +
+        noteHeight +
         12 +
         readout +
         16;
