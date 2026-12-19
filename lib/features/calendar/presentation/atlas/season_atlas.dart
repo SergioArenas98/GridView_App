@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter/services.dart';
 
 import '../../../../core/theme/red_horizon/blade_border.dart';
@@ -57,6 +58,9 @@ class SeasonAtlasState extends State<SeasonAtlas>
   late GeoPoint centre;
   double zoom = roundZoom;
   AtlasView view = AtlasView.atlas;
+
+  /// The stale-data notice's measured height, 0 until first laid out.
+  double _noticeHeight = 0;
 
   /// The camera is not on the selected round: it was chosen in the calendar.
   /// The globe flies to it when it comes back.
@@ -396,7 +400,13 @@ class SeasonAtlasState extends State<SeasonAtlas>
           link: widget.link,
         );
         final headerBottom = padding.top + header.extent;
-        final contentTop = headerBottom + (widget.notice == null ? 0 : 52);
+        // The notice's measured height: at the default text size it fits the
+        // approved 52 dp band, and with large text it grows, so the globe and
+        // the calendar start below it instead of under it.
+        final noticeBand = widget.notice == null
+            ? 0.0
+            : math.max(52.0, _noticeHeight);
+        final contentTop = headerBottom + noticeBand;
         _radius = size.width * .47 * zoom;
         final globe = Globe(
           centre: centre,
@@ -447,7 +457,7 @@ class SeasonAtlasState extends State<SeasonAtlas>
                       visible: !onAtlas,
                       area: Rect.fromLTRB(
                         0,
-                        headerBottom + (widget.notice == null ? 8 : 60),
+                        headerBottom + noticeBand + 8,
                         size.width,
                         dockTop - 18,
                       ),
@@ -480,7 +490,18 @@ class SeasonAtlasState extends State<SeasonAtlas>
                 ),
               ),
             if (widget.notice case final notice?)
-              Positioned(left: 12, right: 12, top: headerBottom, child: notice),
+              Positioned(
+                left: 12,
+                right: 12,
+                top: headerBottom,
+                child: _SizeReport(
+                  onSize: (size) {
+                    if ((size.height - _noticeHeight).abs() < .5) return;
+                    setState(() => _noticeHeight = size.height);
+                  },
+                  child: notice,
+                ),
+              ),
             Positioned(
               left: 12,
               right: 12,
@@ -918,5 +939,40 @@ class _ViewToggle extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Reports its child's laid-out size after the frame, so a parent can place
+/// other content below a box whose height depends on the reader's text size.
+class _SizeReport extends SingleChildRenderObjectWidget {
+  const _SizeReport({required this.onSize, required super.child});
+
+  final ValueChanged<Size> onSize;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSizeReport(onSize);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSizeReport render) {
+    render.onSize = onSize;
+  }
+}
+
+class _RenderSizeReport extends RenderProxyBox {
+  _RenderSizeReport(this.onSize);
+
+  ValueChanged<Size> onSize;
+  Size? _reported;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final measured = size;
+    if (measured == _reported) return;
+    _reported = measured;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (attached) onSize(measured);
+    });
   }
 }
