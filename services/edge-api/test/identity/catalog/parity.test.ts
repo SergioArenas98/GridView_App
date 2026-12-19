@@ -15,7 +15,8 @@ import { catalogIndexes } from '../../../src/identity/catalog/indexes';
 import { providerMappingRegistry } from '../../../src/providers/mappings';
 import { curatedParticipants } from '../../../src/providers/jolpica/curated-participants';
 import { curatedCircuits } from '../../../src/providers/jolpica/curated-circuits';
-import { curatedEventNames } from '../../../src/providers/jolpica/curated-events';
+import { seasonEventNamesFrom } from '../../../src/providers/jolpica/curated-events';
+import eventsRegistry from '../../../../../content/registries/events.json';
 import {
   normalizeSeasonDrivers,
   normalizeSeasonConstructors,
@@ -44,8 +45,12 @@ const old = {
   registry: providerMappingRegistry(),
   participants: curatedParticipants(),
   circuits: curatedCircuits(),
-  events: curatedEventNames(),
+  // The P0 corpus predates season display names and venue zones (ADR 0033
+  // D4, D6), so identity parity compares the registry's own labels with no
+  // zones. The published presentation is covered by presentation.test.ts.
+  events: seasonEventNamesFrom(eventsRegistry.events, null),
 };
+const noVenueTimezones: ReadonlyMap<string, string> = new Map();
 beforeAll(async () => {
   seed = await prepareSeed(loadCorpus('p0'));
   catalog = await catalogIndexes(seed);
@@ -84,7 +89,13 @@ function normalize(i: DecodedJolpicaResource, c: typeof old): unknown {
         : i.decoded;
     case 'season-calendar':
       return i.decoded.ok
-        ? normalizeSeasonCalendar(i.decoded.races, 2026, c.registry, c.events)
+        ? normalizeSeasonCalendar(
+            i.decoded.races,
+            2026,
+            c.registry,
+            c.events,
+            noVenueTimezones,
+          )
         : i.decoded;
     case 'race-results':
       return i.decoded.ok && i.decoded.race

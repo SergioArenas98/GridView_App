@@ -79,6 +79,8 @@ import {
 import {
   calendarPageLimit,
   calendarPathFor,
+  curatedEventNames,
+  curatedVenueTimezones,
   JolpicaCalendarPort,
   JolpicaCircuitsPort,
   JolpicaParticipantsPort,
@@ -289,12 +291,15 @@ export function composeCoordinatedRuntime(
   const registry = context?.registry ?? bundled!.registry;
   const participants = context?.participants ?? bundled!.participants;
   const circuits = context?.circuits ?? bundled!.circuits;
-  const eventNames =
-    context?.events ?? new Map(bundled!.events.map((e) => [e.id, e.name]));
+  // The legacy bundled path publishes the committed season display names and
+  // venue zones (ADR 0033 D4, D6), exactly as a bundled run context does.
+  const eventNames = context?.events ?? curatedEventNames();
+  const venueTimezones = context?.venueTimezones ?? curatedVenueTimezones();
   const ports: JolpicaResourcePorts = Object.freeze({
     calendar: new JolpicaCalendarPort({
       registry,
       eventNames,
+      venueTimezones,
       client,
       logger,
       discovery: dependencies.discovery,

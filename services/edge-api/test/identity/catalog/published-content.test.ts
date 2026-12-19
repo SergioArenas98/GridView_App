@@ -44,7 +44,7 @@ describe('ADR 0033 D2 seed and base-import refusal rules', () => {
   it('names each non-curated source by path and status, never content', () => {
     // Today's published files keep their pre-curation statuses.
     const problems = uncuratedArtifactSources(published.sources);
-    expect(problems).toHaveLength(9);
+    expect(problems).toHaveLength(10);
     expect(problems).toContain('content/registries/drivers.json: mock');
     expect(problems).toContain(
       'content/seasons/2026/provider-mappings.json: development',
@@ -82,7 +82,7 @@ describe('ADR 0033 D2 seed and base-import refusal rules', () => {
   });
 
   it('reads the statuses of an untrusted artifact or nothing', () => {
-    expect(artifactSourceStatuses(curated)).toHaveLength(9);
+    expect(artifactSourceStatuses(curated)).toHaveLength(10);
     for (const bad of [
       null,
       {},

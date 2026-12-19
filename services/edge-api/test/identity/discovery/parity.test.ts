@@ -26,6 +26,7 @@ import { normalizeSeasonCircuits } from '../../../src/providers/jolpica/circuits
 import { curatedParticipants } from '../../../src/providers/jolpica/curated-participants';
 import { curatedCircuits } from '../../../src/providers/jolpica/curated-circuits';
 import { curatedEventNames } from '../../../src/providers/jolpica/curated-events';
+import { curatedVenueTimezones } from '../../../src/providers/jolpica/venue-timezones';
 
 import { emptyResultsEnvelope } from '../../providers/jolpica/results-support';
 import { emptyStandingsEnvelope } from '../../providers/jolpica/standings-support';
@@ -89,6 +90,7 @@ function normalize(input: DecodedJolpicaResource): unknown {
             input.season,
             registry,
             curatedEventNames(),
+            curatedVenueTimezones(),
           )
         : input.decoded;
     case 'season-circuits':

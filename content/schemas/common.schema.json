@@ -41,6 +41,12 @@
       "type": "string",
       "format": "date-time"
     },
+    "ianaTimezone": {
+      "type": "string",
+      "description": "A canonical-case IANA time zone name of the Area/Location form, e.g. Asia/Kuala_Lumpur (ADR 0033 D4). Never an offset, an abbreviation or an Etc/ zone. Membership of the IANA database is checked by the content and catalog validators, not by this pattern.",
+      "pattern": "^(Africa|America|Antarctica|Asia|Atlantic|Australia|Europe|Indian|Pacific)/[A-Z][A-Za-z_-]*(/[A-Z][A-Za-z_-]*)?$",
+      "maxLength": 64
+    },
     "colorHex": {
       "type": "string",
       "pattern": "^#[0-9a-fA-F]{6}$"

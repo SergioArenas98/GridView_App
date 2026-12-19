@@ -6,6 +6,7 @@ import {
 import { canonicalJson } from './canonical-json';
 import { batchInventoryPolicyFor } from '../identity/inventory/model';
 import type { ProviderSeasonSource } from '../providers/formula-one-provider';
+import { weekendDates } from '../contract/event-presentation';
 
 export interface CatalogReference {
   readonly format: 'gridview-identity-catalog-ref/1';
@@ -167,6 +168,17 @@ export function catalogProfilesMatch(
       providerField: 'circuitId',
       providerValue: locator.circuitId,
     });
+    // ADR 0033 D4-D6: the zone is the venue's curated one and the dates
+    // follow from the event's own session instants in it, or all three are
+    // null; the name is the season's curated display name.
+    const timezone = context.venueTimezones.get(event.circuitId) ?? null;
+    let dates: ReturnType<typeof weekendDates>;
+    try {
+      dates = weekendDates(event.sessions, timezone);
+    } catch {
+      // An instant the batch claims but that does not parse matches nothing.
+      return false;
+    }
     if (
       event.name !== context.events.get(event.eventSlug) ||
       event.round !== locator.round ||
@@ -175,9 +187,9 @@ export function catalogProfilesMatch(
       event.circuitId !== circuit.gridviewId ||
       event.media !== null ||
       event.officialName !== null ||
-      event.startDate !== null ||
-      event.endDate !== null ||
-      event.timezone !== null
+      event.startDate !== dates.startDate ||
+      event.endDate !== dates.endDate ||
+      event.timezone !== timezone
     )
       return false;
   }

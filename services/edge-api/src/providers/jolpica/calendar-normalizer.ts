@@ -15,6 +15,9 @@
  * - every `GrandPrix.status` and `Session.status` is `unknown` (A6);
  * - `hasResults` is a provisional `false` that assembly later owns (A7);
  * - no timestamp is manufactured and the clock is never read (A8);
+ * - the event's zone is its venue's curated zone, and its dates are derived
+ *   from its own session instants in that zone, or all three are `null`
+ *   (ADR 0033 D4, D5);
  * - `GrandPrix.format` states only what the row's own blocks evidence (A10).
  */
 
@@ -30,6 +33,8 @@ import type {
 } from '../mappings';
 import type { DecodedRace, JolpicaSessionBlock } from './calendar-payload';
 import type { CuratedEventNames } from './curated-events';
+import type { CuratedVenueTimezones } from './venue-timezones';
+import { weekendDates } from '../../contract/event-presentation';
 
 /**
  * The session type each documented Jolpica block contributes.
@@ -217,6 +222,7 @@ export function normalizeSeasonCalendar(
   season: number,
   registry: ProviderMappingRegistry,
   eventNames: CuratedEventNames,
+  venueTimezones: CuratedVenueTimezones,
 ): CalendarNormalization {
   const events: GrandPrix[] = [];
   const failures: ProviderMappingFailure[] = [];
@@ -251,24 +257,29 @@ export function normalizeSeasonCalendar(
 
     const eventSlug = event.gridviewId;
     const id = canonicalGrandPrixId(season, eventSlug);
+    const sessions = sessionsFor(race, id);
+    // Jolpica publishes no weekend span or venue zone on this endpoint. The
+    // zone is the venue's curated one (ADR 0033 D4) and the dates follow
+    // from the sessions' own instants in it (D5); without a curated zone all
+    // three stay null, because deriving them from UTC would be manufacturing.
+    const timezone = venueTimezones.get(circuit.gridviewId) ?? null;
+    const { startDate, endDate } = weekendDates(sessions, timezone);
     events.push({
       id,
       season,
       round: race.round,
       eventSlug,
-      // The curated registry owns the display name; the provider's `raceName`
-      // is a locator component and never public content.
+      // The season's curated display name (ADR 0033 D6); the provider's
+      // `raceName` is a locator component and never public content.
       name: eventNames.get(eventSlug) ?? eventSlug,
       officialName: null,
       circuitId: circuit.gridviewId,
       status: 'unknown',
       format: weekendFormat(race),
-      // Jolpica publishes no weekend span or venue timezone on this endpoint,
-      // and deriving one from the race date would be manufacturing it.
-      startDate: null,
-      endDate: null,
-      timezone: null,
-      sessions: sessionsFor(race, id),
+      startDate,
+      endDate,
+      timezone,
+      sessions,
       // Provisional and evidence in neither direction. Season assembly owns
       // the final value (A7); this slice does not implement that derivation.
       hasResults: false,

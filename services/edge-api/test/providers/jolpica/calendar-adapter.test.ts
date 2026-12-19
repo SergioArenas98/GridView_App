@@ -140,9 +140,11 @@ describe('normalization of a calendar', () => {
     expect(event?.format).toBe('standard');
     expect(event?.hasResults).toBe(false);
     expect(event?.officialName).toBeNull();
-    expect(event?.startDate).toBeNull();
-    expect(event?.endDate).toBeNull();
-    expect(event?.timezone).toBeNull();
+    // ADR 0033 D4, D5: the venue's curated zone, and the Melbourne-local
+    // dates of the first practice (12:30) and the race (15:00).
+    expect(event?.timezone).toBe('Australia/Melbourne');
+    expect(event?.startDate).toBe('2026-03-06');
+    expect(event?.endDate).toBe('2026-03-08');
     expect(event?.media).toBeNull();
 
     expect(event?.sessions.map((session) => session.type)).toEqual([

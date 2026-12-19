@@ -31,6 +31,10 @@
         "cornerCount": { "type": ["integer", "null"] },
         "direction": { "enum": ["clockwise", "counter_clockwise", "unknown", null] },
         "firstGrandPrixYear": { "type": ["integer", "null"] },
+        "timezone": {
+          "description": "The venue's manually curated IANA time zone (ADR 0033 D4). Never inferred from a country, coordinates or an offset. Season assembly copies it into GrandPrix.timezone; the public Circuit does not expose it. Absent or null means no zone is curated, and events at the venue then publish timezone, startDate and endDate as null.",
+          "anyOf": [{ "$ref": "common.schema.json#/$defs/ianaTimezone" }, { "type": "null" }]
+        },
         "lapRecord": {
           "anyOf": [
             {

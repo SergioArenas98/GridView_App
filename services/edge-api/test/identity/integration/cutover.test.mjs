@@ -22,6 +22,10 @@ import { guardNetwork, assertNoExternalNetwork } from './support.mjs';
 import { composeCoordinatedRuntime } from '../../../src/sync/coordinated/composition';
 import { admitIdentityContext } from '../../../src/identity/catalog/run-context';
 import { CapturingLogger } from '../../../src/logging/logger';
+import {
+  presentationOf,
+  withoutPresentation,
+} from '../catalog/presentation-support';
 const injected = vi.hoisted(() => ({ ledger: null }));
 vi.mock('../../../src/sync/coordinated/ledger-port', async (original) => ({
   ...(await original()),
@@ -124,10 +128,29 @@ it.each([1, 2, 3])(
       });
     }
     expect(outputs[1]).toEqual(outputs[0]);
-    expect(outputs[2]).toEqual(outputs[0]);
+    // R0 predates venue zones and season display names (ADR 0033 D4, D6), so
+    // its run publishes its own sealed presentation: every zone and date
+    // null, and round 16 under the registry label. The bundled set carries
+    // both. Everything else is identical.
+    const events = presentationOf(outputs[0]).events;
+    expect(presentationOf(outputs[2])).toEqual({
+      zoned: 0,
+      round16: 'Bahrain Grand Prix',
+      events,
+    });
+    expect(presentationOf(outputs[0])).toEqual({
+      zoned: events,
+      round16: 'Bahrain Grand Prix in Malaysia',
+      events,
+    });
+    expect(withoutPresentation(outputs[2])).toEqual(
+      withoutPresentation(outputs[0]),
+    );
     await evidence('compare-round-' + round, {
       runs: diagnostics,
       semanticDifferences: 0,
+      presentationDifferences:
+        'ADR 0033 D4/D6 only (bundled zones, dates, display names)',
     });
     assertNoExternalNetwork();
   },

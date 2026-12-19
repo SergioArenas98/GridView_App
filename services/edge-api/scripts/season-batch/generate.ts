@@ -299,6 +299,7 @@ async function coordinate(
       logger,
       registry: context.registry,
       eventNames: context.events,
+      venueTimezones: context.venueTimezones,
     }),
     circuits: new JolpicaCircuitsPort({
       client,

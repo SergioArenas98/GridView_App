@@ -6,7 +6,8 @@ Two separate sets of identity files live here ([ADR 0033](../docs/adr/0033-publi
 
 - **Published identity files**, with no `.mock` suffix: the driver,
   constructor, circuit and event registries, the season entries, provider
-  mappings and evidence, and season metadata. The Jolpica ports, the identity
+  mappings and evidence, season metadata and the season's event display
+  names. The Jolpica ports, the identity
   catalog's source set and its seeds and base imports read only these.
 - **Mock development files** (`*.mock.json`): fixture data for the mock
   provider and tests. They may diverge from the published files and are never a
@@ -46,6 +47,7 @@ content/
 │   ├── constructor-registry.schema.json
 │   ├── circuit-registry.schema.json
 │   ├── event-registry.schema.json     (curated eventSlug identity)
+│   ├── event-display-names.schema.json (season display names, ADR 0033 D6)
 │   ├── driver-season-entries.schema.json
 │   ├── constructor-season-entries.schema.json
 │   ├── media-assets.schema.json
@@ -55,7 +57,8 @@ content/
 │   ├── provider-evidence.schema.json   (INTERNAL: approved provider-ID corpus)
 │   └── overrides.schema.json
 ├── registries/        stable identities (drivers, constructors, circuits, events)
-├── seasons/2026/      season entries, provider mappings, provider evidence, overrides
+├── seasons/2026/      season entries, provider mappings, provider evidence,
+│                      event display names, overrides
 ├── attribution/       the data-source attribution record the app renders
 └── media/             media rights, descriptor source and season catalogs
 ```
@@ -210,6 +213,27 @@ matched by exact typed equality. Nothing is trimmed, case-folded, slugged,
 transliterated or fuzzy-matched, and integer `1` is never string `"1"`. There
 is no `mock` source: the mock provider emits GridView-owned identities and must
 not have a mapping.
+
+## Venue time zones and event display names
+
+[ADR 0033](../docs/adr/0033-published-curated-content.md) D4-D6:
+
+- **Venue zone.** Each circuit in `registries/circuits.json` carries a manually
+  curated IANA `timezone` (`ianaTimezone` in `common.schema.json`). It is never
+  inferred from a country, coordinates or an offset. Season assembly copies it
+  into `GrandPrix.timezone`; the public `Circuit` does not expose it.
+- **Weekend dates.** With a zone, `GrandPrix.startDate` and `endDate` are the
+  venue-local dates of the earliest and latest session start. Without one,
+  the zone and both dates stay `null`.
+- **Display names.** `seasons/2026/event-display-names.json` gives every
+  mapped round the name it is published under as `GrandPrix.name`. It must
+  name every mapped event exactly once; a missing name fails the content
+  check. The event registry's `name` stays a reviewer label, and no
+  `eventSlug` changes: round 16 at Sepang is `bahrain-grand-prix`, named
+  "Bahrain Grand Prix in Malaysia".
+- **Reaching an environment.** Staging and production read these values from
+  their pinned catalog revision, so a change here is published only after a
+  new revision sealing it is imported and activated.
 
 ## Grand Prix event registry
 

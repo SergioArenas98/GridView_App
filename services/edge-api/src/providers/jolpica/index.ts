@@ -43,8 +43,15 @@ export {
 } from './calendar-normalizer';
 export type { CalendarNormalization } from './calendar-normalizer';
 
-export { curatedEventNames } from './curated-events';
-export type { CuratedEventNames } from './curated-events';
+export { curatedEventNames, seasonEventNamesFrom } from './curated-events';
+export type { CuratedEventNames, EventDisplayNameRow } from './curated-events';
+
+export {
+  curatedVenueTimezones,
+  isIanaTimezone,
+  venueTimezonesFrom,
+} from './venue-timezones';
+export type { CuratedVenueTimezones } from './venue-timezones';
 
 export { JolpicaCircuitsPort, circuitsPageLimit } from './circuits-port';
 export type { JolpicaCircuitsPortOptions } from './circuits-port';

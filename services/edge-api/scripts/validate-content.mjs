@@ -68,6 +68,8 @@ const kindToSchemaId = {
     'https://gridview.local/schemas/data-source-attribution.schema.json',
   'season-metadata':
     'https://gridview.local/schemas/season-metadata.schema.json',
+  'event-display-names':
+    'https://gridview.local/schemas/event-display-names.schema.json',
 };
 
 function collectJsonFiles(dir) {
@@ -99,6 +101,7 @@ const publishedIdentityKinds = new Set([
   'season-metadata',
   'driver-season-entries',
   'constructor-season-entries',
+  'event-display-names',
 ]);
 const isMockIdentityFile = (label, kind) =>
   label.endsWith('.mock.json') && publishedIdentityKinds.has(kind);
@@ -321,6 +324,74 @@ for (const { label, data } of seasonMetadata) {
   metadataSeasons.add(data.season);
   if (problems.length === 0) {
     console.log(`ok   ${label}  (${data.season}, ${data.datasetVersion})`);
+  } else {
+    console.error(`FAIL ${label}`);
+    for (const problem of problems) console.error(`  - ${problem}`);
+    failures += 1;
+  }
+}
+
+// ADR 0033 D4: every curated venue zone is a known IANA name. The schema
+// checks its shape; only the time-zone database can check membership.
+heading('venue time zones');
+for (const { label, data } of parsedByKind.get('circuit-registry') ?? []) {
+  semanticChecks += 1;
+  const problems = [];
+  const zoned = data.circuits.filter(
+    (row) => row.timezone !== undefined && row.timezone !== null,
+  );
+  for (const row of zoned) {
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: row.timezone });
+    } catch {
+      problems.push(`circuit "${row.id}": unknown IANA time zone`);
+    }
+  }
+  if (problems.length === 0) {
+    console.log(`ok   ${label}  (${zoned.length} curated zones)`);
+  } else {
+    console.error(`FAIL ${label}`);
+    for (const problem of problems) console.error(`  - ${problem}`);
+    failures += 1;
+  }
+}
+
+// ADR 0033 D6: one display-name document per season, stored under that
+// season, naming exactly the events the season's provider mappings map.
+heading('event display names');
+const displayNameSeasons = new Set();
+for (const { label, data } of parsedByKind.get('event-display-names') ?? []) {
+  semanticChecks += 1;
+  const expected = ['content', 'seasons', String(data.season)].join('/');
+  const problems = [];
+  if (!label.split(sep).join('/').startsWith(`${expected}/`)) {
+    problems.push(`season ${data.season} must be stored under ${expected}/`);
+  }
+  if (displayNameSeasons.has(data.season)) {
+    problems.push(`a second event-display-names record for ${data.season}`);
+  }
+  displayNameSeasons.add(data.season);
+  const mapped = new Set(
+    mappingDocuments
+      .filter((m) => m.data.season === data.season)
+      .flatMap((m) => m.data.mappings)
+      .filter((m) => m.entity === 'event')
+      .map((m) => m.gridviewId),
+  );
+  const named = data.events.map((row) => row.eventSlug);
+  const seen = new Set();
+  for (const slug of named) {
+    if (seen.has(slug)) problems.push(`"${slug}" is named twice`);
+    seen.add(slug);
+    if (!registryIds.event.has(slug))
+      problems.push(`"${slug}" is not in the event registry`);
+    if (!mapped.has(slug))
+      problems.push(`"${slug}" is not mapped in season ${data.season}`);
+  }
+  for (const slug of mapped)
+    if (!seen.has(slug)) problems.push(`mapped event "${slug}" has no name`);
+  if (problems.length === 0) {
+    console.log(`ok   ${label}  (${data.season}, ${named.length} names)`);
   } else {
     console.error(`FAIL ${label}`);
     for (const problem of problems) console.error(`  - ${problem}`);
