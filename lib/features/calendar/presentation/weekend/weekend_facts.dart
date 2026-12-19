@@ -102,6 +102,7 @@ class WeekendFacts {
     required List<RaceResult> results,
     this.circuit,
     this.layout,
+    this.layoutResolved = true,
     this.total,
     this.summaryRaceStart,
     this.liveStatusFresh = true,
@@ -117,6 +118,10 @@ class WeekendFacts {
   final GrandPrix race;
   final Circuit? circuit;
   final CircuitLayout? layout;
+
+  /// Whether the bundled circuit geometry has loaded, so a null [layout]
+  /// means the venue has no verified outline rather than "not loaded yet".
+  final bool layoutResolved;
   final int? total;
   final DateTime clock;
   final SessionTimePresenter presenter;

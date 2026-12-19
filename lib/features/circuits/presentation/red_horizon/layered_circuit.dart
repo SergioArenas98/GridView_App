@@ -139,7 +139,7 @@ class _LayeredCircuitState extends State<LayeredCircuit> {
                         color: layeredStageInk(p),
                       ),
                     ),
-                    if (f.shape == null) _noLayout(context),
+                    if (f.shape == null && f.layoutResolved) _noLayout(context),
                   ],
                 ),
               ),

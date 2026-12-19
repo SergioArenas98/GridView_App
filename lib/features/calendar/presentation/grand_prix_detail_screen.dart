@@ -318,6 +318,7 @@ class _GrandPrixDetailScreenState extends ConsumerState<GrandPrixDetailScreen>
       race: gp,
       circuit: state.view.circuit,
       layout: geo?.circuits[atlasLayoutKey(gp.circuitId)],
+      layoutResolved: geo != null,
       clock: ref.watch(clockProvider)(),
       presenter: timePresenter,
       summaryRaceStart: summary,

@@ -50,6 +50,7 @@ GrandPrixDetailView _detail({
   String? timezone = 'Europe/Brussels',
   DateTime? raceStartTime,
   bool hasWeekendDates = true,
+  String circuitId = 'spa-francorchamps',
 }) => GrandPrixDetailView(
   grandPrix: GrandPrix(
     id: '$season-belgian-grand-prix',
@@ -58,7 +59,7 @@ GrandPrixDetailView _detail({
     eventSlug: 'belgian-grand-prix',
     name: name,
     officialName: officialName,
-    circuitId: 'spa-francorchamps',
+    circuitId: circuitId,
     status: status,
     format: format,
     startDate: hasWeekendDates ? '2026-07-24' : null,
@@ -557,6 +558,29 @@ void main() {
     );
     expect(find.text('Session completed'), findsNothing);
     expect(find.byType(TimingHeading), findsNothing);
+  });
+
+  testWidgets('a venue without an outline says so once geometry loads (M4)', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      repository: _repo(
+        detail: _detail(
+          circuitId: 'sepang',
+          circuit: const Circuit(id: 'sepang', name: 'Sepang International'),
+        ),
+      ),
+    );
+    expect(_key('weekend-layout-unavailable'), findsOneWidget);
+    expect(find.text('Track layout not available yet'), findsOneWidget);
+    expect(find.text('Outline from bundled circuit geometry.'), findsNothing);
+  });
+
+  testWidgets('a venue with an outline keeps its note (M4)', (tester) async {
+    await _open(tester);
+    expect(_key('weekend-layout-unavailable'), findsNothing);
+    expect(find.text('Outline from bundled circuit geometry.'), findsOneWidget);
   });
 
   group('track time unavailable (item 7)', () {

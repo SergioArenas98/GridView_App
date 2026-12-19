@@ -731,16 +731,21 @@ class CircuitCard extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 8),
-        Text(
-          f.layout != null
-              ? 'Outline from bundled circuit geometry.'
-              : AppLocalizations.of(context).circuitLayoutUnavailable,
-          key: f.layout == null
-              ? const ValueKey<String>('weekend-layout-unavailable')
-              : null,
-          style: type.body(10.5, color: p.muted),
-        ),
+        if (f.layout != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Outline from bundled circuit geometry.',
+            style: type.body(10.5, color: p.muted),
+          ),
+        ] else if (f.layoutResolved) ...[
+          // Said only once the geometry has loaded, never while it loads.
+          const SizedBox(height: 8),
+          Text(
+            AppLocalizations.of(context).circuitLayoutUnavailable,
+            key: const ValueKey<String>('weekend-layout-unavailable'),
+            style: type.body(10.5, color: p.muted),
+          ),
+        ],
       ],
     );
   }
