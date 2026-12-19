@@ -1,5 +1,70 @@
 # GridView Navigation
 
+## Adaptive Capsule handover
+
+The Red Horizon shell has three primary destinations, **Home, Atlas and
+Standings**. It uses `StatefulShellRoute` with a state-preserving animated
+container for the existing nested navigators. Atlas retains the
+`/calendar` URL and its Race Weekend routes. Settings opens from Home.
+Profiles and circuits continue to open from their sporting context on
+the root navigator. Back returns to the originating branch, with its
+selection and scroll position.
+
+System Back at the root of Atlas or Standings switches to Home, as the
+Capsule's Home destination would, instead of closing the app; Back at Home
+closes the app. Screens above the shell (Race Weekend, profiles, Circuit
+Detail, Settings) pop first and keep their return targets. Circuit Detail's
+Locate in Season Atlas switches to the Atlas branch, so Back from there
+returns to Home with the located round still selected
+(`test/navigation/primary_back_test.dart`).
+
+On Android, the system sends Back to Flutter only while the framework says it
+can handle it. A branch navigator at its root reports that it cannot, so
+without help Android closes the app before `PopScope` is asked. Away from Home
+the shell replaces that report, the way a navigator does for a route it can
+pop; at Home it leaves it alone, so Back still closes the app. The test checks
+the value sent to the engine, because a widget test's `handlePopRoute()` does
+not go through it.
+
+The retired Explore root, driver and team links redirect to Standings.
+The retired circuits link redirects to Atlas. The navigation and Explore
+descriptions below record the earlier Primer shell. The production mapping
+and review record are in the [Adaptive Capsule integration](GridView_Red_Horizon_Integration.md#adaptive-capsule-integration).
+
+## Race Weekend handover
+
+Race Weekend uses the existing root-navigator route `/calendar/:season/:round`.
+Home and Atlas keep their previous entry points. A result link with
+`?section=results` selects Race and opens Timing Sheet. Adding
+`&session=sprint` selects Sprint when that session is available. The selected
+pass, timing mode and scroll position persist when returning from a profile or
+circuit. Contextual links keep the event season and the existing reciprocal
+navigation behavior. See the production data and presentation notes in
+[Race Weekend integration](GridView_Red_Horizon_Integration.md#race-weekend-integration).
+
+## Profile handover
+
+Driver Details and Team Details keep their existing root-navigator routes.
+Constructors Standings opens Team Details in the displayed season. Links
+between the profiles carry that season and the applicable race round when
+available. A team result opens the matching Race or Sprint Timing Sheet.
+Back restores the underlying profile or standings table. Profile Standings
+links reuse the existing championship branch and season route. See the
+[Constructor Profile integration](GridView_Red_Horizon_Integration.md#constructor-profile-integration).
+
+## Settings handover
+
+Settings keeps its root-navigator route `/settings` and opens from the Home
+header or a deep link; `openSettings()` still refuses to stack a second
+Settings page. `/settings/theme`, `/settings/language`, `/settings/time` and
+`/settings/about` keep their URLs but now present the approved Red Horizon
+dialogs through a go_router dialog page, so system Back closes the dialog
+and returns to Settings. Back from Settings restores Home's scroll position
+and Race Strip selection. See the
+[Settings integration](GridView_Red_Horizon_Integration.md#settings-integration).
+
+## Primer navigation history
+
 The navigation shell and routing, established in Phase 3B and accumulated
 through Phase 7D. Implemented with
 [`go_router`](https://pub.dev/packages/go_router) (17.x) and a
@@ -15,9 +80,9 @@ Advertising is still not involved anywhere
 ([ADR 0018](../adr/0018-advertising-not-retained-for-v1.md)), and Firebase is
 involved only as production-only observability, which owns no route.
 
-The routing behaviour described below — the four-branch state-preserving shell,
-root-navigator detail routes, parameter validation, back behaviour and
-immediate-loop prevention — is current and unchanged.
+This history covers the earlier four-branch Primer shell, root-navigator
+detail routes, parameter validation, Back behaviour and immediate-loop
+prevention.
 
 **Primer V2 (2026-11-22).** The shell now renders the Primer V2 bottom
 navigation (§1), and two recovery rules were added for invalid Standings
@@ -170,7 +235,9 @@ Rules (implemented in `lib/app/router/entity_navigation.dart`):
 - Android **system back** and the app-bar back button pop the top detail route
   and return to the originating branch (verified by tests using
   `handlePopRoute()` and `pageBack()`).
-- Popping at a branch root follows normal Android expectations.
+- Popping at a branch root follows normal Android expectations. Under the
+  Red Horizon shell, Back at the Atlas or Standings root switches to Home and
+  Back at Home closes the app (see the Adaptive Capsule handover above).
 - Settings does not reset the primary-navigation destination.
 - `NotFoundScreen` shows Back only when there is something to pop: it is
   absent when the not-found page is the only route (an unmatched deep link)
