@@ -408,7 +408,9 @@ describe('U6 operational admission and whole-season parity', () => {
         expect(h.server.requests).toHaveLength(requests);
         expect(h.harness.publishGuarded).toHaveBeenCalledTimes(publications);
       } else {
-        expect(result).not.toMatchObject({ failure: 'content-not-curated' });
+        // ADR 0033 D2: between this deploy and the first curated activation
+        // a scheduled tick on the mock-sourced revision P0 still succeeds.
+        expect(result.status, JSON.stringify(result)).not.toBe('failed');
         expect(h.server.requests.length).toBeGreaterThan(requests);
       }
     },
