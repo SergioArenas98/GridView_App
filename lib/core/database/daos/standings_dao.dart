@@ -160,10 +160,13 @@ class StandingsDao extends DatabaseAccessor<GridViewDatabase>
   /// The season's drivers' table as [DriverStandingEntry] read models, in the
   /// delivered `order_index` order.
   ///
-  /// The team context comes from **exactly** `DriverStanding.constructorId`: a
-  /// standing that names no constructor gets no team, and a driver's
-  /// participation entries are deliberately not consulted, so a mid-season
-  /// change can neither invent a "current team" nor duplicate a standing row.
+  /// The team context comes from `DriverStanding.constructorId` when the
+  /// standing names one. A standing that names none (a driver who raced for
+  /// more than one team, ADR 0023 S-3) shows the team of the driver's latest
+  /// season participation instead (ADR 0033 D8): the entry with the highest
+  /// start round, and no team when two entries share it. The standing itself
+  /// keeps its null `constructorId`, so no row is duplicated and no identity is
+  /// invented.
   Future<List<DriverStandingEntry>> driverStandingEntries(int season) async {
     final List<DriverStandingRow> rows = await _driverRows(season);
     if (rows.isEmpty) return const <DriverStandingEntry>[];
@@ -171,10 +174,16 @@ class StandingsDao extends DatabaseAccessor<GridViewDatabase>
     final Map<String, DriverRow> identities = await _driversById(
       rows.map((DriverStandingRow r) => r.driverId).toSet(),
     );
-    final Set<String> teamIds = rows
-        .map((DriverStandingRow r) => r.constructorId)
-        .whereType<String>()
-        .toSet();
+    final Map<String, String> latestTeams = await _latestSeasonTeams(
+      season,
+      rows
+          .where((DriverStandingRow r) => r.constructorId == null)
+          .map((DriverStandingRow r) => r.driverId)
+          .toSet(),
+    );
+    String? teamOf(DriverStandingRow r) =>
+        r.constructorId ?? latestTeams[r.driverId];
+    final Set<String> teamIds = rows.map(teamOf).whereType<String>().toSet();
     final Map<String, ConstructorRow> teams = await _constructorsById(teamIds);
     final Map<String, ConstructorSeasonEntryRow> branding = await _brandingById(
       season,
@@ -184,7 +193,7 @@ class StandingsDao extends DatabaseAccessor<GridViewDatabase>
     return rows
         .map((DriverStandingRow r) {
           final DriverRow? identity = identities[r.driverId];
-          final String? teamId = r.constructorId;
+          final String? teamId = teamOf(r);
           final ConstructorRow? team = teamId == null ? null : teams[teamId];
           final ConstructorSeasonEntryRow? entry = teamId == null
               ? null
@@ -215,6 +224,7 @@ class StandingsDao extends DatabaseAccessor<GridViewDatabase>
         drivers,
         constructors,
         constructorSeasonEntries,
+        attachedDatabase.driverSeasonEntries,
       ], () => driverStandingEntries(season));
 
   /// The season's constructors' table as [ConstructorStandingEntry] read
@@ -318,6 +328,39 @@ class StandingsDao extends DatabaseAccessor<GridViewDatabase>
     )..where((Constructors c) => c.id.isIn(ids))).get();
     return <String, ConstructorRow>{
       for (final ConstructorRow r in rows) r.id: r,
+    };
+  }
+
+  /// Each driver's team in their latest [season] participation, for the
+  /// drivers in [driverIds]. The latest entry is the one with the highest start
+  /// round (an open start counts as the first round). A driver whose latest
+  /// start round names two different teams is left out rather than guessed.
+  Future<Map<String, String>> _latestSeasonTeams(
+    int season,
+    Set<String> driverIds,
+  ) async {
+    if (driverIds.isEmpty) return const <String, String>{};
+    final entries = attachedDatabase.driverSeasonEntries;
+    final List<DriverSeasonEntryRow> rows =
+        await (select(entries)..where(
+              ($DriverSeasonEntriesTable e) =>
+                  e.season.equals(season) & e.driverId.isIn(driverIds),
+            ))
+            .get();
+    final Map<String, (int, Set<String>)> latest =
+        <String, (int, Set<String>)>{};
+    for (final DriverSeasonEntryRow row in rows) {
+      final int start = row.startRound ?? 0;
+      final (int, Set<String>)? current = latest[row.driverId];
+      if (current == null || start > current.$1) {
+        latest[row.driverId] = (start, <String>{row.constructorId});
+      } else if (start == current.$1) {
+        current.$2.add(row.constructorId);
+      }
+    }
+    return <String, String>{
+      for (final MapEntry<String, (int, Set<String>)> e in latest.entries)
+        if (e.value.$2.length == 1) e.key: e.value.$2.single,
     };
   }
 

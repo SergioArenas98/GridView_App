@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../../core/theme/red_horizon/red_horizon.dart';
 import '../../../../../core/time/session_time.dart';
+import '../../../../../l10n/app_localizations.dart';
 import '../atlas_facts.dart';
 import '../atlas_link.dart';
 import '../geo/geo_data.dart' show CircuitLayout;
@@ -307,7 +308,9 @@ class _Identity extends StatelessWidget {
             if (time.secondary case final second?)
               '${second.weekday} ${second.time} ${second.zoneLabel}',
           ].join(' ? '),
-          time.primary.mode == SessionTimeZoneMode.event
+          time.trackTimeUnavailable
+              ? AppLocalizations.of(context).timeTrackUnavailableLabel
+              : time.primary.mode == SessionTimeZoneMode.event
               ? 'TRACK TIME'
               : 'DEVICE TIME',
         ),

@@ -318,6 +318,7 @@ class _GrandPrixDetailScreenState extends ConsumerState<GrandPrixDetailScreen>
       race: gp,
       circuit: state.view.circuit,
       layout: geo?.circuits[atlasLayoutKey(gp.circuitId)],
+      layoutResolved: geo != null,
       clock: ref.watch(clockProvider)(),
       presenter: timePresenter,
       summaryRaceStart: summary,
@@ -474,6 +475,7 @@ class _GrandPrixDetailScreenState extends ConsumerState<GrandPrixDetailScreen>
                           notice(spec, state.refreshError, _refreshProgramme),
                         if (state.refreshing)
                           const LinearProgressIndicator(minHeight: 2),
+                        if (facts.trackTimeUnavailable) const TrackTimeNote(),
                         if (selectedResultSupported) ...[
                           for (final spec in resultNotices)
                             notice(spec, ready?.refreshError, _refreshResults),
@@ -533,7 +535,9 @@ class _GrandPrixDetailScreenState extends ConsumerState<GrandPrixDetailScreen>
                   child: KeyedSubtree(
                     key: _heading,
                     child: SizedBox(
-                      height: headings.height,
+                      height: headings.heightFor(
+                        MediaQuery.textScalerOf(context),
+                      ),
                       child: ClipBeneath(
                         anchor: _coverBottom,
                         child: part(headings),

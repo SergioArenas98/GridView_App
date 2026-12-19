@@ -48,6 +48,7 @@ Future<(GoRouter, FakeCircuitRepository)> _open(
   double textScale = 1,
   AppThemePreference theme = AppThemePreference.dark,
   int? currentSeason = 2026,
+  String path = _spa,
 }) async {
   await unmountTestApp(tester);
   final FakeCircuitRepository circuits = FakeCircuitRepository(
@@ -65,7 +66,7 @@ Future<(GoRouter, FakeCircuitRepository)> _open(
     syncMetadata: metadata,
     circuits: circuits,
   );
-  unawaited(router.push(_spa));
+  unawaited(router.push(path));
   await tester.pumpAndSettle();
   return (router, circuits);
 }
@@ -433,6 +434,50 @@ void main() {
       );
       expect(circuits.detailRefreshes.single.season, 2025);
       expect(find.textContaining('2025'), findsWidgets);
+    });
+  });
+
+  group('venue without a verified outline (M4)', () {
+    CircuitProfile madring(int s, String id) => circuitProfileFixture(
+      season: s,
+      circuitId: 'madrid',
+      name: 'Madring',
+      locality: null,
+      country: null,
+      lengthMeters: null,
+      cornerCount: null,
+      direction: null,
+      firstGrandPrixYear: null,
+      withLapRecord: false,
+    );
+
+    testWidgets('shows the placeholder and the host country', (tester) async {
+      await _open(tester, path: '/circuits/madrid', profile: madring);
+      expect(_key('circuit-layout-unavailable'), findsOneWidget);
+      expect(find.text('Track layout not available yet'), findsOneWidget);
+      // No country is published: the venue's host country names the place.
+      expect(find.text('SPAIN'), findsOneWidget);
+    });
+
+    testWidgets('a venue with an outline shows no placeholder', (tester) async {
+      await _open(tester);
+      expect(_key('circuit-layout-unavailable'), findsNothing);
+    });
+
+    testWidgets('the placeholder reads in Spanish', (tester) async {
+      await unmountTestApp(tester);
+      final GoRouter router = await pumpApp(
+        tester,
+        surfaceSize: const Size(390, 2400),
+        locale: const Locale('es'),
+        circuits: FakeCircuitRepository(profile: madring),
+      );
+      unawaited(router.push('/circuits/madrid'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Trazado del circuito aún no disponible'),
+        findsOneWidget,
+      );
     });
   });
 

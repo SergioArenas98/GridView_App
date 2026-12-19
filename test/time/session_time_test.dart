@@ -358,4 +358,49 @@ void main() {
       expect(en!.primary.weekday, isNot(es!.primary.weekday));
     });
   });
+
+  group('track time unavailable', () {
+    final DateTime start = DateTime.utc(2026, 7, 26, 13);
+
+    test('event and both flag a missing or invalid zone', () {
+      for (final TimeDisplayPreference preference in <TimeDisplayPreference>[
+        TimeDisplayPreference.event,
+        TimeDisplayPreference.both,
+      ]) {
+        for (final String? zone in <String?>[null, '', 'Mars/Olympus']) {
+          final SessionTimePresenter presenter = presenterIn(preference);
+          final PresentedTime shown = presenter.present(
+            start,
+            eventTimeZone: zone,
+          )!;
+          expect(shown.trackTimeUnavailable, isTrue, reason: '$zone');
+          expect(shown.primary.mode, SessionTimeZoneMode.device);
+          expect(shown.hasBoth, isFalse);
+          expect(presenter.trackTimeUnavailable(zone), isTrue);
+        }
+      }
+    });
+
+    test('a resolvable zone is never flagged', () {
+      for (final TimeDisplayPreference preference
+          in TimeDisplayPreference.values) {
+        final SessionTimePresenter presenter = presenterIn(preference);
+        expect(
+          presenter
+              .present(start, eventTimeZone: 'Europe/Brussels')!
+              .trackTimeUnavailable,
+          isFalse,
+        );
+        expect(presenter.trackTimeUnavailable('Europe/Brussels'), isFalse);
+      }
+    });
+
+    test('the device preference asked for no track time', () {
+      final SessionTimePresenter presenter = presenterIn(
+        TimeDisplayPreference.device,
+      );
+      expect(presenter.present(start)!.trackTimeUnavailable, isFalse);
+      expect(presenter.trackTimeUnavailable(null), isFalse);
+    });
+  });
 }

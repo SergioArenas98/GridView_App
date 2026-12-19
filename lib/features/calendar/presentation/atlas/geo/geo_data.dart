@@ -73,8 +73,10 @@ class GeoData {
     'sepang': GeoPoint(101.738, 2.761), // my-1999
   };
 
-  // The host country of the Bahrain-branded edition's published circuit.
-  static const venueCountries = {'sepang': 'Malaysia'};
+  // Host countries for venues with no bundled outline, used only when the API
+  // publishes no country: the Bahrain-branded edition's Sepang circuit, and
+  // Madring, the Madrid venue of the Spanish Grand Prix.
+  static const venueCountries = {'sepang': 'Malaysia', 'madrid': 'Spain'};
 
   static const attribution =
       'Coastlines: Natural Earth (public domain). Circuit layouts: '

@@ -174,9 +174,9 @@
       }
     }
   },
-  "standingsPointsSemantics": "{points} points",
+  "standingsPointsSemantics": "{points, select, 1{1 point} other{{points} points}}",
   "@standingsPointsSemantics": {
-    "description": "Accessible reading of a championship points total, already locale-formatted.",
+    "description": "Accessible reading of a points total, already locale-formatted; exactly one point reads in the singular.",
     "placeholders": {
       "points": {
         "type": "String",
@@ -476,7 +476,7 @@
   "@calendarErrorTitle": {
     "description": "Title for the Calendar first-load error state."
   },
-  "calendarSeasonUnavailableTitle": "Season not available yet",
+  "calendarSeasonUnavailableTitle": "Season unavailable",
   "@calendarSeasonUnavailableTitle": {
     "description": "Title shown when no current season could be resolved locally."
   },
@@ -994,7 +994,7 @@
   "@homeSessionUnavailable": {
     "description": "Shown when the weekend supplied no usable session times."
   },
-  "homeSeasonUnavailableTitle": "Season not available",
+  "homeSeasonUnavailableTitle": "Season unavailable",
   "@homeSeasonUnavailableTitle": {
     "description": "Title when no current season could be resolved."
   },
@@ -1368,5 +1368,103 @@
   "horizonSourceUpdated": "Source last updated",
   "@horizonSourceUpdated": {
     "description": "Label for when the data source last published an update."
+  },
+  "circuitLayoutUnavailable": "Track layout not available yet",
+  "@circuitLayoutUnavailable": {
+    "description": "Placeholder on a circuit stage or circuit card when GridView has no verified track outline for the venue."
+  },
+  "weekendHoldingRunningLabel": "UNDER WAY",
+  "@weekendHoldingRunningLabel": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Status label while the session is running."
+  },
+  "weekendHoldingRunningBody": "The session is under way. GridView has no live timing.",
+  "@weekendHoldingRunningBody": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Body while the session is running; GridView never shows live timing."
+  },
+  "weekendHoldingApproachingLabel": "APPROACHING",
+  "@weekendHoldingApproachingLabel": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Status label in the last hour before a scheduled start."
+  },
+  "weekendHoldingScheduledLabel": "SCHEDULED",
+  "@weekendHoldingScheduledLabel": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Status label for a session that has not started."
+  },
+  "weekendHoldingScheduledHeadline": "Scheduled start",
+  "@weekendHoldingScheduledHeadline": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Headline above the countdown to a scheduled start."
+  },
+  "weekendHoldingElapsedLabel": "SCHEDULE ELAPSED",
+  "@weekendHoldingElapsedLabel": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Status label once the scheduled start has passed and no outcome is published."
+  },
+  "weekendHoldingElapsedHeadline": "Scheduled start elapsed",
+  "@weekendHoldingElapsedHeadline": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Headline once the scheduled start has passed and no outcome is published."
+  },
+  "weekendHoldingPendingLabel": "PUBLICATION PENDING",
+  "@weekendHoldingPendingLabel": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Status label for a completed race whose results are not published yet."
+  },
+  "weekendHoldingCompletedLabel": "SESSION COMPLETE",
+  "@weekendHoldingCompletedLabel": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Status label for a completed session."
+  },
+  "weekendHoldingCompletedHeadline": "Session completed",
+  "@weekendHoldingCompletedHeadline": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Headline for a completed session."
+  },
+  "weekendHoldingResultsPending": "Results appear here once they are published.",
+  "@weekendHoldingResultsPending": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Neutral body for a race whose results are not published yet."
+  },
+  "weekendHoldingRaceResultsOnly": "GridView shows race results only.",
+  "@weekendHoldingRaceResultsOnly": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Neutral body for practice, qualifying and sprint sessions: GridView publishes Grand Prix race results only (ADR 0028 D12, ADR 0033 D9)."
+  },
+  "weekendHoldingNoDataLabel": "NO DATA",
+  "@weekendHoldingNoDataLabel": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Status label when nothing is known about the session."
+  },
+  "weekendHoldingProgrammeTitle": "Programme unavailable",
+  "@weekendHoldingProgrammeTitle": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Headline when the weekend has no session programme."
+  },
+  "weekendHoldingProgrammeBody": "Session information is unavailable for this weekend.",
+  "@weekendHoldingProgrammeBody": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Body when the weekend has no session programme."
+  },
+  "weekendHoldingScheduledWindow": "Scheduled window",
+  "@weekendHoldingScheduledWindow": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Caption above the scheduled start-to-end rail."
+  },
+  "weekendHoldingBandProgramme": "PROGRAMME UNAVAILABLE",
+  "@weekendHoldingBandProgramme": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Hatched band when the weekend has no session programme."
+  },
+  "weekendHoldingBandRaceOnly": "RACE RESULTS ONLY",
+  "@weekendHoldingBandRaceOnly": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Hatched band for sessions whose results GridView does not show."
+  },
+  "weekendHoldingBandNotPublished": "RESULTS NOT PUBLISHED YET",
+  "@weekendHoldingBandNotPublished": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Hatched band for a race whose scheduled start has passed with no results published."
+  },
+  "weekendHoldingBandNoResults": "NO RESULTS",
+  "@weekendHoldingBandNoResults": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Hatched band for a race that has no results, for example a cancelled one."
+  },
+  "weekendHoldingScheduledStartAt": "Scheduled start · {time}",
+  "@weekendHoldingScheduledStartAt": {
+    "description": "Race Weekend holding sheet, shown in place of a session's results. The session's scheduled start time.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "Sun 14:00"
+      }
+    }
+  },
+  "timeTrackUnavailableLabel": "Your time (track time unavailable)",
+  "@timeTrackUnavailableLabel": {
+    "description": "Shown next to session times when the reader asked for the circuit's time but the event publishes no usable time zone, so GridView shows the device's time instead."
   }
 }

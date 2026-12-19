@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/core/api/errors/api_failure.dart';
+import 'package:gridview/core/preferences/preference_values.dart';
 import 'package:gridview/core/time/session_time.dart';
 import 'package:gridview/core/widgets/gv_primer_notice.dart';
 import 'package:gridview/features/calendar/application/grand_prix_detail_state.dart';
@@ -11,6 +12,8 @@ import 'package:gridview/features/calendar/presentation/weekend/results_kit.dart
     show ClipBeneath, NowButton;
 import 'package:gridview/features/calendar/presentation/weekend/timing_sheet.dart';
 import 'package:gridview/features/calendar/presentation/weekend/weekend_facts.dart';
+import 'package:gridview/features/calendar/presentation/weekend/weekend_kit.dart'
+    show TimeSwitch;
 import 'package:gridview/features/calendar/presentation/widgets/grand_prix_notices.dart';
 import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
@@ -47,6 +50,7 @@ GrandPrixDetailView _detail({
   String? timezone = 'Europe/Brussels',
   DateTime? raceStartTime,
   bool hasWeekendDates = true,
+  String circuitId = 'spa-francorchamps',
 }) => GrandPrixDetailView(
   grandPrix: GrandPrix(
     id: '$season-belgian-grand-prix',
@@ -55,7 +59,7 @@ GrandPrixDetailView _detail({
     eventSlug: 'belgian-grand-prix',
     name: name,
     officialName: officialName,
-    circuitId: 'spa-francorchamps',
+    circuitId: circuitId,
     status: status,
     format: format,
     startDate: hasWeekendDates ? '2026-07-24' : null,
@@ -150,6 +154,7 @@ Future<void> _open(
   Size surfaceSize = _tall,
   Locale locale = const Locale('en'),
   DateTime? now,
+  TimeDisplayPreference timeDisplay = TimeDisplayPreference.fallback,
 }) => pumpApp(
   tester,
   initialLocation: location,
@@ -159,6 +164,7 @@ Future<void> _open(
   locale: locale,
   clock: now,
   disableAnimations: true,
+  preferences: AppPreferences.defaults.copyWith(timeDisplay: timeDisplay),
 );
 
 Finder _key(String key) => find.byKey(ValueKey(key));
@@ -417,7 +423,11 @@ void main() {
         elapsedTime: Duration(hours: 2),
       );
       for (final second in [lapped, timed]) {
-        final sheet = TimingSheet(_race(entries: [winner, second]), 'en');
+        final sheet = TimingSheet(
+          _race(entries: [winner, second]),
+          'en',
+          showTiming: true,
+        );
         expect(sheet.hasTime, isTrue);
         expect(sheet.hasIntervals, isFalse);
         expect(sheet.value(1, TimingMode.gap), isNotNull);
@@ -461,7 +471,7 @@ void main() {
         laps: 43,
       ),
     ];
-    final sheet = TimingSheet(_race(entries: entries), 'en');
+    final sheet = TimingSheet(_race(entries: entries), 'en', showTiming: true);
     expect(sheet.entries.map((row) => row.position), [1, 2, 2, 4, 5, null]);
     expect(sheet.interval(1), '+4.120');
     expect(sheet.interval(2), '+0.880');
@@ -518,7 +528,7 @@ void main() {
         now: DateTime.utc(2026, 8, 1),
       );
       await _select(tester, SessionType.qualifying);
-      expect(find.text('CLASSIFICATION UNAVAILABLE'), findsOneWidget);
+      expect(find.text('RACE RESULTS ONLY'), findsOneWidget);
       expect(find.byType(TimingHeading), findsNothing);
       await tester.tap(find.bySemanticsLabel('Switch to light appearance'));
       await tester.pumpAndSettle();
@@ -541,13 +551,147 @@ void main() {
   ) async {
     await _open(tester, now: DateTime.utc(2026, 8, 1));
     expect(find.text('Scheduled start elapsed'), findsWidgets);
-    expect(find.text('CLASSIFICATION UNPUBLISHED'), findsOneWidget);
+    expect(find.text('RESULTS NOT PUBLISHED YET'), findsOneWidget);
+    expect(
+      find.text('Results appear here once they are published.'),
+      findsOneWidget,
+    );
     expect(find.text('Session completed'), findsNothing);
     expect(find.byType(TimingHeading), findsNothing);
   });
 
+  testWidgets('a venue without an outline says so once geometry loads (M4)', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      repository: _repo(
+        detail: _detail(
+          circuitId: 'sepang',
+          circuit: const Circuit(id: 'sepang', name: 'Sepang International'),
+        ),
+      ),
+    );
+    expect(_key('weekend-layout-unavailable'), findsOneWidget);
+    expect(find.text('Track layout not available yet'), findsOneWidget);
+    expect(find.text('Outline from bundled circuit geometry.'), findsNothing);
+  });
+
+  testWidgets('a venue with an outline keeps its note (M4)', (tester) async {
+    await _open(tester);
+    expect(_key('weekend-layout-unavailable'), findsNothing);
+    expect(find.text('Outline from bundled circuit geometry.'), findsOneWidget);
+  });
+
+  group('track time unavailable (item 7)', () {
+    for (final preference in [
+      TimeDisplayPreference.event,
+      TimeDisplayPreference.both,
+    ]) {
+      testWidgets('${preference.name}: a missing zone is labelled', (
+        tester,
+      ) async {
+        await _open(
+          tester,
+          repository: _repo(detail: _detail(timezone: null)),
+          timeDisplay: preference,
+        );
+        expect(_key('weekend-track-time-unavailable'), findsOneWidget);
+        expect(find.text('Your time (track time unavailable)'), findsOneWidget);
+        expect(find.byType(TimeSwitch), findsNothing);
+      });
+    }
+
+    testWidgets('a resolvable zone or the device preference adds no note', (
+      tester,
+    ) async {
+      await _open(tester, timeDisplay: TimeDisplayPreference.event);
+      expect(_key('weekend-track-time-unavailable'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _open(tester, repository: _repo(detail: _detail(timezone: null)));
+      expect(_key('weekend-track-time-unavailable'), findsNothing);
+    });
+
+    testWidgets('the note reads in Spanish', (tester) async {
+      await _open(
+        tester,
+        repository: _repo(detail: _detail(timezone: null)),
+        timeDisplay: TimeDisplayPreference.event,
+        locale: const Locale('es'),
+      );
+      expect(
+        find.text('Tu hora (hora del circuito no disponible)'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('neutral wording for sessions without results (M5, D8)', () {
+    testWidgets('an elapsed sprint says GridView shows race results only', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        location: '/calendar/2026/13?section=results&session=sprint',
+        now: DateTime.utc(2026, 8, 1),
+      );
+      expect(find.text('GridView shows race results only.'), findsOneWidget);
+      expect(find.text('RACE RESULTS ONLY'), findsOneWidget);
+      expect(find.textContaining('not been confirmed'), findsNothing);
+      expect(find.textContaining('Classification unavailable'), findsNothing);
+      expect(find.text('CLASSIFICATION UNAVAILABLE'), findsNothing);
+    });
+
+    testWidgets('the holding sheet reads in Spanish', (tester) async {
+      await _open(
+        tester,
+        location: '/calendar/2026/13?section=results&session=sprint',
+        now: DateTime.utc(2026, 8, 1),
+        locale: const Locale('es'),
+      );
+      expect(
+        find.text('GridView solo muestra resultados de carrera.'),
+        findsOneWidget,
+      );
+      expect(find.text('SOLO RESULTADOS DE CARRERA'), findsOneWidget);
+      expect(find.text('HORARIO CUMPLIDO'), findsOneWidget);
+    });
+
+    testWidgets('an elapsed race reads in Spanish', (tester) async {
+      await _open(
+        tester,
+        now: DateTime.utc(2026, 8, 1),
+        locale: const Locale('es'),
+      );
+      expect(find.text('RESULTADOS AÚN NO PUBLICADOS'), findsOneWidget);
+      expect(
+        find.text('Los resultados aparecerán aquí cuando se publiquen.'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  test('v1 hides the timing column but keeps its rules (ADR 0033 D7)', () {
+    expect(showResultTimingColumn, isFalse);
+    final winner = _race().entries.first;
+    const lapped = RaceResultEntry(
+      driverId: 'oscar-piastri',
+      constructorId: 'mclaren',
+      position: 2,
+      status: FinishStatus.lapped,
+      lapsBehind: 1,
+    );
+    final hidden = TimingSheet(_race(entries: [winner, lapped]), 'en');
+    expect(hidden.showTiming, isFalse);
+    expect(hidden.hasTime, isFalse);
+    expect(hidden.hasGaps, isFalse);
+    expect(hidden.hasIntervals, isFalse);
+    // The rules still answer, so turning the switch back on is enough.
+    expect(hidden.gap(1), '+1 lap');
+  });
+
   testWidgets(
-    'published result mode switches and pins at approved dimensions',
+    'published results show no GAP or INT column and keep the race time',
     (tester) async {
       await _open(
         tester,
@@ -557,11 +701,12 @@ void main() {
         surfaceSize: const Size(411, 914),
       );
       final headings = find.byType(TimingHeading);
-      expect(tester.getSize(headings).height, 72);
-      await tester.tap(find.text('INT').first);
-      await tester.pumpAndSettle();
-      expect(tester.widget<TimingHeading>(headings).mode, TimingMode.interval);
-      expect(find.text('+4.120'), findsOneWidget);
+      expect(tester.getSize(headings).height, 24);
+      expect(find.text('GAP'), findsNothing);
+      expect(find.text('INT'), findsNothing);
+      expect(find.text('+4.120'), findsNothing);
+      // The winner's race time stays in the sheet's masthead.
+      expect(find.text('1:25:03.456'), findsOneWidget);
     },
   );
 

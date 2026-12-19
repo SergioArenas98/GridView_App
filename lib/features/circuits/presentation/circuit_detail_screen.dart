@@ -168,6 +168,7 @@ class CircuitDetailScreen extends ConsumerWidget {
         profile.circuitId,
         lengthMeters: profile.circuit.lengthMeters,
       ),
+      layoutResolved: geo != null,
     );
     return LayeredCircuit(
       facts: facts,

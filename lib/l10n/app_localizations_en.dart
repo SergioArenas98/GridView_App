@@ -140,7 +140,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String standingsPointsSemantics(String points) {
-    return '$points points';
+    String _temp0 = intl.Intl.selectLogic(points, {
+      '1': '1 point',
+      'other': '$points points',
+    });
+    return '$_temp0';
   }
 
   @override
@@ -373,7 +377,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calendarErrorTitle => 'Can\'t load the calendar';
 
   @override
-  String get calendarSeasonUnavailableTitle => 'Season not available yet';
+  String get calendarSeasonUnavailableTitle => 'Season unavailable';
 
   @override
   String get calendarSeasonUnavailableMessage =>
@@ -739,7 +743,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeSessionUnavailable => 'Session times not available';
 
   @override
-  String get homeSeasonUnavailableTitle => 'Season not available';
+  String get homeSeasonUnavailableTitle => 'Season unavailable';
 
   @override
   String get homeSeasonUnavailableMessage =>
@@ -1026,4 +1030,79 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get horizonSourceUpdated => 'Source last updated';
+
+  @override
+  String get circuitLayoutUnavailable => 'Track layout not available yet';
+
+  @override
+  String get weekendHoldingRunningLabel => 'UNDER WAY';
+
+  @override
+  String get weekendHoldingRunningBody =>
+      'The session is under way. GridView has no live timing.';
+
+  @override
+  String get weekendHoldingApproachingLabel => 'APPROACHING';
+
+  @override
+  String get weekendHoldingScheduledLabel => 'SCHEDULED';
+
+  @override
+  String get weekendHoldingScheduledHeadline => 'Scheduled start';
+
+  @override
+  String get weekendHoldingElapsedLabel => 'SCHEDULE ELAPSED';
+
+  @override
+  String get weekendHoldingElapsedHeadline => 'Scheduled start elapsed';
+
+  @override
+  String get weekendHoldingPendingLabel => 'PUBLICATION PENDING';
+
+  @override
+  String get weekendHoldingCompletedLabel => 'SESSION COMPLETE';
+
+  @override
+  String get weekendHoldingCompletedHeadline => 'Session completed';
+
+  @override
+  String get weekendHoldingResultsPending =>
+      'Results appear here once they are published.';
+
+  @override
+  String get weekendHoldingRaceResultsOnly =>
+      'GridView shows race results only.';
+
+  @override
+  String get weekendHoldingNoDataLabel => 'NO DATA';
+
+  @override
+  String get weekendHoldingProgrammeTitle => 'Programme unavailable';
+
+  @override
+  String get weekendHoldingProgrammeBody =>
+      'Session information is unavailable for this weekend.';
+
+  @override
+  String get weekendHoldingScheduledWindow => 'Scheduled window';
+
+  @override
+  String get weekendHoldingBandProgramme => 'PROGRAMME UNAVAILABLE';
+
+  @override
+  String get weekendHoldingBandRaceOnly => 'RACE RESULTS ONLY';
+
+  @override
+  String get weekendHoldingBandNotPublished => 'RESULTS NOT PUBLISHED YET';
+
+  @override
+  String get weekendHoldingBandNoResults => 'NO RESULTS';
+
+  @override
+  String weekendHoldingScheduledStartAt(String time) {
+    return 'Scheduled start · $time';
+  }
+
+  @override
+  String get timeTrackUnavailableLabel => 'Your time (track time unavailable)';
 }

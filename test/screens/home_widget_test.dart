@@ -168,7 +168,7 @@ void main() {
       publishSync(tester, seasonContextUnavailable: true);
       await tester.pumpAndSettle();
 
-      expect(find.text('Season not available'), findsOneWidget);
+      expect(find.text('Season unavailable'), findsOneWidget);
     });
 
     testWidgets('a valid season-empty Home renders as empty, not loading', (

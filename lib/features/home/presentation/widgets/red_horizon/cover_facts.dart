@@ -121,10 +121,21 @@ class CoverFacts {
       format.time.primaryLocalTime(utc, eventTimeZone: race.timezone);
   String date(DateTime utc, String pattern) =>
       DateFormat(pattern, locale).format(sessionDate(utc));
-  String get clockLabel =>
-      _shown(sessions.first)?.primary.mode == SessionTimeZoneMode.event
-      ? 'track time'
-      : 'device time';
+
+  /// Whether the reader asked for the circuit's clock but this event has no
+  /// usable zone, so the cover shows device times and says so.
+  bool get trackTimeUnavailable =>
+      sessions.isNotEmpty && format.time.trackTimeUnavailable(race.timezone);
+
+  String get clockLabel {
+    final shown = _shown(sessions.first);
+    if (shown?.trackTimeUnavailable ?? false) {
+      return format.l10n.timeTrackUnavailableLabel;
+    }
+    return shown?.primary.mode == SessionTimeZoneMode.event
+        ? 'track time'
+        : 'device time';
+  }
 
   PresentedTime? _shown(Session? session) =>
       format.time.present(session?.startTime, eventTimeZone: race.timezone);

@@ -206,35 +206,43 @@ void main() {
       hasResults: true,
       status: EventStatus.unknown,
     );
-    AtlasRound withSession(SessionType type) => AtlasFacts(
-      events: [event],
-      geo: GeoData.empty(),
-      clock: DateTime.utc(2026, 12, 20),
-      time: const SessionTimePresenter(locale: 'en'),
-      results: {
-        12: RaceResult(
-          id: 'classification',
-          season: 2026,
-          round: 12,
-          grandPrixId: event.id,
-          status: ResultStatus.finalResult,
-          sessionType: type,
-          entries: const [
-            RaceResultEntry(
-              driverId: 'published-driver',
-              constructorId: 'published-team',
-              driverName: 'Published Driver',
-              position: 1,
-              status: FinishStatus.finished,
+    AtlasRound withSession(SessionType type, {bool showWinners = true}) =>
+        AtlasFacts(
+          showWinners: showWinners,
+          events: [event],
+          geo: GeoData.empty(),
+          clock: DateTime.utc(2026, 12, 20),
+          time: const SessionTimePresenter(locale: 'en'),
+          results: {
+            12: RaceResult(
+              id: 'classification',
+              season: 2026,
+              round: 12,
+              grandPrixId: event.id,
+              status: ResultStatus.finalResult,
+              sessionType: type,
+              entries: const [
+                RaceResultEntry(
+                  driverId: 'published-driver',
+                  constructorId: 'published-team',
+                  driverName: 'Published Driver',
+                  position: 1,
+                  status: FinishStatus.finished,
+                ),
+              ],
             ),
-          ],
-        ),
-      },
-    ).rounds.single;
+          },
+        ).rounds.single;
     expect(withSession(SessionType.sprint).winner, isNull);
     final published = withSession(SessionType.race);
     expect(published.state, AtlasState.completed);
     expect(published.winner?.name, 'Published Driver');
     expect(published.winner?.color, isNull);
+    // v1 names no round's winner: the cached classification still settles
+    // the round, but the name would only exist for rounds opened earlier.
+    expect(showAtlasRoundWinners, isFalse);
+    final hidden = withSession(SessionType.race, showWinners: false);
+    expect(hidden.state, AtlasState.completed);
+    expect(hidden.winner, isNull);
   });
 }

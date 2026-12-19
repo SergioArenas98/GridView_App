@@ -366,20 +366,24 @@ class _Narrow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            session.code,
-            maxLines: 1,
-            style: type
-                .control(14, color: tone.ink)
-                .copyWith(fontStyle: FontStyle.italic),
+          LargeTextFit(
+            child: Text(
+              session.code,
+              maxLines: 1,
+              style: type
+                  .control(14, color: tone.ink)
+                  .copyWith(fontStyle: FontStyle.italic),
+            ),
           ),
           const SizedBox(height: 5),
           MarkGlyph(mark, tone: tone, width: 12, height: 5),
           const Spacer(),
-          Text(
-            f.time(session.start, link.time),
-            maxLines: 1,
-            style: type.timing(9.5, color: tone.ink),
+          LargeTextFit(
+            child: Text(
+              f.time(session.start, link.time),
+              maxLines: 1,
+              style: type.timing(9.5, color: tone.ink),
+            ),
           ),
           const SizedBox(height: 2),
           Row(
@@ -392,17 +396,19 @@ class _Narrow extends StatelessWidget {
                   color: teamColor(leader),
                 ),
               Flexible(
-                child: Text(
-                  mark == Mark.upcoming
-                      ? mark.word
-                      : shortState(f, session, link.time),
-                  maxLines: 1,
-                  overflow: TextOverflow.fade,
-                  softWrap: false,
-                  style: type.label(
-                    6.3,
-                    color: tone.markColour(mark),
-                    tracking: .7,
+                child: LargeTextFit(
+                  child: Text(
+                    mark == Mark.upcoming
+                        ? mark.word
+                        : shortState(f, session, link.time),
+                    maxLines: 1,
+                    overflow: TextOverflow.fade,
+                    softWrap: false,
+                    style: type.label(
+                      6.3,
+                      color: tone.markColour(mark),
+                      tracking: .7,
+                    ),
                   ),
                 ),
               ),
@@ -558,22 +564,26 @@ class _OpenCompact extends StatelessWidget {
         height: 34,
         child: Row(
           children: [
-            Text(
-              s.code,
-              style: type
-                  .control(13, color: tone.ink)
-                  .copyWith(fontStyle: FontStyle.italic),
+            LargeTextFit(
+              child: Text(
+                s.code,
+                style: type
+                    .control(13, color: tone.ink)
+                    .copyWith(fontStyle: FontStyle.italic),
+              ),
             ),
             const SizedBox(width: 7),
             MarkGlyph(markOf(f, s), tone: tone, width: 10, height: 5),
             const SizedBox(width: 7),
             Flexible(
-              child: Text(
-                '${f.weekday(s.start, link.time).toUpperCase()} ${f.time(s.start, link.time)}',
-                maxLines: 1,
-                overflow: TextOverflow.fade,
-                softWrap: false,
-                style: type.timing(10, color: tone.ink),
+              child: LargeTextFit(
+                child: Text(
+                  '${f.weekday(s.start, link.time).toUpperCase()} ${f.time(s.start, link.time)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.fade,
+                  softWrap: false,
+                  style: type.timing(10, color: tone.ink),
+                ),
               ),
             ),
           ],

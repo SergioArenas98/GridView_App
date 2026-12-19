@@ -129,12 +129,17 @@ class CircuitDetailFacts {
     required this.locale,
     required List<GrandPrix> seasonEvents,
     this.layout,
+    this.layoutResolved = true,
   }) : events = _events(profile, seasonEvents, locale),
        winners = _winners(profile.publishedRaces);
 
   final CircuitProfile profile;
   final String locale;
   final CircuitLayout? layout;
+
+  /// Whether the bundled circuit geometry has loaded, so a null [layout]
+  /// means the venue has no verified outline rather than "not loaded yet".
+  final bool layoutResolved;
   final List<CircuitSeasonEvent> events;
   final List<CircuitWinner> winners;
 

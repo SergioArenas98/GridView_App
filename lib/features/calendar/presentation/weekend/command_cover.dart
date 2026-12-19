@@ -218,6 +218,38 @@ class _CoverFrame extends StatelessWidget {
         : top + _readoutTop;
     final nameOpacity = motion ? 1.0 : 1 - barFade;
 
+    // The round and format lines grow with the reader's text size; the
+    // readout below them moves down with them rather than overlapping. At the
+    // default size the approved offset (46) is kept.
+    final roundStyle = context.type.label(
+      8.5,
+      color: tone.accent,
+      tracking: 1.4,
+    );
+    final formatStyle = context.type.label(
+      7.5,
+      color: tone.soft,
+      tracking: 1.2,
+    );
+    double lineHeight(TextStyle style) =>
+        fitText(context, 'R', style, double.infinity).size.height;
+    final readoutOffset = math.max(
+      46.0,
+      6 + lineHeight(roundStyle) + 5 + lineHeight(formatStyle) + 6,
+    );
+    // The compact line keeps clear of the build badge, however wide the
+    // reader's text makes it.
+    final badgeStyle = context.type.label(6.3, color: tone.soft, tracking: .7);
+    final badgeRight = switch (delegate.buildLabel) {
+      final badge? => math.max(
+        143.0,
+        60 +
+            fitText(context, badge, badgeStyle, double.infinity).size.width +
+            8,
+      ),
+      null => 0.0,
+    };
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value:
           (tone.light ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light)
@@ -254,14 +286,7 @@ class _CoverFrame extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      facts.roundLabel,
-                      style: context.type.label(
-                        8.5,
-                        color: tone.accent,
-                        tracking: 1.4,
-                      ),
-                    ),
+                    Text(facts.roundLabel, style: roundStyle),
                     const SizedBox(height: 5),
                     Text(
                       [
@@ -270,11 +295,7 @@ class _CoverFrame extends StatelessWidget {
                       ].where((part) => part.isNotEmpty).join('  /  '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: context.type.label(
-                        7.5,
-                        color: tone.soft,
-                        tracking: 1.2,
-                      ),
+                      style: formatStyle,
                     ),
                   ],
                 ),
@@ -286,7 +307,7 @@ class _CoverFrame extends StatelessWidget {
               top:
                   top +
                   _CoverDelegate.bar +
-                  46 -
+                  readoutOffset -
                   (motion ? 44 * _fade(progress, .12, .46) : 0),
               child: ExcludeSemantics(
                 excluding: barFade >= .5,
@@ -355,7 +376,7 @@ class _CoverFrame extends StatelessWidget {
             // The shorter readout travels with the title into the bar.
             Positioned(
               left: motion ? nameLeft : _barLeft,
-              right: math.max(barRight, delegate.buildLabel == null ? 0 : 143),
+              right: math.max(barRight, badgeRight),
               top: compactLineTop,
               child: Opacity(
                 opacity: barFade,
@@ -394,11 +415,7 @@ class _CoverFrame extends StatelessWidget {
                   child: Text(
                     badge,
                     key: const ValueKey('weekend-build-label'),
-                    style: context.type.label(
-                      6.3,
-                      color: tone.soft,
-                      tracking: .7,
-                    ),
+                    style: badgeStyle,
                   ),
                 ),
               ),

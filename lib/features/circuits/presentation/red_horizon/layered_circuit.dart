@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/red_horizon/red_horizon.dart';
+import '../../../../l10n/app_localizations.dart';
 import 'circuit_detail_facts.dart';
 import 'track_art.dart';
 
@@ -128,13 +129,18 @@ class _LayeredCircuitState extends State<LayeredCircuit> {
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: _eyebrow(
-                    context,
-                    f.roundLabel,
-                    color: layeredStageInk(p),
-                  ),
+                child: Stack(
+                  children: [
+                    Align(
+                      alignment: Alignment.topLeft,
+                      child: _eyebrow(
+                        context,
+                        f.roundLabel,
+                        color: layeredStageInk(p),
+                      ),
+                    ),
+                    if (f.shape == null && f.layoutResolved) _noLayout(context),
+                  ],
                 ),
               ),
             ),
@@ -165,6 +171,28 @@ class _LayeredCircuitState extends State<LayeredCircuit> {
           ),
         ),
       ],
+    );
+  }
+
+  /// The stage's placeholder when no verified outline exists for the venue
+  /// (Madring, Sepang): said plainly instead of leaving the stage empty.
+  Widget _noLayout(BuildContext context) {
+    final ink = layeredStageInk(context.palette);
+    return Align(
+      alignment: const Alignment(0, .15),
+      child: Column(
+        key: const ValueKey<String>('circuit-layout-unavailable'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.route_outlined, size: 30, color: ink),
+          const SizedBox(height: 8),
+          Text(
+            AppLocalizations.of(context).circuitLayoutUnavailable,
+            textAlign: TextAlign.center,
+            style: context.type.body(13, color: ink, bold: true),
+          ),
+        ],
+      ),
     );
   }
 
