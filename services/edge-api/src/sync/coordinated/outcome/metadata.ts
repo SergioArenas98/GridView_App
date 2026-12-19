@@ -23,7 +23,7 @@
 
 import dataSources from '../../../../../../content/attribution/data-sources.json';
 import { seasonMediaCatalogFor } from '../../../media/bundle';
-import season2026 from '../../../../../../content/seasons/2026/season-metadata.development.json';
+import season2026 from '../../../../../../content/seasons/2026/season-metadata.json';
 
 export interface CuratedSeasonMetadata {
   readonly contentVersion: string;

@@ -13,7 +13,7 @@
  * request state and exposes no mutator.
  */
 
-import eventsRegistry from '../../../../../content/registries/events.development.json';
+import eventsRegistry from '../../../../../content/registries/events.json';
 
 export type CuratedEventNames = ReadonlyMap<string, string>;
 

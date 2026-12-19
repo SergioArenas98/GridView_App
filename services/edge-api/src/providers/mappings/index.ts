@@ -14,11 +14,11 @@
  * (docs/operations/GridView_Provider_Mapping_Guide.md).
  */
 
-import driversRegistry from '../../../../../content/registries/drivers.mock.json';
-import constructorsRegistry from '../../../../../content/registries/constructors.mock.json';
-import circuitsRegistry from '../../../../../content/registries/circuits.mock.json';
-import eventsRegistry from '../../../../../content/registries/events.development.json';
-import mappings2026 from '../../../../../content/seasons/2026/provider-mappings.development.json';
+import driversRegistry from '../../../../../content/registries/drivers.json';
+import constructorsRegistry from '../../../../../content/registries/constructors.json';
+import circuitsRegistry from '../../../../../content/registries/circuits.json';
+import eventsRegistry from '../../../../../content/registries/events.json';
+import mappings2026 from '../../../../../content/seasons/2026/provider-mappings.json';
 
 import {
   buildProviderMappingRegistry,

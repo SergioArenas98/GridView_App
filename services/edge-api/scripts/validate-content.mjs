@@ -1,5 +1,10 @@
-// Validates every curated-content mock file against its JSON Schema 2020-12
+// Validates every curated-content file against its JSON Schema 2020-12
 // schema. Reports the file, instance path and failing schema path.
+//
+// ADR 0033 D1: the published identity set (files without a `.mock` suffix)
+// and the mock development files that back the mock provider and tests are
+// separate document sets. Each is validated on its own; a mock file is never
+// merged into the published set, so the two may diverge freely.
 //
 // Usage: node scripts/validate-content.mjs
 
@@ -83,10 +88,27 @@ const files = collectJsonFiles(contentDir).filter(
   (p) => !p.includes(`${sep}schemas${sep}`),
 );
 
+/** The kinds whose published files form the catalog's source set (ADR 0033 D1). */
+const publishedIdentityKinds = new Set([
+  'driver-registry',
+  'constructor-registry',
+  'circuit-registry',
+  'event-registry',
+  'provider-mappings',
+  'provider-evidence',
+  'season-metadata',
+  'driver-season-entries',
+  'constructor-season-entries',
+]);
+const isMockIdentityFile = (label, kind) =>
+  label.endsWith('.mock.json') && publishedIdentityKinds.has(kind);
+
 heading('curated content');
 let failures = 0;
 /** Structurally valid documents, kept for the semantic pass below. */
 const parsedByKind = new Map();
+/** Structurally valid mock identity documents: their own set (ADR 0033 D1). */
+const mockByKind = new Map();
 for (const file of files) {
   const label = relative(repoRoot, file);
   const raw = JSON.parse(readFileSync(file, 'utf8'));
@@ -106,8 +128,9 @@ for (const file of files) {
   delete data.$schema;
   if (validate(data)) {
     console.log(`ok   ${label}  (${kind})`);
-    if (!parsedByKind.has(kind)) parsedByKind.set(kind, []);
-    parsedByKind.get(kind).push({ label, data });
+    const set = isMockIdentityFile(label, kind) ? mockByKind : parsedByKind;
+    if (!set.has(kind)) set.set(kind, []);
+    set.get(kind).push({ label, data });
   } else {
     printAjvErrors(label, validate.errors);
     failures += 1;
@@ -212,10 +235,41 @@ if (semanticChecks === 0) {
   console.log('ok   no provider mapping content present');
 }
 
+// The mock registries back the mock provider and tests. They are checked as
+// their own complete set, never against the published mappings.
+heading('mock development registries');
+for (const [kind, arrayKey] of [
+  ['driver-registry', 'drivers'],
+  ['constructor-registry', 'constructors'],
+  ['circuit-registry', 'circuits'],
+  ['event-registry', 'events'],
+]) {
+  const documents = mockByKind.get(kind) ?? [];
+  if (documents.length === 0) continue;
+  semanticChecks += 1;
+  const { problems, ids } = validateRegistryDocumentSet(
+    kind,
+    arrayKey,
+    documents,
+  );
+  if (problems.length === 0) {
+    console.log(`ok   ${kind} mock set  (${ids.size} ids)`);
+  } else {
+    failures += 1;
+    for (const problem of problems) {
+      console.error(`FAIL ${problem.label}`);
+      console.error(`  - (root) ${problem.message}`);
+    }
+  }
+}
+
 // ADR 0026 D7 identity, collection-wide id uniqueness and span consistency for
 // every curated driver season entry document.
 heading('driver season entry semantics');
-for (const { label, data } of parsedByKind.get('driver-season-entries') ?? []) {
+for (const { label, data } of [
+  ...(parsedByKind.get('driver-season-entries') ?? []),
+  ...(mockByKind.get('driver-season-entries') ?? []),
+]) {
   semanticChecks += 1;
   const problems = validateDriverSeasonEntries(data);
   if (problems.length === 0) {

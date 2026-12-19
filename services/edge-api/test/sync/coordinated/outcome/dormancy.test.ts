@@ -90,7 +90,7 @@ describe('the publication half is wired through one entry, unbound', () => {
     // bundled media catalog whose version `mediaVersion` echoes (ADR 0032 D5).
     expect([...outside].sort()).toEqual([
       '../../../content/attribution/data-sources.json',
-      '../../../content/seasons/2026/season-metadata.development.json',
+      '../../../content/seasons/2026/season-metadata.json',
       'media/bundle.ts',
       'publication/canonical/ordering.ts',
       'publication/publication-metadata.ts',

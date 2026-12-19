@@ -6,7 +6,7 @@
  * mapping file, or from values deliberately fabricated because the exact real
  * data is irrelevant to what is being proved. No coordinate, Wikipedia URL,
  * locality or country field appears anywhere, and the 23-row projection is
- * rebuilt from `content/seasons/2026/provider-mappings.development.json` at
+ * rebuilt from `content/seasons/2026/provider-mappings.json` at
  * test time, so these tests depend on committed repository data and never on
  * a private evidence directory or on machine state.
  *
@@ -155,7 +155,7 @@ export function curatedEventLocators(): readonly CuratedLocator[] {
     'content',
     'seasons',
     '2026',
-    'provider-mappings.development.json',
+    'provider-mappings.json',
   );
   const document = JSON.parse(readFileSync(path, 'utf8')) as {
     mappings: readonly {

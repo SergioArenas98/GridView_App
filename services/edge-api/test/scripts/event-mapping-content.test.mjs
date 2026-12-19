@@ -92,7 +92,7 @@ const canonicalIds = {
 // ---------------------------------------------------------------------------
 
 describe('the committed event registry', () => {
-  const registry = read('content', 'registries', 'events.development.json');
+  const registry = read('content', 'registries', 'events.json');
 
   it('validates against its schema', () => {
     const data = { ...registry };
@@ -110,7 +110,7 @@ describe('the committed event registry', () => {
     const { problems, ids } = validateRegistryDocumentSet(
       'event-registry',
       'events',
-      [{ label: 'events.development.json', data: registry }],
+      [{ label: 'events.json', data: registry }],
     );
 
     expect(problems).toEqual([]);
@@ -126,13 +126,13 @@ describe('the committed event registry', () => {
       'content',
       'seasons',
       '2026',
-      'provider-mappings.development.json',
+      'provider-mappings.json',
     );
     const evidence = read(
       'content',
       'seasons',
       '2026',
-      'provider-evidence.development.json',
+      'provider-evidence.json',
     );
     const events = (entries) =>
       entries.filter((entry) => entry.entity === 'event');
@@ -353,7 +353,7 @@ describe('the semantic pass covers event mappings', () => {
     );
 
     expect(problems).toHaveLength(1);
-    expect(problems[0]).toContain('registries/events.development.json');
+    expect(problems[0]).toContain('registries/events.json');
   });
 
   it('reports a duplicated locator', () => {
@@ -609,7 +609,7 @@ describe('exactly one curated registry document per entity kind', () => {
       'event-registry',
       'events',
       [
-        doc('events.development.json', [
+        doc('events.json', [
           { id: 'hungarian-grand-prix', name: 'Hungarian Grand Prix' },
           { id: 'european-grand-prix', name: 'European Grand Prix' },
         ]),
@@ -627,7 +627,7 @@ describe('exactly one curated registry document per entity kind', () => {
     const { problems, ids } = validateRegistryDocumentSet(
       'event-registry',
       'events',
-      [doc('events.development.json', [])],
+      [doc('events.json', [])],
     );
 
     expect(problems).toEqual([]);
@@ -653,7 +653,7 @@ describe('exactly one curated registry document per entity kind', () => {
       'event-registry',
       'events',
       [
-        doc('events.development.json', [{ id: 'a-grand-prix', name: 'A' }]),
+        doc('events.json', [{ id: 'a-grand-prix', name: 'A' }]),
         doc('events-extra.json', [{ id: 'b-grand-prix', name: 'B' }]),
       ],
     );
@@ -667,7 +667,7 @@ describe('exactly one curated registry document per entity kind', () => {
     // Otherwise the extra file's ids would authorize mapping targets the
     // deployed registry cannot resolve - the exact divergence this rejects.
     const { ids } = validateRegistryDocumentSet('event-registry', 'events', [
-      doc('events.development.json', [{ id: 'a-grand-prix', name: 'A' }]),
+      doc('events.json', [{ id: 'a-grand-prix', name: 'A' }]),
       doc('events-extra.json', [{ id: 'b-grand-prix', name: 'B' }]),
     ]);
 
@@ -679,7 +679,7 @@ describe('exactly one curated registry document per entity kind', () => {
       'event-registry',
       'events',
       [
-        doc('events.development.json', [
+        doc('events.json', [
           { id: 'hungarian-grand-prix', name: 'A' },
           { id: 'hungarian-grand-prix', name: 'B' },
         ]),
@@ -711,9 +711,7 @@ describe('exactly one curated registry document per entity kind', () => {
   });
 
   it('names documents in a stable order, whatever order they arrive in', () => {
-    const a = doc('events.development.json', [
-      { id: 'a-grand-prix', name: 'A' },
-    ]);
+    const a = doc('events.json', [{ id: 'a-grand-prix', name: 'A' }]);
     const b = doc('events-extra.json', [{ id: 'b-grand-prix', name: 'B' }]);
 
     const forwards = validateRegistryDocumentSet('event-registry', 'events', [
@@ -729,9 +727,7 @@ describe('exactly one curated registry document per entity kind', () => {
   });
 
   it('does not mutate the documents it reads', () => {
-    const documents = [
-      doc('events.development.json', [{ id: 'a-grand-prix', name: 'A' }]),
-    ];
+    const documents = [doc('events.json', [{ id: 'a-grand-prix', name: 'A' }])];
     const snapshot = JSON.parse(JSON.stringify(documents));
 
     validateRegistryDocumentSet('event-registry', 'events', documents);

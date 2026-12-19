@@ -552,7 +552,7 @@ describe('runtime provider modes are unchanged by Phase 9B-1', () => {
     expect(
       inputs.filter(
         (input) =>
-          input.endsWith('season-metadata.development.json') ||
+          input.endsWith('season-metadata.json') ||
           input.endsWith('attribution/data-sources.json'),
       ),
     ).toHaveLength(2);
@@ -828,7 +828,7 @@ describe('runtime provider modes are unchanged by Phase 9B-1', () => {
       'providers/jolpica/entry.d.ts',
       'providers/jolpica/entry.d.mts',
       'providers/jolpica/entry.d.cts',
-      'content/registries/events.development.json',
+      'content/registries/events.json',
       'providers/jolpica/notes.md',
     ]) {
       expect(isExecutableModule(fileName)).toBe(false);

@@ -34,14 +34,14 @@ GridView issues its own stable public identifiers. A provider's identifier is
 **internal**, and the only thing that connects the two is a curated record in
 version-controlled content:
 
-| File                                                        | Purpose                                                                                                               |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `content/schemas/provider-mappings.schema.json`             | Structural contract for one mapping record.                                                                           |
-| `content/schemas/provider-evidence.schema.json`             | Structural contract for the approved evidence corpus.                                                                 |
-| `content/seasons/<year>/provider-mappings.development.json` | The curated mappings for that season.                                                                                 |
-| `content/seasons/<year>/provider-evidence.development.json` | Every provider identity the repository already records for that season, and the written reason for any left unmapped. |
-| `services/edge-api/src/providers/mappings/`                 | The immutable runtime resolver.                                                                                       |
-| `services/edge-api/scripts/lib/provider-mapping-rules.mjs`  | The semantic rules `npm run validate:content` enforces.                                                               |
+| File                                                       | Purpose                                                                                                               |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `content/schemas/provider-mappings.schema.json`            | Structural contract for one mapping record.                                                                           |
+| `content/schemas/provider-evidence.schema.json`            | Structural contract for the approved evidence corpus.                                                                 |
+| `content/seasons/<year>/provider-mappings.json`            | The curated mappings for that season.                                                                                 |
+| `content/seasons/<year>/provider-evidence.json`            | Every provider identity the repository already records for that season, and the written reason for any left unmapped. |
+| `services/edge-api/src/providers/mappings/`                | The immutable runtime resolver.                                                                                       |
+| `services/edge-api/scripts/lib/provider-mapping-rules.mjs` | The semantic rules `npm run validate:content` enforces.                                                               |
 
 A mapping is keyed on five things together: **season, source, entity kind,
 exact provider field, exact provider value**. Anything less is not a key.
@@ -134,11 +134,11 @@ emits GridView-owned identities and must never have a mapping.
 
 Open the curated registry that owns the entity kind and **read the ID from it**:
 
-| Entity        | Canonical registry                          |
-| ------------- | ------------------------------------------- |
-| `driver`      | `content/registries/drivers.mock.json`      |
-| `constructor` | `content/registries/constructors.mock.json` |
-| `circuit`     | `content/registries/circuits.mock.json`     |
+| Entity        | Canonical registry                     |
+| ------------- | -------------------------------------- |
+| `driver`      | `content/registries/drivers.json`      |
+| `constructor` | `content/registries/constructors.json` |
+| `circuit`     | `content/registries/circuits.json`     |
 
 Confirm the entity is the same real-world competitor, constructor or circuit —
 by season entry, line-up, results position or location, not by how the name
@@ -169,7 +169,7 @@ If no canonical GridView identity exists, this is **not** a mapping task.
 > only.
 
 Until step 1 exists, record the identity in the season's
-`provider-evidence.development.json` under `acknowledgedUnmapped`, with a
+`provider-evidence.json` under `acknowledgedUnmapped`, with a
 closed-enum `reason` and a written `detail`. That keeps the gap visible and
 keeps synchronization failing closed instead of silently dropping a row.
 
@@ -234,7 +234,7 @@ coverage. These acknowledgements do not unblock synchronization.
 
 ## 6. Adding a mapping without changing a public ID
 
-Append a record to `content/seasons/<year>/provider-mappings.development.json`:
+Append a record to `content/seasons/<year>/provider-mappings.json`:
 
 ```json
 {
@@ -257,7 +257,7 @@ Rules:
   repository. **Never commit a contract, a credential, a confidential document
   or a raw provider payload.** Record the existence of the evidence and where
   it lives, exactly as the media-rights register does.
-- Add the identity to `provider-evidence.development.json` under `identities`
+- Add the identity to `provider-evidence.json` under `identities`
   too. A mapping for an identity the corpus never recorded is rejected.
 
 ---
@@ -428,7 +428,7 @@ This is asserted by tests, not just stated here.
 > and the event registry, the `event` mapping entity, their schemas and their
 > `validate:content` rules were implemented on 2026-09-19.
 >
-> **The 2026 dataset was curated on 2026-09-19.** `content/registries/events.development.json`
+> **The 2026 dataset was curated on 2026-09-19.** `content/registries/events.json`
 > holds 23 curator-approved `eventSlug` identities, and every one of the 23
 > Jolpica locators observed that day has a reviewed mapping and an evidence
 > entry. The observation, its licence and attribution and the curator decisions
@@ -447,7 +447,7 @@ This is asserted by tests, not just stated here.
 
 ### 15.1 Identity comes from a curated event registry
 
-A curator creates each `eventSlug` in `content/registries/events.development.json`
+A curator creates each `eventSlug` in `content/registries/events.json`
 (`kind: event-registry`), in a reviewed change, following
 `GridView_Domain_Model.md` §4. **An accepted `eventSlug` is immutable**: it is
 never renamed, repointed or reused, whatever later happens to the race's name

@@ -1,9 +1,23 @@
 # Curated GridView content
 
-Version-controlled curated data that the edge API will merge with provider data.
-All files here are **non-authoritative development mock data** and are marked
-`"status": "mock"`. They exist to back the contract fixtures and tests; they are
-not an official Formula 1 dataset and must not be presented as authoritative.
+Version-controlled curated data that the edge API merges with provider data.
+
+Two separate sets of identity files live here ([ADR 0033](../docs/adr/0033-published-curated-content.md) D1):
+
+- **Published identity files**, with no `.mock` suffix: the driver,
+  constructor, circuit and event registries, the season entries, provider
+  mappings and evidence, and season metadata. The Jolpica ports, the identity
+  catalog's source set and its seeds and base imports read only these.
+- **Mock development files** (`*.mock.json`): fixture data for the mock
+  provider and tests. They may diverge from the published files and are never a
+  source for a published environment. A published value is never corrected in
+  place inside a mock file.
+
+Until the first curated dataset is reviewed, the published files hold the same
+values as before the split and keep their `mock` or `development` status: they
+are **non-authoritative development data**, not an official Formula 1 dataset,
+and must not be presented as authoritative. Staging and production accept only
+`curated` sources in a new catalog artifact.
 
 ## Layout
 
@@ -30,7 +44,10 @@ content/
 ```
 
 Each content file carries a `kind` discriminator that selects its schema, an
-optional `$schema` editor hint, and a `status` of `mock` or `development`.
+optional `$schema` editor hint, and a `status`: `mock` or `development` for
+non-authoritative development data, or, for a published identity file only,
+`curated` once every row and every non-null field has been reviewed with its
+provenance recorded.
 
 ## Rules
 
@@ -38,8 +55,8 @@ optional `$schema` editor hint, and a `status` of `mock` or `development`.
   schema before adding it to data.
 - Public IDs are lowercase ASCII kebab-case; `countryCode` is uppercase ISO
   3166-1 alpha-2.
-- Provider identifiers appear **only** in `provider-mappings.*.json` and
-  `provider-evidence.*.json`. They must never appear in a public API fixture or
+- Provider identifiers appear **only** in `provider-mappings.json` and
+  `provider-evidence.json`. They must never appear in a public API fixture or
   response. See `../docs/operations/GridView_Provider_Mapping_Guide.md`.
 - Optional values stay `null` or absent — never substitute `0` or `""`.
 
@@ -164,7 +181,7 @@ deployment, capture or submission.
 
 ## Provider-identifier mapping registry
 
-`seasons/<year>/provider-mappings.development.json` (`kind: provider-mappings`)
+`seasons/<year>/provider-mappings.json` (`kind: provider-mappings`)
 maps an **exact** provider identifier to a GridView public ID that already
 exists in one of the curated registries. It is **internal**, and it is
 **dormant**: nothing consumes it at runtime. Only the dormant, fixture-tested
@@ -179,7 +196,7 @@ not have a mapping.
 
 ## Grand Prix event registry
 
-`registries/events.development.json` (`kind: event-registry`) owns every
+`registries/events.json` (`kind: event-registry`) owns every
 `eventSlug`. A curator creates each slug in a reviewed change; an accepted slug
 is **immutable** and is never renamed, repointed at another event or reused. No
 adapter derives, normalizes or mints one. `GrandPrix.id` stays
@@ -201,7 +218,7 @@ exactly; no subset, fuzzy or normalized match exists. Season 2026 carries 23
 event mappings, one per observed locator. No deployed or application path
 consumes them.
 
-`seasons/<year>/provider-evidence.development.json` (`kind: provider-evidence`)
+`seasons/<year>/provider-evidence.json` (`kind: provider-evidence`)
 records every provider identity this repository already has evidence for.
 `npm run validate:content` fails unless each one is either mapped or explicitly
 acknowledged as unmapped with a written reason, so a coverage gap is always

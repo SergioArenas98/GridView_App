@@ -4,7 +4,7 @@
  * **Nothing here is a preserved provider response.** Every envelope is built
  * from synthetic values or from provider identities already committed to the
  * curated mapping file. The complete 2026 projection is rebuilt from
- * `content/seasons/2026/provider-mappings.development.json` at test time. A row
+ * `content/seasons/2026/provider-mappings.json` at test time. A row
  * carries only its identity unless a test deliberately adds synthetic
  * descriptive fields to prove they are ignored, and those fields are obviously
  * invented. No real name, number, code, date or nationality appears anywhere.
@@ -167,7 +167,7 @@ export function mappingDocument(): Record<string, unknown> & {
     'content',
     'seasons',
     '2026',
-    'provider-mappings.development.json',
+    'provider-mappings.json',
   );
   return JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown> & {
     mappings: MappingRecord[];
@@ -200,7 +200,7 @@ export const curatedConstructorMappings = (): readonly CuratedMapping[] =>
 export function registryRows(
   entity: 'drivers' | 'constructors',
 ): readonly Record<string, unknown>[] {
-  const path = join(repoRoot, 'content', 'registries', `${entity}.mock.json`);
+  const path = join(repoRoot, 'content', 'registries', `${entity}.json`);
   return (
     JSON.parse(readFileSync(path, 'utf8')) as Record<
       string,

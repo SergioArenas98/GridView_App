@@ -30,37 +30,23 @@ const repoRoot = join(here, '..', '..', '..', '..');
 const read = (...segments) =>
   JSON.parse(readFileSync(join(repoRoot, ...segments), 'utf8'));
 
-const corpus = read(
-  'content',
-  'seasons',
-  '2026',
-  'provider-evidence.development.json',
-);
-const document = read(
-  'content',
-  'seasons',
-  '2026',
-  'provider-mappings.development.json',
-);
+const corpus = read('content', 'seasons', '2026', 'provider-evidence.json');
+const document = read('content', 'seasons', '2026', 'provider-mappings.json');
 
 const canonicalIds = {
   driver: new Set(
-    read('content', 'registries', 'drivers.mock.json').drivers.map((d) => d.id),
+    read('content', 'registries', 'drivers.json').drivers.map((d) => d.id),
   ),
   constructor: new Set(
-    read('content', 'registries', 'constructors.mock.json').constructors.map(
+    read('content', 'registries', 'constructors.json').constructors.map(
       (c) => c.id,
     ),
   ),
   circuit: new Set(
-    read('content', 'registries', 'circuits.mock.json').circuits.map(
-      (c) => c.id,
-    ),
+    read('content', 'registries', 'circuits.json').circuits.map((c) => c.id),
   ),
   event: new Set(
-    read('content', 'registries', 'events.development.json').events.map(
-      (e) => e.id,
-    ),
+    read('content', 'registries', 'events.json').events.map((e) => e.id),
   ),
 };
 
@@ -420,13 +406,13 @@ describe('required case 51 - approved identities cannot be silently omitted', ()
 });
 
 describe('a curated registry identity is unique or the whole set is refused', () => {
-  const circuits = read('content', 'registries', 'circuits.mock.json').circuits;
+  const circuits = read('content', 'registries', 'circuits.json').circuits;
 
   it('accepts the committed 24 circuit identities', () => {
     const { problems, ids } = validateRegistryDocumentSet(
       'circuit-registry',
       'circuits',
-      [{ label: 'circuits.mock.json', data: { circuits } }],
+      [{ label: 'circuits.json', data: { circuits } }],
     );
 
     expect(problems).toEqual([]);
@@ -442,7 +428,7 @@ describe('a curated registry identity is unique or the whole set is refused', ()
       'circuits',
       [
         {
-          label: 'circuits.mock.json',
+          label: 'circuits.json',
           data: {
             circuits: [...circuits, { id: 'hungaroring', name: 'Hungaroring' }],
           },
@@ -462,7 +448,7 @@ describe('a curated registry identity is unique or the whole set is refused', ()
       'circuits',
       [
         {
-          label: 'circuits.mock.json',
+          label: 'circuits.json',
           data: {
             circuits: [
               ...circuits,

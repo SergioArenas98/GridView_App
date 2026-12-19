@@ -226,31 +226,17 @@ interface CuratedRecord {
   readonly detail?: string;
 }
 
-const registryText = readRepoFile(
-  'content',
-  'registries',
-  'constructors.mock.json',
-);
+const registryText = readRepoFile('content', 'registries', 'constructors.json');
 const constructorRegistry = (
   JSON.parse(registryText) as { constructors: Record<string, unknown>[] }
 ).constructors;
 
 const mappingDocument = JSON.parse(
-  readRepoFile(
-    'content',
-    'seasons',
-    '2026',
-    'provider-mappings.development.json',
-  ),
+  readRepoFile('content', 'seasons', '2026', 'provider-mappings.json'),
 ) as { season: number; mappings: CuratedRecord[] };
 
 const evidenceCorpus = JSON.parse(
-  readRepoFile(
-    'content',
-    'seasons',
-    '2026',
-    'provider-evidence.development.json',
-  ),
+  readRepoFile('content', 'seasons', '2026', 'provider-evidence.json'),
 ) as {
   season: number;
   identities: CuratedRecord[];
@@ -654,9 +640,7 @@ describe('nothing outside the constructor dataset moved', () => {
 
   it('leaves drivers to the driver dataset: 33 identities, 32 Jolpica mappings', () => {
     const drivers = (
-      JSON.parse(
-        readRepoFile('content', 'registries', 'drivers.mock.json'),
-      ) as {
+      JSON.parse(readRepoFile('content', 'registries', 'drivers.json')) as {
         drivers: { id: string }[];
       }
     ).drivers;
@@ -908,18 +892,8 @@ describe('a defective dataset is rejected', () => {
 describe('validation needs nothing outside the repository', () => {
   it('cites no private evidence path anywhere in the curated content', () => {
     const corpus = [
-      readRepoFile(
-        'content',
-        'seasons',
-        '2026',
-        'provider-mappings.development.json',
-      ),
-      readRepoFile(
-        'content',
-        'seasons',
-        '2026',
-        'provider-evidence.development.json',
-      ),
+      readRepoFile('content', 'seasons', '2026', 'provider-mappings.json'),
+      readRepoFile('content', 'seasons', '2026', 'provider-evidence.json'),
       registryText,
     ].join('\n');
 

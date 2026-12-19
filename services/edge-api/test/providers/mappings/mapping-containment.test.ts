@@ -80,20 +80,8 @@ function flattenProviderValue(value: CuratedProviderValue): readonly string[] {
 /** Every exact provider value the curated mapping content declares. */
 function curatedProviderValues(): readonly string[] {
   const files = [
-    join(
-      repoRoot,
-      'content',
-      'seasons',
-      '2026',
-      'provider-mappings.development.json',
-    ),
-    join(
-      repoRoot,
-      'content',
-      'seasons',
-      '2026',
-      'provider-evidence.development.json',
-    ),
+    join(repoRoot, 'content', 'seasons', '2026', 'provider-mappings.json'),
+    join(repoRoot, 'content', 'seasons', '2026', 'provider-evidence.json'),
   ];
   const values = new Set<string>();
   for (const file of files) {
@@ -134,11 +122,19 @@ function curatedProviderValues(): readonly string[] {
  * `raceName` that differs from every curated name stays a marker.
  */
 function publicFacingCuratedContent(): string {
+  // The published identity files and the mock development files that back
+  // the mock provider are separate sources (ADR 0033 D1); both reach a public
+  // surface in their own environments.
   const files = [
+    ['content', 'registries', 'drivers.json'],
+    ['content', 'registries', 'constructors.json'],
+    ['content', 'registries', 'circuits.json'],
+    ['content', 'registries', 'events.json'],
+    ['content', 'seasons', '2026', 'driver-entries.json'],
+    ['content', 'seasons', '2026', 'constructor-entries.json'],
     ['content', 'registries', 'drivers.mock.json'],
     ['content', 'registries', 'constructors.mock.json'],
     ['content', 'registries', 'circuits.mock.json'],
-    ['content', 'registries', 'events.development.json'],
     ['content', 'seasons', '2026', 'driver-entries.mock.json'],
     ['content', 'seasons', '2026', 'constructor-entries.mock.json'],
     ['content', 'seasons', '2026', 'overrides.mock.json'],
@@ -331,7 +327,7 @@ describe('provider identifiers stay out of every public surface', () => {
   /**
    * The 2026 circuit dataset made `hungaroring` and `sepang` curated public
    * content: both were approved as canonical GridView circuit IDs, so both now
-   * appear in `circuits.mock.json` and are legitimately allowed on a public
+   * appear in `circuits.json` and are legitimately allowed on a public
    * surface. They therefore drop out of the provider-only marker list.
    *
    * That is a deliberate transition, not an erosion of the guarantee. The two
@@ -345,7 +341,7 @@ describe('provider identifiers stay out of every public surface', () => {
       (
         JSON.parse(
           readFileSync(
-            join(repoRoot, 'content', 'registries', 'circuits.mock.json'),
+            join(repoRoot, 'content', 'registries', 'circuits.json'),
             'utf8',
           ),
         ) as { circuits: { id: string }[] }
@@ -394,7 +390,7 @@ describe('provider identifiers stay out of every public surface', () => {
         const constructors = (
           JSON.parse(
             readFileSync(
-              join(repoRoot, 'content', 'registries', 'constructors.mock.json'),
+              join(repoRoot, 'content', 'registries', 'constructors.json'),
               'utf8',
             ),
           ) as { constructors: { id: string; name: string }[] }
@@ -419,7 +415,7 @@ describe('provider identifiers stay out of every public surface', () => {
       const drivers = (
         JSON.parse(
           readFileSync(
-            join(repoRoot, 'content', 'registries', 'drivers.mock.json'),
+            join(repoRoot, 'content', 'registries', 'drivers.json'),
             'utf8',
           ),
         ) as { drivers: { id: string }[] }

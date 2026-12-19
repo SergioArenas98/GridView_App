@@ -16,7 +16,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import eventsRegistry from '../../../../../content/registries/events.development.json';
+import eventsRegistry from '../../../../../content/registries/events.json';
 import {
   buildProviderMappingRegistry,
   canonicalKey,
@@ -633,7 +633,7 @@ describe('the event mechanism is unreachable from the Worker', () => {
 
     expect(entry).not.toContain('providers/mappings');
     expect(entry).not.toContain('event-registry');
-    expect(entry).not.toContain('events.development.json');
+    expect(entry).not.toContain('events.json');
   });
 
   it('changes no provider request, reservation or request-metric module', () => {
@@ -670,9 +670,7 @@ describe('the event mechanism is unreachable from the Worker', () => {
         .filter((entry) => entry.endsWith('.ts'));
       for (const file of entries) {
         const contents = readFileSync(join(dir, file), 'utf8');
-        expect(contents, `${area}/${file}`).not.toContain(
-          'events.development.json',
-        );
+        expect(contents, `${area}/${file}`).not.toContain('events.json');
       }
     }
   });

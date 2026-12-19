@@ -149,7 +149,7 @@ describe('the four recorded constructor-name disagreements', () => {
    * §8.5 records four constructors whose OpenF1 `team_name` disagrees with
    * Jolpica's `Constructor.name`. Two of them have a canonical GridView
    * identity and resolve. Two of them do not: `content/registries/
-   * constructors.mock.json` holds six constructors against the eleven on the
+   * constructors.json` holds six constructors against the eleven on the
    * recorded grid, and minting `cadillac` or `racing-bulls` from a provider
    * name is exactly the slug invention this design forbids. Those two are
    * pinned as fail-closed instead, and are recorded as acknowledged coverage
