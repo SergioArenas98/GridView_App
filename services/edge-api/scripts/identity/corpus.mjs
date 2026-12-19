@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
-import spec from '../../src/identity/catalog/source-spec.json' with { type: 'json' };
+// R0 and P0 are historical corpora: they are read from Git at their pinned
+// commits under the source layout they were sealed in (ADR 0033 D1).
+import spec from '../../src/identity/catalog/legacy-source-spec.json' with { type: 'json' };
 
 const pendingNovember = new Set([
   'rafael_camara',

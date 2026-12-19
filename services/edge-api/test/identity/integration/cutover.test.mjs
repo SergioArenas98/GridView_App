@@ -34,6 +34,15 @@ vi.mock('../../../src/sync/coordinated/composition', async (original) => {
     composeCoordinatedRuntime: vi.fn(actual.composeCoordinatedRuntime),
   };
 });
+/**
+ * The sealed catalog's fixture overrides are not in the published set
+ * (ADR 0033 D1); they reference no identity the entries do not, so the rest
+ * of the projection must match exactly.
+ */
+const withoutOverrides = (projection) => ({
+  ...projection,
+  baseContent: { ...projection.baseContent, overrides: [] },
+});
 let catalog, root, wrapper;
 beforeAll(async () => {
   catalog = await localInstallation();
@@ -82,7 +91,10 @@ it.each([1, 2, 3])(
       const result = await h.manual(tickAfter(round, 6));
       const ctx = current();
       expect(ctx.authority).toBe(mode === 'runtime' ? 'runtime' : 'bundled');
-      if (mode === 'compare') expect(ctx.comparison).toBe('equal');
+      // The catalog is sealed in the pre-split layout with the fixture
+      // overrides, which the published set excludes (ADR 0033 D1), so the
+      // diagnostic reports a difference. Everything below stays identical.
+      if (mode === 'compare') expect(ctx.comparison).toBe('different');
       expect(result.requests.slice(0, 6)).toEqual(seasonPaths);
       expect(
         result.requests.filter((p) => p.endsWith('/results/')),
@@ -98,7 +110,7 @@ it.each([1, 2, 3])(
         documents: await documents(h),
         profiles: ctx.canonicalProfiles,
         bindings: ctx.verifiedBindings,
-        projection: ctx.effectiveSeasonProjection,
+        projection: withoutOverrides(ctx.effectiveSeasonProjection),
         metadata: ctx.seasonMetadata,
       });
       diagnostics.push({
@@ -192,7 +204,7 @@ it('U8 hold/drain preserves blocks through runtime selection and controlled pari
   await h.manual(tickAfter(1, 6));
   h.env.IDENTITY_CATALOG_MODE = 'compare';
   await h.manual(tickAfter(1, 7));
-  expect(current().comparison).toBe('equal');
+  expect(current().comparison).toBe('different');
   await h.operate(tickAfter(1, 8), 'hold');
   let snapshot = await h.snapshot();
   expect(snapshot.lease.state).toBe('released');

@@ -37,6 +37,7 @@ import { within } from '../discovery/persist';
 import { uuidPattern } from '../wire-decoders';
 import type { IdentityNamespace } from '../client';
 import { bundledIdentityContent } from './bundled-context';
+import { legacyBaseDigest } from './source-layouts';
 import { reviewedRegistry } from './indexes';
 import { catalogLimits, requireCatalog, type CatalogBinding } from './model';
 import { seasonProjection, hashSeasonProjection } from './projection';
@@ -381,10 +382,14 @@ async function contextFromRevision(
   );
   // U3/U4 seal non-driver base inputs. Legal attribution remains separately deployed
   // policy; admit only the supported complete base, never merge live Git profiles.
+  // A revision sealed before the ADR 0033 D1 split is supported while the
+  // published documents still equal the ones it sealed (`legacyBaseDigest`).
   const supported = bundledIdentityContent();
   requireCatalog(
     season.baseContentDigest ===
-      (await hashIdentityProjection(supported.sourceDocuments)),
+      (await hashIdentityProjection(supported.sourceDocuments)) ||
+      season.baseContentDigest ===
+        (await legacyBaseDigest(s.sourceDocuments, supported.sourceDocuments)),
     'unsupported-runtime-base',
   );
   const sourceMetadata = s.sourceDocuments
