@@ -96,6 +96,16 @@ class AtlasRound {
   }
 }
 
+/// Whether Season Atlas and the Calendar name each finished round's winner.
+///
+/// Off: calendar summaries carry no winner, so a name could only come from a
+/// race result the device happened to have cached (one opened earlier), and
+/// the Atlas would name the winner of some finished rounds and not others.
+/// Fetching every round's result to fill the gaps would break the sync
+/// policy (ADR 0015). A cached classification still marks its round as
+/// completed. Turn this on once the summaries publish a winner.
+const bool showAtlasRoundWinners = false;
+
 /// One projection for the globe, dates and the shared information panel.
 class AtlasFacts {
   AtlasFacts({
@@ -105,6 +115,7 @@ class AtlasFacts {
     required SessionTimePresenter time,
     required Map<int, RaceResult> results,
     RelevantEvent? relevant,
+    bool showWinners = showAtlasRoundWinners,
   }) : rounds = List.unmodifiable([
          for (final (index, entry) in events.indexed)
            _round(
@@ -115,6 +126,7 @@ class AtlasFacts {
              time,
              results[entry.round],
              relevant,
+             showWinners,
            ),
        ]);
 
@@ -178,6 +190,7 @@ class AtlasFacts {
     SessionTimePresenter time,
     RaceResult? result,
     RelevantEvent? relevant,
+    bool showWinner,
   ) {
     final event = entry.grandPrix;
     final circuit = entry.circuit?.id == event.circuitId ? entry.circuit : null;
@@ -244,7 +257,7 @@ class AtlasFacts {
       raceDay: raceDay,
       layout: layout,
       where: position,
-      winner: namedWinner == null
+      winner: !showWinner || namedWinner == null
           ? null
           : (
               name: namedWinner.name,
