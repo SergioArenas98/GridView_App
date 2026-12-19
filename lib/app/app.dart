@@ -110,13 +110,11 @@ class _GridViewAppState extends ConsumerState<GridViewApp> {
       locale: language.locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      localeListResolutionCallback:
-          (List<Locale>? locales, Iterable<Locale> supported) =>
-              resolveAppLocale(
-                preference: language,
-                platformLocales: locales,
-                supportedLocales: supported,
-              ),
+      // Resolves a locale list only, never the preference. Flutter runs this
+      // callback once at start-up and caches the result as the platform
+      // locale; a callback that honoured a pinned language cached the pin, so
+      // returning to System default kept it until the next cold start.
+      localeListResolutionCallback: _resolvePlatformLocale,
       routerConfig: _router,
       debugShowCheckedModeBanner: false,
       // The system bars follow the Primer theme in every environment and on
@@ -135,3 +133,17 @@ class _GridViewAppState extends ConsumerState<GridViewApp> {
     );
   }
 }
+
+/// Maps a locale list to a supported locale as System default would.
+///
+/// Flutter calls it with the platform locales, and with a pinned locale as a
+/// one-element list; the pin itself is applied through `MaterialApp.locale`.
+/// A top-level function, so the callback is identical across rebuilds.
+Locale _resolvePlatformLocale(
+  List<Locale>? locales,
+  Iterable<Locale> supported,
+) => resolveAppLocale(
+  preference: AppLanguagePreference.system,
+  platformLocales: locales,
+  supportedLocales: supported,
+);
