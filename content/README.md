@@ -16,8 +16,25 @@ Two separate sets of identity files live here ([ADR 0033](../docs/adr/0033-publi
 Until the first curated dataset is reviewed, the published files hold the same
 values as before the split and keep their `mock` or `development` status: they
 are **non-authoritative development data**, not an official Formula 1 dataset,
-and must not be presented as authoritative. Staging and production accept only
-`curated` sources in a new catalog artifact.
+and must not be presented as authoritative.
+
+Three checks keep mock data out of staging and production (ADR 0033 D2):
+
+1. **Repository.** A test pins every published file's status, and proves on
+   the bundle's module graph that no published path reaches a `*.mock.json`
+   or `*.development.json` file. Once the curated dataset lands, every
+   published file must be `curated`.
+2. **Seed and base import.** An identity installation refuses a new seed or
+   base import unless it is exactly the published source set with every
+   source `curated` (`SOURCE_NOT_CURATED`, naming path and status only).
+   `IDENTITY_CONTENT_POLICY` absent means curated-only. Only local
+   development and tests set `mock-allowed`. Revisions sealed earlier (R0, P0,
+   R2) stay valid history.
+3. **Runtime publication.** With `PUBLISHED_CONTENT_GUARD = "enforce"`, a run
+   whose pinned catalog carries a non-`curated` source fails with
+   `content-not-curated` before any provider request or submission. Staging
+   and production set it to `"off"` until each has activated its first
+   curated catalog revision.
 
 ## Layout
 
