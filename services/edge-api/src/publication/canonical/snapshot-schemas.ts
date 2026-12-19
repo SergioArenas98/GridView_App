@@ -73,7 +73,7 @@ const mediaVariant = nullableObject([
   { key: 'height', spec: nullableNumeric() },
 ]);
 
-/** The only object in the contract declaring its properties with `?`. */
+/** Media variants are individually optional. */
 const mediaVariants = object([
   { key: 'thumbnail', spec: mediaVariant, optional: true },
   { key: 'card', spec: mediaVariant, optional: true },
@@ -158,12 +158,11 @@ const circuit = object([
 ]);
 
 /**
- * The one place in the public payload where an RFC 3339 `date-time` appears.
+ * Sessions and compact race starts carry RFC 3339 `date-time` values.
  *
  * `startDate`, `endDate` and `dateOfBirth` are `format: date` in the OpenAPI
  * schema - a plain `YYYY-MM-DD` with one spelling already - so they are
- * ordinary strings here. Only the session boundaries carry a zone and a
- * fraction, and only they need canonicalizing.
+ * ordinary strings here.
  */
 const session = object([
   { key: 'id', spec: text() },
@@ -205,6 +204,12 @@ const grandPrixSummary = object([
   { key: 'startDate', spec: nullableText() },
   { key: 'endDate', spec: nullableText() },
   { key: 'timezone', spec: nullableText() },
+  {
+    key: 'raceStartTime',
+    spec: nullableInstant(),
+    optional: true,
+    omitWhenNull: true,
+  },
   { key: 'hasResults', spec: flag() },
 ]);
 

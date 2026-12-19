@@ -5,6 +5,7 @@ import { FixedClock } from '../../../src/runtime/clock';
 import { generateSnapshotSet } from '../../../src/snapshots/generator';
 import type { GeneratedSnapshotSet } from '../../../src/snapshots/generator';
 import type { ProviderSeasonSource } from '../../../src/providers/formula-one-provider';
+import { runtimeSnapshotValidator } from '../../../src/validation/snapshot-validator';
 import {
   canonicalFormatVersion,
   canonicalRevisionText,
@@ -44,6 +45,72 @@ async function revisionsOf(set: GeneratedSnapshotSet) {
 }
 
 describe('snapshot revision identity', () => {
+  it('revises every race summary with a real start and preserves absent/null revisions', async () => {
+    const source = await seasonSource();
+    const set = generateSnapshotSet(source, clock.now().toISOString(), 'v1');
+    const calendar = set.documents.find(
+      (item) => item.documentName === 'calendar',
+    )!;
+    const bootstrap = set.documents.find(
+      (item) => item.documentName === 'bootstrap',
+    )!;
+    const rounds = calendar.data as { raceStartTime?: string | null }[];
+    expect(rounds.some((round) => round.raceStartTime?.endsWith('Z'))).toBe(
+      true,
+    );
+    expect((bootstrap.data as { calendar: unknown }).calendar).toEqual(rounds);
+
+    const revision = (data: unknown) =>
+      snapshotRevision({ documentName: 'calendar', schemaVersion: 1, data });
+    const legacy = rounds.map((summary) => {
+      const round = { ...summary };
+      delete round.raceStartTime;
+      return round;
+    });
+    const unavailable = rounds.map((round) => ({
+      ...round,
+      raceStartTime: null,
+    }));
+    expect(await revision(unavailable)).toBe(await revision(legacy));
+    expect(await revision(rounds)).not.toBe(await revision(legacy));
+    expect(
+      runtimeSnapshotValidator.validate({ ...calendar, data: legacy }),
+    ).toEqual([]);
+    expect(
+      runtimeSnapshotValidator.validate({
+        ...calendar,
+        data: [{ ...rounds[0], raceStartTime: '2026-01-01T10:00:00+02:00' }],
+      }),
+    ).toContainEqual({
+      path: 'data[0].raceStartTime',
+      message: 'must be a UTC date-time or null',
+    });
+  });
+
+  it('does not use a cancelled race or a different session to date a summary', async () => {
+    const source = await seasonSource();
+    const first = source.calendar[0]!;
+    const rest = source.calendar.slice(1);
+    source.calendar = [
+      {
+        ...first,
+        sessions: first.sessions.map((session) =>
+          session.type === 'race'
+            ? { ...session, status: 'cancelled' }
+            : session,
+        ),
+      },
+      ...rest,
+    ];
+    const set = generateSnapshotSet(source, clock.now().toISOString(), 'v1');
+    const calendar = set.documents.find(
+      (item) => item.documentName === 'calendar',
+    )!;
+    expect(
+      (calendar.data as { raceStartTime: string | null }[])[0]?.raceStartTime,
+    ).toBeNull();
+  });
+
   it('pins the canonical format exactly', () => {
     expect(canonicalFormatVersion).toBe('gv-canon/1');
     expect(
