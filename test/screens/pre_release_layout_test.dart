@@ -16,6 +16,7 @@ import 'package:gridview/features/shared/domain/entities/circuit.dart';
 import 'package:gridview/features/shared/domain/entities/enums.dart';
 import 'package:gridview/features/shared/domain/entities/grand_prix.dart';
 import 'package:gridview/features/shared/domain/entities/grand_prix_view.dart';
+import 'package:gridview/features/shared/domain/entities/home_dashboard.dart';
 import 'package:gridview/features/shared/domain/entities/race_result.dart';
 import 'package:gridview/features/shared/domain/entities/session.dart';
 import 'package:gridview/features/shared/domain/entities/sync_state.dart';
@@ -56,6 +57,7 @@ void main() {
     AppEnvironment environment = AppEnvironment.development,
     DateTime? clock,
     bool animations = false,
+    TimeDisplayPreference timeDisplay = TimeDisplayPreference.device,
   }) async {
     // Race Weekend fits its place name to MediaQuery's width: the view must
     // report the same phone as the surface for the images to be faithful.
@@ -66,7 +68,10 @@ void main() {
       initialLocation: location,
       surfaceSize: phone,
       textScale: scale,
-      preferences: AppPreferences.defaults.copyWith(theme: theme),
+      preferences: AppPreferences.defaults.copyWith(
+        theme: theme,
+        timeDisplay: timeDisplay,
+      ),
       disableAnimations: !animations,
       repository: repository,
       circuits: circuits,
@@ -275,6 +280,95 @@ void main() {
             ),
           );
         });
+      }
+    }
+  });
+
+  group('Home cover without a track time zone (item 7, M6)', () {
+    // Staging events carry no time zone yet: with "Event time" chosen the
+    // cover says the times are the reader's own. The extra line must make the
+    // cover taller, not push the race name into the round line above it.
+    FakeRaceWeekendRepository noZone() {
+      final focus = homeFocusFixture();
+      final race = focus.grandPrix;
+      final zoneless = GrandPrix(
+        id: race.id,
+        season: race.season,
+        round: race.round,
+        eventSlug: race.eventSlug,
+        name: race.name,
+        circuitId: race.circuitId,
+        status: race.status,
+        format: race.format,
+        startDate: race.startDate,
+        endDate: race.endDate,
+        sessions: race.sessions,
+        hasResults: race.hasResults,
+      );
+      return FakeRaceWeekendRepository(
+        home: homeViewFixture(),
+        dashboard: homeDashboardFixture(
+          focus: HomeFocus(
+            grandPrix: zoneless,
+            circuit: focus.circuit,
+            source: focus.source,
+          ),
+        ),
+        calendar: (int season) => calendarFixture(season: season),
+      );
+    }
+
+    for (final scale in scales) {
+      for (final theme in themes) {
+        for (final animations in [true, false]) {
+          final motion = animations ? 'motion' : 'reduced';
+          testWidgets('expanded, $motion, at ${suffix(scale, theme)}', (
+            tester,
+          ) async {
+            await pump(
+              tester,
+              location: '/',
+              scale: scale,
+              theme: theme,
+              animations: animations,
+              repository: noZone(),
+              timeDisplay: TimeDisplayPreference.event,
+            );
+            expect(tester.takeException(), isNull);
+            final cover = find.byType(RaceCover);
+            final note = find.byKey(
+              const ValueKey<String>('cover-track-time-unavailable'),
+            );
+            expect(note, findsOneWidget);
+            final kicker = tester.getRect(
+              find
+                  .descendant(
+                    of: cover,
+                    matching: find.textContaining(
+                      RegExp('ROUND'),
+                      findRichText: true,
+                    ),
+                  )
+                  .first,
+            );
+            final name = tester.getRect(
+              find.descendant(of: cover, matching: find.text('Belgian')).first,
+            );
+            expect(
+              kicker.bottom,
+              lessThanOrEqualTo(name.top + .5),
+              reason: 'round line over the race name at $scale ($motion)',
+            );
+            if (animations) {
+              await expectLater(
+                find.byType(MaterialApp),
+                matchesGoldenFile(
+                  'goldens/pre_release_home_no_zone_${suffix(scale, theme)}.png',
+                ),
+              );
+            }
+          });
+        }
       }
     }
   });
