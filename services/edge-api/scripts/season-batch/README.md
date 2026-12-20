@@ -13,7 +13,9 @@ Obtain that file separately using the authenticated U5 read-only export command.
 The file must be valid UTF-8 JSON containing the complete U5 wrapper. Harmless
 whitespace, line-ending, property-order and JSON escape differences preserve
 its canonical commitment. A bare U4 lineage export is refused. The local reader
-bounds it at 2 MiB, independently checks U5's
+bounds it at 4 MiB, what `verifyCatalogFile` and the runtime pin accept (twice
+one 2 MiB revision export), and refuses a larger file as
+`catalog-export-oversized` without reading it in full. It independently checks U5's
 `exportHash`, rebuilds the entire U3/U4 lineage, validates the complete registry,
 profiles and supported sealed base, and binds installation and season before
 constructing ports. It never downloads anything.

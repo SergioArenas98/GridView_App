@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
+  catalogExportReadLimit,
   isInside,
   parseArguments,
   pathRefusal,
@@ -26,6 +27,7 @@ import {
   treeState,
 } from '../../scripts/season-batch/cli-guards.mjs';
 import { captureFiles, fixtureCapture } from './support.ts';
+import { catalogLimits } from '../../src/identity/catalog/model';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const edgeApi = resolve(here, '..', '..');
@@ -344,6 +346,62 @@ describe('season-batch CLI: end to end, offline', () => {
     expect(status).toBe(1);
     expect(report.failure).toBe('classification-rounds-mismatch');
     expect(() => readFileSync(join(root, 'out', 'artifact.json'))).toThrow();
+  }, 60_000);
+});
+
+describe('season-batch CLI: catalog export bound', () => {
+  function withExport(bytes) {
+    const root = scratch();
+    writeCapture(join(root, 'capture'));
+    const file = join(root, 'catalog-export.json');
+    // Valid UTF-8 whitespace: only the bound or the verifier can refuse it.
+    writeFileSync(file, Buffer.alloc(bytes, 0x20));
+    return run([
+      '--capture',
+      join(root, 'capture'),
+      '--out',
+      join(root, 'out'),
+      '--allow-dirty-tree',
+      '--identity-mode',
+      'runtime',
+      '--installation-id',
+      '11111111-1111-4111-8111-111111111111',
+      '--catalog-export',
+      file,
+    ]);
+  }
+
+  it('reads exactly what verifyCatalogFile and the runtime pin accept', () => {
+    expect(catalogExportReadLimit).toBe(catalogLimits.exportBytes * 2);
+  });
+
+  it.each([
+    ['the expected curated staging export, about 2.82 MB', 2_820_000],
+    ['the expected curated production export, about 2.15 MB', 2_150_000],
+    ['exactly the bound', 4 * 1024 * 1024],
+  ])(
+    'reads %s and hands it to the verifier',
+    (_label, bytes) => {
+      const { status, report } = withExport(bytes);
+      // Past the bound: the verifier, not the reader, refuses these bytes.
+      expect(status).toBe(1);
+      expect(report).toEqual({
+        ok: false,
+        failure: 'catalog-export-invalid',
+        detail: null,
+      });
+    },
+    60_000,
+  );
+
+  it('refuses one byte over the bound before reading it in full, writing nothing', () => {
+    const { status, report } = withExport(catalogExportReadLimit + 1);
+    expect(status).toBe(1);
+    expect(report).toEqual({
+      ok: false,
+      failure: 'catalog-export-oversized',
+      detail: null,
+    });
   }, 60_000);
 });
 

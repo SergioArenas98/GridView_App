@@ -28,7 +28,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 
 import { readBounded } from './bounded-read.mjs';
-import { physicalPath } from './cli-guards.mjs';
+import { catalogExportReadLimit, physicalPath } from './cli-guards.mjs';
 import {
   parseSubmissionArguments,
   submissionPathRefusal,
@@ -144,7 +144,7 @@ async function main() {
     expectedActiveVersion: parsed.expectedActiveVersion,
     now: new Date(),
     catalogExport: parsed.catalogExport
-      ? await readBatchFile(parsed.catalogExport, 2 * 1024 * 1024)
+      ? await readBatchFile(parsed.catalogExport, catalogExportReadLimit)
       : undefined,
     installationId: parsed.installationId,
     operationId: parsed.operationId,
