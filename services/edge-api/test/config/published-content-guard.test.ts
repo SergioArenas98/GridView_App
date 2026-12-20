@@ -46,13 +46,15 @@ function guardOf(environment: Environment) {
 }
 
 describe('ADR 0033 D2 runtime publication guard configuration', () => {
-  it.each(['staging', 'production'] as const)(
-    '%s declares the guard explicitly off until its first curated revision is active',
-    (environment) => {
-      expect(vars(environment).PUBLISHED_CONTENT_GUARD).toBe('off');
-      expect(guardOf(environment)).toBe('off');
-    },
-  );
+  it('staging enforces the guard: its first curated revision is active (2026-12-20)', () => {
+    expect(vars('staging').PUBLISHED_CONTENT_GUARD).toBe('enforce');
+    expect(guardOf('staging')).toBe('enforce');
+  });
+
+  it('production declares the guard explicitly off until its first curated revision is active', () => {
+    expect(vars('production').PUBLISHED_CONTENT_GUARD).toBe('off');
+    expect(guardOf('production')).toBe('off');
+  });
 
   it.each(['', 'e2e'] as const)(
     'environment "%s" does not declare the guard and resolves it off',
@@ -62,11 +64,13 @@ describe('ADR 0033 D2 runtime publication guard configuration', () => {
     },
   );
 
-  it('no committed environment enforces the guard yet', () => {
-    expect(rawConfig).not.toMatch(/^PUBLISHED_CONTENT_GUARD\s*=\s*"enforce"/m);
+  it('only staging enforces the guard; production stays off', () => {
+    expect(
+      rawConfig.match(/^PUBLISHED_CONTENT_GUARD\s*=\s*"enforce"/gm),
+    ).toHaveLength(1);
     expect(
       rawConfig.match(/^PUBLISHED_CONTENT_GUARD\s*=\s*"off"/gm),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
   });
 
   it('explains when to enforce next to each declaration', () => {

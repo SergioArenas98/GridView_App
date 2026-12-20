@@ -195,10 +195,11 @@ IDENTITY_CATALOG_MODE = "runtime"
 IDENTITY_DISCOVERY_MODE = "off"
 IDENTITY_ADMIN_MODE = "read-only"
 IDENTITY_INVENTORY_MODE = "optional-drivers"
-# ADR 0033 D2: the runtime publication guard is present but OFF. Its active
-# catalog revision is still mock-sourced; set "enforce" only after this
-# environment's first curated catalog revision is active.
-PUBLISHED_CONTENT_GUARD = "off"
+# ADR 0033 D2: the runtime publication guard ENFORCES curated sources. This
+# environment's first curated catalog revision is active (165433c4, sequence
+# 4, 2026-12-20): a run whose catalog context carries any source that is not
+# curated fails with content-not-curated before any provider request.
+PUBLISHED_CONTENT_GUARD = "enforce"
 
 # Bindings are not inherited by named environments, so each one redeclares it.
 [[env.staging.durable_objects.bindings]]
