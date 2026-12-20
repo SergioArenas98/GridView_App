@@ -1,7 +1,7 @@
 {
   "format": "gridview-curation-review/1",
-  "datasetVersion": "2026.12.20.1",
-  "note": "Evidence prepared by software beside each curated value (ADR 0033 D3). The curator wrote the published files by hand; test/identity/catalog/curated-content.test.ts checks them against this record. Jolpica F1 data is available under CC BY-NC-SA 4.0 (ADR 0019).",
+  "datasetVersion": "2026.12.20.2",
+  "note": "Evidence prepared by software beside each curated value (ADR 0033 D3). Since amendment A1 (owner rule of 2026-12-20) every field Jolpica F1 provides is generated from the pinned values in jolpica-2026-12-20/ (extracted from the complete capture, which stays in custody) by scripts/identity/jolpica-content.mjs and proven by test/identity/catalog/jolpica-content.test.ts; the remaining manual values are checked against this record by test/identity/catalog/curated-content.test.ts. The jolpica blocks below come from the 2026-11-23 capture and equal the pinned 2026-12-20 values for every mapped driver and constructor. Jolpica F1 data is available under CC BY-NC-SA 4.0 (ADR 0019).",
   "sources": {
     "jolpicaDrivers": {
       "resource": "https://api.jolpi.ca/ergast/f1/2026/drivers/?limit=100",
@@ -1595,6 +1595,38 @@
         "officialZone": "Asia/Dubai",
         "sessionsChecked": 5
       }
+    ]
+  },
+  "amendmentA1": {
+    "decidedBy": "product owner",
+    "decidedAt": "2026-12-20",
+    "rule": "No manually entered data except what is strictly necessary: a field Jolpica F1 provides is taken from Jolpica, exactly as written.",
+    "decisions": [
+      "Rafael Camara: family and full name as Jolpica writes them (supersedes the 2026-11-22 diacritic decision).",
+      "Constructor names, circuit names, localities and countries exactly as Jolpica writes them.",
+      "Display names are the Jolpica raceName (Barcelona Grand Prix, Brazilian Grand Prix).",
+      "Venue time zones derived from the Jolpica coordinates (tz-lookup, timezone-boundary-builder data, ODbL 1.0 notice).",
+      "firstGrandPrixYear from Jolpica circuit history (circuits/<id>/races/?limit=1)."
+    ],
+    "pinnedSource": {
+      "directory": "docs/operations/curated-content-2026-12/jolpica-2026-12-20/",
+      "captureObservedAt": "2026-12-20T12:12:37.787Z",
+      "captureJsonSha256": "sha256:7fb5e321621c222ec96033f42f70ee1475374ad0470b51f574b33f2f4a421109",
+      "requests": "53 GETs 2026-12-20T12:08:39Z-12:15:45Z, all HTTP 200 (29 season and results bodies, 24 circuit histories). values.json keeps only the fields the generator reads, with the URL, length and SHA-256 of the 28 responses they come from; the bodies stay in operator custody."
+    },
+    "manualRemaining": [
+      "driver.countryCode",
+      "driver.placeOfBirth",
+      "driver.permanentNumber for colton-herta and paul-aron (FIA entry lists; Jolpica has none)",
+      "jack-doohan identity (no 2026 Jolpica record)",
+      "constructor.shortName",
+      "constructor.countryCode",
+      "constructor.colorPrimary",
+      "constructor season entries (all fields)",
+      "circuit.countryCode",
+      "circuit.lengthMeters",
+      "circuit.lapRecord",
+      "season label"
     ]
   }
 }

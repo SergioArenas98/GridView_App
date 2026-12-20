@@ -76,12 +76,29 @@ export interface CuratedImportInput {
   readonly decidedAt: string;
 }
 
-const rationale = (environment: CuratedImportEnvironment, commit: string) =>
+const rationale = (
+  environment: CuratedImportEnvironment,
+  commit: string,
+  dataset: string,
+) =>
   `ADR 0033 step ${environment === 'staging' ? 7 : 8}: import the curated published files at ` +
-  `${commit.slice(0, 12)} (dataset 2026.12.20.1) as one reviewed base import: curated driver, ` +
-  'constructor and circuit facts, venue zones, 2026 display names and labels; no identity, ' +
-  'binding target or runtime-approved profile changes. Review record: ' +
+  `${commit.slice(0, 12)} (dataset ${dataset}) as one reviewed base import: driver, ` +
+  'constructor and circuit facts (Jolpica-first, amendment A1), venue zones, 2026 display ' +
+  'names and labels; no binding target or runtime-approved profile changes. Review record: ' +
   'docs/operations/curated-content-2026-12/.';
+
+/** The dataset version the published season metadata names. */
+function datasetOf(sources: Sources): string {
+  const metadata = sources.find((s) =>
+    s.path.endsWith('/season-metadata.json'),
+  );
+  const version = metadata
+    ? (JSON.parse(metadata.text) as { datasetVersion?: unknown }).datasetVersion
+    : undefined;
+  if (typeof version !== 'string')
+    throw new Error('The sources carry no season-metadata dataset version');
+  return version;
+}
 
 /** Every changed field of one entity, by ID. */
 function fieldChanges(
@@ -197,7 +214,7 @@ export async function buildCuratedBaseImport(input: CuratedImportInput) {
   const baseArtifact = JSON.parse(await exportSeed(prepared)) as unknown;
   const artifact = await validateSeed(baseArtifact);
   const baseArtifactHash = await hashIdentityProjection(artifact);
-  const reason = rationale(input.environment, commit);
+  const reason = rationale(input.environment, commit, datasetOf(input.sources));
   const request = {
     schemaVersion: 1,
     installationId: target.installationId,
@@ -213,7 +230,7 @@ export async function buildCuratedBaseImport(input: CuratedImportInput) {
         dossierId: target.supportDossier,
         rationale:
           'Reviewer dossier of this installation, cited as the support of the curated base ' +
-          'import. The curation evidence (Jolpica capture, FIA entry lists, formula1.com) is ' +
+          'import. The curation evidence (pinned Jolpica capture, FIA entry lists, formula1.com) is ' +
           'recorded value by value in docs/operations/curated-content-2026-12/review-record.json ' +
           `at ${commit.slice(0, 12)}.`,
       },

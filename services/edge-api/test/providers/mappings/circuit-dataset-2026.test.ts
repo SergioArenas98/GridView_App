@@ -1008,9 +1008,11 @@ describe('the off-calendar circuit (Provider Evaluation §8.13)', () => {
     ) as { datasetVersion: string };
 
     // P0 (U11) later issued 2026.11.22.1 for the reviewed rafael-camara
-    // identity, and the curated dataset (ADR 0033 step 5) 2026.12.20.1; a
-    // version is never reused, so every earlier one is retired.
-    expect(metadata.datasetVersion).toBe('2026.12.20.1');
+    // identity, the curated dataset (ADR 0033 step 5) 2026.12.20.1, never imported,
+    // and the Jolpica-first dataset (amendment A1) 2026.12.20.2; a version is
+    // never reused, so every earlier one is retired.
+    expect(metadata.datasetVersion).toBe('2026.12.20.2');
+    expect(metadata.datasetVersion).not.toBe('2026.12.20.1');
     expect(metadata.datasetVersion).not.toBe('2026.11.22.1');
     expect(metadata.datasetVersion).not.toBe(DATASET_VERSION);
     expect(metadata.datasetVersion).not.toBe('2026.09.29.1');

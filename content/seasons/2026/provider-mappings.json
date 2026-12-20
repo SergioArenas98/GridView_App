@@ -4,7 +4,7 @@
   "schemaVersion": 2,
   "status": "curated",
   "season": 2026,
-  "note": "Relabelled curated 2026-12-20 (ADR 0033 step 5) after a review that confirmed every Jolpica row against the recorded capture of 2026-11-23; no row changed. INTERNAL ONLY. Every provider value below is an exact identifier already recorded in docs/technical/GridView_Provider_Evaluation.md section 8. Matching is byte-for-byte: no case folding, trimming, slugging, transliteration or similarity search is ever applied. Targets are read from the curated GridView registries and are never minted from a provider name. These values must never appear in a public API fixture, response, OpenAPI example or published snapshot. Dormant: no adapter consumes this registry yet.",
+  "note": "Relabelled curated 2026-12-20 (ADR 0033 step 5) after a review that confirmed every Jolpica row against the recorded capture of 2026-11-23; no row changed. INTERNAL ONLY. Every provider value below is an exact identifier already recorded in docs/technical/GridView_Provider_Evaluation.md section 8. Matching is byte-for-byte: no case folding, trimming, slugging, transliteration or similarity search is ever applied. Targets are read from the curated GridView registries and are never minted from a provider name. These values must never appear in a public API fixture, response, OpenAPI example or published snapshot. Dormant: no adapter consumes this registry yet. Jolpica F1 identifiers and race names here are data from Jolpica F1 (https://github.com/jolpica/jolpica-f1) under CC BY-NC-SA 4.0; ShareAlike: same licence, attribution retained (ADR 0019).",
   "mappings": [
     {
       "source": "jolpica",

@@ -2,9 +2,9 @@
   "$schema": "../schemas/constructor-registry.schema.json",
   "kind": "constructor-registry",
   "status": "curated",
-  "note": "Curated constructor identities and facts for the published GridView dataset (ADR 0033). The stable id sauber is the team racing as Audi from 2026; its name follows the 2026 entry. Every non-null field has one recorded source in fieldProvenance. nationality, with jolpica provenance, was approved by a curator from the recorded Jolpica F1 capture of 2026-11-23 as reviewed evidence. Names and the 2026 team colours (the team colour formula1.com publishes for each 2026 team) are curated by hand. No biography is published. Evidence: docs/operations/curated-content-2026-12/. Licence (ADR 0019): values with jolpica provenance are adapted from Jolpica F1 (https://github.com/jolpica/jolpica-f1) and are available under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). ShareAlike: this adapted material, and any dataset derived from it, stays available under the same licence, with this attribution retained; per-source attribution is in content/attribution/data-sources.json. GridView transforms and normalizes the data and is unofficial, not affiliated with Formula 1 or the FIA.",
+  "note": "Constructor identities and facts for the published GridView dataset (ADR 0033, Jolpica-first rule of 2026-12-20). The stable id sauber is the team Jolpica names Audi from 2026. name and nationality (jolpica provenance) are copied by scripts/identity/jolpica-content.mjs from the pinned Jolpica F1 values in docs/operations/curated-content-2026-12/jolpica-2026-12-20/. shortName, countryCode and the 2026 team colours (the colour formula1.com publishes for each team) are manual: Jolpica has no such field. No biography is published. Evidence: docs/operations/curated-content-2026-12/. Licence (ADR 0019): values with jolpica or derived provenance are adapted from Jolpica F1 (https://github.com/jolpica/jolpica-f1) and are available under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). ShareAlike: this adapted material, and any dataset derived from it, stays available under the same licence, with this attribution retained; per-source attribution is in content/attribution/data-sources.json. GridView transforms and normalizes the data and is unofficial, not affiliated with Formula 1 or the FIA.",
   "fieldProvenance": {
-    "name": "manual",
+    "name": "jolpica",
     "shortName": "manual",
     "nationality": "jolpica",
     "countryCode": "manual",
@@ -45,7 +45,7 @@
     },
     {
       "id": "alpine",
-      "name": "Alpine",
+      "name": "Alpine F1 Team",
       "shortName": "Alpine",
       "nationality": "French",
       "countryCode": "FR",
@@ -69,7 +69,7 @@
     },
     {
       "id": "cadillac",
-      "name": "Cadillac",
+      "name": "Cadillac F1 Team",
       "shortName": "Cadillac",
       "nationality": "American",
       "countryCode": "US",
@@ -77,7 +77,7 @@
     },
     {
       "id": "haas",
-      "name": "Haas",
+      "name": "Haas F1 Team",
       "shortName": "Haas",
       "nationality": "American",
       "countryCode": "US",
@@ -85,7 +85,7 @@
     },
     {
       "id": "racing-bulls",
-      "name": "Racing Bulls",
+      "name": "RB F1 Team",
       "shortName": "Racing Bulls",
       "nationality": "Italian",
       "countryCode": "IT",

@@ -106,12 +106,14 @@ export function freeze<T>(v: T): T {
  * from the activated staging catalog R1 (U11 Addendum O). C1 (ADR 0033 step
  * 5) is the first curated published corpus: P0's identities, bindings and
  * unresolved keys unchanged, with curated facts, venue zones and season
- * display names. It reaches staging and production only as one reviewed base
- * import. Any other corpus is refused; there is no general driver curation
- * through a seed.
+ * display names; it was never imported anywhere. C2 (ADR 0033 amendment A1)
+ * replaces it as the published corpus: the same identities and bindings, with
+ * every field Jolpica F1 provides copied from one pinned capture. It reaches
+ * staging and production only as one reviewed base import. Any other corpus
+ * is refused; there is no general driver curation through a seed.
  */
 export interface CorpusProfile {
-  readonly name: 'R0' | 'P0' | 'C1';
+  readonly name: 'R0' | 'P0' | 'C1' | 'C2';
   readonly datasetVersion: string;
   readonly drivers: number;
   readonly mappings: number;
@@ -173,6 +175,28 @@ export const corpusProfiles: readonly CorpusProfile[] = Object.freeze([
       driver: Object.freeze({
         id: 'rafael-camara',
         fullName: 'Rafael Câmara',
+      }),
+      providerValue: 'rafael_camara',
+    }),
+  }),
+  // C2 (ADR 0033 amendment A1): the Jolpica-first dataset. The same
+  // identities, mappings and acknowledgements as C1; the reviewed addition
+  // now carries its full name exactly as Jolpica F1 writes it.
+  Object.freeze({
+    name: 'C2',
+    datasetVersion: '2026.12.20.2',
+    drivers: 34,
+    mappings: 95,
+    acknowledged: 6,
+    pendingKeys: Object.freeze([
+      'gabriele_mini',
+      'freddie_slater',
+      'nikola_tsolov',
+    ]),
+    reviewedAddition: Object.freeze({
+      driver: Object.freeze({
+        id: 'rafael-camara',
+        fullName: 'Rafael Camara',
       }),
       providerValue: 'rafael_camara',
     }),

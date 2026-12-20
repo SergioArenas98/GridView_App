@@ -98,7 +98,10 @@ describe('curated base import (ADR 0033 step 5)', () => {
       expect(driver(child, id).profileVersion, id).toBe(1);
     // Non-vacuous: the curated facts the ADR names are what is now carried.
     expect(driver(child, 'max-verstappen').profile.permanentNumber).toBe(3);
-    expect(driver(child, 'rafael-camara').profile.familyName).toBe('Câmara');
+    expect(driver(child, 'rafael-camara').profile).toMatchObject({
+      fullName: 'Rafael Camara',
+      familyName: 'Camara',
+    });
     expect(driver(child, 'jack-doohan').profile).toMatchObject({
       fullName: 'Jack Doohan',
       permanentNumber: null,

@@ -14,22 +14,27 @@ Two separate sets of identity files live here ([ADR 0033](../docs/adr/0033-publi
   source for a published environment. A published value is never corrected in
   place inside a mock file.
 
-Since dataset `2026.12.20.1` (ADR 0033 step 5) every published file is
-`curated`: each value was reviewed against Jolpica, the FIA entry lists or
-formula1.com on 2026-12-20, as recorded value by value in
+Since dataset `2026.12.20.2` (ADR 0033 step 5 and amendment A1) every
+published file is `curated`. Every field Jolpica F1 provides is generated from
+the pinned values of one capture by `services/edge-api/scripts/identity/jolpica-content.mjs`;
+the remaining manual values were reviewed against the FIA entry lists or
+formula1.com on 2026-12-20. Both are recorded in
 [`docs/operations/curated-content-2026-12/`](../docs/operations/curated-content-2026-12/README.md).
 GridView is unofficial and not affiliated with Formula 1 or the FIA.
 
 **Provenance.** A curated file may carry `fieldProvenance` (field to source,
 for every row) and a row may carry `provenance` (its own exceptions). The
-sources are `jolpica` (a provider value approved as reviewed evidence, ADR
-0033 D3) and `manual` (entered by hand from an official source). Software never
-writes a published value: a tool may prepare a review sheet only.
+sources are `jolpica` (copied by the generator from the pinned Jolpica capture,
+exactly as written), `derived` (computed by the generator from Jolpica values
+only: a full name, a venue zone from the coordinates) and `manual` (entered by
+hand from an official source, only where Jolpica has no such field). A
+`jolpica` or `derived` value is never edited by hand: re-run the generator on
+new pinned values instead.
 
 **Licence (ADR 0019).** Values with `jolpica` provenance are adapted from
-Jolpica F1 and available under CC BY-NC-SA 4.0. That adapted material, and
+Jolpica F1 and available under CC BY-NC-SA 4.0 (so are `derived` values). That adapted material, and
 any dataset derived from it, stays under the same licence with the
-attribution retained (ShareAlike). The driver and constructor registries carry
+attribution retained (ShareAlike). Every file holding Jolpica data carries
 this notice in their `note`; per-source attribution is in
 `attribution/data-sources.json`.
 

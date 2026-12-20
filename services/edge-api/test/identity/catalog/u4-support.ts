@@ -15,7 +15,7 @@ import { sqliteHost } from './sqlite-support';
 export const installation = '33333333-3333-4333-8333-333333333333';
 /**
  * The default local clock: one fixed instant after the seed's dataset date
- * (R0 `2026.10.07.1`, P0 `2026.11.22.1`, the curated C1 `2026.12.20.1`), so
+ * (R0 `2026.10.07.1`, P0 `2026.11.22.1`, the curated C2 `2026.12.20.2`), so
  * later revisions never regress the dataset-version clock.
  */
 export function seedClock(seed: SeedArtifact): () => number {

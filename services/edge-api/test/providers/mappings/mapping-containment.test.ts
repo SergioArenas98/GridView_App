@@ -388,29 +388,32 @@ describe('provider identifiers stay out of every public surface', () => {
     /**
      * The 2026 constructor dataset did the same to two OpenF1 `team_name`
      * values. `Cadillac` and `Racing Bulls` are still acknowledged as unmapped
-     * for OpenF1, but they are now the curator-authored display names of the
-     * canonical constructors `cadillac` and `racing-bulls`, so a public surface
-     * may legitimately carry them and they are no longer provider-only.
+     * for OpenF1, but the public names of the canonical constructors
+     * `cadillac` and `racing-bulls` carry them: "Cadillac F1 Team" (the
+     * Jolpica name, amendment A1) and the short name "Racing Bulls". A public
+     * surface may legitimately carry them, so they are no longer provider-only.
      */
     it.each([
-      ['Cadillac', 'cadillac'],
-      ['Racing Bulls', 'racing-bulls'],
-    ])(
-      'excludes %s because it is now the display name of canonical constructor %s',
-      (providerValue, canonicalId) => {
+      ['Cadillac', 'cadillac', 'name'],
+      ['Racing Bulls', 'racing-bulls', 'shortName'],
+    ] as const)(
+      'excludes %s because it is now a public name of canonical constructor %s',
+      (providerValue, canonicalId, field) => {
         const constructors = (
           JSON.parse(
             readFileSync(
               join(repoRoot, 'content', 'registries', 'constructors.json'),
               'utf8',
             ),
-          ) as { constructors: { id: string; name: string }[] }
+          ) as {
+            constructors: { id: string; name: string; shortName: string }[];
+          }
         ).constructors;
 
         expect(leakMarkers).not.toContain(providerValue);
         expect(
-          constructors.find((entry) => entry.id === canonicalId)?.name,
-        ).toBe(providerValue);
+          constructors.find((entry) => entry.id === canonicalId)?.[field],
+        ).toContain(providerValue);
         expect(publicFacingCuratedContent()).toContain(providerValue);
       },
     );

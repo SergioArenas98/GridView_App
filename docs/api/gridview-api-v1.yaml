@@ -1415,7 +1415,13 @@ components:
           format: date
         timezone:
           type: [string, "null"]
-          description: IANA time zone, e.g. Europe/Brussels.
+          description: >-
+            IANA time zone of the venue, e.g. Europe/Brussels. Derived from the
+            circuit coordinates using
+            timezone-boundary-builder data by Evan Siroky
+            (https://github.com/evansiroky/timezone-boundary-builder), made
+            available under the Open Database License (ODbL) 1.0
+            (https://opendatacommons.org/licenses/odbl/1-0/).
         sessions:
           type: array
           items: { $ref: '#/components/schemas/Session' }
@@ -1452,6 +1458,13 @@ components:
           format: date
         timezone:
           type: [string, "null"]
+          description: >-
+            IANA time zone of the venue, Derived from the
+            circuit coordinates using
+            timezone-boundary-builder data by Evan Siroky
+            (https://github.com/evansiroky/timezone-boundary-builder), made
+            available under the Open Database License (ODbL) 1.0
+            (https://opendatacommons.org/licenses/odbl/1-0/).
         raceStartTime:
           type: [string, "null"]
           format: date-time

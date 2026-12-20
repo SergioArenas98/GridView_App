@@ -2,7 +2,7 @@
   "$schema": "../../schemas/event-display-names.schema.json",
   "kind": "event-display-names",
   "status": "curated",
-  "note": "The 2026 display names, published as GrandPrix.name (ADR 0033 D6). Listed in calendar round order; entry order carries no meaning. A display name never changes an identity: the eventSlug and the edition id keep the curator decision of 2026-09-19 (Provider Evaluation section 8.8), so round 16 at Sepang stays bahrain-grand-prix. Entered by hand (manual provenance), never copied by software from a provider raceName. Each name was confirmed on 2026-12-20 against the official 2026 calendar on formula1.com: it is the meeting name, or for round 7 and round 16 the official meeting name without its sponsor (FORMULA 1 MSC CRUISES GRAN PREMIO DE BARCELONA-CATALUNYA 2026; FORMULA 1 GULF AIR BAHRAIN GRAND PRIX IN MALAYSIA 2026). Evidence: docs/operations/curated-content-2026-12/.",
+  "note": "The 2026 display names, published as GrandPrix.name (ADR 0033 D6 as amended by the Jolpica-first rule of 2026-12-20). Listed in calendar round order; entry order carries no meaning. Each name is the Jolpica F1 raceName of the round, copied by scripts/identity/jolpica-content.mjs from the pinned values in docs/operations/curated-content-2026-12/jolpica-2026-12-20/ (jolpica provenance). A display name never changes an identity: the eventSlug and the edition id keep the curator decision of 2026-09-19 (Provider Evaluation section 8.8), so round 16 at Sepang stays bahrain-grand-prix. Licence (ADR 0019): values with jolpica or derived provenance are adapted from Jolpica F1 (https://github.com/jolpica/jolpica-f1) and are available under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). ShareAlike: this adapted material, and any dataset derived from it, stays available under the same licence, with this attribution retained; per-source attribution is in content/attribution/data-sources.json. GridView transforms and normalizes the data and is unofficial, not affiliated with Formula 1 or the FIA.",
   "season": 2026,
   "events": [
     { "eventSlug": "australian-grand-prix", "name": "Australian Grand Prix" },
@@ -11,7 +11,7 @@
     { "eventSlug": "miami-grand-prix", "name": "Miami Grand Prix" },
     { "eventSlug": "canadian-grand-prix", "name": "Canadian Grand Prix" },
     { "eventSlug": "monaco-grand-prix", "name": "Monaco Grand Prix" },
-    { "eventSlug": "barcelona-grand-prix", "name": "Barcelona-Catalunya Grand Prix" },
+    { "eventSlug": "barcelona-grand-prix", "name": "Barcelona Grand Prix" },
     { "eventSlug": "austrian-grand-prix", "name": "Austrian Grand Prix" },
     { "eventSlug": "british-grand-prix", "name": "British Grand Prix" },
     { "eventSlug": "belgian-grand-prix", "name": "Belgian Grand Prix" },
@@ -24,7 +24,7 @@
     { "eventSlug": "singapore-grand-prix", "name": "Singapore Grand Prix" },
     { "eventSlug": "united-states-grand-prix", "name": "United States Grand Prix" },
     { "eventSlug": "mexico-city-grand-prix", "name": "Mexico City Grand Prix" },
-    { "eventSlug": "sao-paulo-grand-prix", "name": "São Paulo Grand Prix" },
+    { "eventSlug": "sao-paulo-grand-prix", "name": "Brazilian Grand Prix" },
     { "eventSlug": "las-vegas-grand-prix", "name": "Las Vegas Grand Prix" },
     { "eventSlug": "qatar-grand-prix", "name": "Qatar Grand Prix" },
     { "eventSlug": "abu-dhabi-grand-prix", "name": "Abu Dhabi Grand Prix" }
