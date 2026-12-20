@@ -17,10 +17,10 @@ import {
 import { mutationFor, queries, routeFor } from './requests';
 import {
   AdminError,
-  artifactLimit,
   errorFor,
   failure,
   reply,
+  responseLimitFor,
 } from './responses';
 import { readIdentity } from './reads';
 import { mutateIdentity } from './mutations';
@@ -85,9 +85,7 @@ export async function serveIdentityAdmin(
         { data, requestId, replayed: false },
         200,
         {},
-        ['export', 'revisions-detail'].includes(route.operation)
-          ? artifactLimit
-          : undefined,
+        responseLimitFor(route.operation),
       );
     }
     if (env.IDENTITY_ADMIN_MODE !== 'review')
