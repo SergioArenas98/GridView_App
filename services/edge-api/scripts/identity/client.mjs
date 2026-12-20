@@ -46,6 +46,16 @@ export function secretFilter(token) {
       .replaceAll(token || '\u0000', '[redacted]')
       .replaceAll(digest, '[redacted]');
 }
+/** Every identity admin response is read up to 2 MiB, except a revision export,
+ * which the Worker serves up to twice one revision export (4 MiB,
+ * `exportResponseLimit` in src/admin/identity/responses.ts). */
+export const responseBytes = 2 * 1024 * 1024;
+export const exportResponseBytes = 4 * 1024 * 1024;
+export function responseCapFor(path) {
+  return /^\/revisions\/[^/?#]+\/export(?:\?|$)/.test(path)
+    ? exportResponseBytes
+    : responseBytes;
+}
 export function identityClient(config, transport = fetch) {
   return async function call(path, body) {
     if (!path.startsWith('/') || path.startsWith('//') || path.includes('#'))
@@ -77,7 +87,7 @@ export function identityClient(config, transport = fetch) {
           : 'Cannot reach the identity API. Check the approved URL and local server; no retry was made.',
       );
     }
-    const cap = 2 * 1024 * 1024,
+    const cap = responseCapFor(path),
       reader = response.body?.getReader();
     if (!reader)
       throw new OperatorError(

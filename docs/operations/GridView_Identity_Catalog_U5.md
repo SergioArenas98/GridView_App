@@ -127,14 +127,20 @@ shared dependency-free guards define every closed payload; U3/U4 validators
 provide deep artifact, dossier, profile and exact-key validation.
 
 Ordinary request bodies are capped at 256 KiB; seed/base imports at 2 MiB, read
-incrementally and cancelled on overflow. Ordinary responses/pages are capped
-at 256 KiB; revision inspection and exports at 2 MiB. Oversized responses fail
-explicitly; no evidence is silently truncated. Lists default to 50, accept
-1-100, validate all filters/duplicates and use bounded opaque cursors tied to
-installation, operation, filters and a permanent insertion sequence upper
-bound. Current state filters can change between reads; submission CAS is final.
-The U5 administration namespace call has a 10-second bound; discovery's existing
-two-second behavior and all runtime/publication deadlines are unchanged.
+incrementally and cancelled on overflow. Ordinary responses/pages are capped at
+256 KiB; revision inspection at 2 MiB. A revision export response (the
+administrative wrapper, which repeats the revision and decisions beside the
+lineage) is capped at 4 MiB, twice one revision export: the bound
+`verifyCatalogFile`, the runtime pin and the season-batch `--catalog-export`
+reader already apply. The lineage inside it keeps the 2 MiB revision export
+bound. The identity CLI reads export responses up to 4 MiB and every other
+response up to 2 MiB. Oversized responses fail explicitly; no evidence is
+silently truncated. Lists default to 50, accept 1-100, validate all
+filters/duplicates and use bounded opaque cursors tied to installation,
+operation, filters and a permanent insertion sequence upper bound. Current state
+filters can change between reads; submission CAS is final. The U5 administration
+namespace call has a 10-second bound; discovery's existing two-second behavior
+and all runtime/publication deadlines are unchanged.
 
 Errors distinguish authentication/role refusal, malformed/closed requests,
 missing records, stale heads/evidence/profiles, idempotency reuse, invalid

@@ -1,7 +1,26 @@
-import { CatalogValidationError } from '../../identity/catalog/model';
+import {
+  CatalogValidationError,
+  catalogLimits,
+} from '../../identity/catalog/model';
 import { IdentityError } from '../../identity/port';
 export const ordinaryLimit = 256 * 1024;
 export const artifactLimit = 2 * 1024 * 1024;
+/**
+ * The largest revision export response (U5 administrative export wrapper in
+ * its `{ data, requestId, replayed }` envelope). The wrapper repeats the
+ * revision and decisions beside the lineage, so it may exceed one revision
+ * export: it gets the same bound as `verifyCatalogFile` and the runtime pin,
+ * twice `catalogLimits.exportBytes` (4 MiB). The lineage itself keeps the
+ * 2 MiB revision bound. After the ADR 0033 curated base import the staging
+ * response is 2,927,045 bytes and production's 2,259,547, both over 2 MiB.
+ */
+export const exportResponseLimit = catalogLimits.exportBytes * 2;
+/** The response bound for one identity admin operation. */
+export function responseLimitFor(operation: string): number {
+  if (operation === 'export') return exportResponseLimit;
+  if (operation === 'revisions-detail') return artifactLimit;
+  return ordinaryLimit;
+}
 export class AdminError extends Error {
   constructor(
     readonly status: number,
