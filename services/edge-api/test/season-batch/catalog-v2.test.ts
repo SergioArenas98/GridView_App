@@ -12,6 +12,10 @@ import { buildSubmission } from '../../scripts/season-batch/submission';
 import { convertSeasonBatch } from '../../scripts/season-batch/fixtures';
 import { decodeSubmission } from '../../src/ingest/submission';
 import { decodeCatalogReference } from '../../src/ingest/catalog-reference';
+import {
+  presentationOf,
+  withoutPresentation,
+} from '../identity/catalog/presentation-support';
 
 let bytes: Uint8Array;
 beforeAll(async () => {
@@ -158,8 +162,23 @@ it('keeps v2 public documents and Flutter fixture DTOs identical to bundled v1 a
     catalogExport: bytes,
   });
   if (!v1.ok || !v2.ok) throw Error('generation failed');
-  expect(JSON.parse(v2.artifact.text).documents).toEqual(
-    JSON.parse(v1.artifact.text).documents,
+  // The R0 export predates venue zones and display names (ADR 0033 D4, D6),
+  // so v2 publishes its own sealed presentation; everything else is equal.
+  const documentsOf = (text: string) =>
+    JSON.parse(text) as { documents: unknown[] };
+  const events = presentationOf(documentsOf(v1.artifact.text)).events;
+  expect(presentationOf(documentsOf(v1.artifact.text))).toEqual({
+    zoned: events,
+    round16: 'Bahrain Grand Prix in Malaysia',
+    events,
+  });
+  expect(presentationOf(documentsOf(v2.artifact.text))).toEqual({
+    zoned: 0,
+    round16: 'Bahrain Grand Prix',
+    events,
+  });
+  expect(withoutPresentation(documentsOf(v2.artifact.text).documents)).toEqual(
+    withoutPresentation(documentsOf(v1.artifact.text).documents),
   );
   const fixture = await convertSeasonBatch({
     manifestBytes: new TextEncoder().encode(v2.manifest.text),

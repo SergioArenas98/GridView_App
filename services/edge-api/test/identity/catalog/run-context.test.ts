@@ -92,10 +92,36 @@ describe('U6 complete contexts and durable pins', () => {
     expect(runtime.seasonProjectionHash).toBe(
       seed.snapshot.seasonContent[0]!.seasonProjectionHash,
     );
-    expect(bundled.effectiveSeasonProjection).toEqual(
-      withoutOverrides(runtime.effectiveSeasonProjection),
+    // The bundled set adds only presentation content (ADR 0033 D4, D6),
+    // which the P0 seed predates: its projection omits both keys.
+    const { venueTimezones, eventDisplayNames, ...bundledBase } = bundled
+      .effectiveSeasonProjection
+      .baseContent as typeof bundled.effectiveSeasonProjection.baseContent & {
+      venueTimezones?: unknown[];
+      eventDisplayNames?: unknown[];
+    };
+    // 24 mapped venues (Jeddah is mapped though not raced), 23 events.
+    expect(venueTimezones).toHaveLength(24);
+    expect(eventDisplayNames).toHaveLength(23);
+    expect(runtime.effectiveSeasonProjection.baseContent).not.toHaveProperty(
+      'venueTimezones',
     );
+    expect(runtime.effectiveSeasonProjection.baseContent).not.toHaveProperty(
+      'eventDisplayNames',
+    );
+    expect({
+      ...bundled.effectiveSeasonProjection,
+      baseContent: bundledBase,
+    }).toEqual(withoutOverrides(runtime.effectiveSeasonProjection));
     expect(bundled.effectiveSeasonProjection.baseContent.overrides).toEqual([]);
+    // Each context publishes its own sealed presentation: P0 keeps the
+    // registry label and no zone; the bundled set has both.
+    expect(runtime.events.get('bahrain-grand-prix')).toBe('Bahrain Grand Prix');
+    expect(runtime.venueTimezones.size).toBe(0);
+    expect(bundled.events.get('bahrain-grand-prix')).toBe(
+      'Bahrain Grand Prix in Malaysia',
+    );
+    expect(bundled.venueTimezones.get('sepang')).toBe('Asia/Kuala_Lumpur');
     // The legacy P0 base is supported because the published documents still
     // equal the ones it sealed under its pre-split paths.
     expect(bundled.baseContentDigest).not.toBe(runtime.baseContentDigest);

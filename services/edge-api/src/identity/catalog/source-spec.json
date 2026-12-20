@@ -7,5 +7,6 @@
   "content/seasons/2026/provider-evidence.json": "provider-evidence",
   "content/seasons/2026/season-metadata.json": "season-metadata",
   "content/seasons/2026/driver-entries.json": "driver-season-entries",
-  "content/seasons/2026/constructor-entries.json": "constructor-season-entries"
+  "content/seasons/2026/constructor-entries.json": "constructor-season-entries",
+  "content/seasons/2026/event-display-names.json": "event-display-names"
 }

@@ -5,7 +5,8 @@ import { canonicalJson } from '../../src/ingest/canonical-json';
 import { providerMappingRegistry } from '../../src/providers/mappings';
 import { curatedParticipants } from '../../src/providers/jolpica/curated-participants';
 import { curatedCircuits } from '../../src/providers/jolpica/curated-circuits';
-import { curatedEventNames } from '../../src/providers/jolpica/curated-events';
+import { seasonEventNamesFrom } from '../../src/providers/jolpica/curated-events';
+import eventsRegistry from '../../../../content/registries/events.json';
 import {
   requireCatalog,
   type RepositorySource,
@@ -58,7 +59,10 @@ export async function artifacts(
   }));
   const events = seed.snapshot.events.map((e) => ({
     id: e.id,
-    equal: e.name === curatedEventNames().get(e.id),
+    // Identity parity compares the registry's reviewer labels; the season
+    // display names (ADR 0033 D6) are presentation, not identity.
+    equal:
+      e.name === seasonEventNamesFrom(eventsRegistry.events, null).get(e.id),
   }));
   const unresolved = seed.snapshot.unresolved.map((u) => ({
     key: u.key,

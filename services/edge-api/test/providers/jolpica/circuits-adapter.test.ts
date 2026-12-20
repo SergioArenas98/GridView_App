@@ -280,8 +280,10 @@ describe('normalization of season circuits', () => {
   });
 
   it('emits every optional field of an identity-only circuit as explicit null', async () => {
+    // Identity-only rows carry an id, a name and the venue zone (ADR 0033
+    // D4), which feeds GrandPrix.timezone and is never a Circuit field.
     const identityOnly = curatedRegistryRows().filter(
-      (row) => Object.keys(row).sort().join(',') === 'id,name',
+      (row) => Object.keys(row).sort().join(',') === 'id,name,timezone',
     );
     expect(identityOnly).toHaveLength(18);
     const identityOnlyIds = new Set(identityOnly.map((row) => String(row.id)));
@@ -317,7 +319,10 @@ describe('normalization of season circuits', () => {
     expect(spa).toBeDefined();
     // The row really is fully described, so this is not vacuous.
     expect(Object.keys(spa ?? {}).sort()).toEqual(
-      DECLARED_CIRCUIT_KEYS.filter((key) => key !== 'media').sort(),
+      [
+        ...DECLARED_CIRCUIT_KEYS.filter((key) => key !== 'media'),
+        'timezone',
+      ].sort(),
     );
 
     const { outcome } = await fetchCircuits(
@@ -325,7 +330,11 @@ describe('normalization of season circuits', () => {
     );
 
     const [circuit] = circuitsOf(outcome);
-    expect(circuit).toEqual({ ...spa, media: null });
+    // The venue zone is not a public Circuit field (ADR 0033 D4).
+    const { timezone, ...described } = spa ?? {};
+    expect(timezone).toBe('Europe/Brussels');
+    expect(circuit).toEqual({ ...described, media: null });
+    expect(circuit).not.toHaveProperty('timezone');
   });
 
   it('applies exactly the mock provider defaults to every curated circuit', async () => {

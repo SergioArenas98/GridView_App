@@ -7,6 +7,7 @@ import evidence from '../../../../../content/seasons/2026/provider-evidence.json
 import metadata from '../../../../../content/seasons/2026/season-metadata.json';
 import driverEntries from '../../../../../content/seasons/2026/driver-entries.json';
 import constructorEntries from '../../../../../content/seasons/2026/constructor-entries.json';
+import eventDisplayNames from '../../../../../content/seasons/2026/event-display-names.json';
 import { curatedParticipants } from '../../providers/jolpica/curated-participants';
 import { curatedCircuits } from '../../providers/jolpica/curated-circuits';
 import { decodeProviderMappingKey } from '../../providers/mappings/mapping-key';
@@ -31,6 +32,7 @@ export function bundledIdentityContent() {
     metadata,
     driverEntries,
     constructorEntries,
+    eventDisplayNames,
   ].map((d) => {
     const value = boundedJson(d);
     object(value);

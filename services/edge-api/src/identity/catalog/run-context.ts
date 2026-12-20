@@ -27,6 +27,8 @@ import {
   type CuratedCircuit,
 } from '../../providers/jolpica/curated-circuits';
 import type { CuratedEventNames } from '../../providers/jolpica/curated-events';
+import { seasonEventNamesFrom } from '../../contract/event-presentation';
+import type { CuratedVenueTimezones } from '../../providers/jolpica/venue-timezones';
 import {
   curatedSeasonMetadata,
   type CuratedSeasonMetadata,
@@ -46,7 +48,13 @@ import {
   type PublishedContentGuard,
 } from './published-content';
 import { reviewedRegistry } from './indexes';
-import { catalogLimits, requireCatalog, type CatalogBinding } from './model';
+import { eventDisplayNameRows, venueTimezoneRows } from './presentation';
+import {
+  catalogLimits,
+  requireCatalog,
+  type CatalogBinding,
+  type Document,
+} from './model';
 import { seasonProjection, hashSeasonProjection } from './projection';
 import {
   decodeRunPin,
@@ -164,7 +172,14 @@ export interface IdentityRunContext {
   >[];
   readonly participants: CuratedParticipants;
   readonly circuits: CuratedCircuits;
+  /**
+   * The names this season publishes: its curated display names, or the event
+   * registry's reviewer labels for a revision sealed without a display-name
+   * document (ADR 0033 D6).
+   */
   readonly events: CuratedEventNames;
+  /** Circuit id to its curated venue zone (ADR 0033 D4); empty when none. */
+  readonly venueTimezones: CuratedVenueTimezones;
   readonly baseContentReferences: readonly {
     readonly path: string;
     readonly semanticHash: string;
@@ -221,12 +236,9 @@ function completeInputs(s: Parameters<typeof seasonProjection>[0]) {
       .sort((a, b) => (canonicalKey(a.key) < canonicalKey(b.key) ? -1 : 1)),
   };
 }
-function names(
-  rows: readonly { id: string; name: string }[],
-): CuratedEventNames {
-  const map = new Map(rows.map((r) => [r.id, r.name]));
+function lookup(map: ReadonlyMap<string, string>): ReadonlyMap<string, string> {
   // No Map mutator is exposed, even by a runtime cast.
-  const result: CuratedEventNames = Object.freeze({
+  const result: ReadonlyMap<string, string> = Object.freeze({
     size: map.size,
     get: map.get.bind(map),
     has: map.has.bind(map),
@@ -234,7 +246,11 @@ function names(
     keys: map.keys.bind(map),
     values: map.values.bind(map),
     forEach: (
-      callback: (value: string, key: string, map: CuratedEventNames) => void,
+      callback: (
+        value: string,
+        key: string,
+        map: ReadonlyMap<string, string>,
+      ) => void,
       thisArg?: unknown,
     ) => {
       for (const [k, v] of map) callback.call(thisArg, v, k, result);
@@ -242,6 +258,24 @@ function names(
     [Symbol.iterator]: map[Symbol.iterator].bind(map),
   });
   return result;
+}
+/** The season's published event names and venue zones from sealed documents. */
+function presentation(
+  events: readonly { id: string; name: string }[],
+  sourceDocuments: readonly { readonly document: Document }[],
+  season: number,
+): Pick<IdentityRunContext, 'events' | 'venueTimezones'> {
+  const documents = sourceDocuments.map((d) => d.document);
+  return {
+    events: lookup(
+      seasonEventNamesFrom(events, eventDisplayNameRows(documents, season)),
+    ),
+    venueTimezones: lookup(
+      new Map(
+        venueTimezoneRows(documents).map((r) => [r.circuitId, r.timezone]),
+      ),
+    ),
+  };
 }
 
 export async function bundledRunContext(input: {
@@ -280,7 +314,7 @@ export async function bundledRunContext(input: {
     ...completeInputs(content.projectionInput),
     participants: content.participants,
     circuits: content.circuits,
-    events: names(content.events),
+    ...presentation(content.events, content.sourceDocuments, input.season),
     baseContentReferences: [
       ...baseContentReferences,
       {
@@ -451,7 +485,7 @@ async function contextFromRevision(
       s.constructors,
     ),
     circuits: curatedCircuitsFrom(s.circuits),
-    events: names(s.events),
+    ...presentation(s.events, s.sourceDocuments, request.season),
     baseContentReferences: [
       ...baseContentReferences,
       {

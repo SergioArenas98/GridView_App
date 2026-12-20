@@ -422,11 +422,13 @@ describe('the curated circuit registry', () => {
     ).toEqual([...EXPECTED_REGISTRY].map(([id, name]) => [id, name]).sort());
   });
 
-  it('gives every new row exactly `id` and `name`, and nothing else', () => {
+  it('gives every new row exactly `id`, `name` and its venue zone, and nothing else', () => {
     // No locality, country, coordinates, length, corner count, direction,
     // first-Grand-Prix year or lap record: GridView does not own those facts
     // for these venues, and an identity does not need them. The locality,
     // country and coordinates Jolpica reports for `jeddah` stay in §8.13.
+    // The manually curated IANA zone (ADR 0033 D4) is the one venue fact
+    // added since: it feeds GrandPrix.timezone, never the public Circuit.
     const approved = new Set(
       [...APPROVED_IDENTITIES, ...OFF_CALENDAR_IDENTITIES].map(
         (row) => row.gridviewId,
@@ -438,7 +440,11 @@ describe('the curated circuit registry', () => {
 
     expect(newRows).toHaveLength(18);
     for (const row of newRows) {
-      expect(Object.keys(row).sort(), String(row.id)).toEqual(['id', 'name']);
+      expect(Object.keys(row).sort(), String(row.id)).toEqual([
+        'id',
+        'name',
+        'timezone',
+      ]);
     }
   });
 

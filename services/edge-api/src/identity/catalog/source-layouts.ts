@@ -63,14 +63,41 @@ export function sourceKinds(): string[] {
 }
 
 /**
+ * A published document as a legacy revision could have sealed it: the circuit
+ * registry without its venue zones (ADR 0033 D4). The season display-name
+ * document has no legacy path at all (D6). Nothing else is removed, and the
+ * input is never mutated.
+ */
+function legacyView(kind: string, document: Document): Document {
+  if (kind !== 'circuit-registry' || !Array.isArray(document.circuits))
+    return document;
+  return {
+    ...document,
+    circuits: document.circuits.map((row) => {
+      if (row === null || typeof row !== 'object' || Array.isArray(row))
+        return row;
+      return Object.fromEntries(
+        Object.entries(row).filter(([key]) => key !== 'timezone'),
+      );
+    }),
+  };
+}
+
+/**
  * The base digest a revision sealed in the legacy layout must carry for the
  * deployed published content to support it at run time.
  *
  * It is today's published documents under their legacy paths, plus the
  * revision's own fixture overrides, which must be exactly the pinned legacy
  * document. So the runtime accepts a legacy revision exactly when it would
- * have before the split: while every published document is unchanged. Any
- * change to a published document makes it unsupported, as before.
+ * have before the split: while every published document is unchanged, apart
+ * from the presentation content a legacy revision cannot carry (venue zones
+ * and season display names, ADR 0033 D4 and D6). Any other change to a
+ * published document makes it unsupported, as before.
+ *
+ * A legacy revision admitted this way still publishes its own sealed content:
+ * no zone, and the registry's labels as names. The new presentation reaches
+ * a published environment only through a revision that seals it.
  *
  * Returns null when the revision is not in the legacy layout or carries any
  * other overrides document.
@@ -93,7 +120,10 @@ export async function legacyBaseDigest(
   )
     return null;
   const byKind = new Map(
-    publishedDocuments.map((d) => [publishedSourceSpec[d.path], d.document]),
+    publishedDocuments.map((d) => {
+      const kind = publishedSourceSpec[d.path]!;
+      return [kind, legacyView(kind, d.document)];
+    }),
   );
   const documents = Object.keys(legacySourceSpec)
     .sort(byPath)

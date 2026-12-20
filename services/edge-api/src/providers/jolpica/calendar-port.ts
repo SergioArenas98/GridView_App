@@ -54,6 +54,10 @@ import {
 } from './calendar-payload';
 import { normalizeSeasonCalendar } from './calendar-normalizer';
 import { curatedEventNames, type CuratedEventNames } from './curated-events';
+import {
+  curatedVenueTimezones,
+  type CuratedVenueTimezones,
+} from './venue-timezones';
 
 /**
  * The page size this slice requests, sent explicitly rather than relying on an
@@ -81,6 +85,8 @@ export interface JolpicaCalendarPortOptions {
   /** Defaults to the process-wide curated registry. */
   readonly registry?: ProviderMappingRegistry;
   readonly eventNames?: CuratedEventNames;
+  /** Defaults to the committed curated venue zones (ADR 0033 D4). */
+  readonly venueTimezones?: CuratedVenueTimezones;
   /**
    * Correlation tokens for transport attempts. Injected so a test can pin
    * them; it is an adapter-generated token, never a URL, key or provider
@@ -97,6 +103,7 @@ export class JolpicaCalendarPort implements ProviderResourcePort {
   private readonly registry: ProviderMappingRegistry;
   private readonly discovery: DiscoverySink | undefined;
   private readonly eventNames: CuratedEventNames;
+  private readonly venueTimezones: CuratedVenueTimezones;
   private readonly reference: () => string;
   private sequence = 0;
 
@@ -106,6 +113,7 @@ export class JolpicaCalendarPort implements ProviderResourcePort {
     this.logger = options.logger;
     this.registry = options.registry ?? providerMappingRegistry();
     this.eventNames = options.eventNames ?? curatedEventNames();
+    this.venueTimezones = options.venueTimezones ?? curatedVenueTimezones();
     this.reference =
       options.reference ?? (() => `jolpica-calendar-${++this.sequence}`);
   }
@@ -193,6 +201,7 @@ export class JolpicaCalendarPort implements ProviderResourcePort {
       season,
       this.registry,
       this.eventNames,
+      this.venueTimezones,
     );
     if (!normalized.ok) {
       // The mapping boundary raises its own bounded signal here; the outcome

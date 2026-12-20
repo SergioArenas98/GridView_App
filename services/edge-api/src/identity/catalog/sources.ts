@@ -10,6 +10,7 @@ import { validateDriverSeasonEntries } from './rules/driver-entry-rules.mjs';
 import { canonicalJson, sha256Hex, utf8 } from '../../ingest/canonical-json';
 import { hashIdentityProjection } from '../discovery/keys';
 import { buildProviderMappingRegistry } from '../../providers/mappings/mapping-registry';
+import { isIanaTimezone } from '../../contract/event-presentation';
 import {
   requireCatalog,
   catalogLimits,
@@ -289,6 +290,38 @@ export async function validateSources(
         'entry-reference',
       );
     }
+  // ADR 0033 D4: a curated venue zone is a known IANA name, never a guess.
+  for (const row of records(documents.get('circuit-registry')!.circuits))
+    requireCatalog(
+      row.timezone === undefined ||
+        row.timezone === null ||
+        isIanaTimezone(row.timezone),
+      'venue-timezone',
+    );
+  // ADR 0033 D6: in the published layout, the season's display names cover
+  // exactly the events it maps, each once, so no published name falls back
+  // to a reviewer label. The legacy layout carries no such document.
+  const displayNames = documents.get('event-display-names');
+  if (displayNames !== undefined) {
+    const named = records(displayNames.events).map((r) => r.eventSlug);
+    const mappedEvents = new Set(
+      records(mapping.mappings)
+        .filter((m) => m.entity === 'event')
+        .map((m) => m.gridviewId as string),
+    );
+    requireCatalog(
+      displayNames.season === mapping.season &&
+        new Set(named).size === named.length &&
+        named.length === mappedEvents.size &&
+        named.every(
+          (slug) =>
+            typeof slug === 'string' &&
+            mappedEvents.has(slug) &&
+            ids.event!.has(slug),
+        ),
+      'event-display-names-coverage',
+    );
+  }
   const meta = documents.get('season-metadata')!;
   const profile = corpusProfiles.find(
     (p) => p.datasetVersion === meta.datasetVersion,

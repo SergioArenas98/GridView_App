@@ -39,6 +39,10 @@ import {
   request as publicRequest,
   providerCalls,
 } from '../../support/edge-harness';
+import {
+  presentationOf,
+  withoutPresentation,
+} from '../../identity/catalog/presentation-support';
 const injected = vi.hoisted(() => ({ ledger: null as LedgerBinding }));
 vi.mock('../../../src/sync/coordinated/ledger-port', async (original) => ({
   ...(await original<
@@ -189,7 +193,24 @@ describe('U6 operational admission and whole-season parity', () => {
         });
       }
       expect(outcomes[1]).toEqual(outcomes[0]);
-      expect(outcomes[2]).toEqual(outcomes[0]);
+      // R0 predates venue zones and display names (ADR 0033 D4, D6): a run
+      // that publishes does so with its own sealed presentation. A run that
+      // publishes nothing keeps the bundled baseline documents. Everything
+      // else is identical.
+      const events = presentationOf(outcomes[0]!).events;
+      expect(presentationOf(outcomes[0]!)).toEqual({
+        zoned: events,
+        round16: 'Bahrain Grand Prix in Malaysia',
+        events,
+      });
+      expect(presentationOf(outcomes[2]!)).toEqual(
+        outcomes[2]!.finalizes > 0
+          ? { zoned: 0, round16: 'Bahrain Grand Prix', events }
+          : presentationOf(outcomes[0]!),
+      );
+      expect(withoutPresentation(outcomes[2])).toEqual(
+        withoutPresentation(outcomes[0]),
+      );
       expect(c.calls).toHaveLength(2);
     },
   );

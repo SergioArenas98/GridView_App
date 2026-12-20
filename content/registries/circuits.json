@@ -7,6 +7,7 @@
     {
       "id": "spa-francorchamps",
       "name": "Circuit de Spa-Francorchamps",
+      "timezone": "Europe/Brussels",
       "locality": "Stavelot",
       "country": "Belgium",
       "countryCode": "BE",
@@ -21,6 +22,7 @@
     {
       "id": "monza",
       "name": "Autodromo Nazionale Monza",
+      "timezone": "Europe/Rome",
       "locality": "Monza",
       "country": "Italy",
       "countryCode": "IT",
@@ -35,6 +37,7 @@
     {
       "id": "monaco",
       "name": "Circuit de Monaco",
+      "timezone": "Europe/Monaco",
       "locality": "Monte Carlo",
       "country": "Monaco",
       "countryCode": "MC",
@@ -49,6 +52,7 @@
     {
       "id": "silverstone",
       "name": "Silverstone Circuit",
+      "timezone": "Europe/London",
       "locality": "Silverstone",
       "country": "United Kingdom",
       "countryCode": "GB",
@@ -63,6 +67,7 @@
     {
       "id": "albert-park",
       "name": "Albert Park Circuit",
+      "timezone": "Australia/Melbourne",
       "locality": "Melbourne",
       "country": "Australia",
       "countryCode": "AU",
@@ -77,6 +82,7 @@
     {
       "id": "suzuka",
       "name": "Suzuka International Racing Course",
+      "timezone": "Asia/Tokyo",
       "locality": "Suzuka",
       "country": "Japan",
       "countryCode": "JP",
@@ -90,75 +96,93 @@
     },
     {
       "id": "shanghai",
-      "name": "Shanghai International Circuit"
+      "name": "Shanghai International Circuit",
+      "timezone": "Asia/Shanghai"
     },
     {
       "id": "miami",
-      "name": "Miami International Autodrome"
+      "name": "Miami International Autodrome",
+      "timezone": "America/New_York"
     },
     {
       "id": "gilles-villeneuve",
-      "name": "Circuit Gilles Villeneuve"
+      "name": "Circuit Gilles Villeneuve",
+      "timezone": "America/Toronto"
     },
     {
       "id": "barcelona-catalunya",
-      "name": "Circuit de Barcelona-Catalunya"
+      "name": "Circuit de Barcelona-Catalunya",
+      "timezone": "Europe/Madrid"
     },
     {
       "id": "spielberg",
-      "name": "Red Bull Ring"
+      "name": "Red Bull Ring",
+      "timezone": "Europe/Vienna"
     },
     {
       "id": "hungaroring",
-      "name": "Hungaroring"
+      "name": "Hungaroring",
+      "timezone": "Europe/Budapest"
     },
     {
       "id": "zandvoort",
-      "name": "Circuit Zandvoort"
+      "name": "Circuit Zandvoort",
+      "timezone": "Europe/Amsterdam"
     },
     {
       "id": "madrid",
-      "name": "Madring"
+      "name": "Madring",
+      "timezone": "Europe/Madrid"
     },
     {
       "id": "baku",
-      "name": "Baku City Circuit"
+      "name": "Baku City Circuit",
+      "timezone": "Asia/Baku"
     },
     {
       "id": "sepang",
-      "name": "Sepang International Circuit"
+      "name": "Sepang International Circuit",
+      "timezone": "Asia/Kuala_Lumpur"
     },
     {
       "id": "marina-bay",
-      "name": "Marina Bay Street Circuit"
+      "name": "Marina Bay Street Circuit",
+      "timezone": "Asia/Singapore"
     },
     {
       "id": "circuit-of-the-americas",
-      "name": "Circuit of the Americas"
+      "name": "Circuit of the Americas",
+      "timezone": "America/Chicago"
     },
     {
       "id": "hermanos-rodriguez",
-      "name": "Autódromo Hermanos Rodríguez"
+      "name": "Autódromo Hermanos Rodríguez",
+      "timezone": "America/Mexico_City"
     },
     {
       "id": "jose-carlos-pace",
-      "name": "Autódromo José Carlos Pace"
+      "name": "Autódromo José Carlos Pace",
+      "timezone": "America/Sao_Paulo"
     },
     {
       "id": "las-vegas-strip",
-      "name": "Las Vegas Strip Circuit"
+      "name": "Las Vegas Strip Circuit",
+      "timezone": "America/Los_Angeles"
     },
     {
       "id": "lusail",
-      "name": "Lusail International Circuit"
+      "name": "Lusail International Circuit",
+      "timezone": "Asia/Qatar"
     },
     {
       "id": "yas-marina",
-      "name": "Yas Marina Circuit"
+      "name": "Yas Marina Circuit",
+      "timezone": "Asia/Dubai"
     },
     {
       "id": "jeddah-corniche",
-      "name": "Jeddah Corniche Circuit"
+      "name": "Jeddah Corniche Circuit",
+      "timezone": "Asia/Riyadh"
     }
   ]
 }

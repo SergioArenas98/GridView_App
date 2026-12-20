@@ -28,8 +28,9 @@ const repository = resolve(root, '../..');
 
 /**
  * Today's statuses of the published files, copied unchanged from the mock
- * and development files they replace. The curated-content PR deletes this
- * map; nothing may be added to it.
+ * and development files they replace. The season display names (ADR 0033
+ * D6) are new and start as `development`. The curated-content PR deletes
+ * this map; nothing else may be added to it.
  */
 const preCurationStatus: Readonly<Record<string, string>> = {
   'content/registries/drivers.json': 'mock',
@@ -41,6 +42,7 @@ const preCurationStatus: Readonly<Record<string, string>> = {
   'content/seasons/2026/provider-mappings.json': 'development',
   'content/seasons/2026/provider-evidence.json': 'development',
   'content/seasons/2026/season-metadata.json': 'development',
+  'content/seasons/2026/event-display-names.json': 'development',
 };
 const requiredStatus = (path: string) =>
   preCurationStatus[path] ?? curatedStatus;

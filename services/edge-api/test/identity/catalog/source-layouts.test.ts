@@ -37,7 +37,7 @@ const published = () => bundledIdentityContent().sourceDocuments;
 
 describe('ADR 0033 D1 catalog source layouts', () => {
   it('seals the published identity files and no mock, development or overrides source', () => {
-    expect(Object.keys(publishedSourceSpec)).toHaveLength(9);
+    expect(Object.keys(publishedSourceSpec)).toHaveLength(10);
     for (const [path, kind] of Object.entries(publishedSourceSpec)) {
       expect(path).not.toMatch(/\.(mock|development)\.json$/);
       expect(kind).not.toBe('overrides');
@@ -55,11 +55,18 @@ describe('ADR 0033 D1 catalog source layouts', () => {
           .sort(),
       ).toEqual(Object.keys(legacySourceSpec).sort());
     expect(Object.values(legacySourceSpec)).toContain('overrides');
-    // Only the paths changed: each published kind was sealed under a legacy path.
+    // Each legacy kind but the overrides has a published path; the season
+    // display names (ADR 0033 D6) are the only kind no legacy revision sealed.
     expect(new Set(Object.values(publishedSourceSpec))).toEqual(
-      new Set(Object.values(legacySourceSpec).filter((k) => k !== 'overrides')),
+      new Set([
+        ...Object.values(legacySourceSpec).filter((k) => k !== 'overrides'),
+        'event-display-names',
+      ]),
     );
-    expect(sourceKinds()).toEqual(Object.values(legacySourceSpec));
+    expect(sourceKinds()).toEqual([
+      ...Object.values(legacySourceSpec),
+      'event-display-names',
+    ]);
   });
 
   it('recognizes exactly one complete layout and nothing partial, mixed or repeated', () => {
@@ -101,6 +108,15 @@ describe('ADR 0033 D1 catalog source layouts', () => {
   it('still supports the production P0 base while the published documents are unchanged', async () => {
     const p0 = committedSeed('p0');
     const digest = p0.snapshot.seasonContent[0]!.baseContentDigest;
+    // Non-vacuous: the published set really carries the presentation content
+    // P0 cannot (ADR 0033 D4, D6), and P0 stays supported regardless.
+    const circuits = published().find(
+      (d) => d.document.kind === 'circuit-registry',
+    )!.document.circuits as { timezone?: string }[];
+    expect(circuits.every((c) => typeof c.timezone === 'string')).toBe(true);
+    expect(
+      published().some((d) => d.document.kind === 'event-display-names'),
+    ).toBe(true);
     expect(await hashIdentityProjection(published())).not.toBe(digest);
     expect(
       await legacyBaseDigest(p0.snapshot.sourceDocuments, published()),
@@ -132,6 +148,23 @@ describe('ADR 0033 D1 catalog source layouts', () => {
     );
     expect(
       await legacyBaseDigest(p0.snapshot.sourceDocuments, changed),
+    ).not.toBe(digest);
+    // Only the venue zone is set aside: any other circuit fact still counts.
+    const changedFact = published().map((d) =>
+      d.document.kind === 'circuit-registry'
+        ? {
+            ...d,
+            document: {
+              ...d.document,
+              circuits: (d.document.circuits as Document[]).map((c) =>
+                c.id === 'sepang' ? { ...c, locality: 'Sepang' } : c,
+              ),
+            },
+          }
+        : d,
+    );
+    expect(
+      await legacyBaseDigest(p0.snapshot.sourceDocuments, changedFact),
     ).not.toBe(digest);
     // A published-layout or incomplete revision is not a legacy base.
     expect(await legacyBaseDigest(published(), published())).toBeNull();
