@@ -51,6 +51,16 @@
       "type": "string",
       "pattern": "^#[0-9a-fA-F]{6}$"
     },
+    "provenanceSource": {
+      "description": "Where a curated value came from (ADR 0033 D3). `jolpica`: approved by a curator from a recorded Jolpica F1 capture as reviewed evidence; adapted material under CC BY-NC-SA 4.0 (ADR 0019 D5). `manual`: curated by hand from an official source (formula1.com, FIA documents, team publications) cited in the curation evidence.",
+      "enum": ["jolpica", "manual"]
+    },
+    "fieldProvenance": {
+      "type": "object",
+      "description": "Per-field provenance (ADR 0033 D3): field name to its source. At file level it is the default for every non-null value of that field in every row; a row's own `provenance` overrides it for that row. Every non-null field of a curated row other than `id` has exactly one effective source.",
+      "propertyNames": { "pattern": "^[a-z][A-Za-z]*$" },
+      "additionalProperties": { "$ref": "#/$defs/provenanceSource" }
+    },
     "mockStatus": {
       "description": "Marks a curated source file as non-authoritative development data.",
       "enum": ["mock", "development"]

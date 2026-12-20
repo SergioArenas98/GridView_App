@@ -8,8 +8,10 @@ import type {
 } from '../../../src/identity/catalog/model';
 import { prepareSeed } from '../../../src/identity/catalog/seed';
 import {
+  isPredecessorBase,
   legacyBaseDigest,
   legacyOverridesSemanticHash,
+  predecessorBaseDigest,
   legacySourceSpec,
   publishedSourceSpec,
   sourceKinds,
@@ -18,6 +20,7 @@ import {
 import { validateSeed } from '../../../src/identity/catalog/validate';
 import { hashIdentityProjection } from '../../../src/identity/discovery/keys';
 import { publishedCorpus } from './published-corpus';
+import { readPreCurationFile } from '../../providers/mappings/pre-curation';
 
 const repoRoot = join(__dirname, '..', '..', '..', '..', '..');
 const committedSeed = (name: 'r0' | 'p0') =>
@@ -34,6 +37,17 @@ const committedSeed = (name: 'r0' | 'p0') =>
     ),
   ) as SeedArtifact;
 const published = () => bundledIdentityContent().sourceDocuments;
+/**
+ * The published documents as they read before the curated dataset (ADR 0033
+ * step 5), in the bundled shape (no `$schema` hint): the documents the legacy
+ * P0 base was supported against.
+ */
+const preCuration = () =>
+  published().map(({ path }) => {
+    const document = JSON.parse(readPreCurationFile(path)) as Document;
+    delete document.$schema;
+    return { path, document };
+  });
 
 describe('ADR 0033 D1 catalog source layouts', () => {
   it('seals the published identity files and no mock, development or overrides source', () => {
@@ -105,31 +119,78 @@ describe('ADR 0033 D1 catalog source layouts', () => {
     }
   });
 
-  it('still supports the production P0 base while the published documents are unchanged', async () => {
+  it('supported the production P0 base until the curated dataset, then only as the predecessor', async () => {
     const p0 = committedSeed('p0');
     const digest = p0.snapshot.seasonContent[0]!.baseContentDigest;
-    // Non-vacuous: the published set really carries the presentation content
-    // P0 cannot (ADR 0033 D4, D6), and P0 stays supported regardless.
-    const circuits = published().find(
+    // Before curation the published set carried presentation content P0
+    // cannot (ADR 0033 D4, D6), and P0 stayed supported regardless.
+    const circuits = preCuration().find(
       (d) => d.document.kind === 'circuit-registry',
     )!.document.circuits as { timezone?: string }[];
     expect(circuits.every((c) => typeof c.timezone === 'string')).toBe(true);
     expect(
-      published().some((d) => d.document.kind === 'event-display-names'),
-    ).toBe(true);
-    expect(await hashIdentityProjection(published())).not.toBe(digest);
+      await legacyBaseDigest(p0.snapshot.sourceDocuments, preCuration()),
+    ).toBe(digest);
+    // Curation (step 5) changed the facts, which ends that support...
     expect(
       await legacyBaseDigest(p0.snapshot.sourceDocuments, published()),
-    ).toBe(digest);
+    ).not.toBe(digest);
+    // ...so P0 (and R2, which carries the same base) stays admitted only as
+    // the one pinned predecessor, until the curated revision is active.
+    expect(predecessorBaseDigest).toBe(digest);
+    expect(await isPredecessorBase(p0.snapshot.sourceDocuments, digest)).toBe(
+      true,
+    );
     // The committed artifact itself remains valid history.
     await expect(validateSeed(p0)).resolves.toBeDefined();
+  });
+
+  it('admits no predecessor base but the pinned one, recomputed from its own documents', async () => {
+    const p0 = committedSeed('p0'),
+      r0 = committedSeed('r0'),
+      digest = p0.snapshot.seasonContent[0]!.baseContentDigest;
+    // R0 was already unsupported and stays so.
+    expect(
+      await isPredecessorBase(
+        r0.snapshot.sourceDocuments,
+        r0.snapshot.seasonContent[0]!.baseContentDigest,
+      ),
+    ).toBe(false);
+    expect(await isPredecessorBase(r0.snapshot.sourceDocuments, digest)).toBe(
+      false,
+    );
+    // A revision only claiming the digest, with any other document, is not.
+    const altered = p0.snapshot.sourceDocuments.map((d) =>
+      d.document.kind === 'driver-registry'
+        ? { ...d, document: { ...d.document, note: 'changed' } }
+        : d,
+    );
+    expect(await isPredecessorBase(altered, digest)).toBe(false);
+    const otherOverrides = p0.snapshot.sourceDocuments.map((d) =>
+      d.document.kind === 'overrides'
+        ? { ...d, document: { ...d.document, drivers: [] } }
+        : d,
+    );
+    expect(await isPredecessorBase(otherOverrides, digest)).toBe(false);
+    // A published-layout or incomplete set is not the predecessor.
+    expect(await isPredecessorBase(published(), digest)).toBe(false);
+    expect(
+      await isPredecessorBase(p0.snapshot.sourceDocuments.slice(1), digest),
+    ).toBe(false);
+    // Any other digest is refused before anything is hashed.
+    expect(
+      await isPredecessorBase(
+        p0.snapshot.sourceDocuments,
+        await hashIdentityProjection(published()),
+      ),
+    ).toBe(false);
   });
 
   it('supports no legacy base it did not support before the split', async () => {
     // R0 predates P0's reviewed addition, so it was already unsupported.
     const r0 = committedSeed('r0');
     expect(
-      await legacyBaseDigest(r0.snapshot.sourceDocuments, published()),
+      await legacyBaseDigest(r0.snapshot.sourceDocuments, preCuration()),
     ).not.toBe(r0.snapshot.seasonContent[0]!.baseContentDigest);
     const p0 = committedSeed('p0'),
       digest = p0.snapshot.seasonContent[0]!.baseContentDigest;
@@ -139,9 +200,9 @@ describe('ADR 0033 D1 catalog source layouts', () => {
         ? { ...d, document: { ...d.document, drivers: [] } }
         : d,
     );
-    expect(await legacyBaseDigest(otherOverrides, published())).toBeNull();
+    expect(await legacyBaseDigest(otherOverrides, preCuration())).toBeNull();
     // A changed published document no longer matches the sealed base.
-    const changed = published().map((d) =>
+    const changed = preCuration().map((d) =>
       d.document.kind === 'circuit-registry'
         ? { ...d, document: { ...d.document, note: 'changed' } }
         : d,
@@ -150,7 +211,7 @@ describe('ADR 0033 D1 catalog source layouts', () => {
       await legacyBaseDigest(p0.snapshot.sourceDocuments, changed),
     ).not.toBe(digest);
     // Only the venue zone is set aside: any other circuit fact still counts.
-    const changedFact = published().map((d) =>
+    const changedFact = preCuration().map((d) =>
       d.document.kind === 'circuit-registry'
         ? {
             ...d,
@@ -169,7 +230,10 @@ describe('ADR 0033 D1 catalog source layouts', () => {
     // A published-layout or incomplete revision is not a legacy base.
     expect(await legacyBaseDigest(published(), published())).toBeNull();
     expect(
-      await legacyBaseDigest(p0.snapshot.sourceDocuments.slice(1), published()),
+      await legacyBaseDigest(
+        p0.snapshot.sourceDocuments.slice(1),
+        preCuration(),
+      ),
     ).toBeNull();
   });
 

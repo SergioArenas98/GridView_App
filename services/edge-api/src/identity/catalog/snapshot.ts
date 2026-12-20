@@ -272,3 +272,19 @@ export async function deriveSnapshot(
   );
   return snapshot;
 }
+
+/**
+ * Each driver profile exactly as a sealed driver registry document states it,
+ * by the same normalization the seed applies (keyed by driver ID, as
+ * canonical JSON). Used by the curated base import to tell a profile no
+ * runtime decision has changed from one a reviewer approved (ADR 0033 step 5).
+ */
+export function registryDriverProfiles(
+  registry: Document,
+): ReadonlyMap<string, string> {
+  const rows = records(registry.drivers) as unknown as CuratedDriverRow[];
+  const participants = curatedParticipantsFrom(rows, []);
+  return new Map(
+    rows.map((row) => [row.id, canonicalJson(participants.driverById(row.id))]),
+  );
+}

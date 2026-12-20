@@ -3,8 +3,18 @@ import { exportSeed } from '../../src/identity/catalog/export';
 import { catalogIndexes } from '../../src/identity/catalog/indexes';
 import { canonicalJson } from '../../src/ingest/canonical-json';
 import { providerMappingRegistry } from '../../src/providers/mappings';
-import { curatedParticipants } from '../../src/providers/jolpica/curated-participants';
-import { curatedCircuits } from '../../src/providers/jolpica/curated-circuits';
+import {
+  curatedParticipants,
+  curatedParticipantsFrom,
+  type CuratedConstructorRow,
+  type CuratedDriverRow,
+} from '../../src/providers/jolpica/curated-participants';
+import {
+  curatedCircuits,
+  curatedCircuitsFrom,
+  type CuratedCircuitRow,
+} from '../../src/providers/jolpica/curated-circuits';
+import seasonMetadata from '../../../../content/seasons/2026/season-metadata.json';
 import { seasonEventNamesFrom } from '../../src/providers/jolpica/curated-events';
 import eventsRegistry from '../../../../content/registries/events.json';
 import {
@@ -12,6 +22,40 @@ import {
   type RepositorySource,
 } from '../../src/identity/catalog/model';
 import { corpusProfiles } from '../../src/identity/catalog/sources';
+import { sourceLayoutFor } from '../../src/identity/catalog/source-layouts';
+
+/**
+ * The participant and circuit content a corpus is compared with.
+ *
+ * The current published corpus is compared with the bundled content itself.
+ * A historical corpus (R0, P0) predates the curated bundle (ADR 0033 step 5):
+ * when it was reviewed the bundle held exactly its own sealed registry rows,
+ * so it is compared with those rows through the same bundled normalizers.
+ * Its committed parity report stays reproducible byte for byte.
+ */
+function referenceContent(
+  corpus: Omit<RepositorySource, 'semanticHash'>[],
+  dataset: string,
+) {
+  if (dataset === seasonMetadata.datasetVersion)
+    return { participants: curatedParticipants(), circuits: curatedCircuits() };
+  const layout = sourceLayoutFor(corpus.map((s) => s.path));
+  requireCatalog(layout, 'source-layout');
+  const rows = (kind: string, field: string) => {
+    const source = corpus.find((s) => layout[s.path] === kind);
+    requireCatalog(source, 'source-layout');
+    return (JSON.parse(source.text) as Record<string, unknown>)[field];
+  };
+  return {
+    participants: curatedParticipantsFrom(
+      rows('driver-registry', 'drivers') as CuratedDriverRow[],
+      rows('constructor-registry', 'constructors') as CuratedConstructorRow[],
+    ),
+    circuits: curatedCircuitsFrom(
+      rows('circuit-registry', 'circuits') as CuratedCircuitRow[],
+    ),
+  };
+}
 export async function artifacts(
   corpus: Omit<RepositorySource, 'semanticHash'>[],
 ) {
@@ -24,6 +68,7 @@ export async function artifacts(
   // change is P0's reviewed addition, whose key R0 keeps unresolved; for that
   // key alone R0 compares with its R0-era (unresolved) resolution.
   const dataset = seed.snapshot.seasonContent[0]!.datasetVersion;
+  const reference = referenceContent(corpus, dataset);
   const laterAddition =
     dataset === corpusProfiles[0]!.datasetVersion
       ? corpusProfiles[1]!.reviewedAddition!.providerValue
@@ -43,19 +88,19 @@ export async function artifacts(
     id: d.anchor.driverId,
     equal: same(
       indexes.participants.driverById(d.anchor.driverId),
-      curatedParticipants().driverById(d.anchor.driverId),
+      reference.participants.driverById(d.anchor.driverId),
     ),
   }));
   const constructors = seed.snapshot.constructors.map((c) => ({
     id: c.id,
     equal: same(
       indexes.participants.constructorById(c.id),
-      curatedParticipants().constructorById(c.id),
+      reference.participants.constructorById(c.id),
     ),
   }));
   const circuits = seed.snapshot.circuits.map((c) => ({
     id: c.id,
-    equal: same(indexes.circuits.get(c.id), curatedCircuits().get(c.id)),
+    equal: same(indexes.circuits.get(c.id), reference.circuits.get(c.id)),
   }));
   const events = seed.snapshot.events.map((e) => ({
     id: e.id,

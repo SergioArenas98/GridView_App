@@ -2,11 +2,9 @@
  * ADR 0033 D2, point 1: the repository check that keeps mock development
  * data out of the published identity set.
  *
- * - Every source the catalog seals carries its pinned status. Until the
- *   curated-content change (ADR 0033 step 5) the published files keep the
- *   values and statuses they had as mock files; that change deletes
- *   `preCurationStatus` below, after which every published source must be
- *   `curated`. No `*.mock.json` file may ever claim `curated`.
+ * - Every source the catalog seals, and every content file with a status
+ *   that the published paths import, is `curated` (the curated dataset, ADR
+ *   0033 step 5). No `*.mock.json` file may ever claim `curated`.
  * - No published-path module reaches a `*.mock.json` or `*.development.json`
  *   file, proven on the module graph esbuild builds for the deployed bundle
  *   (ADR 0022 A9). Inside the Worker, only the mock provider imports mock
@@ -26,26 +24,6 @@ import { curatedStatus } from '../../../src/identity/catalog/published-content';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const repository = resolve(root, '../..');
 
-/**
- * Today's statuses of the published files, copied unchanged from the mock
- * and development files they replace. The season display names (ADR 0033
- * D6) are new and start as `development`. The curated-content PR deletes
- * this map; nothing else may be added to it.
- */
-const preCurationStatus: Readonly<Record<string, string>> = {
-  'content/registries/drivers.json': 'mock',
-  'content/registries/constructors.json': 'mock',
-  'content/registries/circuits.json': 'mock',
-  'content/seasons/2026/driver-entries.json': 'mock',
-  'content/seasons/2026/constructor-entries.json': 'mock',
-  'content/registries/events.json': 'development',
-  'content/seasons/2026/provider-mappings.json': 'development',
-  'content/seasons/2026/provider-evidence.json': 'development',
-  'content/seasons/2026/season-metadata.json': 'development',
-  'content/seasons/2026/event-display-names.json': 'development',
-};
-const requiredStatus = (path: string) =>
-  preCurationStatus[path] ?? curatedStatus;
 const statusOf = (path: string) =>
   (
     JSON.parse(readFileSync(join(repository, path), 'utf8')) as {
@@ -107,14 +85,27 @@ beforeAll(async () => {
 }, 60_000);
 
 describe('ADR 0033 D2 repository check', () => {
-  it('pins every sealed source to its status, with no new exception', () => {
-    expect(Object.keys(preCurationStatus).sort()).toEqual(
-      Object.keys(publishedSourceSpec).sort(),
-    );
+  it('requires every sealed source to be curated, with no exception', () => {
+    expect(Object.keys(publishedSourceSpec)).toHaveLength(10);
     for (const path of Object.keys(publishedSourceSpec)) {
       expect(path).not.toMatch(unpublishedContent);
-      expect(statusOf(path), path).toBe(requiredStatus(path));
+      expect(statusOf(path), path).toBe(curatedStatus);
     }
+  });
+
+  it('imports no content file whose status is mock or development', () => {
+    const withStatus = Object.keys(published.inputs)
+      .filter((input) => input.endsWith('.json'))
+      .map(contentPath)
+      .filter((path) => path.startsWith('content/'))
+      .filter((path) => statusOf(path) !== undefined);
+    // Non-vacuous: at least every sealed source is among them.
+    for (const path of Object.keys(publishedSourceSpec))
+      expect(withStatus, path).toContain(path);
+    // The identity content vocabulary is mock | development | curated; the
+    // media catalog has its own (ADR 0032) and is never mock here.
+    for (const path of withStatus)
+      expect(['mock', 'development'], path).not.toContain(statusOf(path));
   });
 
   it('never marks a mock or development file curated', () => {

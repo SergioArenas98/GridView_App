@@ -31,6 +31,7 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { readPreCurationFile } from './pre-curation';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -226,7 +227,12 @@ interface CuratedRecord {
   readonly detail?: string;
 }
 
-const registryText = readRepoFile('content', 'registries', 'constructors.json');
+// The rows this decision was made on (see pre-curation.ts).
+const registryText = readPreCurationFile(
+  'content',
+  'registries',
+  'constructors.json',
+);
 const constructorRegistry = (
   JSON.parse(registryText) as { constructors: Record<string, unknown>[] }
 ).constructors;

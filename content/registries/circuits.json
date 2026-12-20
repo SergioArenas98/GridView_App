@@ -1,23 +1,33 @@
 {
   "$schema": "../schemas/circuit-registry.schema.json",
   "kind": "circuit-registry",
-  "status": "mock",
-  "note": "NON-AUTHORITATIVE development data. Physical facts are illustrative.",
+  "status": "curated",
+  "note": "Curated circuit identities and facts for the published GridView dataset (ADR 0033). Every value is curated by hand (manual provenance) from formula1.com: the 2026 race page of the round held at the circuit, and the 2025 Saudi Arabian Grand Prix page for Jeddah, which held no 2026 race. locality is the meeting location and country the circuit country formula1.com publishes. lapRecord is the fastest race lap formula1.com publishes for the circuit; driverId is null when the holder has no GridView identity (Shanghai: Michael Schumacher; Sepang: Sebastian Vettel; Yas Marina: Kevin Magnussen). timezone is the venue's IANA zone (ADR 0033 D4), checked against every 2026 session on the official timetable. Coordinates, corner counts and direction are not published by these sources and stay null. Re-checked after each season. Evidence: docs/operations/curated-content-2026-12/.",
+  "fieldProvenance": {
+    "name": "manual",
+    "timezone": "manual",
+    "locality": "manual",
+    "country": "manual",
+    "countryCode": "manual",
+    "lengthMeters": "manual",
+    "firstGrandPrixYear": "manual",
+    "lapRecord": "manual"
+  },
   "circuits": [
     {
       "id": "spa-francorchamps",
       "name": "Circuit de Spa-Francorchamps",
       "timezone": "Europe/Brussels",
-      "locality": "Stavelot",
+      "locality": "Spa-Francorchamps",
       "country": "Belgium",
       "countryCode": "BE",
-      "latitude": 50.4372,
-      "longitude": 5.9714,
       "lengthMeters": 7004,
-      "cornerCount": 19,
-      "direction": "clockwise",
       "firstGrandPrixYear": 1950,
-      "lapRecord": { "driverId": "max-verstappen", "timeMillis": 106286, "year": 2020 }
+      "lapRecord": {
+        "driverId": "sergio-perez",
+        "timeMillis": 104701,
+        "year": 2024
+      }
     },
     {
       "id": "monza",
@@ -26,13 +36,13 @@
       "locality": "Monza",
       "country": "Italy",
       "countryCode": "IT",
-      "latitude": 45.6156,
-      "longitude": 9.2811,
       "lengthMeters": 5793,
-      "cornerCount": 11,
-      "direction": "clockwise",
       "firstGrandPrixYear": 1950,
-      "lapRecord": null
+      "lapRecord": {
+        "driverId": "lando-norris",
+        "timeMillis": 80901,
+        "year": 2025
+      }
     },
     {
       "id": "monaco",
@@ -41,13 +51,13 @@
       "locality": "Monte Carlo",
       "country": "Monaco",
       "countryCode": "MC",
-      "latitude": 43.7347,
-      "longitude": 7.4206,
       "lengthMeters": 3337,
-      "cornerCount": 19,
-      "direction": "clockwise",
       "firstGrandPrixYear": 1950,
-      "lapRecord": null
+      "lapRecord": {
+        "driverId": "lewis-hamilton",
+        "timeMillis": 72909,
+        "year": 2021
+      }
     },
     {
       "id": "silverstone",
@@ -56,13 +66,13 @@
       "locality": "Silverstone",
       "country": "United Kingdom",
       "countryCode": "GB",
-      "latitude": 52.0733,
-      "longitude": -1.0142,
       "lengthMeters": 5891,
-      "cornerCount": 18,
-      "direction": "clockwise",
       "firstGrandPrixYear": 1950,
-      "lapRecord": null
+      "lapRecord": {
+        "driverId": "max-verstappen",
+        "timeMillis": 87097,
+        "year": 2020
+      }
     },
     {
       "id": "albert-park",
@@ -71,13 +81,13 @@
       "locality": "Melbourne",
       "country": "Australia",
       "countryCode": "AU",
-      "latitude": -37.8497,
-      "longitude": 144.968,
       "lengthMeters": 5278,
-      "cornerCount": 14,
-      "direction": "clockwise",
       "firstGrandPrixYear": 1996,
-      "lapRecord": null
+      "lapRecord": {
+        "driverId": "charles-leclerc",
+        "timeMillis": 79813,
+        "year": 2024
+      }
     },
     {
       "id": "suzuka",
@@ -86,103 +96,283 @@
       "locality": "Suzuka",
       "country": "Japan",
       "countryCode": "JP",
-      "latitude": 34.8431,
-      "longitude": 136.541,
       "lengthMeters": 5807,
-      "cornerCount": 18,
-      "direction": "clockwise",
       "firstGrandPrixYear": 1987,
-      "lapRecord": null
+      "lapRecord": {
+        "driverId": "andrea-kimi-antonelli",
+        "timeMillis": 90965,
+        "year": 2025
+      }
     },
     {
       "id": "shanghai",
       "name": "Shanghai International Circuit",
-      "timezone": "Asia/Shanghai"
+      "timezone": "Asia/Shanghai",
+      "locality": "Shanghai",
+      "country": "China",
+      "countryCode": "CN",
+      "lengthMeters": 5451,
+      "firstGrandPrixYear": 2004,
+      "lapRecord": {
+        "driverId": null,
+        "timeMillis": 92238,
+        "year": 2004
+      }
     },
     {
       "id": "miami",
       "name": "Miami International Autodrome",
-      "timezone": "America/New_York"
+      "timezone": "America/New_York",
+      "locality": "Miami Gardens",
+      "country": "United States",
+      "countryCode": "US",
+      "lengthMeters": 5412,
+      "firstGrandPrixYear": 2022,
+      "lapRecord": {
+        "driverId": "max-verstappen",
+        "timeMillis": 89708,
+        "year": 2023
+      }
     },
     {
       "id": "gilles-villeneuve",
       "name": "Circuit Gilles Villeneuve",
-      "timezone": "America/Toronto"
+      "timezone": "America/Toronto",
+      "locality": "Montréal",
+      "country": "Canada",
+      "countryCode": "CA",
+      "lengthMeters": 4361,
+      "firstGrandPrixYear": 1978,
+      "lapRecord": {
+        "driverId": "valtteri-bottas",
+        "timeMillis": 73078,
+        "year": 2019
+      }
     },
     {
       "id": "barcelona-catalunya",
       "name": "Circuit de Barcelona-Catalunya",
-      "timezone": "Europe/Madrid"
+      "timezone": "Europe/Madrid",
+      "locality": "Barcelona",
+      "country": "Spain",
+      "countryCode": "ES",
+      "lengthMeters": 4657,
+      "firstGrandPrixYear": 1991,
+      "lapRecord": {
+        "driverId": "oscar-piastri",
+        "timeMillis": 75743,
+        "year": 2025
+      }
     },
     {
       "id": "spielberg",
       "name": "Red Bull Ring",
-      "timezone": "Europe/Vienna"
+      "timezone": "Europe/Vienna",
+      "locality": "Spielberg",
+      "country": "Austria",
+      "countryCode": "AT",
+      "lengthMeters": 4326,
+      "firstGrandPrixYear": 1970,
+      "lapRecord": {
+        "driverId": "oscar-piastri",
+        "timeMillis": 67924,
+        "year": 2025
+      }
     },
     {
       "id": "hungaroring",
       "name": "Hungaroring",
-      "timezone": "Europe/Budapest"
+      "timezone": "Europe/Budapest",
+      "locality": "Budapest",
+      "country": "Hungary",
+      "countryCode": "HU",
+      "lengthMeters": 4381,
+      "firstGrandPrixYear": 1986,
+      "lapRecord": {
+        "driverId": "lewis-hamilton",
+        "timeMillis": 76627,
+        "year": 2020
+      }
     },
     {
       "id": "zandvoort",
       "name": "Circuit Zandvoort",
-      "timezone": "Europe/Amsterdam"
+      "timezone": "Europe/Amsterdam",
+      "locality": "Zandvoort",
+      "country": "Netherlands",
+      "countryCode": "NL",
+      "lengthMeters": 4259,
+      "firstGrandPrixYear": 1952,
+      "lapRecord": {
+        "driverId": "lewis-hamilton",
+        "timeMillis": 71097,
+        "year": 2021
+      }
     },
     {
       "id": "madrid",
       "name": "Madring",
-      "timezone": "Europe/Madrid"
+      "timezone": "Europe/Madrid",
+      "locality": "Madrid",
+      "country": "Spain",
+      "countryCode": "ES",
+      "lengthMeters": 5414,
+      "firstGrandPrixYear": 2026,
+      "lapRecord": {
+        "driverId": "george-russell",
+        "timeMillis": 95587,
+        "year": 2026
+      }
     },
     {
       "id": "baku",
       "name": "Baku City Circuit",
-      "timezone": "Asia/Baku"
+      "timezone": "Asia/Baku",
+      "locality": "Baku",
+      "country": "Azerbaijan",
+      "countryCode": "AZ",
+      "lengthMeters": 6003,
+      "firstGrandPrixYear": 2016,
+      "lapRecord": {
+        "driverId": "charles-leclerc",
+        "timeMillis": 103009,
+        "year": 2019
+      }
     },
     {
       "id": "sepang",
       "name": "Sepang International Circuit",
-      "timezone": "Asia/Kuala_Lumpur"
+      "timezone": "Asia/Kuala_Lumpur",
+      "locality": "Kuala Lumpur",
+      "country": "Malaysia",
+      "countryCode": "MY",
+      "lengthMeters": 5543,
+      "firstGrandPrixYear": 1999,
+      "lapRecord": {
+        "driverId": null,
+        "timeMillis": 94080,
+        "year": 2017
+      }
     },
     {
       "id": "marina-bay",
       "name": "Marina Bay Street Circuit",
-      "timezone": "Asia/Singapore"
+      "timezone": "Asia/Singapore",
+      "locality": "Marina Bay",
+      "country": "Singapore",
+      "countryCode": "SG",
+      "lengthMeters": 4927,
+      "firstGrandPrixYear": 2008,
+      "lapRecord": {
+        "driverId": "lewis-hamilton",
+        "timeMillis": 93808,
+        "year": 2025
+      }
     },
     {
       "id": "circuit-of-the-americas",
       "name": "Circuit of the Americas",
-      "timezone": "America/Chicago"
+      "timezone": "America/Chicago",
+      "locality": "Austin",
+      "country": "United States",
+      "countryCode": "US",
+      "lengthMeters": 5513,
+      "firstGrandPrixYear": 2012,
+      "lapRecord": {
+        "driverId": "charles-leclerc",
+        "timeMillis": 96169,
+        "year": 2019
+      }
     },
     {
       "id": "hermanos-rodriguez",
       "name": "Autódromo Hermanos Rodríguez",
-      "timezone": "America/Mexico_City"
+      "timezone": "America/Mexico_City",
+      "locality": "Mexico City",
+      "country": "Mexico",
+      "countryCode": "MX",
+      "lengthMeters": 4304,
+      "firstGrandPrixYear": 1963,
+      "lapRecord": {
+        "driverId": "valtteri-bottas",
+        "timeMillis": 77774,
+        "year": 2021
+      }
     },
     {
       "id": "jose-carlos-pace",
       "name": "Autódromo José Carlos Pace",
-      "timezone": "America/Sao_Paulo"
+      "timezone": "America/Sao_Paulo",
+      "locality": "São Paulo",
+      "country": "Brazil",
+      "countryCode": "BR",
+      "lengthMeters": 4309,
+      "firstGrandPrixYear": 1973,
+      "lapRecord": {
+        "driverId": "valtteri-bottas",
+        "timeMillis": 70540,
+        "year": 2018
+      }
     },
     {
       "id": "las-vegas-strip",
       "name": "Las Vegas Strip Circuit",
-      "timezone": "America/Los_Angeles"
+      "timezone": "America/Los_Angeles",
+      "locality": "Las Vegas",
+      "country": "United States",
+      "countryCode": "US",
+      "lengthMeters": 6201,
+      "firstGrandPrixYear": 2023,
+      "lapRecord": {
+        "driverId": "max-verstappen",
+        "timeMillis": 93365,
+        "year": 2025
+      }
     },
     {
       "id": "lusail",
       "name": "Lusail International Circuit",
-      "timezone": "Asia/Qatar"
+      "timezone": "Asia/Qatar",
+      "locality": "Lusail",
+      "country": "Qatar",
+      "countryCode": "QA",
+      "lengthMeters": 5419,
+      "firstGrandPrixYear": 2021,
+      "lapRecord": {
+        "driverId": "lando-norris",
+        "timeMillis": 82384,
+        "year": 2024
+      }
     },
     {
       "id": "yas-marina",
       "name": "Yas Marina Circuit",
-      "timezone": "Asia/Dubai"
+      "timezone": "Asia/Dubai",
+      "locality": "Yas Marina",
+      "country": "United Arab Emirates",
+      "countryCode": "AE",
+      "lengthMeters": 5281,
+      "firstGrandPrixYear": 2009,
+      "lapRecord": {
+        "driverId": null,
+        "timeMillis": 85637,
+        "year": 2024
+      }
     },
     {
       "id": "jeddah-corniche",
       "name": "Jeddah Corniche Circuit",
-      "timezone": "Asia/Riyadh"
+      "timezone": "Asia/Riyadh",
+      "locality": "Jeddah",
+      "country": "Saudi Arabia",
+      "countryCode": "SA",
+      "lengthMeters": 6174,
+      "firstGrandPrixYear": 2021,
+      "lapRecord": {
+        "driverId": "lewis-hamilton",
+        "timeMillis": 90734,
+        "year": 2021
+      }
     }
   ]
 }

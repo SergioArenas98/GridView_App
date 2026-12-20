@@ -6,3 +6,7 @@ export function loadCorpus(
 export const R0_REVIEWED_BASE_COMMIT: string;
 export const R0_EVIDENCE_COMMIT: string;
 export const P0_REVIEWED_COMMIT: string;
+/** The published identity files exactly as `commit` (a full commit ID) holds them. */
+export function loadPublishedCorpus(
+  commit: string,
+): Omit<RepositorySource, 'semanticHash'>[];

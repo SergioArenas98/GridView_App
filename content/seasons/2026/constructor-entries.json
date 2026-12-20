@@ -1,93 +1,138 @@
 {
   "$schema": "../../schemas/constructor-season-entries.schema.json",
   "kind": "constructor-season-entries",
-  "status": "mock",
-  "note": "NON-AUTHORITATIVE development data. The sauber entry uses a 2026 rebranded name to demonstrate cross-season rebranding against constructors.mock.json.",
+  "status": "curated",
+  "note": "Curated 2026 constructor season entries (ADR 0033 step 5). Every value is curated by hand (manual provenance) from the team pages on formula1.com: fullName is the Full Team Name, base, chassis and powerUnit as published, colorPrimary the team colour. teamPrincipal stays null because the page's Team Chief is not consistently the team principal; colorSecondary and the line-up are not curated. Evidence: docs/operations/curated-content-2026-12/.",
+  "fieldProvenance": {
+    "fullName": "manual",
+    "shortName": "manual",
+    "colorPrimary": "manual",
+    "powerUnit": "manual",
+    "base": "manual",
+    "chassis": "manual"
+  },
   "season": 2026,
   "entries": [
     {
       "id": "2026-red-bull",
       "season": 2026,
       "constructorId": "red-bull",
-      "fullName": "Oracle Red Bull Racing (mock)",
+      "fullName": "Oracle Red Bull Racing",
       "shortName": "Red Bull",
-      "colorPrimary": "#1e41ff",
-      "colorSecondary": "#ffc906",
-      "powerUnit": "Red Bull Powertrains (mock)",
-      "teamPrincipal": "Team Principal (mock)",
+      "colorPrimary": "#3671c6",
+      "powerUnit": "Red Bull Ford",
       "base": "Milton Keynes, United Kingdom",
-      "chassis": "RB-mock",
-      "driverLineup": ["max-verstappen"]
+      "chassis": "RB22"
     },
     {
       "id": "2026-ferrari",
       "season": 2026,
       "constructorId": "ferrari",
-      "fullName": "Scuderia Ferrari (mock)",
+      "fullName": "Scuderia Ferrari HP",
       "shortName": "Ferrari",
       "colorPrimary": "#e8002d",
-      "colorSecondary": "#000000",
-      "powerUnit": "Ferrari (mock)",
-      "teamPrincipal": "Team Principal (mock)",
+      "powerUnit": "Ferrari",
       "base": "Maranello, Italy",
-      "chassis": "SF-mock",
-      "driverLineup": ["charles-leclerc", "lewis-hamilton"]
+      "chassis": "SF-26"
     },
     {
       "id": "2026-mercedes",
       "season": 2026,
       "constructorId": "mercedes",
-      "fullName": "Mercedes-AMG Petronas F1 Team (mock)",
+      "fullName": "Mercedes-AMG PETRONAS Formula One Team",
       "shortName": "Mercedes",
-      "colorPrimary": "#00a19c",
-      "colorSecondary": "#000000",
-      "powerUnit": "Mercedes (mock)",
-      "teamPrincipal": "Team Principal (mock)",
+      "colorPrimary": "#27f4d2",
+      "powerUnit": "Mercedes",
       "base": "Brackley, United Kingdom",
-      "chassis": "W-mock",
-      "driverLineup": ["george-russell"]
+      "chassis": "W17"
     },
     {
       "id": "2026-mclaren",
       "season": 2026,
       "constructorId": "mclaren",
-      "fullName": "McLaren Formula 1 Team (mock)",
+      "fullName": "McLaren Mastercard F1 Team",
       "shortName": "McLaren",
       "colorPrimary": "#ff8000",
-      "colorSecondary": "#47c7fc",
-      "powerUnit": "Mercedes (mock)",
-      "teamPrincipal": "Team Principal (mock)",
+      "powerUnit": "Mercedes",
       "base": "Woking, United Kingdom",
-      "chassis": "MCL-mock",
-      "driverLineup": ["lando-norris", "oscar-piastri"]
+      "chassis": "MCL40"
     },
     {
       "id": "2026-alpine",
       "season": 2026,
       "constructorId": "alpine",
-      "fullName": "BWT Alpine F1 Team (mock)",
+      "fullName": "BWT Alpine Formula One Team",
       "shortName": "Alpine",
-      "colorPrimary": "#0093cc",
-      "colorSecondary": "#ff87bc",
-      "powerUnit": "Mercedes (mock)",
-      "teamPrincipal": "Team Principal (mock)",
+      "colorPrimary": "#00a1e8",
+      "powerUnit": "Mercedes",
       "base": "Enstone, United Kingdom",
-      "chassis": "A-mock",
-      "driverLineup": ["jack-doohan", "franco-colapinto"]
+      "chassis": "A526"
     },
     {
       "id": "2026-sauber",
       "season": 2026,
       "constructorId": "sauber",
-      "fullName": "Audi F1 Team (mock 2026 rebrand)",
+      "fullName": "Audi Revolut F1 Team",
       "shortName": "Audi",
-      "colorPrimary": "#e30613",
-      "colorSecondary": "#000000",
-      "powerUnit": "Audi (mock)",
-      "teamPrincipal": "Team Principal (mock)",
+      "colorPrimary": "#ff2d00",
+      "powerUnit": "Audi",
       "base": "Hinwil, Switzerland",
-      "chassis": "C-mock",
-      "driverLineup": []
+      "chassis": "R26"
+    },
+    {
+      "id": "2026-aston-martin",
+      "season": 2026,
+      "constructorId": "aston-martin",
+      "fullName": "Aston Martin Aramco Formula One Team",
+      "shortName": "Aston Martin",
+      "colorPrimary": "#229971",
+      "powerUnit": "Honda",
+      "base": "Silverstone, United Kingdom",
+      "chassis": "AMR26"
+    },
+    {
+      "id": "2026-cadillac",
+      "season": 2026,
+      "constructorId": "cadillac",
+      "fullName": "Cadillac Formula 1 Team",
+      "shortName": "Cadillac",
+      "colorPrimary": "#aaaaad",
+      "powerUnit": "Ferrari",
+      "base": "Silverstone, United Kingdom",
+      "chassis": "MAC-26"
+    },
+    {
+      "id": "2026-haas",
+      "season": 2026,
+      "constructorId": "haas",
+      "fullName": "TGR Haas F1 Team",
+      "shortName": "Haas",
+      "colorPrimary": "#dee1e2",
+      "powerUnit": "Ferrari",
+      "base": "Kannapolis, United States",
+      "chassis": "VF-26"
+    },
+    {
+      "id": "2026-racing-bulls",
+      "season": 2026,
+      "constructorId": "racing-bulls",
+      "fullName": "Visa Cash App Racing Bulls Formula One Team",
+      "shortName": "Racing Bulls",
+      "colorPrimary": "#6692ff",
+      "powerUnit": "Red Bull Ford",
+      "base": "Faenza, Italy",
+      "chassis": "VCARB 03"
+    },
+    {
+      "id": "2026-williams",
+      "season": 2026,
+      "constructorId": "williams",
+      "fullName": "Atlassian Williams F1 Team",
+      "shortName": "Williams",
+      "colorPrimary": "#1868db",
+      "powerUnit": "Mercedes",
+      "base": "Grove, United Kingdom",
+      "chassis": "FW48"
     }
   ]
 }

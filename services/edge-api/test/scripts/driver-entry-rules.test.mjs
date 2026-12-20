@@ -18,12 +18,14 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..', '..', '..', '..');
-const curated = JSON.parse(
-  readFileSync(
-    join(repoRoot, 'content', 'seasons', '2026', 'driver-entries.json'),
-    'utf8',
-  ),
-);
+const read = (name) =>
+  JSON.parse(
+    readFileSync(join(repoRoot, 'content', 'seasons', '2026', name), 'utf8'),
+  );
+// The published file is the curated (empty) list since dataset 2026.12.20.1;
+// the mock file keeps the fixture seats the D6 boundary example needs.
+const curated = read('driver-entries.json');
+const mock = read('driver-entries.mock.json');
 
 function entry(driverId, startRound, endRound, id) {
   return {
@@ -39,12 +41,13 @@ function entry(driverId, startRound, endRound, id) {
 const documentOf = (...entries) => ({ season: 2026, entries });
 
 describe('driver season entry content rules', () => {
-  it('accepts the curated document', () => {
+  it('accepts the curated and the mock document', () => {
     expect(validateDriverSeasonEntries(curated)).toEqual([]);
+    expect(validateDriverSeasonEntries(mock)).toEqual([]);
   });
 
-  it('gives the curated round-1 alpine seat the null start D6 requires', () => {
-    const doohan = curated.entries.find(
+  it('gives the mock round-1 alpine seat the null start D6 requires', () => {
+    const doohan = mock.entries.find(
       (candidate) => candidate.driverId === 'jack-doohan',
     );
 

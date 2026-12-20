@@ -9,6 +9,7 @@
     "kind": { "const": "driver-registry" },
     "status": { "$ref": "common.schema.json#/$defs/contentStatus" },
     "note": { "type": "string" },
+    "fieldProvenance": { "$ref": "common.schema.json#/$defs/fieldProvenance" },
     "drivers": {
       "type": "array",
       "items": { "$ref": "#/$defs/registryDriver" }
@@ -21,6 +22,7 @@
       "required": ["id", "fullName"],
       "properties": {
         "id": { "$ref": "common.schema.json#/$defs/slug" },
+        "provenance": { "$ref": "common.schema.json#/$defs/fieldProvenance" },
         "fullName": { "type": "string", "minLength": 1 },
         "givenName": { "type": ["string", "null"] },
         "familyName": { "type": ["string", "null"] },

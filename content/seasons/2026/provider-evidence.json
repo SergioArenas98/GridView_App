@@ -2,9 +2,9 @@
   "$schema": "../../schemas/provider-evidence.schema.json",
   "kind": "provider-evidence",
   "schemaVersion": 1,
-  "status": "development",
+  "status": "curated",
   "season": 2026,
-  "note": "INTERNAL ONLY. Exact 2026 provider identities recorded in docs/technical/GridView_Provider_Evaluation.md section 8, plus four diagnostic-only driverId keys from the operator report in docs/operations/2026-11-12-jolpica-mapping-investigation.md. Each entry cites its own provenance; the November report supplies no canonical full names or approved mappings. Nothing is inferred from provider spelling. Every identity must be mapped in provider-mappings.development.json or explicitly acknowledged below. An acknowledgement is a temporary blocker, never a mapping: runtime resolution remains unmapped and the affected resource fails closed.",
+  "note": "Relabelled curated 2026-12-20 (ADR 0033 step 5) after a review that confirmed every Jolpica row against the recorded capture of 2026-11-23; no row changed. INTERNAL ONLY. Exact 2026 provider identities recorded in docs/technical/GridView_Provider_Evaluation.md section 8, plus four diagnostic-only driverId keys from the operator report in docs/operations/2026-11-12-jolpica-mapping-investigation.md. Each entry cites its own provenance; the November report supplies no canonical full names or approved mappings. Nothing is inferred from provider spelling. Every identity must be mapped in provider-mappings.development.json or explicitly acknowledged below. An acknowledgement is a temporary blocker, never a mapping: runtime resolution remains unmapped and the affected resource fails closed.",
   "identities": [
     {
       "source": "jolpica",

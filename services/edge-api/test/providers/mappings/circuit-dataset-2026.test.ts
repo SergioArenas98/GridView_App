@@ -30,6 +30,7 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { readPreCurationFile } from './pre-curation';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -354,11 +355,15 @@ interface CuratedRecord {
   readonly reason?: string;
 }
 
-const circuitRegistry = (
-  JSON.parse(readRepoFile('content', 'registries', 'circuits.json')) as {
-    circuits: Record<string, unknown>[];
-  }
-).circuits;
+const circuitRegistry =
+  // The rows this decision was made on (see pre-curation.ts).
+  (
+    JSON.parse(
+      readPreCurationFile('content', 'registries', 'circuits.json'),
+    ) as {
+      circuits: Record<string, unknown>[];
+    }
+  ).circuits;
 
 const mappingDocument = JSON.parse(
   readRepoFile('content', 'seasons', '2026', 'provider-mappings.json'),
@@ -1003,8 +1008,10 @@ describe('the off-calendar circuit (Provider Evaluation §8.13)', () => {
     ) as { datasetVersion: string };
 
     // P0 (U11) later issued 2026.11.22.1 for the reviewed rafael-camara
-    // identity; a version is never reused, so both earlier ones are retired.
-    expect(metadata.datasetVersion).toBe('2026.11.22.1');
+    // identity, and the curated dataset (ADR 0033 step 5) 2026.12.20.1; a
+    // version is never reused, so every earlier one is retired.
+    expect(metadata.datasetVersion).toBe('2026.12.20.1');
+    expect(metadata.datasetVersion).not.toBe('2026.11.22.1');
     expect(metadata.datasetVersion).not.toBe(DATASET_VERSION);
     expect(metadata.datasetVersion).not.toBe('2026.09.29.1');
   });

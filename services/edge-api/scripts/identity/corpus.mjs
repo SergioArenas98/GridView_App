@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 // R0 and P0 are historical corpora: they are read from Git at their pinned
 // commits under the source layout they were sealed in (ADR 0033 D1).
 import spec from '../../src/identity/catalog/legacy-source-spec.json' with { type: 'json' };
+import publishedSpec from '../../src/identity/catalog/source-spec.json' with { type: 'json' };
 
 const pendingNovember = new Set([
   'rafael_camara',
@@ -165,6 +166,37 @@ export function loadCorpus(profile = 'r0') {
         sourceStatus: document.status,
         exactCommit,
         baseCommit,
+      };
+    });
+}
+
+/**
+ * The published identity files (ADR 0033 D1) exactly as one commit holds
+ * them, never the working tree: the sources of a curated base import (ADR
+ * 0033 step 5). `commit` must be a full commit ID that the checkout's HEAD
+ * descends from, so the artifact is reproducible from history alone.
+ */
+export function loadPublishedCorpus(commit) {
+  if (!/^[0-9a-f]{40}$/.test(commit ?? ''))
+    throw Error('Published corpus needs a full commit ID');
+  git('merge-base', '--is-ancestor', commit, 'HEAD');
+  return Object.entries(publishedSpec)
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([path, kind]) => {
+      const bytes = show(commit, path);
+      const text = decode(bytes);
+      const document = JSON.parse(text);
+      if (document.kind !== kind)
+        throw Error('Unexpected source kind: ' + path);
+      return {
+        path,
+        text,
+        fileHash: sha(bytes),
+        documentVersion:
+          document.schemaVersion ?? document.datasetVersion ?? null,
+        sourceStatus: document.status,
+        exactCommit: commit,
+        baseCommit: commit,
       };
     });
 }

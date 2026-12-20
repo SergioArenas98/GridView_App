@@ -38,7 +38,7 @@ import {
   loadOpenApi,
 } from '../lib/openapi-ajv.mjs';
 import { readBounded } from './bounded-read.mjs';
-import { physicalPath } from './cli-guards.mjs';
+import { catalogExportReadLimit, physicalPath } from './cli-guards.mjs';
 import {
   contractRefusal,
   convertUsage,
@@ -190,7 +190,7 @@ async function main() {
     expectedManifestSha256: parsed.manifestSha256,
     origin: parsed.origin,
     catalogExport: parsed.catalogExport
-      ? await readBatchFile(parsed.catalogExport, 2 * 1024 * 1024)
+      ? await readBatchFile(parsed.catalogExport, catalogExportReadLimit)
       : undefined,
     installationId: parsed.installationId,
   });

@@ -12,16 +12,17 @@ import { buildSubmission } from '../../scripts/season-batch/submission';
 import { convertSeasonBatch } from '../../scripts/season-batch/fixtures';
 import { decodeSubmission } from '../../src/ingest/submission';
 import { decodeCatalogReference } from '../../src/ingest/catalog-reference';
-import {
-  presentationOf,
-  withoutPresentation,
-} from '../identity/catalog/presentation-support';
+import { presentationOf } from '../identity/catalog/presentation-support';
+import { publishedCorpus } from '../identity/catalog/published-corpus';
 
+// P0: today's mock-sourced production revision (admitted as the predecessor
+// base). published: the curated seed, which equals the deployed bundle.
 let bytes: Uint8Array;
-beforeAll(async () => {
+let publishedBytes: Uint8Array;
+async function exportOf(seed: Parameters<typeof setup>[1]) {
   const h = sqliteHost();
   try {
-    const f = await setup(h.storage, await prepareSeed(loadCorpus('p0')));
+    const f = await setup(h.storage, seed);
     const lineage = JSON.parse(
       await f.workflow.exportRevision(f.root.revisionId),
     );
@@ -34,7 +35,7 @@ beforeAll(async () => {
       evidence: [],
       lineage,
     };
-    bytes = new TextEncoder().encode(
+    return new TextEncoder().encode(
       JSON.stringify(
         { ...wrapper, exportHash: await hashIdentityProjection(wrapper) },
         null,
@@ -44,6 +45,10 @@ beforeAll(async () => {
   } finally {
     h.db.close();
   }
+}
+beforeAll(async () => {
+  bytes = await exportOf(await prepareSeed(loadCorpus('p0')));
+  publishedBytes = await exportOf(await prepareSeed(publishedCorpus()));
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -159,33 +164,27 @@ it('keeps v2 public documents and Flutter fixture DTOs identical to bundled v1 a
     ...inputFor(),
     identityMode: 'runtime',
     installationId: installation,
-    catalogExport: bytes,
+    catalogExport: publishedBytes,
   });
   if (!v1.ok || !v2.ok) throw Error('generation failed');
-  // The R0 export predates venue zones and display names (ADR 0033 D4, D6),
-  // so v2 publishes its own sealed presentation; everything else is equal.
+  // The curated catalog equals the deployed bundle, presentation included.
   const documentsOf = (text: string) =>
     JSON.parse(text) as { documents: unknown[] };
   const events = presentationOf(documentsOf(v1.artifact.text)).events;
-  expect(presentationOf(documentsOf(v1.artifact.text))).toEqual({
+  expect(presentationOf(documentsOf(v2.artifact.text))).toEqual({
     zoned: events,
     round16: 'Bahrain Grand Prix in Malaysia',
     events,
   });
-  expect(presentationOf(documentsOf(v2.artifact.text))).toEqual({
-    zoned: 0,
-    round16: 'Bahrain Grand Prix',
-    events,
-  });
-  expect(withoutPresentation(documentsOf(v2.artifact.text).documents)).toEqual(
-    withoutPresentation(documentsOf(v1.artifact.text).documents),
+  expect(documentsOf(v2.artifact.text).documents).toEqual(
+    documentsOf(v1.artifact.text).documents,
   );
   const fixture = await convertSeasonBatch({
     manifestBytes: new TextEncoder().encode(v2.manifest.text),
     artifactBytes: new TextEncoder().encode(v2.artifact.text),
     expectedManifestSha256: v2.manifest.sha256,
     origin: 'synthetic',
-    catalogExport: bytes,
+    catalogExport: publishedBytes,
     installationId: installation,
   });
   expect(fixture.ok).toBe(true);
@@ -199,7 +198,7 @@ it('keeps v2 public documents and Flutter fixture DTOs identical to bundled v1 a
     reviewedManifestSha256: v2.manifest.sha256,
     expectedActiveVersion: null,
     now: new Date('2026-11-15T00:00:00.000Z'),
-    catalogExport: bytes,
+    catalogExport: publishedBytes,
     installationId: installation,
     operationId: crypto.randomUUID(),
   });

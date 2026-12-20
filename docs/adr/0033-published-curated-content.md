@@ -32,17 +32,17 @@ formula1.com. Results, points, standings order and all 23 rounds' session times
 were correct. Four Google Play blockers and several smaller issues came from the
 curated content and the publication shape, not from the provider or the app:
 
-| Ref | Finding | Root cause |
-|---|---|---|
-| B1 | Spa lap record shows Verstappen 2020, 1:46.286. Correct: Sergio Pérez 2024, 1:44.701 (formula1.com). | Fixture value from `8ebaa085` (2026-07-18), never amended. |
-| B2 | Audi shows Swiss nationality, a green colour and a fixture biography. | Same fixture origin. `e43be64d` (2026-09-23) renamed the team and left every other property byte-identical. |
-| B3 | Every event has `timezone: null`, so the Event and Both time preferences silently show device time. | By design in `calendar-normalizer.ts`: Jolpica supplies no venue zone and no curated source exists. |
-| B4 | Round 16 is called "Bahrain Grand Prix" although it is held at Sepang. | The event registry's `name`, which its schema calls a "Human-readable name for the reviewer", is published as `GrandPrix.name`. |
-| M1 | No gaps in race classifications. | ADR 0023 curator decision C-8. |
-| M2 | Lawson's standing has no team. | ADR 0023 curator decision S-3 (two listed constructors give `null`). |
-| M3 | Only 7 drivers, 6 constructors and 6 circuits have facts. | Real identities were added to the mock files with `id` and `name` only (Provider Evaluation §8.8.1-§8.10). |
-| M5 | Past sprint sessions read "status has not been confirmed". | ADR 0028 D12 (race results only) and ADR 0022 A6 (`unknown` status). |
-| M7 | Staging has not synchronized since 2026-11-24. | Owner decision 2026-11-23 (`wrangler.toml`): production is the only scheduled user of the Jolpica proxy. |
+| Ref | Finding                                                                                              | Root cause                                                                                                                      |
+| --- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| B1  | Spa lap record shows Verstappen 2020, 1:46.286. Correct: Sergio Pérez 2024, 1:44.701 (formula1.com). | Fixture value from `8ebaa085` (2026-07-18), never amended.                                                                      |
+| B2  | Audi shows Swiss nationality, a green colour and a fixture biography.                                | Same fixture origin. `e43be64d` (2026-09-23) renamed the team and left every other property byte-identical.                     |
+| B3  | Every event has `timezone: null`, so the Event and Both time preferences silently show device time.  | By design in `calendar-normalizer.ts`: Jolpica supplies no venue zone and no curated source exists.                             |
+| B4  | Round 16 is called "Bahrain Grand Prix" although it is held at Sepang.                               | The event registry's `name`, which its schema calls a "Human-readable name for the reviewer", is published as `GrandPrix.name`. |
+| M1  | No gaps in race classifications.                                                                     | ADR 0023 curator decision C-8.                                                                                                  |
+| M2  | Lawson's standing has no team.                                                                       | ADR 0023 curator decision S-3 (two listed constructors give `null`).                                                            |
+| M3  | Only 7 drivers, 6 constructors and 6 circuits have facts.                                            | Real identities were added to the mock files with `id` and `name` only (Provider Evaluation §8.8.1-§8.10).                      |
+| M5  | Past sprint sessions read "status has not been confirmed".                                           | ADR 0028 D12 (race results only) and ADR 0022 A6 (`unknown` status).                                                            |
+| M7  | Staging has not synchronized since 2026-11-24.                                                       | Owner decision 2026-11-23 (`wrangler.toml`): production is the only scheduled user of the Jolpica proxy.                        |
 
 **How the mock data reached published environments.** The July 2026 mock
 content (`content/registries/*.mock.json`, `content/seasons/2026/*.mock.json`)
@@ -170,6 +170,7 @@ reviewed evidence**, and only for these fields:
   - event display names.
 
   Jolpica's circuit `Location` and coordinates are not used, even as evidence.
+
 - **Lap record.** The fastest race lap set in a Formula 1 Grand Prix on the
   circuit's current layout, as published by formula1.com. Values are
   re-checked after each season.
@@ -310,17 +311,17 @@ into the localization files.
 Each row is a separate approval. Remote steps use a clean checkout of the
 reviewed commit (Identity Catalog Runbook, "Current use").
 
-| # | Kind | Content | Publication | Rollback |
-|---|---|---|---|---|
-| 1 | PR (docs) | This ADR and its dated notes. | none | revert |
-| 2 | Ops, staging | **Freshness refresh (M7).** Set `crons = ["47 * * * *"]`, run `wrangler triggers deploy --env staging`, wait for one tick, restore `crons = []` and deploy the triggers again (`wrangler.toml`; Staging Edge Runbook §3). Confirm rounds 22-23 and the final standings match production. | automatic, one tick | `crons = []` |
-| 3 | PR (code) | **Source split and the check (D1, D2).** <br>• Published sources move to non-mock paths. <br>• The catalog source spec, ports and bundled context point at them. <br>• Mock files stay for the mock provider and tests. <br>• Add the `curated` status, the repository test (until step 5 it pins today's statuses), the seed/base-import refusal, and the runtime guard, present but off. <br>• Proof: a local regeneration from the 2026-11-23 capture is byte-identical to `pm1-0000000000020-2d92fca6`. | none | revert |
-| 4 | PR (code) | **Timezones, dates and display names (D4-D6).** <br>• Circuit `timezone` in the registry and catalog schemas: a catalog schema version bump, with revision, parity and seed-validator tests. <br>• Season display-name file. <br>• Normalizer and assembly changes. <br>• `null` when absent. | none | revert |
-| 5 | PR (content) | **Curated dataset `2026.12.x`.** <br>• Drivers: D3 evidence dossiers. <br>• Constructors, including Audi: German, `DE`, 2026 livery colours, no biography. <br>• Circuits, all manual: Spa lap record 1:44.701, Pérez, 2024; every other lap record re-checked; 24 timezones. <br>• 23 display names. <br>• Licence notes and per-field provenance; `curated` status. <br>• The repository test now requires `curated`. | via 7 and 8 | revert |
-| 6 | PR (app) | **App changes.** <br>• Hide the GAP column (D7). <br>• Lawson fallback (D8). <br>• Past-session wording (D9). <br>• Circuit placeholder without an outline. <br>• 200 % text layouts. <br>• "1 point" plural, one season-error title. <br>• The labelled event-time fallback. <br>Independent of steps 7-8 and required before the Play release candidate. | app release | revert |
-| 7 | Ops, staging | **Staging release.** <br>• Record the active Worker version, catalog revision and release id. <br>• Deploy `master` with steps 3-5. <br>• Base import → validate → activate a staging catalog revision (Identity Catalog Runbook §5; ADR 0031). <br>• Republish through the 2026-12-16 route: manual ingest window with provider sync off, regeneration from the step-2 capture, guarded submission against the expected predecessor. <br>• Enable the runtime guard (D2). <br>• Verify every changed field through the API, then an emulator pass of the validation screens in light, dark and 200 % text. | new staging release | ADR 0025 rollback republication to the recorded release; reactivate the parent catalog revision (Runbook §9); `wrangler rollback` to the recorded version |
-| 8 | Ops, production | **Single production republication (D10).** <br>• Record the active Worker version, catalog revision and release id. <br>• Deploy the step-7 commit, which includes `aee48c69`. <br>• Base import → validate → activate the production revision (preview first). <br>• One guarded republication carrying the curated data and `raceStartTime`. <br>• Enable the runtime guard. <br>• Verify all public paths. <br>• Confirm the next `:17` tick publishes nothing unexpected. | new production release | as in step 7; `crons = []` stops production ticks without a code change |
-| 9 | Release | Play release candidate for 2.1.0, built from step 6 and checked against production. 2.0.0+9 stays live until then. | Play | per the production release plan |
+| #   | Kind            | Content                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Publication            | Rollback                                                                                                                                                  |
+| --- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | PR (docs)       | This ADR and its dated notes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | none                   | revert                                                                                                                                                    |
+| 2   | Ops, staging    | **Freshness refresh (M7).** Set `crons = ["47 * * * *"]`, run `wrangler triggers deploy --env staging`, wait for one tick, restore `crons = []` and deploy the triggers again (`wrangler.toml`; Staging Edge Runbook §3). Confirm rounds 22-23 and the final standings match production.                                                                                                                                                                                                                                                                                                                    | automatic, one tick    | `crons = []`                                                                                                                                              |
+| 3   | PR (code)       | **Source split and the check (D1, D2).** <br>• Published sources move to non-mock paths. <br>• The catalog source spec, ports and bundled context point at them. <br>• Mock files stay for the mock provider and tests. <br>• Add the `curated` status, the repository test (until step 5 it pins today's statuses), the seed/base-import refusal, and the runtime guard, present but off. <br>• Proof: a local regeneration from the 2026-11-23 capture is byte-identical to `pm1-0000000000020-2d92fca6`.                                                                                                 | none                   | revert                                                                                                                                                    |
+| 4   | PR (code)       | **Timezones, dates and display names (D4-D6).** <br>• Circuit `timezone` in the registry and catalog schemas: a catalog schema version bump, with revision, parity and seed-validator tests. <br>• Season display-name file. <br>• Normalizer and assembly changes. <br>• `null` when absent.                                                                                                                                                                                                                                                                                                               | none                   | revert                                                                                                                                                    |
+| 5   | PR (content)    | **Curated dataset `2026.12.x`.** <br>• Drivers: D3 evidence dossiers. <br>• Constructors, including Audi: German, `DE`, 2026 livery colours, no biography. <br>• Circuits, all manual: Spa lap record 1:44.701, Pérez, 2024; every other lap record re-checked; 24 timezones. <br>• 23 display names. <br>• Licence notes and per-field provenance; `curated` status. <br>• The repository test now requires `curated`.                                                                                                                                                                                     | via 7 and 8            | revert                                                                                                                                                    |
+| 6   | PR (app)        | **App changes.** <br>• Hide the GAP column (D7). <br>• Lawson fallback (D8). <br>• Past-session wording (D9). <br>• Circuit placeholder without an outline. <br>• 200 % text layouts. <br>• "1 point" plural, one season-error title. <br>• The labelled event-time fallback. <br>Independent of steps 7-8 and required before the Play release candidate.                                                                                                                                                                                                                                                  | app release            | revert                                                                                                                                                    |
+| 7   | Ops, staging    | **Staging release.** <br>• Record the active Worker version, catalog revision and release id. <br>• Deploy `master` with steps 3-5. <br>• Base import → validate → activate a staging catalog revision (Identity Catalog Runbook §5; ADR 0031). <br>• Republish through the 2026-12-16 route: manual ingest window with provider sync off, regeneration from the step-2 capture, guarded submission against the expected predecessor. <br>• Enable the runtime guard (D2). <br>• Verify every changed field through the API, then an emulator pass of the validation screens in light, dark and 200 % text. | new staging release    | ADR 0025 rollback republication to the recorded release; reactivate the parent catalog revision (Runbook §9); `wrangler rollback` to the recorded version |
+| 8   | Ops, production | **Single production republication (D10).** <br>• Record the active Worker version, catalog revision and release id. <br>• Deploy the step-7 commit, which includes `aee48c69`. <br>• Base import → validate → activate the production revision (preview first). <br>• One guarded republication carrying the curated data and `raceStartTime`. <br>• Enable the runtime guard. <br>• Verify all public paths. <br>• Confirm the next `:17` tick publishes nothing unexpected.                                                                                                                               | new production release | as in step 7; `crons = []` stops production ticks without a code change                                                                                   |
+| 9   | Release         | Play release candidate for 2.1.0, built from step 6 and checked against production. 2.0.0+9 stays live until then.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Play                   | per the production release plan                                                                                                                           |
 
 ## Consequences
 
@@ -337,6 +338,7 @@ reviewed commit (Identity Catalog Runbook, "Current use").
   - 23 display names.
 
   Lap records and timezones need yearly re-checks.
+
 - **Risks.**
   - **The catalog schema bump (step 4)** touches revision validation, so its
     tests are the main risk.
@@ -355,3 +357,28 @@ reviewed commit (Identity Catalog Runbook, "Current use").
 - Exposing `Circuit.timezone`.
 - Authored biographies (D1).
 - Sponsor-inclusive `officialName` (D6).
+
+## Dated notes
+
+### 2026-12-20 - Step 5 implementation, pending owner approval
+
+The step 5 PR ([record](../operations/curated-content-2026-12/README.md)) needs
+two code decisions that this ADR did not state. Both are proposed for owner
+approval in that PR:
+
+- **Curated profile refresh in base imports.** A base import whose every
+  source is `curated` also carries the curated driver profiles to drivers
+  whose profile is still exactly their sealed registry value. If a
+  runtime-approved profile differs, the import stops with
+  `base-import-profile-conflict`. Without this, step 7 and 8 imports would
+  change constructors and circuits but keep every driver's parent profile.
+- **Transitional predecessor base (D2).** The Worker built from step 5 admits
+  the one pinned legacy base of R2 and P0 (`sha256:923719d2…`) as well as its
+  own bundle, so no scheduled tick fails between the deploy and the activation
+  of the curated revision. It publishes the parent's own sealed content,
+  byte-identical to today's code (local proof on the 2026-11-23 and
+  2026-10-19 captures). A follow-up PR removes it after step 8.
+
+The 2026 race numbers follow the FIA entry lists (Norris 1, Verstappen 3), as
+D3 allows. The Miami race time differs from the official timetable
+(provider 20:00Z, official 17:00Z): a D4 owner decision, not changed here.

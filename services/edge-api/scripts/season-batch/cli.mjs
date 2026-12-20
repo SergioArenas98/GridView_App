@@ -25,6 +25,7 @@ import { build } from 'esbuild';
 
 import { readBounded } from './bounded-read.mjs';
 import {
+  catalogExportReadLimit,
   parseArguments,
   pathRefusal,
   physicalPath,
@@ -200,9 +201,9 @@ async function main() {
   if (parsed.catalogExport) {
     catalogExport = await readCaptureFile(
       parsed.catalogExport,
-      2 * 1024 * 1024,
+      catalogExportReadLimit,
       {
-        oversized: 'catalog-export-invalid',
+        oversized: 'catalog-export-oversized',
         notAFile: 'catalog-export-invalid',
         unreadable: 'catalog-export-invalid',
       },

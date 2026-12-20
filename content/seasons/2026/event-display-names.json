@@ -1,8 +1,8 @@
 {
   "$schema": "../../schemas/event-display-names.schema.json",
   "kind": "event-display-names",
-  "status": "development",
-  "note": "The 2026 display names, published as GrandPrix.name (ADR 0033 D6). Listed in calendar round order; entry order carries no meaning. A display name never changes an identity: the eventSlug and the edition id keep the curator decision of 2026-09-19 (Provider Evaluation section 8.8), so round 16 at Sepang stays bahrain-grand-prix and is named Bahrain Grand Prix in Malaysia. Every other round keeps the name it was published under before this file existed. Entered by hand, never copied by software from a provider raceName. The curated-content change (ADR 0033 step 5) confirms each name against the official 2026 calendar before this file is relabelled curated.",
+  "status": "curated",
+  "note": "The 2026 display names, published as GrandPrix.name (ADR 0033 D6). Listed in calendar round order; entry order carries no meaning. A display name never changes an identity: the eventSlug and the edition id keep the curator decision of 2026-09-19 (Provider Evaluation section 8.8), so round 16 at Sepang stays bahrain-grand-prix. Entered by hand (manual provenance), never copied by software from a provider raceName. Each name was confirmed on 2026-12-20 against the official 2026 calendar on formula1.com: it is the meeting name, or for round 7 and round 16 the official meeting name without its sponsor (FORMULA 1 MSC CRUISES GRAN PREMIO DE BARCELONA-CATALUNYA 2026; FORMULA 1 GULF AIR BAHRAIN GRAND PRIX IN MALAYSIA 2026). Evidence: docs/operations/curated-content-2026-12/.",
   "season": 2026,
   "events": [
     { "eventSlug": "australian-grand-prix", "name": "Australian Grand Prix" },
