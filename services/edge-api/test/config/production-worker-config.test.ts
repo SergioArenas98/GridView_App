@@ -162,8 +162,8 @@ describe('the resolved production configuration', () => {
       IDENTITY_DISCOVERY_MODE: 'off',
       IDENTITY_ADMIN_MODE: 'read-only',
       IDENTITY_INVENTORY_MODE: 'optional-drivers',
-      // ADR 0033 D2: explicitly off until a curated revision is active.
-      PUBLISHED_CONTENT_GUARD: 'off',
+      // ADR 0033 D2: enforced since its first curated revision is active.
+      PUBLISHED_CONTENT_GUARD: 'enforce',
     });
     const config = resolveRuntimeConfig(resolvedVars('production'));
     expect(config.environment).toBe('production');

@@ -1,11 +1,11 @@
 /**
- * ADR 0033 D2, point 3: the runtime publication guard is present but off in
- * staging and production until each environment has activated its first
- * curated catalog revision. Their active revisions (staging R2, production
- * P0) are mock-sourced, so enforcing earlier would stop every scheduled run.
+ * ADR 0033 D2, point 3: the runtime publication guard is enforced in staging
+ * and production once each environment has activated its first curated
+ * catalog revision (staging 165433c4 and production 8353d0ef, 2026-12-20).
+ * Enforcing earlier, on a mock-sourced revision, would stop every scheduled run.
  *
- * These assertions pin that the guard is declared explicitly `off` in both
- * published environments, that no environment enforces it yet, and that the
+ * These assertions pin that both published environments declare the guard
+ * explicitly as `enforce`, that the others resolve it off, and that the
  * configuration parser never reads an unknown value permissively.
  */
 import { dirname, join } from 'node:path';
@@ -51,9 +51,9 @@ describe('ADR 0033 D2 runtime publication guard configuration', () => {
     expect(guardOf('staging')).toBe('enforce');
   });
 
-  it('production declares the guard explicitly off until its first curated revision is active', () => {
-    expect(vars('production').PUBLISHED_CONTENT_GUARD).toBe('off');
-    expect(guardOf('production')).toBe('off');
+  it('production enforces the guard: its first curated revision is active (2026-12-20)', () => {
+    expect(vars('production').PUBLISHED_CONTENT_GUARD).toBe('enforce');
+    expect(guardOf('production')).toBe('enforce');
   });
 
   it.each(['', 'e2e'] as const)(
@@ -64,13 +64,11 @@ describe('ADR 0033 D2 runtime publication guard configuration', () => {
     },
   );
 
-  it('only staging enforces the guard; production stays off', () => {
+  it('both published environments enforce the guard; none declares it off', () => {
     expect(
       rawConfig.match(/^PUBLISHED_CONTENT_GUARD\s*=\s*"enforce"/gm),
-    ).toHaveLength(1);
-    expect(
-      rawConfig.match(/^PUBLISHED_CONTENT_GUARD\s*=\s*"off"/gm),
-    ).toHaveLength(1);
+    ).toHaveLength(2);
+    expect(rawConfig).not.toMatch(/^PUBLISHED_CONTENT_GUARD\s*=\s*"off"/m);
   });
 
   it('explains when to enforce next to each declaration', () => {
