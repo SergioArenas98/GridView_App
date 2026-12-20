@@ -17,6 +17,7 @@ import {
   type BaseImportDecision,
 } from '../../src/identity/catalog/base-import';
 import { verifyRevisionExport } from '../../src/identity/catalog/revision-export';
+import { exportEvidence } from '../../src/identity/catalog/admin-export';
 import {
   catalogLimits,
   type RepositorySource,
@@ -167,7 +168,13 @@ async function childExport(
     installationId: wrapper.installationId,
     revision,
     decisions: child.decisions,
-    evidence: wrapper.evidence,
+    // The Worker's rule: the child's reviewed evidence, then the lineage's
+    // import dossiers, each ID once. The parent's list holds the parent's
+    // reviewed evidence (contained in the child's) and those import dossiers.
+    evidence: exportEvidence(
+      snapshot.reviewEvidence ?? [],
+      wrapper.evidence as unknown[],
+    ),
     lineage: child,
   };
   const text = JSON.stringify({
