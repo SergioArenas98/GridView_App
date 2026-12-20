@@ -10,6 +10,7 @@ import {
 import { prepareSeed } from '../../../src/identity/catalog/seed';
 import { loadCorpus } from '../../../scripts/identity/corpus.mjs';
 import type { SeedArtifact } from '../../../src/identity/catalog/model';
+import { publishedCorpus } from '../../identity/catalog/published-corpus';
 import { IdentityCatalog } from '../../../src/identity/durable-object';
 import type { ReconciliationLedgerPort } from '../../../src/sync/coordinated/ledger-port';
 import type { IdentityRunContext } from '../../../src/identity/catalog/run-context';
@@ -39,10 +40,7 @@ import {
   request as publicRequest,
   providerCalls,
 } from '../../support/edge-harness';
-import {
-  presentationOf,
-  withoutPresentation,
-} from '../../identity/catalog/presentation-support';
+import { presentationOf } from '../../identity/catalog/presentation-support';
 const injected = vi.hoisted(() => ({ ledger: null as LedgerBinding }));
 vi.mock('../../../src/sync/coordinated/ledger-port', async (original) => ({
   ...(await original<
@@ -61,10 +59,14 @@ vi.mock('../../../src/sync/coordinated/composition', async (original) => {
     composeCoordinatedRuntime: vi.fn(actual.composeCoordinatedRuntime),
   };
 });
+// P0 is today's active production revision (mock-sourced, legacy layout);
+// published is the curated seed that equals the deployed bundle.
 let seed: SeedArtifact;
+let published: SeedArtifact;
 const hosts: ReturnType<typeof sqliteHost>[] = [];
 beforeAll(async () => {
   seed = await prepareSeed(loadCorpus('p0'));
+  published = await prepareSeed(publishedCorpus());
 });
 beforeEach(() => {
   forbidNetwork();
@@ -75,10 +77,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
   injected.ledger = null;
 });
-async function catalog() {
+async function catalog(input: SeedArtifact = seed) {
   const host = sqliteHost();
   hosts.push(host);
-  const f = await setup(host.storage, seed);
+  const f = await setup(host.storage, input);
   let object = new IdentityCatalog(
     { storage: host.storage },
     { IDENTITY_INSTALLATION_ID: installation },
@@ -152,9 +154,11 @@ describe('U6 operational admission and whole-season parity', () => {
     ).toBe(200);
   });
   it.each(['manual', 'scheduled'] as const)(
-    '%s R0 bundled/compare/runtime preserve all normalized outputs, documents, hashes, guards and provider counts',
+    '%s curated bundled/compare/runtime preserve all normalized outputs, documents, hashes, guards and provider counts',
     async (trigger) => {
-      const c = await catalog(),
+      // The published curated seed is exactly the deployed bundle, so every
+      // authority publishes the same thing.
+      const c = await catalog(published),
         outcomes = [];
       for (const mode of ['bundled', 'compare', 'runtime'] as const) {
         const h = await EntryPointHarness.create('local', (binding) => {
@@ -193,24 +197,13 @@ describe('U6 operational admission and whole-season parity', () => {
         });
       }
       expect(outcomes[1]).toEqual(outcomes[0]);
-      // R0 predates venue zones and display names (ADR 0033 D4, D6): a run
-      // that publishes does so with its own sealed presentation. A run that
-      // publishes nothing keeps the bundled baseline documents. Everything
-      // else is identical.
       const events = presentationOf(outcomes[0]!).events;
       expect(presentationOf(outcomes[0]!)).toEqual({
         zoned: events,
         round16: 'Bahrain Grand Prix in Malaysia',
         events,
       });
-      expect(presentationOf(outcomes[2]!)).toEqual(
-        outcomes[2]!.finalizes > 0
-          ? { zoned: 0, round16: 'Bahrain Grand Prix', events }
-          : presentationOf(outcomes[0]!),
-      );
-      expect(withoutPresentation(outcomes[2])).toEqual(
-        withoutPresentation(outcomes[0]),
-      );
+      expect(outcomes[2]).toEqual(outcomes[0]);
       expect(c.calls).toHaveLength(2);
     },
   );
@@ -420,7 +413,9 @@ describe('U6 operational admission and whole-season parity', () => {
           },
         },
       );
-      if (guard === 'enforce') {
+      // The guard refuses only the mock-sourced P0 catalog; the deployed
+      // bundle is curated, so bundled runs pass it.
+      if (mode === 'runtime' && guard === 'enforce') {
         expect(result).toMatchObject({
           status: 'failed',
           failure: 'content-not-curated',
@@ -430,7 +425,8 @@ describe('U6 operational admission and whole-season parity', () => {
         expect(h.harness.publishGuarded).toHaveBeenCalledTimes(publications);
       } else {
         // ADR 0033 D2: between this deploy and the first curated activation
-        // a scheduled tick on the mock-sourced revision P0 still succeeds.
+        // a scheduled tick on the mock-sourced revision P0 still succeeds,
+        // and a curated bundled run passes an enforcing guard.
         expect(result.status, JSON.stringify(result)).not.toBe('failed');
         expect(h.server.requests.length).toBeGreaterThan(requests);
       }
