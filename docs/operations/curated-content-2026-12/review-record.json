@@ -21,56 +21,56 @@
     "fiaEntryLists": [
       {
         "file": "abu_dhabi_grand_prix.pdf",
-        "title": "2026 ABU DHABI GRAND PRIX\r",
+        "title": "2026 ABU DHABI GRAND PRIX",
         "document": "13",
         "entries": 26,
         "sha256": "sha256:07feff9fa990b6cd299434a0da8783b6f3abcfecc617e511c8eaa102259c5ba0"
       },
       {
         "file": "british_grand_prix.pdf",
-        "title": "2026 BRITISH GRAND PRIX\r",
+        "title": "2026 BRITISH GRAND PRIX",
         "document": "11",
         "entries": 22,
         "sha256": "sha256:900a57fb60a89c4ab881822fa84dad6a3d8c58874c9be5494030c6e7c40c60b4"
       },
       {
         "file": "italian_grand_prix.pdf",
-        "title": "2026 ITALIAN GRAND PRIX\r",
+        "title": "2026 ITALIAN GRAND PRIX",
         "document": "12",
         "entries": 26,
         "sha256": "sha256:23f2377b446466a9ef3833a1246d1dae8af6a38152b45c9c22ed287bef0e9de3"
       },
       {
         "file": "japanese_grand_prix.pdf",
-        "title": "2026 JAPANESE GRAND PRIX\r",
+        "title": "2026 JAPANESE GRAND PRIX",
         "document": "12",
         "entries": 23,
         "sha256": "sha256:20b30ca85cd75b4fdba0890b7d00729fdaf06c1bd6aff95ee025a24a92db5b35"
       },
       {
         "file": "las_vegas_grand_prix.pdf",
-        "title": "2026 LAS VEGAS GRAND PRIX\r",
+        "title": "2026 LAS VEGAS GRAND PRIX",
         "document": "10",
         "entries": 25,
         "sha256": "sha256:d20dd9957f539a500ff87cef632edd9aca62b4e65fa7147469dd2f8a3be8b3a5"
       },
       {
         "file": "mexico_city_grand_prix.pdf",
-        "title": "2026 MEXICO CITY GRAND PRIX\r",
+        "title": "2026 MEXICO CITY GRAND PRIX",
         "document": "11",
         "entries": 32,
         "sha256": "sha256:3ae760e408b118d75e752ec2b5ef2afd54212f8ee2f01a10edc7da01cb899cb2"
       },
       {
         "file": "qatar_grand_prix.pdf",
-        "title": "2026 QATAR GRAND PRIX\r",
+        "title": "2026 QATAR GRAND PRIX",
         "document": "11",
         "entries": 23,
         "sha256": "sha256:1d4e6216e81a1a0ff79befabf269f2ecfd581aa3caa3d2b9033fe6e5bb1d5c2b"
       },
       {
         "file": "sao_paulo_grand_prix.pdf",
-        "title": "2026 SÃO PAULO GRAND PRIX\r",
+        "title": "2026 SÃO PAULO GRAND PRIX",
         "document": "13",
         "entries": 28,
         "sha256": "sha256:91a050ca99e48279c451abc067bd1c681d2a5a0f142e20586206bf091cdeea29"
