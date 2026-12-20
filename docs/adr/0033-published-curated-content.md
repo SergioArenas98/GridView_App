@@ -382,3 +382,42 @@ approval in that PR:
 The 2026 race numbers follow the FIA entry lists (Norris 1, Verstappen 3), as
 D3 allows. The Miami race time differs from the official timetable
 (provider 20:00Z, official 17:00Z): a D4 owner decision, not changed here.
+
+### 2026-12-20 - Amendment A1: Jolpica-first content (owner rule)
+
+The owner approved both step 5 code decisions above (profile refresh,
+transitional predecessor base) and set a new rule: no manually entered data
+except what is strictly necessary; a field Jolpica F1 provides is taken from
+Jolpica, exactly as written. It amends D3, D4 and D6 for every published
+identity file:
+
+- **D3.** Driver names, code, number, nationality and date of birth;
+  constructor name and nationality; circuit name, locality, country,
+  coordinates and first Grand Prix year are copied by
+  `scripts/identity/jolpica-content.mjs` from the pinned values (extracted from one
+  complete capture that stays in custody) committed in
+  [`jolpica-2026-12-20/`](../operations/curated-content-2026-12/jolpica-2026-12-20/README.md).
+  A repository test requires the files to equal its output. Manual values
+  remain only where Jolpica has no such field (the
+  [record](../operations/curated-content-2026-12/README.md) lists them). Owner
+  decisions: "Rafael Camara" as Jolpica writes it (supersedes the 2026-11-22
+  diacritic decision); Jolpica spellings such as "RB F1 Team", "USA" and
+  "Spa" as written.
+- **D4.** A venue zone is derived from the Jolpica coordinates
+  (`derived` provenance), using timezone-boundary-builder data under ODbL 1.0
+  with its notice in the circuit registry, the source folder and the API
+  reference. All 24 derived zones equal the zones checked against the official
+  timetable. The Miami race time stays the provider's.
+- **D6.** The display name is the Jolpica `raceName` ("Barcelona Grand Prix",
+  "Brazilian Grand Prix"; round 16 is already "Bahrain Grand Prix in
+  Malaysia"). The display-name file stays, generated, so no assembly code
+  changes.
+
+The dataset becomes `2026.12.20.2` (catalog corpus profile C2). C1 was never
+imported. Steps 7 and 8 import C2 instead, still as one base import per
+environment. Every file holding Jolpica data carries the CC BY-NC-SA 4.0 and
+ShareAlike notice (ADR 0019 D5). The app-visible ODbL notice belongs with the
+step 6 app release, which is the first app to show venue zones. It is not in
+`content/attribution/data-sources.json`, because a new attribution version
+would change every release's `attributionVersion` at deploy, before the one
+republication.

@@ -2,9 +2,9 @@
   "$schema": "../schemas/driver-registry.schema.json",
   "kind": "driver-registry",
   "status": "curated",
-  "note": "Curated driver identities and facts for the published GridView dataset (ADR 0033). Stable identities only; season participation is derived from results. Every non-null field has one recorded source in fieldProvenance, or in a row's own provenance. Fields with jolpica provenance were approved by a curator from the recorded Jolpica F1 capture of 2026-11-23 as reviewed evidence. Every permanentNumber is the car number on the FIA 2026 event entry lists. Fields with manual provenance are curated by hand from formula1.com and FIA documents. No biography is published. Re-checked each season. Evidence: docs/operations/curated-content-2026-12/. Licence (ADR 0019): values with jolpica provenance are adapted from Jolpica F1 (https://github.com/jolpica/jolpica-f1) and are available under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). ShareAlike: this adapted material, and any dataset derived from it, stays available under the same licence, with this attribution retained; per-source attribution is in content/attribution/data-sources.json. GridView transforms and normalizes the data and is unofficial, not affiliated with Formula 1 or the FIA.",
+  "note": "Driver identities and facts for the published GridView dataset (ADR 0033, Jolpica-first rule of 2026-12-20). Stable identities only; season participation is derived from results. Fields with jolpica provenance are copied by scripts/identity/jolpica-content.mjs from the pinned Jolpica F1 values in docs/operations/curated-content-2026-12/jolpica-2026-12-20/ (drivers); fullName (derived) is givenName and familyName joined, exactly as Jolpica writes them. Manual values remain only where Jolpica has no such field: countryCode, placeOfBirth (formula1.com), the permanentNumber of a driver Jolpica gives none (the FIA 2026 entry list), and the identity of a driver with no 2026 Jolpica record. No biography is published. Evidence: docs/operations/curated-content-2026-12/. Licence (ADR 0019): values with jolpica or derived provenance are adapted from Jolpica F1 (https://github.com/jolpica/jolpica-f1) and are available under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). ShareAlike: this adapted material, and any dataset derived from it, stays available under the same licence, with this attribution retained; per-source attribution is in content/attribution/data-sources.json. GridView transforms and normalizes the data and is unofficial, not affiliated with Formula 1 or the FIA.",
   "fieldProvenance": {
-    "fullName": "manual",
+    "fullName": "derived",
     "givenName": "jolpica",
     "familyName": "jolpica",
     "shortCode": "jolpica",
@@ -89,7 +89,10 @@
     },
     {
       "id": "jack-doohan",
-      "fullName": "Jack Doohan"
+      "fullName": "Jack Doohan",
+      "provenance": {
+        "fullName": "manual"
+      }
     },
     {
       "id": "franco-colapinto",
@@ -401,12 +404,9 @@
     },
     {
       "id": "rafael-camara",
-      "fullName": "Rafael Câmara",
-      "provenance": {
-        "familyName": "manual"
-      },
+      "fullName": "Rafael Camara",
       "givenName": "Rafael",
-      "familyName": "Câmara",
+      "familyName": "Camara",
       "shortCode": "CAM",
       "permanentNumber": 51,
       "nationality": "Brazilian",

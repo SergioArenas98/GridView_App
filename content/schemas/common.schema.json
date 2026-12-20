@@ -52,8 +52,8 @@
       "pattern": "^#[0-9a-fA-F]{6}$"
     },
     "provenanceSource": {
-      "description": "Where a curated value came from (ADR 0033 D3). `jolpica`: approved by a curator from a recorded Jolpica F1 capture as reviewed evidence; adapted material under CC BY-NC-SA 4.0 (ADR 0019 D5). `manual`: curated by hand from an official source (formula1.com, FIA documents, team publications) cited in the curation evidence.",
-      "enum": ["jolpica", "manual"]
+      "description": "Where a curated value came from (ADR 0033 D3, amendment A1). `jolpica`: copied by software from a pinned Jolpica F1 capture, exactly as Jolpica writes it; adapted material under CC BY-NC-SA 4.0 (ADR 0019 D5). `derived`: computed by software from Jolpica values only (a full name joined from the given and family names; a time zone looked up at the Jolpica coordinates in timezone-boundary-builder data, ODbL 1.0); the same licences apply. `manual`: curated by hand from an official source (formula1.com, FIA documents, team publications) cited in the curation evidence, only where Jolpica has no such field.",
+      "enum": ["jolpica", "derived", "manual"]
     },
     "fieldProvenance": {
       "type": "object",

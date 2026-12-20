@@ -247,11 +247,15 @@ describe('a complete season-participants resource', () => {
     const payload = payloadOf((await fetchParticipants()).outcome);
     const identityOnly = new Set(
       registryRows('drivers')
-        .filter((row) => Object.keys(row).length === 2)
+        .filter(
+          (row) =>
+            Object.keys(row).filter((key) => key !== 'provenance').length === 2,
+        )
         .map((row) => row.id as string),
     );
     // Curated (ADR 0033 step 5): only jack-doohan, who has no 2026 entry and
-    // no provider evidence, stays an identity-only row.
+    // no provider evidence, stays an identity-only row (its one manual name
+    // is marked by row provenance, which is never published).
     expect([...identityOnly]).toEqual(['jack-doohan']);
     const doohan = curatedParticipants().driverById('jack-doohan')!;
     for (const key of DRIVER_OPTIONAL_KEYS) {

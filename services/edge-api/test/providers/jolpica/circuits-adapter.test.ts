@@ -282,16 +282,22 @@ describe('normalization of season circuits', () => {
   });
 
   it('emits every optional field the curated registry leaves out as explicit null', async () => {
-    // The curated registry (ADR 0033 step 5) publishes no coordinates, corner
-    // count or direction: its sources do not state them. Each must still be
-    // present as null, never absent, or the contract fails.
+    // The curated registry (ADR 0033 step 5, amendment A1) publishes no corner
+    // count or direction: no source it uses states them. Each must still be
+    // present as null, never absent, or the contract fails. The coordinates
+    // come from Jolpica for every circuit.
     const rows = curatedRegistryRows();
     expect(rows).toHaveLength(24);
-    for (const key of ['latitude', 'longitude', 'cornerCount', 'direction'])
+    for (const key of ['cornerCount', 'direction'])
       expect(
         rows.some((row) => Object.hasOwn(row, key)),
         key,
       ).toBe(false);
+    for (const key of ['latitude', 'longitude'])
+      expect(
+        rows.every((row) => typeof row[key] === 'number'),
+        key,
+      ).toBe(true);
 
     const { outcome } = await fetchCircuits(
       circuitsEnvelope(
@@ -331,6 +337,8 @@ describe('normalization of season circuits', () => {
         'locality',
         'country',
         'countryCode',
+        'latitude',
+        'longitude',
         'lengthMeters',
         'firstGrandPrixYear',
         'lapRecord',
@@ -347,8 +355,6 @@ describe('normalization of season circuits', () => {
     expect(timezone).toBe('Europe/Brussels');
     expect(circuit).toEqual({
       ...described,
-      latitude: null,
-      longitude: null,
       cornerCount: null,
       direction: null,
       media: null,

@@ -1,11 +1,13 @@
 /**
- * ADR 0033 step 5: the curated published files, checked value by value
+ * ADR 0033 step 5 and amendment A1: the curated published files, checked
  * against the committed review record (docs/operations/curated-content-2026-12),
- * which lays the recorded evidence beside each value: the Jolpica F1 capture
- * of 2026-11-23, the FIA 2026 entry lists and formula1.com.
+ * which lays the recorded evidence beside each value: the Jolpica F1 captures,
+ * the FIA 2026 entry lists and formula1.com.
  *
- * The curator wrote the files by hand (D3); this test only proves that every
- * value agrees with its recorded source and carries its provenance.
+ * Fields Jolpica provides are generated from the pinned capture and proven by
+ * jolpica-content.test.ts. This test checks the manual values that remain
+ * against their recorded source, and cross-checks generated values against
+ * independent evidence (FIA numbers, the official timetable's zones).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -42,14 +44,6 @@ const displayNames = read<{
   status: string;
   events: { eventSlug: string; name: string }[];
 }>('content', 'seasons', '2026', 'event-display-names.json');
-const mappings = read<{
-  mappings: {
-    source: string;
-    entity: string;
-    providerValue: unknown;
-    gridviewId: string;
-  }[];
-}>('content', 'seasons', '2026', 'provider-mappings.json').mappings;
 
 interface ReviewRecord {
   datasetVersion: string;
@@ -155,7 +149,7 @@ const countryCodeOf: Readonly<Record<string, string>> = {
 };
 
 describe('curated published content (ADR 0033 step 5)', () => {
-  it('is curated, versioned 2026.12.20.1 and carries the licence and ShareAlike notice', () => {
+  it('is curated, versioned 2026.12.20.2 and carries the licence and ShareAlike notice', () => {
     for (const file of [drivers, constructors, circuits])
       expect(file.status, file.kind).toBe('curated');
     expect(constructorEntries.status).toBe('curated');
@@ -172,20 +166,20 @@ describe('curated published content (ADR 0033 step 5)', () => {
       status: 'curated',
     });
     // Every file with jolpica provenance names the licence and ShareAlike.
-    for (const file of [drivers, constructors]) {
+    for (const file of [drivers, constructors, circuits]) {
       expect(Object.values(file.fieldProvenance)).toContain('jolpica');
       expect(file.note).toContain('CC BY-NC-SA 4.0');
       expect(file.note).toContain('ShareAlike');
       expect(file.note).toContain('Jolpica F1');
     }
-    expect(Object.values(circuits.fieldProvenance)).not.toContain('jolpica');
+    expect(record.datasetVersion).toBe('2026.12.20.2');
   });
 
   it('records exactly one source for every published value', () => {
     for (const [file, sources] of [
-      [drivers, ['jolpica', 'manual']],
+      [drivers, ['jolpica', 'derived', 'manual']],
       [constructors, ['jolpica', 'manual']],
-      [circuits, ['manual']],
+      [circuits, ['jolpica', 'derived', 'manual']],
     ] as const) {
       const source = provenanceOf(file);
       for (const row of file.rows)
@@ -217,6 +211,8 @@ describe('curated published content (ADR 0033 step 5)', () => {
   });
 
   it('agrees with the Jolpica evidence, the FIA entry lists and formula1.com for every driver', () => {
+    // The 2026-11-23 Jolpica values in the record equal the pinned
+    // 2026-12-20 capture for every mapped driver.
     const source = provenanceOf(drivers);
     expect(drivers.rows).toHaveLength(34);
     for (const row of drivers.rows) {
@@ -225,7 +221,7 @@ describe('curated published content (ADR 0033 step 5)', () => {
       if (row.id === 'jack-doohan') {
         // No 2026 entry, no capture row, no mapping: identity only.
         expect(evidence).toEqual({ jolpica: null, formula1: null, fia: null });
-        expect(Object.keys(row)).toEqual(['id', 'fullName']);
+        expect(Object.keys(row)).toEqual(['id', 'fullName', 'provenance']);
         continue;
       }
       const j = evidence.jolpica!;
@@ -242,11 +238,8 @@ describe('curated published content (ADR 0033 step 5)', () => {
       for (const [field, value] of Object.entries(fromJolpica)) {
         if (source(row, field) === 'jolpica')
           expect(row[field], `${row.id}.${field}`).toEqual(value);
-        else if (row[field] !== undefined && value !== null)
-          // A manual value differs from the evidence only by its accents.
-          expect(fold(String(row[field])), `${row.id}.${field}`).toBe(
-            fold(String(value)),
-          );
+        // A manual value exists only where Jolpica has none.
+        else expect(value, `${row.id}.${field}`).toBeNull();
       }
       // Every number is the FIA 2026 entry-list car number.
       expect(evidence.fia, row.id).not.toBeNull();
@@ -271,7 +264,7 @@ describe('curated published content (ADR 0033 step 5)', () => {
     }
   });
 
-  it('agrees with the Jolpica nationality and formula1.com for every constructor', () => {
+  it('agrees with the Jolpica evidence and formula1.com for every constructor', () => {
     expect(constructors.rows).toHaveLength(11);
     for (const row of constructors.rows) {
       const evidence = record.constructors[row.id]!;
@@ -280,14 +273,13 @@ describe('curated published content (ADR 0033 step 5)', () => {
         countryCodeOf[String(row.nationality)],
       );
       expect(row.colorPrimary, row.id).toBe(evidence.formula1.colour);
-      expect(row.shortName, row.id).toBe(row.name);
       const entry = constructorEntries.entries.find(
         (e) => e.constructorId === row.id,
       )!;
       expect(entry, row.id).toMatchObject({
         id: `2026-${row.id}`,
         fullName: evidence.formula1.fullName,
-        shortName: row.name,
+        shortName: row.shortName,
         colorPrimary: row.colorPrimary,
         powerUnit: evidence.formula1.powerUnit,
         base: evidence.formula1.base,
@@ -308,7 +300,7 @@ describe('curated published content (ADR 0033 step 5)', () => {
     });
   });
 
-  it('agrees with formula1.com for every circuit fact and lap record', () => {
+  it('agrees with formula1.com for every manual circuit fact and lap record', () => {
     expect(circuits.rows).toHaveLength(24);
     const holders = drivers.rows.map((d) => ({
       id: d.id,
@@ -316,13 +308,8 @@ describe('curated published content (ADR 0033 step 5)', () => {
     }));
     for (const row of circuits.rows) {
       const official = record.circuits[row.id]!.formula1;
-      expect(row.locality, row.id).toBe(official.meetingLocation);
-      expect(row.country, row.id).toBe(official.circuitCountry);
       expect(row.lengthMeters, row.id).toBe(
         Math.round(parseFloat(official.circuitLength) * 1000),
-      );
-      expect(row.firstGrandPrixYear, row.id).toBe(
-        Number(official.firstGrandPrix),
       );
       const [minutes, seconds] = official.fastestLap.time.split(':');
       const holder = fold(official.fastestLap.driver);
@@ -334,12 +321,7 @@ describe('curated published content (ADR 0033 step 5)', () => {
         timeMillis: Math.round((Number(minutes) * 60 + Number(seconds)) * 1000),
         year: Number(official.fastestLap.season),
       });
-      for (const absent of [
-        'latitude',
-        'longitude',
-        'cornerCount',
-        'direction',
-      ])
+      for (const absent of ['cornerCount', 'direction'])
         expect(row, row.id).not.toHaveProperty(absent);
     }
     expect(
@@ -357,7 +339,7 @@ describe('curated published content (ADR 0033 step 5)', () => {
       ).toBeNull();
   });
 
-  it('names every venue zone the official timetable uses', () => {
+  it('derives exactly the venue zone the official timetable uses', () => {
     for (const row of circuits.rows) {
       const official = record.circuits[row.id]!.formula1.meetingTimezone;
       expect(row.timezone, row.id).toBe(zoneLinks[official] ?? official);
@@ -372,40 +354,5 @@ describe('curated published content (ADR 0033 step 5)', () => {
     expect(record.timetable.sessionMismatches).toEqual([
       expect.objectContaining({ round: 4, circuitId: 'miami' }),
     ]);
-  });
-
-  it('names every 2026 event as the official calendar does', () => {
-    const circuitOf = new Map(
-      mappings
-        .filter((m) => m.source === 'jolpica' && m.entity === 'circuit')
-        .map((m) => [m.providerValue as string, m.gridviewId]),
-    );
-    const events = mappings.filter(
-      (m) => m.source === 'jolpica' && m.entity === 'event',
-    );
-    expect(displayNames.events).toHaveLength(23);
-    // Where the short meeting name differs, the display name follows the
-    // official meeting name without its sponsor (in English for Barcelona).
-    const officialPart: Readonly<Record<string, [string, string]>> = {
-      'barcelona-grand-prix': [
-        'Barcelona-Catalunya Grand Prix',
-        'GRAN PREMIO DE BARCELONA-CATALUNYA',
-      ],
-      'bahrain-grand-prix': [
-        'Bahrain Grand Prix in Malaysia',
-        'BAHRAIN GRAND PRIX IN MALAYSIA',
-      ],
-    };
-    for (const { eventSlug, name } of displayNames.events) {
-      const locator = events.find((m) => m.gridviewId === eventSlug)!
-        .providerValue as { circuitId: string };
-      const official =
-        record.circuits[circuitOf.get(locator.circuitId)!]!.formula1;
-      const part = officialPart[eventSlug];
-      if (part) {
-        expect(name).toBe(part[0]);
-        expect(official.meetingOfficialName).toContain(part[1]);
-      } else expect(name, eventSlug).toBe(official.meetingName);
-    }
   });
 });

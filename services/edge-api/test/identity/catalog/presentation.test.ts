@@ -116,11 +116,15 @@ describe('published 2026 display names (ADR 0033 D6)', () => {
     ).toBe('Bahrain Grand Prix');
   });
 
-  it('changes no other published name in this change', () => {
+  it('differs from the registry label only where Jolpica names the race differently (amendment A1)', () => {
     const labels = new Map(eventsRegistry.events.map((e) => [e.id, e.name]));
     expect(
       [...named].filter(([slug, name]) => labels.get(slug) !== name),
-    ).toEqual([['bahrain-grand-prix', 'Bahrain Grand Prix in Malaysia']]);
+    ).toEqual([
+      ['barcelona-grand-prix', 'Barcelona Grand Prix'],
+      ['bahrain-grand-prix', 'Bahrain Grand Prix in Malaysia'],
+      ['sao-paulo-grand-prix', 'Brazilian Grand Prix'],
+    ]);
   });
 });
 
