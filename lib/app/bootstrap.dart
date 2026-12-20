@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/legacy/legacy_startup.dart';
+import '../core/legal/data_licenses.dart';
 import '../core/observability/error_reporter.dart';
 import '../core/observability/observability_bootstrap.dart';
 import '../core/observability/observability_providers.dart';
@@ -48,6 +49,7 @@ Future<void> bootstrap({AppEnvironment? environment}) async {
   // Lazy and synchronous: nothing is read until a licence listing asks.
   registerBundledFontLicenses();
   registerAtlasLicenses();
+  registerDataLicenses();
 
   final AppEnvironment env = environment ?? AppEnvironment.current;
 

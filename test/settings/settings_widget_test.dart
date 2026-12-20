@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/app/environment/app_environment.dart';
+import 'package:gridview/core/legal/data_licenses.dart';
 import 'package:gridview/core/preferences/preference_store.dart';
 import 'package:gridview/core/preferences/preference_values.dart';
 import 'package:gridview/core/preferences/preferences_repository.dart';
@@ -638,6 +639,28 @@ void main() {
         );
       },
     );
+
+    test('the Jolpica and time zone notices are registered licences', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      registerDataLicenses();
+      final List<LicenseEntry> entries = await LicenseRegistry.licenses
+          .toList();
+      final Map<String, String> notices = <String, String>{
+        for (final LicenseEntry entry in entries)
+          for (final String package in entry.packages)
+            package: entry.paragraphs
+                .map((LicenseParagraph p) => p.text)
+                .join('\n'),
+      };
+      expect(
+        notices[jolpicaLicensePackage],
+        allOf(contains('Jolpica F1'), contains('CC BY-NC-SA 4.0')),
+      );
+      expect(
+        notices[timeZoneLicensePackage],
+        allOf(contains('timezone-boundary-builder'), contains('ODbL')),
+      );
+    });
 
     group('media credits', () {
       const List<MediaAttribution> demo = <MediaAttribution>[
