@@ -282,8 +282,8 @@ export async function localInstallation(index = 0, options = {}) {
       expect(r.status, JSON.stringify(r.value)).toBe(lose ? 503 : 200);
       return { request, path, value: r.value };
     },
-    async initialize() {
-      const s = await h.seed();
+    async initialize(input) {
+      const s = await h.seed(input);
       const validation = await h.validation(s.head, s.proposal);
       const activation = await h.activation(s.head, s.proposal, validation);
       return { ...s, validation, activation };

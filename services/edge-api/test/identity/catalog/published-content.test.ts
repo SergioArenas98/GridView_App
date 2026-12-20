@@ -16,15 +16,31 @@ import { publishedSourceSpec } from '../../../src/identity/catalog/source-layout
 import { hashIdentityProjection } from '../../../src/identity/discovery/keys';
 import { publishedCorpus } from './published-corpus';
 
-const curate = (_path: string, document: Record<string, unknown>) => {
-  document.status = 'curated';
+/**
+ * The statuses the published files carried before the curated dataset (ADR
+ * 0033 step 5): a published set relabelled with them must be refused.
+ */
+const preCurationStatus: Readonly<Record<string, string>> = {
+  'content/registries/drivers.json': 'mock',
+  'content/registries/constructors.json': 'mock',
+  'content/registries/circuits.json': 'mock',
+  'content/seasons/2026/driver-entries.json': 'mock',
+  'content/seasons/2026/constructor-entries.json': 'mock',
+  'content/registries/events.json': 'development',
+  'content/seasons/2026/provider-mappings.json': 'development',
+  'content/seasons/2026/provider-evidence.json': 'development',
+  'content/seasons/2026/season-metadata.json': 'development',
+  'content/seasons/2026/event-display-names.json': 'development',
+};
+const uncurate = (path: string, document: Record<string, unknown>) => {
+  document.status = preCurationStatus[path];
 };
 let p0: SeedArtifact, published: SeedArtifact, curated: SeedArtifact;
 beforeAll(async () => {
   [p0, published, curated] = await Promise.all([
     prepareSeed(loadCorpus('p0')),
+    prepareSeed(publishedCorpus(uncurate)),
     prepareSeed(publishedCorpus()),
-    prepareSeed(publishedCorpus(curate)),
   ]);
 });
 
@@ -38,11 +54,12 @@ describe('ADR 0033 D2 seed and base-import refusal rules', () => {
   });
 
   it('accepts only the published layout with every source curated', () => {
+    // The committed published files themselves (ADR 0033 step 5).
     expect(uncuratedArtifactSources(curated.sources)).toEqual([]);
   });
 
   it('names each non-curated source by path and status, never content', () => {
-    // Today's published files keep their pre-curation statuses.
+    // The published files relabelled with their pre-curation statuses.
     const problems = uncuratedArtifactSources(published.sources);
     expect(problems).toHaveLength(10);
     expect(problems).toContain('content/registries/drivers.json: mock');

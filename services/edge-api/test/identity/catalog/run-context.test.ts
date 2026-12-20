@@ -37,20 +37,11 @@ import { forbidNetwork } from '../discovery/support';
 import { profileProposal } from './u6-support';
 import { publishedCorpus } from './published-corpus';
 import { bundledIdentityContent } from '../../../src/identity/catalog/bundled-context';
-import { legacyBaseDigest } from '../../../src/identity/catalog/source-layouts';
-/**
- * P0 is sealed in the pre-split source layout and carries the fixture
- * overrides, which the published set excludes (ADR 0033 D1). Apart from the
- * overrides list, its projection equals the published one.
- */
-const withoutOverrides = (
-  projection: Awaited<
-    ReturnType<typeof bundledRunContext>
-  >['effectiveSeasonProjection'],
-) => ({
-  ...projection,
-  baseContent: { ...projection.baseContent, overrides: [] },
-});
+import {
+  isPredecessorBase,
+  legacyBaseDigest,
+  predecessorBaseDigest,
+} from '../../../src/identity/catalog/source-layouts';
 let seed: SeedArtifact;
 const hosts: ReturnType<typeof sqliteHost>[] = [];
 const host = () => {
@@ -77,12 +68,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe('U6 complete contexts and durable pins', () => {
-  it('defaults only to bundled and preserves exact R0 projection, profiles, mappings and strict unknown behavior', async () => {
+  it('defaults only to bundled and preserves the exact published projection, profiles, mappings and strict unknown behavior', async () => {
     expect(resolveIdentityCatalogMode()).toBe('bundled');
     for (const v of ['', 'Runtime', 'auto'])
       expect(() => resolveIdentityCatalogMode(v)).toThrow();
+    // A revision sealing exactly the published files (ADR 0033 D1) is the
+    // bundled content: same projection, same base, same presentation.
+    const published = await prepareSeed(publishedCorpus());
     const h = host(),
-      f = await setup(h.storage, seed),
+      f = await setup(h.storage, published),
       r = request();
     const wire = await new CatalogRunPins(h.storage, installation).pinRun(r);
     const [bundled, runtime] = await Promise.all([
@@ -90,58 +84,28 @@ describe('U6 complete contexts and durable pins', () => {
       contextFromPin(wire, r),
     ]);
     expect(runtime.seasonProjectionHash).toBe(
-      seed.snapshot.seasonContent[0]!.seasonProjectionHash,
+      published.snapshot.seasonContent[0]!.seasonProjectionHash,
     );
-    // The bundled set adds only presentation content (ADR 0033 D4, D6),
-    // which the P0 seed predates: its projection omits both keys.
-    const { venueTimezones, eventDisplayNames, ...bundledBase } = bundled
-      .effectiveSeasonProjection
-      .baseContent as typeof bundled.effectiveSeasonProjection.baseContent & {
-      venueTimezones?: unknown[];
-      eventDisplayNames?: unknown[];
-    };
+    expect(bundled.effectiveSeasonProjection).toEqual(
+      runtime.effectiveSeasonProjection,
+    );
+    expect(bundled.baseContentDigest).toBe(runtime.baseContentDigest);
     // 24 mapped venues (Jeddah is mapped though not raced), 23 events.
-    expect(venueTimezones).toHaveLength(24);
-    expect(eventDisplayNames).toHaveLength(23);
-    expect(runtime.effectiveSeasonProjection.baseContent).not.toHaveProperty(
-      'venueTimezones',
-    );
-    expect(runtime.effectiveSeasonProjection.baseContent).not.toHaveProperty(
-      'eventDisplayNames',
-    );
-    expect({
-      ...bundled.effectiveSeasonProjection,
-      baseContent: bundledBase,
-    }).toEqual(withoutOverrides(runtime.effectiveSeasonProjection));
-    expect(bundled.effectiveSeasonProjection.baseContent.overrides).toEqual([]);
-    // Each context publishes its own sealed presentation: P0 keeps the
-    // registry label and no zone; the bundled set has both.
-    expect(runtime.events.get('bahrain-grand-prix')).toBe('Bahrain Grand Prix');
-    expect(runtime.venueTimezones.size).toBe(0);
-    expect(bundled.events.get('bahrain-grand-prix')).toBe(
+    expect(runtime.venueTimezones.size).toBe(24);
+    expect(runtime.events.get('bahrain-grand-prix')).toBe(
       'Bahrain Grand Prix in Malaysia',
-    );
-    expect(bundled.venueTimezones.get('sepang')).toBe('Asia/Kuala_Lumpur');
-    // The legacy P0 base is supported because the published documents still
-    // equal the ones it sealed under its pre-split paths.
-    expect(bundled.baseContentDigest).not.toBe(runtime.baseContentDigest);
-    expect(runtime.baseContentDigest).toBe(
-      await legacyBaseDigest(
-        seed.snapshot.sourceDocuments,
-        bundledIdentityContent().sourceDocuments,
-      ),
     );
     expect(bundled.seasonMetadata).toEqual(runtime.seasonMetadata);
     expect(runtime.revisionId).toBe(f.root.revisionId);
-    for (const b of seed.snapshot.bindings)
+    for (const b of published.snapshot.bindings)
       expect(runtime.registry.resolve(b.key)).toEqual(
         providerMappingRegistry().resolve(b.key),
       );
-    for (const d of seed.snapshot.drivers)
+    for (const d of published.snapshot.drivers)
       expect(runtime.participants.driverById(d.profile.id)).toEqual(
         bundled.participants.driverById(d.profile.id),
       );
-    for (const u of seed.snapshot.unresolved)
+    for (const u of published.snapshot.unresolved)
       expect(runtime.registry.resolve(u.key)).toMatchObject({
         outcome: 'unresolved',
         failure: { reason: 'unmapped' },
@@ -154,12 +118,52 @@ describe('U6 complete contexts and durable pins', () => {
       (runtime.events as Map<string, string>).set('x', 'x');
     }).toThrow();
     const profile = runtime.participants.driverById(
-      seed.snapshot.drivers[0]!.profile.id,
+      published.snapshot.drivers[0]!.profile.id,
     )!;
     profile.fullName = 'Mutation';
     expect(runtime.participants.driverById(profile.id)!.fullName).not.toBe(
       'Mutation',
     );
+  });
+  it('keeps the predecessor P0 base admitted, publishing only its own sealed content', async () => {
+    // ADR 0033 step 5: between the deploy of the curated content and the
+    // activation of the curated revision, P0 and R2 must keep running.
+    const h = host(),
+      r = request();
+    await setup(h.storage, seed);
+    const wire = await new CatalogRunPins(h.storage, installation).pinRun(r);
+    const [bundled, runtime] = await Promise.all([
+      bundledRunContext(r),
+      contextFromPin(wire, r),
+    ]);
+    // No longer the legacy view of the published documents...
+    expect(runtime.baseContentDigest).not.toBe(
+      await legacyBaseDigest(
+        seed.snapshot.sourceDocuments,
+        bundledIdentityContent().sourceDocuments,
+      ),
+    );
+    // ...but exactly the one pinned predecessor base.
+    expect(runtime.baseContentDigest).toBe(predecessorBaseDigest);
+    expect(
+      await isPredecessorBase(
+        seed.snapshot.sourceDocuments,
+        runtime.baseContentDigest,
+      ),
+    ).toBe(true);
+    expect(bundled.baseContentDigest).not.toBe(runtime.baseContentDigest);
+    // Its own sealed content, never the curated bundle: registry labels, no
+    // zones, P0's own profiles.
+    expect(runtime.events.get('bahrain-grand-prix')).toBe('Bahrain Grand Prix');
+    expect(runtime.venueTimezones.size).toBe(0);
+    for (const d of seed.snapshot.drivers)
+      expect(runtime.participants.driverById(d.profile.id)).toEqual(d.profile);
+    expect(
+      runtime.participants.driverById('max-verstappen')?.permanentNumber,
+    ).toBeNull();
+    expect(
+      bundled.participants.driverById('max-verstappen')?.permanentNumber,
+    ).toBe(3);
   });
   it('returns the original receipt after activation and permits a later run to pin the new complete revision', async () => {
     const h = host(),
@@ -401,7 +405,8 @@ describe('U6 complete contexts and durable pins', () => {
         }),
       },
     };
-    // P0 differs from the published set by its sealed paths and overrides.
+    // P0 differs from the published set by its sealed paths, overrides and
+    // the curated content (ADR 0033 step 5).
     expect(
       (await admitIdentityContext(config, request(), logger)).comparison,
     ).toBe('different');

@@ -9,6 +9,7 @@
     "kind": { "const": "circuit-registry" },
     "status": { "$ref": "common.schema.json#/$defs/contentStatus" },
     "note": { "type": "string" },
+    "fieldProvenance": { "$ref": "common.schema.json#/$defs/fieldProvenance" },
     "circuits": {
       "type": "array",
       "items": { "$ref": "#/$defs/registryCircuit" }
@@ -21,6 +22,7 @@
       "required": ["id", "name"],
       "properties": {
         "id": { "$ref": "common.schema.json#/$defs/slug" },
+        "provenance": { "$ref": "common.schema.json#/$defs/fieldProvenance" },
         "name": { "type": "string", "minLength": 1 },
         "locality": { "type": ["string", "null"] },
         "country": { "type": ["string", "null"] },

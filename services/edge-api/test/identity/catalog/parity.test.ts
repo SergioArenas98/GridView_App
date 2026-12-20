@@ -9,7 +9,7 @@ import {
 } from 'vitest';
 import { build } from 'esbuild';
 import { resolve } from 'node:path';
-import { loadCorpus } from '../../../scripts/identity/corpus.mjs';
+import { publishedCorpus } from './published-corpus';
 import { prepareSeed } from '../../../src/identity/catalog/seed';
 import { catalogIndexes } from '../../../src/identity/catalog/indexes';
 import { providerMappingRegistry } from '../../../src/providers/mappings';
@@ -45,14 +45,17 @@ const old = {
   registry: providerMappingRegistry(),
   participants: curatedParticipants(),
   circuits: curatedCircuits(),
-  // The P0 corpus predates season display names and venue zones (ADR 0033
-  // D4, D6), so identity parity compares the registry's own labels with no
-  // zones. The published presentation is covered by presentation.test.ts.
+  // Identity parity compares the event registry's own labels with no zones;
+  // the published presentation (display names and venue zones, ADR 0033 D4,
+  // D6) is covered by presentation.test.ts.
   events: seasonEventNamesFrom(eventsRegistry.events, null),
 };
 const noVenueTimezones: ReadonlyMap<string, string> = new Map();
 beforeAll(async () => {
-  seed = await prepareSeed(loadCorpus('p0'));
+  // The published corpus (ADR 0033 D1): a seed of exactly the files the
+  // Worker bundles must reproduce the bundled content. The historical R0 and
+  // P0 corpora sealed earlier content and are covered by seed.test.ts.
+  seed = await prepareSeed(publishedCorpus());
   catalog = await catalogIndexes(seed);
 });
 beforeEach(forbidNetwork);
@@ -111,7 +114,7 @@ function normalize(i: DecodedJolpicaResource, c: typeof old): unknown {
         : i.decoded;
   }
 }
-describe('R0 exact bundled parity', () => {
+describe('published corpus exact bundled parity', () => {
   it('preserves every target, profile field, non-driver registry and acknowledgement', () => {
     for (const b of seed.snapshot.bindings) {
       expect(catalog.registry.resolve(b.key)).toEqual(

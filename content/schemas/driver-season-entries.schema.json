@@ -9,6 +9,7 @@
     "kind": { "const": "driver-season-entries" },
     "status": { "$ref": "common.schema.json#/$defs/contentStatus" },
     "note": { "type": "string" },
+    "fieldProvenance": { "$ref": "common.schema.json#/$defs/fieldProvenance" },
     "season": { "$ref": "common.schema.json#/$defs/season" },
     "entries": {
       "type": "array",
@@ -22,6 +23,7 @@
       "required": ["id", "season", "driverId", "constructorId"],
       "properties": {
         "id": { "$ref": "common.schema.json#/$defs/gridviewId" },
+        "provenance": { "$ref": "common.schema.json#/$defs/fieldProvenance" },
         "season": { "$ref": "common.schema.json#/$defs/season" },
         "driverId": { "$ref": "common.schema.json#/$defs/slug" },
         "constructorId": { "$ref": "common.schema.json#/$defs/slug" },

@@ -15,15 +15,17 @@ import { sqliteHost } from './sqlite-support';
 export const installation = '33333333-3333-4333-8333-333333333333';
 /**
  * The default local clock: one fixed instant after the seed's dataset date
- * (R0 `2026.10.07.1`, P0 `2026.11.22.1`), so later revisions never regress
- * the dataset-version clock.
+ * (R0 `2026.10.07.1`, P0 `2026.11.22.1`, the curated C1 `2026.12.20.1`), so
+ * later revisions never regress the dataset-version clock.
  */
 export function seedClock(seed: SeedArtifact): () => number {
   const dataset = seed.snapshot.seasonContent[0]!.datasetVersion;
   const instant =
-    dataset >= '2026.11.22'
-      ? '2026-11-23T12:00:00.000Z'
-      : '2026-11-14T12:00:00.000Z';
+    dataset >= '2026.12.20'
+      ? '2026-12-21T12:00:00.000Z'
+      : dataset >= '2026.11.22'
+        ? '2026-11-23T12:00:00.000Z'
+        : '2026-11-14T12:00:00.000Z';
   return () => Date.parse(instant);
 }
 function bindCatalog(storage: IdentityStorage, now: () => number) {

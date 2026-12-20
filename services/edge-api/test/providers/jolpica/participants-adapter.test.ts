@@ -43,6 +43,8 @@ import {
   curatedRegistries,
 } from '../../../src/providers/mappings';
 import { MockFormulaOneProvider } from '../../../src/providers/mock/mock-provider';
+import mockDrivers from '../../../../../content/registries/drivers.mock.json';
+import mockConstructors from '../../../../../content/registries/constructors.mock.json';
 import { FixedClock } from '../../../src/runtime/clock';
 import {
   CONSTRUCTORS_URL,
@@ -248,38 +250,45 @@ describe('a complete season-participants resource', () => {
         .filter((row) => Object.keys(row).length === 2)
         .map((row) => row.id as string),
     );
-    const emitted = payload.drivers.filter((driver) =>
-      identityOnly.has(driver.id),
-    );
-
-    // 25, plus the identity-only P0 rafael-camara.
-    expect(emitted).toHaveLength(26);
-    for (const driver of emitted) {
-      for (const key of DRIVER_OPTIONAL_KEYS) {
-        expect(Object.hasOwn(driver, key), `${driver.id}.${key}`).toBe(true);
-        expect(driver[key], `${driver.id}.${key}`).toBeNull();
-      }
+    // Curated (ADR 0033 step 5): only jack-doohan, who has no 2026 entry and
+    // no provider evidence, stays an identity-only row.
+    expect([...identityOnly]).toEqual(['jack-doohan']);
+    const doohan = curatedParticipants().driverById('jack-doohan')!;
+    for (const key of DRIVER_OPTIONAL_KEYS) {
+      expect(Object.hasOwn(doohan, key), key).toBe(true);
+      expect(doohan[key as keyof typeof doohan], key).toBeNull();
     }
+    // Every emitted driver carries every optional key, null when not curated.
+    for (const driver of payload.drivers)
+      for (const key of DRIVER_OPTIONAL_KEYS)
+        expect(Object.hasOwn(driver, key), `${driver.id}.${key}`).toBe(true);
   });
 
-  it('applies exactly the mock provider defaults to every curated participant', async () => {
+  it('applies the same rule as the mock provider to the mock participant rows', async () => {
+    // The mock registries stay for development (ADR 0033 D1). The curated
+    // normalizer applied to those same rows must agree with the mock
+    // provider field for field; only media differs.
     const provider = new MockFormulaOneProvider({
       clock: new FixedClock(new Date('2026-07-20T12:00:00.000Z')),
     });
     const source = await provider.fetchSeasonSource(2026, ['season-calendar']);
-    const curated = curatedParticipants();
+    const mock = curatedParticipantsFrom(
+      (mockDrivers as unknown as { drivers: CuratedDriverRow[] }).drivers,
+      (mockConstructors as unknown as { constructors: CuratedConstructorRow[] })
+        .constructors,
+    );
 
     expect(source.drivers.length).toBeGreaterThanOrEqual(32);
     expect(source.constructors).toHaveLength(11);
     for (const mockDriver of source.drivers) {
-      expect({ ...curated.driverById(mockDriver.id), media: null }).toEqual({
+      expect({ ...mock.driverById(mockDriver.id), media: null }).toEqual({
         ...mockDriver,
         media: null,
       });
     }
     for (const mockConstructor of source.constructors) {
       expect({
-        ...curated.constructorById(mockConstructor.id),
+        ...mock.constructorById(mockConstructor.id),
         media: null,
       }).toEqual({ ...mockConstructor, media: null });
     }

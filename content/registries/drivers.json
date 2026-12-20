@@ -1,8 +1,19 @@
 {
   "$schema": "../schemas/driver-registry.schema.json",
   "kind": "driver-registry",
-  "status": "mock",
-  "note": "NON-AUTHORITATIVE development data. Stable identities only; season-specific data lives in season entries. Not an official Formula 1 dataset.",
+  "status": "curated",
+  "note": "Curated driver identities and facts for the published GridView dataset (ADR 0033). Stable identities only; season participation is derived from results. Every non-null field has one recorded source in fieldProvenance, or in a row's own provenance. Fields with jolpica provenance were approved by a curator from the recorded Jolpica F1 capture of 2026-11-23 as reviewed evidence. Every permanentNumber is the car number on the FIA 2026 event entry lists. Fields with manual provenance are curated by hand from formula1.com and FIA documents. No biography is published. Re-checked each season. Evidence: docs/operations/curated-content-2026-12/. Licence (ADR 0019): values with jolpica provenance are adapted from Jolpica F1 (https://github.com/jolpica/jolpica-f1) and are available under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). ShareAlike: this adapted material, and any dataset derived from it, stays available under the same licence, with this attribution retained; per-source attribution is in content/attribution/data-sources.json. GridView transforms and normalizes the data and is unofficial, not affiliated with Formula 1 or the FIA.",
+  "fieldProvenance": {
+    "fullName": "manual",
+    "givenName": "jolpica",
+    "familyName": "jolpica",
+    "shortCode": "jolpica",
+    "permanentNumber": "jolpica",
+    "nationality": "jolpica",
+    "countryCode": "manual",
+    "dateOfBirth": "jolpica",
+    "placeOfBirth": "manual"
+  },
   "drivers": [
     {
       "id": "max-verstappen",
@@ -10,11 +21,11 @@
       "givenName": "Max",
       "familyName": "Verstappen",
       "shortCode": "VER",
+      "permanentNumber": 3,
       "nationality": "Dutch",
       "countryCode": "NL",
       "dateOfBirth": "1997-09-30",
-      "placeOfBirth": "Hasselt",
-      "biography": null
+      "placeOfBirth": "Hasselt"
     },
     {
       "id": "charles-leclerc",
@@ -26,8 +37,7 @@
       "nationality": "Monegasque",
       "countryCode": "MC",
       "dateOfBirth": "1997-10-16",
-      "placeOfBirth": "Monte Carlo",
-      "biography": null
+      "placeOfBirth": "Monte Carlo"
     },
     {
       "id": "lewis-hamilton",
@@ -39,8 +49,7 @@
       "nationality": "British",
       "countryCode": "GB",
       "dateOfBirth": "1985-01-07",
-      "placeOfBirth": "Stevenage",
-      "biography": null
+      "placeOfBirth": "Stevenage"
     },
     {
       "id": "lando-norris",
@@ -48,11 +57,11 @@
       "givenName": "Lando",
       "familyName": "Norris",
       "shortCode": "NOR",
+      "permanentNumber": 1,
       "nationality": "British",
       "countryCode": "GB",
       "dateOfBirth": "1999-11-13",
-      "placeOfBirth": "Bristol",
-      "biography": null
+      "placeOfBirth": "Bristol"
     },
     {
       "id": "oscar-piastri",
@@ -64,8 +73,7 @@
       "nationality": "Australian",
       "countryCode": "AU",
       "dateOfBirth": "2001-04-06",
-      "placeOfBirth": "Melbourne",
-      "biography": null
+      "placeOfBirth": "Melbourne"
     },
     {
       "id": "george-russell",
@@ -77,21 +85,11 @@
       "nationality": "British",
       "countryCode": "GB",
       "dateOfBirth": "1998-02-15",
-      "placeOfBirth": "King's Lynn",
-      "biography": null
+      "placeOfBirth": "King's Lynn"
     },
     {
       "id": "jack-doohan",
-      "fullName": "Jack Doohan",
-      "givenName": "Jack",
-      "familyName": "Doohan",
-      "shortCode": "DOO",
-      "permanentNumber": 7,
-      "nationality": "Australian",
-      "countryCode": "AU",
-      "dateOfBirth": "2003-01-20",
-      "placeOfBirth": "Gold Coast",
-      "biography": null
+      "fullName": "Jack Doohan"
     },
     {
       "id": "franco-colapinto",
@@ -103,112 +101,318 @@
       "nationality": "Argentine",
       "countryCode": "AR",
       "dateOfBirth": "2003-05-27",
-      "placeOfBirth": "Pilar",
-      "biography": null
+      "placeOfBirth": "Buenos Aires"
     },
     {
       "id": "alexander-albon",
-      "fullName": "Alexander Albon"
+      "fullName": "Alexander Albon",
+      "givenName": "Alexander",
+      "familyName": "Albon",
+      "shortCode": "ALB",
+      "permanentNumber": 23,
+      "nationality": "Thai",
+      "countryCode": "TH",
+      "dateOfBirth": "1996-03-23",
+      "placeOfBirth": "London"
     },
     {
       "id": "fernando-alonso",
-      "fullName": "Fernando Alonso"
+      "fullName": "Fernando Alonso",
+      "givenName": "Fernando",
+      "familyName": "Alonso",
+      "shortCode": "ALO",
+      "permanentNumber": 14,
+      "nationality": "Spanish",
+      "countryCode": "ES",
+      "dateOfBirth": "1981-07-29",
+      "placeOfBirth": "Oviedo"
     },
     {
       "id": "andrea-kimi-antonelli",
-      "fullName": "Andrea Kimi Antonelli"
+      "fullName": "Andrea Kimi Antonelli",
+      "givenName": "Andrea Kimi",
+      "familyName": "Antonelli",
+      "shortCode": "ANT",
+      "permanentNumber": 12,
+      "nationality": "Italian",
+      "countryCode": "IT",
+      "dateOfBirth": "2006-08-25",
+      "placeOfBirth": "Bologna"
     },
     {
       "id": "paul-aron",
-      "fullName": "Paul Aron"
+      "fullName": "Paul Aron",
+      "provenance": {
+        "permanentNumber": "manual"
+      },
+      "givenName": "Paul",
+      "familyName": "Aron",
+      "shortCode": "ARO",
+      "permanentNumber": 61,
+      "nationality": "Estonian",
+      "countryCode": "EE",
+      "dateOfBirth": "2004-02-04"
     },
     {
       "id": "oliver-bearman",
-      "fullName": "Oliver Bearman"
+      "fullName": "Oliver Bearman",
+      "givenName": "Oliver",
+      "familyName": "Bearman",
+      "shortCode": "BEA",
+      "permanentNumber": 87,
+      "nationality": "British",
+      "countryCode": "GB",
+      "dateOfBirth": "2005-05-08",
+      "placeOfBirth": "Chelmsford"
     },
     {
       "id": "dino-beganovic",
-      "fullName": "Dino Beganovic"
+      "fullName": "Dino Beganovic",
+      "givenName": "Dino",
+      "familyName": "Beganovic",
+      "shortCode": "BEG",
+      "permanentNumber": 38,
+      "nationality": "Swedish",
+      "countryCode": "SE",
+      "dateOfBirth": "2004-01-19"
     },
     {
       "id": "gabriel-bortoleto",
-      "fullName": "Gabriel Bortoleto"
+      "fullName": "Gabriel Bortoleto",
+      "givenName": "Gabriel",
+      "familyName": "Bortoleto",
+      "shortCode": "BOR",
+      "permanentNumber": 5,
+      "nationality": "Brazilian",
+      "countryCode": "BR",
+      "dateOfBirth": "2004-10-14",
+      "placeOfBirth": "São Paulo"
     },
     {
       "id": "valtteri-bottas",
-      "fullName": "Valtteri Bottas"
+      "fullName": "Valtteri Bottas",
+      "givenName": "Valtteri",
+      "familyName": "Bottas",
+      "shortCode": "BOT",
+      "permanentNumber": 77,
+      "nationality": "Finnish",
+      "countryCode": "FI",
+      "dateOfBirth": "1989-08-28",
+      "placeOfBirth": "Nastola"
     },
     {
       "id": "luke-browning",
-      "fullName": "Luke Browning"
+      "fullName": "Luke Browning",
+      "givenName": "Luke",
+      "familyName": "Browning",
+      "shortCode": "BRO",
+      "permanentNumber": 46,
+      "nationality": "British",
+      "countryCode": "GB",
+      "dateOfBirth": "2002-01-31"
     },
     {
       "id": "jak-crawford",
-      "fullName": "Jak Crawford"
+      "fullName": "Jak Crawford",
+      "givenName": "Jak",
+      "familyName": "Crawford",
+      "shortCode": "CRA",
+      "permanentNumber": 34,
+      "nationality": "American",
+      "countryCode": "US",
+      "dateOfBirth": "2005-05-02"
     },
     {
       "id": "leonardo-fornaroli",
-      "fullName": "Leonardo Fornaroli"
+      "fullName": "Leonardo Fornaroli",
+      "givenName": "Leonardo",
+      "familyName": "Fornaroli",
+      "shortCode": "FOR",
+      "permanentNumber": 67,
+      "nationality": "Italian",
+      "countryCode": "IT",
+      "dateOfBirth": "2004-12-03"
     },
     {
       "id": "pierre-gasly",
-      "fullName": "Pierre Gasly"
+      "fullName": "Pierre Gasly",
+      "givenName": "Pierre",
+      "familyName": "Gasly",
+      "shortCode": "GAS",
+      "permanentNumber": 10,
+      "nationality": "French",
+      "countryCode": "FR",
+      "dateOfBirth": "1996-02-07",
+      "placeOfBirth": "Rouen"
     },
     {
       "id": "isack-hadjar",
-      "fullName": "Isack Hadjar"
+      "fullName": "Isack Hadjar",
+      "givenName": "Isack",
+      "familyName": "Hadjar",
+      "shortCode": "HAD",
+      "permanentNumber": 6,
+      "nationality": "French",
+      "countryCode": "FR",
+      "dateOfBirth": "2004-09-28",
+      "placeOfBirth": "Paris"
     },
     {
       "id": "colton-herta",
-      "fullName": "Colton Herta"
+      "fullName": "Colton Herta",
+      "provenance": {
+        "permanentNumber": "manual"
+      },
+      "givenName": "Colton",
+      "familyName": "Herta",
+      "shortCode": "HER",
+      "permanentNumber": 25,
+      "nationality": "American",
+      "countryCode": "US",
+      "dateOfBirth": "2000-03-30"
     },
     {
       "id": "ryo-hirakawa",
-      "fullName": "Ryo Hirakawa"
+      "fullName": "Ryo Hirakawa",
+      "givenName": "Ryo",
+      "familyName": "Hirakawa",
+      "shortCode": "HIR",
+      "permanentNumber": 50,
+      "nationality": "Japanese",
+      "countryCode": "JP",
+      "dateOfBirth": "1994-03-07"
     },
     {
       "id": "nico-hulkenberg",
-      "fullName": "Nico Hülkenberg"
+      "fullName": "Nico Hülkenberg",
+      "givenName": "Nico",
+      "familyName": "Hülkenberg",
+      "shortCode": "HUL",
+      "permanentNumber": 27,
+      "nationality": "German",
+      "countryCode": "DE",
+      "dateOfBirth": "1987-08-19",
+      "placeOfBirth": "Emmerich am Rhein"
     },
     {
       "id": "ayumu-iwasa",
-      "fullName": "Ayumu Iwasa"
+      "fullName": "Ayumu Iwasa",
+      "givenName": "Ayumu",
+      "familyName": "Iwasa",
+      "shortCode": "IWA",
+      "permanentNumber": 36,
+      "nationality": "Japanese",
+      "countryCode": "JP",
+      "dateOfBirth": "2001-09-22"
     },
     {
       "id": "liam-lawson",
-      "fullName": "Liam Lawson"
+      "fullName": "Liam Lawson",
+      "givenName": "Liam",
+      "familyName": "Lawson",
+      "shortCode": "LAW",
+      "permanentNumber": 30,
+      "nationality": "New Zealander",
+      "countryCode": "NZ",
+      "dateOfBirth": "2002-02-11",
+      "placeOfBirth": "Hastings"
     },
     {
       "id": "arvid-lindblad",
-      "fullName": "Arvid Lindblad"
+      "fullName": "Arvid Lindblad",
+      "givenName": "Arvid",
+      "familyName": "Lindblad",
+      "shortCode": "LIN",
+      "permanentNumber": 41,
+      "nationality": "British",
+      "countryCode": "GB",
+      "dateOfBirth": "2007-08-08",
+      "placeOfBirth": "London"
     },
     {
       "id": "esteban-ocon",
-      "fullName": "Esteban Ocon"
+      "fullName": "Esteban Ocon",
+      "givenName": "Esteban",
+      "familyName": "Ocon",
+      "shortCode": "OCO",
+      "permanentNumber": 31,
+      "nationality": "French",
+      "countryCode": "FR",
+      "dateOfBirth": "1996-09-17",
+      "placeOfBirth": "Évreux"
     },
     {
       "id": "sergio-perez",
-      "fullName": "Sergio Pérez"
+      "fullName": "Sergio Pérez",
+      "givenName": "Sergio",
+      "familyName": "Pérez",
+      "shortCode": "PER",
+      "permanentNumber": 11,
+      "nationality": "Mexican",
+      "countryCode": "MX",
+      "dateOfBirth": "1990-01-26",
+      "placeOfBirth": "Guadalajara"
     },
     {
       "id": "carlos-sainz",
-      "fullName": "Carlos Sainz"
+      "fullName": "Carlos Sainz",
+      "givenName": "Carlos",
+      "familyName": "Sainz",
+      "shortCode": "SAI",
+      "permanentNumber": 55,
+      "nationality": "Spanish",
+      "countryCode": "ES",
+      "dateOfBirth": "1994-09-01",
+      "placeOfBirth": "Madrid"
     },
     {
       "id": "lance-stroll",
-      "fullName": "Lance Stroll"
+      "fullName": "Lance Stroll",
+      "givenName": "Lance",
+      "familyName": "Stroll",
+      "shortCode": "STR",
+      "permanentNumber": 18,
+      "nationality": "Canadian",
+      "countryCode": "CA",
+      "dateOfBirth": "1998-10-29",
+      "placeOfBirth": "Montreal"
     },
     {
       "id": "yuki-tsunoda",
-      "fullName": "Yuki Tsunoda"
+      "fullName": "Yuki Tsunoda",
+      "givenName": "Yuki",
+      "familyName": "Tsunoda",
+      "shortCode": "TSU",
+      "permanentNumber": 22,
+      "nationality": "Japanese",
+      "countryCode": "JP",
+      "dateOfBirth": "2000-05-11"
     },
     {
       "id": "frederik-vesti",
-      "fullName": "Frederik Vesti"
+      "fullName": "Frederik Vesti",
+      "givenName": "Frederik",
+      "familyName": "Vesti",
+      "shortCode": "VES",
+      "permanentNumber": 72,
+      "nationality": "Danish",
+      "countryCode": "DK",
+      "dateOfBirth": "2002-01-13"
     },
     {
       "id": "rafael-camara",
-      "fullName": "Rafael Câmara"
+      "fullName": "Rafael Câmara",
+      "provenance": {
+        "familyName": "manual"
+      },
+      "givenName": "Rafael",
+      "familyName": "Câmara",
+      "shortCode": "CAM",
+      "permanentNumber": 51,
+      "nationality": "Brazilian",
+      "countryCode": "BR",
+      "dateOfBirth": "2005-05-05",
+      "placeOfBirth": "Recife"
     }
   ]
 }

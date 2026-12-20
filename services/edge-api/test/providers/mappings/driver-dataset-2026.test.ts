@@ -34,6 +34,7 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { readPreCurationFile } from './pre-curation';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -310,7 +311,12 @@ interface CuratedRecord {
 
 type RegistryRow = Record<string, unknown>;
 
-const registryText = readRepoFile('content', 'registries', 'drivers.json');
+// The rows this decision was made on (see pre-curation.ts).
+const registryText = readPreCurationFile(
+  'content',
+  'registries',
+  'drivers.json',
+);
 const driverRegistry = (JSON.parse(registryText) as { drivers: RegistryRow[] })
   .drivers;
 

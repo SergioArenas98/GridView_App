@@ -305,11 +305,13 @@ describe('provider identifiers stay out of every public surface', () => {
       'max_verstappen',
       'paul_aron',
       // Jolpica constructorIds whose curated identities (`aston-martin`,
-      // `red-bull`, `sauber`) never contain the exact provider string, so they
-      // stay distinguishable leak markers after the 2026 constructor dataset.
+      // `red-bull`) never contain the exact provider string, so they stay
+      // distinguishable leak markers after the 2026 constructor dataset.
+      // (`audi` no longer is: the curated country of the Jeddah circuit,
+      // "Saudi Arabia", contains it, so a string search cannot tell a leak
+      // from correct public content; the structural markers cover it.)
       'aston_martin',
       'red_bull',
-      'audi',
       // Curated event locator components that match no GridView name, so
       // they must stay distinguishable leak markers.
       'Bahrain Grand Prix in Malaysia',
@@ -358,6 +360,15 @@ describe('provider identifiers stay out of every public surface', () => {
         expect(publicFacingCuratedContent()).toContain(providerValue);
       },
     );
+
+    it('excludes audi only because curated public text contains it', () => {
+      // A Jolpica constructorId, not an identity: it drops out of the marker
+      // list solely because "Saudi Arabia", the curated country of the
+      // Jeddah circuit, contains the string.
+      expect(leakMarkers).not.toContain('audi');
+      expect(canonicalCircuitIds).not.toContain('audi');
+      expect(publicFacingCuratedContent()).toContain('Saudi Arabia');
+    });
 
     it('still protects every provider value the registry does not contain', () => {
       // The general guarantee is unchanged: a provider value that is not

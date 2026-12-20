@@ -28,6 +28,8 @@ import {
   curatedCircuitsFrom,
 } from '../../../src/providers/jolpica';
 import { CapturingLogger } from '../../../src/logging/logger';
+import type { CuratedCircuitRow } from '../../../src/providers/jolpica/curated-circuits';
+import mockCircuits from '../../../../../content/registries/circuits.mock.json';
 import { ProviderHttpClient } from '../../../src/providers/http/provider-http-client';
 import {
   buildProviderMappingRegistry,
@@ -279,49 +281,59 @@ describe('normalization of season circuits', () => {
     expect(serialized).not.toContain('yas_marina');
   });
 
-  it('emits every optional field of an identity-only circuit as explicit null', async () => {
-    // Identity-only rows carry an id, a name and the venue zone (ADR 0033
-    // D4), which feeds GrandPrix.timezone and is never a Circuit field.
-    const identityOnly = curatedRegistryRows().filter(
-      (row) => Object.keys(row).sort().join(',') === 'id,name,timezone',
-    );
-    expect(identityOnly).toHaveLength(18);
-    const identityOnlyIds = new Set(identityOnly.map((row) => String(row.id)));
+  it('emits every optional field the curated registry leaves out as explicit null', async () => {
+    // The curated registry (ADR 0033 step 5) publishes no coordinates, corner
+    // count or direction: its sources do not state them. Each must still be
+    // present as null, never absent, or the contract fails.
+    const rows = curatedRegistryRows();
+    expect(rows).toHaveLength(24);
+    for (const key of ['latitude', 'longitude', 'cornerCount', 'direction'])
+      expect(
+        rows.some((row) => Object.hasOwn(row, key)),
+        key,
+      ).toBe(false);
 
     const { outcome } = await fetchCircuits(
       circuitsEnvelope(
-        curatedCircuitMappings()
-          .filter((mapping) => identityOnlyIds.has(mapping.gridviewId))
-          .map((mapping) =>
-            circuitRow(mapping.providerValue, syntheticDescription),
-          ),
+        curatedCircuitMappings().map((mapping) =>
+          circuitRow(mapping.providerValue, syntheticDescription),
+        ),
       ),
     );
 
     const circuits = circuitsOf(outcome);
-    expect(circuits).toHaveLength(18);
+    expect(circuits).toHaveLength(24);
     for (const circuit of circuits) {
       expect(Object.keys(circuit).sort()).toEqual(
         [...DECLARED_CIRCUIT_KEYS].sort(),
       );
+      const row = rows.find((r) => r.id === circuit.id)!;
       for (const key of OPTIONAL_CIRCUIT_KEYS) {
-        // Present and null: an absent key fails the contract.
+        // Present always; null exactly when the curated row leaves it out.
         expect(Object.hasOwn(circuit, key), key).toBe(true);
-        expect(circuit[key], `${circuit.id}.${key}`).toBeNull();
+        if (!Object.hasOwn(row, key))
+          expect(circuit[key], `${circuit.id}.${key}`).toBeNull();
       }
     }
   });
 
-  it('preserves the curated values of a fully described circuit', async () => {
+  it('preserves the curated values of a described circuit', async () => {
     const spa = curatedRegistryRows().find(
       (row) => row.id === 'spa-francorchamps',
     );
     expect(spa).toBeDefined();
-    // The row really is fully described, so this is not vacuous.
+    // The row really carries curated facts, so this is not vacuous.
     expect(Object.keys(spa ?? {}).sort()).toEqual(
       [
-        ...DECLARED_CIRCUIT_KEYS.filter((key) => key !== 'media'),
+        'id',
+        'name',
         'timezone',
+        'locality',
+        'country',
+        'countryCode',
+        'lengthMeters',
+        'firstGrandPrixYear',
+        'lapRecord',
       ].sort(),
     );
 
@@ -333,24 +345,39 @@ describe('normalization of season circuits', () => {
     // The venue zone is not a public Circuit field (ADR 0033 D4).
     const { timezone, ...described } = spa ?? {};
     expect(timezone).toBe('Europe/Brussels');
-    expect(circuit).toEqual({ ...described, media: null });
+    expect(circuit).toEqual({
+      ...described,
+      latitude: null,
+      longitude: null,
+      cornerCount: null,
+      direction: null,
+      media: null,
+    });
     expect(circuit).not.toHaveProperty('timezone');
+    expect(circuit?.lapRecord).toEqual({
+      driverId: 'sergio-perez',
+      timeMillis: 104701,
+      year: 2024,
+    });
   });
 
-  it('applies exactly the mock provider defaults to every curated circuit', async () => {
+  it('applies the same rule as the mock provider to the mock circuit rows', async () => {
     // The mock provider's content seam is the established rule for turning a
-    // partial registry row into a contract circuit. The adapter reads the same
-    // registry and must agree with it field for field; only media differs,
-    // because the adapter never presents the mock media set.
+    // partial registry row into a contract circuit. It reads the mock
+    // registry, which stays for development (ADR 0033 D1); the curated
+    // normalizer applied to those same rows must agree with it field for
+    // field. Only media differs: the adapter never presents the mock media.
     const provider = new MockFormulaOneProvider({
       clock: new FixedClock(new Date('2026-07-20T12:00:00.000Z')),
     });
     const source = await provider.fetchSeasonSource(2026, ['season-calendar']);
-    const curated = curatedCircuits();
+    const mock = curatedCircuitsFrom(
+      (mockCircuits as unknown as { circuits: CuratedCircuitRow[] }).circuits,
+    );
 
     expect(source.circuits).toHaveLength(24);
     for (const mockCircuit of source.circuits) {
-      expect({ ...curated.get(mockCircuit.id), media: null }).toEqual({
+      expect({ ...mock.get(mockCircuit.id), media: null }).toEqual({
         ...mockCircuit,
         media: null,
       });

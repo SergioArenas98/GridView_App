@@ -22,10 +22,10 @@ import { guardNetwork, assertNoExternalNetwork } from './support.mjs';
 import { composeCoordinatedRuntime } from '../../../src/sync/coordinated/composition';
 import { admitIdentityContext } from '../../../src/identity/catalog/run-context';
 import { CapturingLogger } from '../../../src/logging/logger';
-import {
-  presentationOf,
-  withoutPresentation,
-} from '../catalog/presentation-support';
+import { exportSeed } from '../../../src/identity/catalog/export';
+import { prepareSeed } from '../../../src/identity/catalog/seed';
+import { publishedCorpus } from '../catalog/published-corpus';
+import { presentationOf } from '../catalog/presentation-support';
 const injected = vi.hoisted(() => ({ ledger: null }));
 vi.mock('../../../src/sync/coordinated/ledger-port', async (original) => ({
   ...(await original()),
@@ -38,21 +38,18 @@ vi.mock('../../../src/sync/coordinated/composition', async (original) => {
     composeCoordinatedRuntime: vi.fn(actual.composeCoordinatedRuntime),
   };
 });
-/**
- * The sealed catalog's fixture overrides are not in the published set
- * (ADR 0033 D1); they reference no identity the entries do not, so the rest
- * of the projection must match exactly.
- */
-const withoutOverrides = (projection) => ({
-  ...projection,
-  baseContent: { ...projection.baseContent, overrides: [] },
-});
 let catalog, root, wrapper;
 beforeAll(async () => {
   catalog = await localInstallation();
 }, 30000);
-it('U8 explicitly initializes and activates R0 before controlled mode comparisons', async () => {
-  root = await catalog.initialize();
+it('U8 explicitly initializes and activates the published corpus before controlled mode comparisons', async () => {
+  // A catalog sealing exactly the published files (ADR 0033 D1), as the
+  // curated revision does once activated (step 5): every mode must publish
+  // identical content. The predecessor P0 base keeps its own sealed content
+  // (run-context.test.ts).
+  root = await catalog.initialize(
+    JSON.parse(await exportSeed(await prepareSeed(publishedCorpus()))),
+  );
   wrapper = await catalog.export(root.proposal.proposedRevisionId);
 });
 afterAll(async () => catalog?.stop());
@@ -95,10 +92,7 @@ it.each([1, 2, 3])(
       const result = await h.manual(tickAfter(round, 6));
       const ctx = current();
       expect(ctx.authority).toBe(mode === 'runtime' ? 'runtime' : 'bundled');
-      // The catalog is sealed in the pre-split layout with the fixture
-      // overrides, which the published set excludes (ADR 0033 D1), so the
-      // diagnostic reports a difference. Everything below stays identical.
-      if (mode === 'compare') expect(ctx.comparison).toBe('different');
+      if (mode === 'compare') expect(ctx.comparison).toBe('equal');
       expect(result.requests.slice(0, 6)).toEqual(seasonPaths);
       expect(
         result.requests.filter((p) => p.endsWith('/results/')),
@@ -114,7 +108,7 @@ it.each([1, 2, 3])(
         documents: await documents(h),
         profiles: ctx.canonicalProfiles,
         bindings: ctx.verifiedBindings,
-        projection: withoutOverrides(ctx.effectiveSeasonProjection),
+        projection: ctx.effectiveSeasonProjection,
         metadata: ctx.seasonMetadata,
       });
       diagnostics.push({
@@ -128,29 +122,16 @@ it.each([1, 2, 3])(
       });
     }
     expect(outputs[1]).toEqual(outputs[0]);
-    // R0 predates venue zones and season display names (ADR 0033 D4, D6), so
-    // its run publishes its own sealed presentation: every zone and date
-    // null, and round 16 under the registry label. The bundled set carries
-    // both. Everything else is identical.
-    const events = presentationOf(outputs[0]).events;
+    expect(outputs[2]).toEqual(outputs[0]);
     expect(presentationOf(outputs[2])).toEqual({
-      zoned: 0,
-      round16: 'Bahrain Grand Prix',
-      events,
-    });
-    expect(presentationOf(outputs[0])).toEqual({
-      zoned: events,
+      zoned: 23,
       round16: 'Bahrain Grand Prix in Malaysia',
-      events,
+      events: 23,
     });
-    expect(withoutPresentation(outputs[2])).toEqual(
-      withoutPresentation(outputs[0]),
-    );
     await evidence('compare-round-' + round, {
       runs: diagnostics,
       semanticDifferences: 0,
-      presentationDifferences:
-        'ADR 0033 D4/D6 only (bundled zones, dates, display names)',
+      presentationDifferences: 0,
     });
     assertNoExternalNetwork();
   },
@@ -227,7 +208,8 @@ it('U8 hold/drain preserves blocks through runtime selection and controlled pari
   await h.manual(tickAfter(1, 6));
   h.env.IDENTITY_CATALOG_MODE = 'compare';
   await h.manual(tickAfter(1, 7));
-  expect(current().comparison).toBe('different');
+  // The active catalog seals exactly the published files.
+  expect(current().comparison).toBe('equal');
   await h.operate(tickAfter(1, 8), 'hold');
   let snapshot = await h.snapshot();
   expect(snapshot.lease.state).toBe('released');

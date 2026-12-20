@@ -1,8 +1,15 @@
 {
   "$schema": "../schemas/constructor-registry.schema.json",
   "kind": "constructor-registry",
-  "status": "mock",
-  "note": "NON-AUTHORITATIVE development data. Stable identities only; season branding and line-up live in season entries.",
+  "status": "curated",
+  "note": "Curated constructor identities and facts for the published GridView dataset (ADR 0033). The stable id sauber is the team racing as Audi from 2026; its name follows the 2026 entry. Every non-null field has one recorded source in fieldProvenance. nationality, with jolpica provenance, was approved by a curator from the recorded Jolpica F1 capture of 2026-11-23 as reviewed evidence. Names and the 2026 team colours (the team colour formula1.com publishes for each 2026 team) are curated by hand. No biography is published. Evidence: docs/operations/curated-content-2026-12/. Licence (ADR 0019): values with jolpica provenance are adapted from Jolpica F1 (https://github.com/jolpica/jolpica-f1) and are available under CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). ShareAlike: this adapted material, and any dataset derived from it, stays available under the same licence, with this attribution retained; per-source attribution is in content/attribution/data-sources.json. GridView transforms and normalizes the data and is unofficial, not affiliated with Formula 1 or the FIA.",
+  "fieldProvenance": {
+    "name": "manual",
+    "shortName": "manual",
+    "nationality": "jolpica",
+    "countryCode": "manual",
+    "colorPrimary": "manual"
+  },
   "constructors": [
     {
       "id": "red-bull",
@@ -10,8 +17,7 @@
       "shortName": "Red Bull",
       "nationality": "Austrian",
       "countryCode": "AT",
-      "colorPrimary": "#1e41ff",
-      "biography": null
+      "colorPrimary": "#3671c6"
     },
     {
       "id": "ferrari",
@@ -19,8 +25,7 @@
       "shortName": "Ferrari",
       "nationality": "Italian",
       "countryCode": "IT",
-      "colorPrimary": "#e8002d",
-      "biography": null
+      "colorPrimary": "#e8002d"
     },
     {
       "id": "mercedes",
@@ -28,8 +33,7 @@
       "shortName": "Mercedes",
       "nationality": "German",
       "countryCode": "DE",
-      "colorPrimary": "#00a19c",
-      "biography": null
+      "colorPrimary": "#27f4d2"
     },
     {
       "id": "mclaren",
@@ -37,8 +41,7 @@
       "shortName": "McLaren",
       "nationality": "British",
       "countryCode": "GB",
-      "colorPrimary": "#ff8000",
-      "biography": null
+      "colorPrimary": "#ff8000"
     },
     {
       "id": "alpine",
@@ -46,37 +49,55 @@
       "shortName": "Alpine",
       "nationality": "French",
       "countryCode": "FR",
-      "colorPrimary": "#0093cc",
-      "biography": null
+      "colorPrimary": "#00a1e8"
     },
     {
       "id": "sauber",
       "name": "Audi",
       "shortName": "Audi",
-      "nationality": "Swiss",
-      "countryCode": "CH",
-      "colorPrimary": "#52e252",
-      "biography": "Stable constructor identity used to demonstrate cross-season rebranding in fixtures."
+      "nationality": "German",
+      "countryCode": "DE",
+      "colorPrimary": "#ff2d00"
     },
     {
       "id": "aston-martin",
-      "name": "Aston Martin"
+      "name": "Aston Martin",
+      "shortName": "Aston Martin",
+      "nationality": "British",
+      "countryCode": "GB",
+      "colorPrimary": "#229971"
     },
     {
       "id": "cadillac",
-      "name": "Cadillac"
+      "name": "Cadillac",
+      "shortName": "Cadillac",
+      "nationality": "American",
+      "countryCode": "US",
+      "colorPrimary": "#aaaaad"
     },
     {
       "id": "haas",
-      "name": "Haas"
+      "name": "Haas",
+      "shortName": "Haas",
+      "nationality": "American",
+      "countryCode": "US",
+      "colorPrimary": "#dee1e2"
     },
     {
       "id": "racing-bulls",
-      "name": "Racing Bulls"
+      "name": "Racing Bulls",
+      "shortName": "Racing Bulls",
+      "nationality": "Italian",
+      "countryCode": "IT",
+      "colorPrimary": "#6692ff"
     },
     {
       "id": "williams",
-      "name": "Williams"
+      "name": "Williams",
+      "shortName": "Williams",
+      "nationality": "British",
+      "countryCode": "GB",
+      "colorPrimary": "#1868db"
     }
   ]
 }

@@ -137,3 +137,48 @@ export async function legacyBaseDigest(
   if (documents.some((d) => d.document === undefined)) return null;
   return hashIdentityProjection(documents);
 }
+
+/**
+ * The one base the deployed published content supported immediately before
+ * the first curated dataset (ADR 0033 step 5): the legacy base that P0 sealed
+ * and that the staging revision R2 and the production revision P0 still carry
+ * (dataset 2026.11.22.1).
+ *
+ * Curating the published documents ends `legacyBaseDigest` support for it, so
+ * without this a deploy would stop every scheduled run in staging and
+ * production until a curated revision is active, which ADR 0033 D2 forbids.
+ * It admits exactly what the runtime admitted before that change, and nothing
+ * new: a revision in the legacy layout, with the pinned overrides, whose own
+ * sealed documents hash to this digest. Such a revision publishes its own
+ * sealed content, as before.
+ *
+ * Transitional: removed by the change after the curated revision is active in
+ * both environments.
+ */
+export const predecessorBaseDigest =
+  'sha256:923719d216136f8d9dac22e40433a5110ff926f1eec5eb79661fb56711a7709a';
+
+/** Whether a revision's sealed base is exactly the predecessor base. */
+export async function isPredecessorBase(
+  revisionDocuments: readonly SourceDocument[],
+  baseContentDigest: string,
+): Promise<boolean> {
+  if (baseContentDigest !== predecessorBaseDigest) return false;
+  if (
+    sourceLayoutFor(revisionDocuments.map((d) => d.path)) !== legacySourceSpec
+  )
+    return false;
+  const overrides = revisionDocuments.find(
+    (d) => legacySourceSpec[d.path] === 'overrides',
+  );
+  if (
+    !overrides ||
+    (await hashIdentityProjection(overrides.document)) !==
+      legacyOverridesSemanticHash
+  )
+    return false;
+  const documents = [...revisionDocuments]
+    .sort((a, b) => byPath(a.path, b.path))
+    .map(({ path, document }) => ({ path, document }));
+  return (await hashIdentityProjection(documents)) === predecessorBaseDigest;
+}

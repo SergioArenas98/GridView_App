@@ -9,6 +9,7 @@
     "kind": { "const": "constructor-registry" },
     "status": { "$ref": "common.schema.json#/$defs/contentStatus" },
     "note": { "type": "string" },
+    "fieldProvenance": { "$ref": "common.schema.json#/$defs/fieldProvenance" },
     "constructors": {
       "type": "array",
       "items": { "$ref": "#/$defs/registryConstructor" }
@@ -21,6 +22,7 @@
       "required": ["id", "name"],
       "properties": {
         "id": { "$ref": "common.schema.json#/$defs/slug" },
+        "provenance": { "$ref": "common.schema.json#/$defs/fieldProvenance" },
         "name": { "type": "string", "minLength": 1 },
         "shortName": { "type": ["string", "null"] },
         "nationality": { "type": ["string", "null"] },
