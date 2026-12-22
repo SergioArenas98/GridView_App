@@ -1,0 +1,35 @@
+{
+  "$schema": "../schemas/circuit-registry.schema.json",
+  "kind": "circuit-registry",
+  "status": "development",
+  "note": "Identities a curator asked for on 2026-12-22 for the 2027 calendar (2027 plan step 6), staged and NOT published. The canonical registries are shared by every season and are part of the sealed 2026 catalog (corpus profile C2 pins 24 circuits and 23 events), so adding rows there would change 2026 output. These rows move into circuits.json, unchanged in id, in the reviewed change that gives 2027 its corpus profile; this file is then deleted. Nothing imports it. Only id, a manual reviewer label (the schema requires a name) and countryCode are curated here. name, locality, country, coordinates, firstGrandPrixYear and the derived timezone come from Jolpica F1 once a 2027 capture is pinned. bahrain-international is the id the app already draws the Bahrain layout for.",
+  "circuits": [
+    {
+      "id": "bahrain-international",
+      "provenance": {
+        "name": "manual",
+        "countryCode": "manual"
+      },
+      "name": "Bahrain International Circuit",
+      "countryCode": "BH"
+    },
+    {
+      "id": "portimao",
+      "provenance": {
+        "name": "manual",
+        "countryCode": "manual"
+      },
+      "name": "Algarve International Circuit",
+      "countryCode": "PT"
+    },
+    {
+      "id": "istanbul-park",
+      "provenance": {
+        "name": "manual",
+        "countryCode": "manual"
+      },
+      "name": "Istanbul Park",
+      "countryCode": "TR"
+    }
+  ]
+}

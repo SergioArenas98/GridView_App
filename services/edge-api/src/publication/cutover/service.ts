@@ -54,7 +54,12 @@ import type { PublicationAuthority } from '../authority';
 import type { CutoverSeed, CutoverSeedOutcome } from '../sequencer/model';
 import type { SeasonPublicationSequencerPort } from '../sequencer/port';
 import { highestInstant } from '../sequencer/rules';
-import type { CutoverControl, CutoverPhase } from './control';
+import {
+  controlForSeason,
+  seasonControls,
+  type CutoverControl,
+  type CutoverPhase,
+} from './control';
 import { cutoverGate, type CutoverGate, type CutoverGateRefusal } from './gate';
 import {
   SeasonGenesisService,
@@ -279,7 +284,13 @@ export class CutoverPreparationService {
    */
   async status(season: number): Promise<CutoverStatus> {
     if (this.control.kind === 'disabled') return { state: 'disabled' };
-    const phase = this.control.kind;
+    const named = controlForSeason(this.control, season);
+    // A season no listed phase names is refused at the gate exactly as a
+    // one-season control naming another season is.
+    const phase =
+      named.kind !== 'disabled'
+        ? named.kind
+        : seasonControls(this.control)[0]!.kind;
     const port = this.reachablePort(season, phase);
     if (port.kind === 'refused') {
       return { state: 'unavailable', reason: port.refusal, season };

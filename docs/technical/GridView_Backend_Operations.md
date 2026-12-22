@@ -136,7 +136,84 @@ evidence privately before the recorded seven-day log retention expires.
   a ready command for restoring production in place.
 - Season rollover and new datasets require reviewed calendar/identity content,
   mappings, provenance and validation; cron does not curate the next season.
-  The 2027 work and history-independent catalog pin performance remain open.
+  The 2027 work and history-independent catalog pin performance remain open;
+  see [Season 2027 alongside 2026](#season-2027-alongside-2026).
+
+### Season 2027 alongside 2026
+
+**Prepared 2026-12-22, not executed.** Every deployment, import, genesis and
+publication below needs its own authorization. Finish staging before production.
+
+**What stays separate and what does not.** Releases, sequencer state, ledger
+and lease are per season, so `/v1/seasons/2026/...` keeps serving 2026
+throughout. Two things are global:
+
+- `meta:current-season`. **The first committed 2027 publication moves it to
+  2027.** From then on the `current` aliases serve 2027 and the hourly cron
+  updates 2027 only. 2026 stays readable but no longer updates by itself.
+- The Jolpica rate limiter and holds, shared by both seasons' runs.
+
+So do not publish 2027 until 2026's last corrections have settled and the
+owner accepts the switch. A later committed 2026 publication moves the pointer
+**back** to 2026.
+
+**1. Reviewed content (one PR, no remote change).** Capture the 2027 Jolpica
+calendar and inventories. Then:
+
+- fill `content/seasons/2027/` (mappings, evidence, `event-display-names.json`,
+  a new `datasetVersion`) and set it `curated`;
+- move the needed rows from `content/registries/*.development.json` into the
+  published registries, with their Jolpica fields from the pinned capture, and
+  delete the staged files;
+- add 2027 to `src/content/bundled-seasons.ts` and `source-spec.json`, and add
+  its reviewed corpus profile. `validateSeason` requires exactly 24 circuits
+  and 23 events for every season; those counts must become part of the
+  profile. The registries are shared, so 2026 also needs a new
+  `datasetVersion` and profile. This change ends 2026 catalog byte identity.
+
+**2. Identity catalog.** Import, review, validate and activate the base import
+in the target installation
+([identity runbook](../operations/GridView_Identity_Catalog_Runbook.md)). Check
+the export size against its 4 MiB limit first.
+
+**3. Configuration.** Add 2027, never replace 2026:
+
+| Environment | `SEASON_PUBLICATION_CUTOVER_CONTROL` | `SEASON_BATCH_INGEST` |
+|---|---|---|
+| Staging | `activate:2026,genesis:2027` | `2026,2027` |
+| Production | `genesis:2026,genesis:2027` | `2026,2027` |
+
+Deploy it together with step 1's code. A `SEASON_BATCH_INGEST` that names an
+unbundled season refuses **every** batch, 2026 included
+(`ingest-misconfigured`); in production every listed season also needs its own
+`genesis:` item (`genesis-control-required`). A Worker built before list
+support treats a control list as malformed and answers 500, so never deploy
+older code with these values. `wrangler rollback` restores the old values with
+the old code.
+
+**4. Genesis.** Check that `GET .../cutover/status?season=2027` answers
+`uninitialized` with phase `genesis`, and that 2026 still serves. Then send one
+`POST .../cutover/genesis` with
+`{ "season": 2027, "genesisIdentity": "<recorded id>", "confirmGenesis": true }`.
+It records 2027 with no release: `/v1/seasons/2027` answers
+`503 SNAPSHOT_NOT_READY`, and nothing about 2026 or `current` changes. If the
+answer is lost, read the status before repeating the identical request.
+
+**5. First publication (this activates 2027).** A genesis season has no
+separate `activate:` request; that phase is only for a seeded season. The cron
+follows the current season, so it never makes 2027's first release. Use one of:
+
+- under `coordinated`: `POST /internal/admin/sync/full?season=2027`;
+- under `none`: a reviewed batch with `expectedActiveVersion: null`
+  (`coordinated` refuses batches).
+
+**6. Verify.** 2027 status is `active`; `/v1/seasons/2027` and `current` answer
+2027; `/v1/seasons/2026` is unchanged; the next cron tick reports season 2027.
+
+**Stopping.** Before step 5, redeploy the previous configuration: 2027 stays a
+season with no release. After step 5 the first release cannot be rolled back;
+place a reconciliation hold on 2027 and fix forward. Returning `current` to
+2026 needs a new committed 2026 publication; an unchanged run publishes none.
 
 Tooling and CI use repository-relative paths, Flutter `.fvmrc`, Node 22 and
 npm 10.9.9. Identity corpus generation additionally requires full Git history:
@@ -1050,6 +1127,8 @@ not authorized for deployment by anything above.
 | `SEASON_PUBLICATION_AUTHORITY=sequencer` | Selects the sequencer authority. Absent, empty or unrecognised resolves to `legacy`; set with no reachable port fails closed as sequencer-unavailable, never back to legacy. |
 | `SEASON_PUBLICATION_CUTOVER_CONTROL=seed:<season>` | Closes that season's legacy publication and rollback admission, and permits **only** seed preparation. |
 | `SEASON_PUBLICATION_CUTOVER_CONTROL=activate:<season>` | Keeps admission closed for that season, and permits **only** the separate activation confirmation. |
+| `SEASON_PUBLICATION_CUTOVER_CONTROL=genesis:<season>` | Keeps admission closed for that season, and permits **only** genesis. |
+| A comma-separated list, for example `activate:2026,genesis:2027` | Each season has its own phase. No spaces, no empty item, and no season twice: anything else is malformed. |
 
 Both are required, together with the staging runtime environment and a reachable
 sequencer port, before any cutover operation is possible. A malformed non-empty

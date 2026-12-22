@@ -39,7 +39,11 @@ import {
   type PublicationCommands,
 } from './publication/commands';
 import { CutoverPausedPublicationCommands } from './publication/cutover/admission';
-import type { CutoverControl } from './publication/cutover/control';
+import {
+  controlledSeasons,
+  seasonControls,
+  type CutoverControl,
+} from './publication/cutover/control';
 import { CutoverPreparationService } from './publication/cutover/service';
 import { SnapshotPublisher } from './publication/publisher';
 import { freshnessPolicyFor } from './publication/sequenced/freshness-horizon';
@@ -717,21 +721,26 @@ function buildPublicationCommands(
       purgeOrigin,
       freshnessPolicy: freshnessPolicyFor(config.providerMode),
     });
-  if (control.kind === 'activate' || control.kind === 'genesis') {
-    const service = sequenced(
-      new CutoverPausedPublicationCommands(legacy, control.season),
-    );
-    return { commands: service, guarded: service, media: service };
-  }
-  const service = sequenced(legacy);
+  // `activate:` and `genesis:` seasons publish through the sequencer, with
+  // their legacy fallback closed; `seed:` seasons are closed around the whole
+  // surface. A one-season control resolves exactly as it always did; a list
+  // composes the same wrappers once per named season.
+  const entries = seasonControls(control);
+  const sequencedSeasons = entries
+    .filter((entry) => entry.kind === 'activate' || entry.kind === 'genesis')
+    .map((entry) => entry.season);
+  const seededSeasons = entries
+    .filter((entry) => entry.kind === 'seed')
+    .map((entry) => entry.season);
+  const service = sequenced(pausedFor(sequencedSeasons, legacy));
   return {
-    commands: closedForCutover(control, service),
+    commands: pausedFor(seededSeasons, service),
     guarded: service,
-    // Paused for the named season exactly where ordinary publication is.
-    media:
-      control.kind === 'disabled'
-        ? service
-        : new CutoverPausedCuratedMediaCommands(service, control.season),
+    // Paused for each seeded season exactly where ordinary publication is.
+    media: seededSeasons.reduce<CuratedMediaCommands>(
+      (inner, season) => new CutoverPausedCuratedMediaCommands(inner, season),
+      service,
+    ),
   };
 }
 
@@ -756,8 +765,18 @@ function closedForCutover(
   control: CutoverControl,
   commands: PublicationCommands,
 ): PublicationCommands {
-  if (control.kind === 'disabled') return commands;
-  return new CutoverPausedPublicationCommands(commands, control.season);
+  return pausedFor(controlledSeasons(control), commands);
+}
+
+/** Closes legacy mutation admission for each listed season, and no other. */
+function pausedFor(
+  seasons: readonly number[],
+  commands: PublicationCommands,
+): PublicationCommands {
+  return seasons.reduce<PublicationCommands>(
+    (inner, season) => new CutoverPausedPublicationCommands(inner, season),
+    commands,
+  );
 }
 
 function resolveCachePurger(
