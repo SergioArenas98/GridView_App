@@ -97,7 +97,9 @@ it('fails capacity admission atomically and never truncates snapshot/export or a
     const f = await setup(h.storage, seed);
     root = f.root;
     const tooBig = structuredClone(seed.snapshot);
-    tooBig.drivers[0]!.profile.biography = 'x'.repeat(2 * 1024 * 1024);
+    tooBig.drivers[0]!.profile.biography = 'x'.repeat(
+      catalogLimits.snapshotBytes,
+    );
     expect(() => checkSnapshotCapacity(tooBig)).toThrow('snapshot-capacity');
     const largeExport = structuredClone(seed.snapshot);
     largeExport.sourceDocuments[0]!.document.note = 'x'.repeat(

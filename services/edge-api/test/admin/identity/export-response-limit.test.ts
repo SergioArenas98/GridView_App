@@ -7,8 +7,10 @@ import {
   artifactLimit,
   exportResponseLimit,
   ordinaryLimit,
+  replyReadLimitFor,
   reply,
   responseLimitFor,
+  revisionDetailLimit,
 } from '../../../src/admin/identity/responses';
 import { credential, installation } from './support';
 
@@ -86,7 +88,11 @@ describe('identity revision export response bound', () => {
     expect(exportResponseLimit).toBe(8 * 1024 * 1024);
     expect(exportResponseLimit).toBe(catalogLimits.exportBytes * 2);
     expect(responseLimitFor('export')).toBe(exportResponseLimit);
-    expect(responseLimitFor('revisions-detail')).toBe(artifactLimit);
+    expect(responseLimitFor('revisions-detail')).toBe(revisionDetailLimit);
+    expect(revisionDetailLimit).toBe(catalogLimits.snapshotBytes + 1024 * 1024);
+    expect(replyReadLimitFor('export')).toBe(exportResponseLimit);
+    expect(replyReadLimitFor('revisions-detail')).toBe(revisionDetailLimit);
+    expect(replyReadLimitFor('import-base')).toBe(artifactLimit);
     for (const operation of ['health', 'revisions', 'history', 'candidates'])
       expect(responseLimitFor(operation)).toBe(ordinaryLimit);
   });
@@ -103,9 +109,9 @@ describe('identity revision export response bound', () => {
       expect(
         JSON.stringify((JSON.parse(text) as typeof value).data).length,
       ).toBe(bytes);
-      // The same body is still refused by every other operation's bound.
+      // The same body is still refused by an ordinary operation's bound.
       refusedWith(
-        () => reply(value, 200, {}, responseLimitFor('revisions-detail')),
+        () => reply(value, 200, {}, responseLimitFor('revisions')),
         'RESPONSE_TOO_LARGE',
       );
     },
@@ -139,12 +145,22 @@ describe('identity revision export response bound', () => {
     },
   );
 
-  it('keeps the 2 MiB bound on every other route and 8 MiB on export', async () => {
+  it('reads 8 MiB on export, 5 MiB on revision inspection and 2 MiB elsewhere', async () => {
     const detail = await throughRoute(
       `/revisions/${revisionId}`,
-      envelope(dataOf(realExports.staging)),
+      envelopeOf(revisionDetailLimit + 1),
     );
     expect(detail.response.status).toBe(413);
+    const inspected = await throughRoute(
+      `/revisions/${revisionId}`,
+      envelopeOf(revisionDetailLimit),
+    );
+    expect(inspected.response.status).toBe(200);
+    const history = await throughRoute(
+      '/revisions',
+      envelopeOf(artifactLimit + 1),
+    );
+    expect(history.response.status).toBe(413);
     const oversized = await throughRoute(
       `/revisions/${revisionId}/export`,
       envelopeOf(exportResponseLimit + 1),

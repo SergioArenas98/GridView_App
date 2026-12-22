@@ -51,10 +51,14 @@ export function secretFilter(token) {
  * `exportResponseLimit` in src/admin/identity/responses.ts). */
 export const responseBytes = 2 * 1024 * 1024;
 export const exportResponseBytes = 8 * 1024 * 1024;
+/** A revision inspection: one revision with a snapshot up to 4 MiB, plus
+ * 1 MiB (`revisionDetailLimit` in src/admin/identity/responses.ts). */
+export const revisionResponseBytes = 5 * 1024 * 1024;
 export function responseCapFor(path) {
-  return /^\/revisions\/[^/?#]+\/export(?:\?|$)/.test(path)
-    ? exportResponseBytes
-    : responseBytes;
+  if (/^\/revisions\/[^/?#]+\/export(?:\?|$)/.test(path))
+    return exportResponseBytes;
+  if (/^\/revisions\/[^/?#]+(?:\?|$)/.test(path)) return revisionResponseBytes;
+  return responseBytes;
 }
 export function identityClient(config, transport = fetch) {
   return async function call(path, body) {

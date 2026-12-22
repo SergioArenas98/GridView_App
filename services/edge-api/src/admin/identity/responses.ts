@@ -15,10 +15,23 @@ export const artifactLimit = 2 * 1024 * 1024;
  * staging response is 2,927,045 bytes and production's 2,259,547.
  */
 export const exportResponseLimit = catalogLimits.exportBytes * 2;
+/**
+ * The largest revision inspection response: one revision (snapshot within
+ * `catalogLimits.snapshotBytes`) with 1 MiB for the revision header, the
+ * delta from its parent (a new season's bindings), up to 100 activation
+ * events and the envelope.
+ */
+export const revisionDetailLimit = catalogLimits.snapshotBytes + 1024 * 1024;
+/** The Worker's read bound for a catalog object reply to `operation`. */
+export function replyReadLimitFor(operation: string): number {
+  if (operation === 'export') return exportResponseLimit;
+  if (operation === 'revisions-detail') return revisionDetailLimit;
+  return artifactLimit;
+}
 /** The response bound for one identity admin operation. */
 export function responseLimitFor(operation: string): number {
   if (operation === 'export') return exportResponseLimit;
-  if (operation === 'revisions-detail') return artifactLimit;
+  if (operation === 'revisions-detail') return revisionDetailLimit;
   return ordinaryLimit;
 }
 export class AdminError extends Error {

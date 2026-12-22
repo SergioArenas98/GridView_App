@@ -9,6 +9,7 @@ import {
   identityClient,
   responseBytes,
   responseCapFor,
+  revisionResponseBytes,
 } from '../../../scripts/identity/client.mjs';
 
 /**
@@ -69,8 +70,12 @@ describe('identity CLI export response bound', () => {
     expect(responseCapFor(`/revisions/${revision}/export`)).toBe(
       exportResponseBytes,
     );
+    // A revision inspection carries one revision (snapshot up to 4 MiB).
+    expect(revisionResponseBytes).toBe(5 * 1024 * 1024);
+    expect(responseCapFor(`/revisions/${revision}`)).toBe(
+      revisionResponseBytes,
+    );
     for (const path of [
-      `/revisions/${revision}`,
       `/revisions/${revision}/export/extra`,
       '/revisions',
       '/health',
@@ -115,7 +120,7 @@ describe('identity CLI export response bound', () => {
       identityClient(
         config,
         transportFor(body(realExports.staging).text),
-      )(`/revisions/${revision}`),
+      )('/revisions'),
     ).rejects.toThrow(/exceeded its limit/);
   });
 });

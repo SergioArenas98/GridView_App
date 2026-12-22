@@ -8,7 +8,7 @@ import {
   artifactLimit,
   ordinaryLimit,
   boundedBody,
-  exportResponseLimit,
+  replyReadLimitFor,
   failure,
 } from './responses';
 import { within } from '../../identity/discovery/persist';
@@ -87,10 +87,11 @@ export async function handleIdentityRequest(
       10000,
     );
     // The catalog object already bounds each reply (responseLimitFor); only a
-    // revision export may exceed the 2 MiB artifact bound (up to 8 MiB).
+    // revision export (up to 8 MiB) and a revision inspection (up to 5 MiB)
+    // may exceed the 2 MiB artifact bound.
     const content = await boundedBody(
       response,
-      route.operation === 'export' ? exportResponseLimit : artifactLimit,
+      replyReadLimitFor(route.operation),
     );
     return new Response(content, {
       status: response.status,

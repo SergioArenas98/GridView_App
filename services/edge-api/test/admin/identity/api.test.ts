@@ -1,3 +1,4 @@
+import { revisionDetailLimit } from '../../../src/admin/identity/responses';
 import { providerMappingRegistry } from '../../../src/providers/mappings';
 import {
   afterEach,
@@ -1209,7 +1210,7 @@ describe('U5 authenticated local administrative HTTP API', () => {
             seasons: [
               {
                 season: 2026,
-                previousDatasetVersion: 'x'.repeat(2 * 1024 * 1024),
+                previousDatasetVersion: 'x'.repeat(revisionDetailLimit),
                 datasetVersion: 'synthetic',
                 changed: true,
               },
