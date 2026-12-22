@@ -128,13 +128,18 @@ provide deep artifact, dossier, profile and exact-key validation.
 
 Ordinary request bodies are capped at 256 KiB; seed/base imports at 2 MiB, read
 incrementally and cancelled on overflow. Ordinary responses/pages are capped at
-256 KiB; revision inspection at 2 MiB. A revision export response (the
+256 KiB; revision inspection at 5 MiB (one revision with a snapshot up to
+4 MiB, plus its delta and activation events). A revision export response (the
 administrative wrapper, which repeats the revision and decisions beside the
-lineage) is capped at 4 MiB, twice one revision export: the bound
-`verifyCatalogFile`, the runtime pin and the season-batch `--catalog-export`
-reader already apply. The lineage inside it keeps the 2 MiB revision export
-bound. The identity CLI reads export responses up to 4 MiB and every other
-response up to 2 MiB. Oversized responses fail explicitly; no evidence is
+lineage) is capped at 8 MiB, twice one revision export: the bound
+`verifyCatalogFile`, the runtime pin, batch catalog admission and the
+season-batch `--catalog-export` reader already apply. The lineage inside it
+keeps the revision export bound, 4 MiB since the multi-season catalog (room
+for a second season; the budget is
+`test/identity/catalog/multi-season-capacity.test.ts`). A revision snapshot
+is bounded at 4 MiB; a revision is one Durable Object SQLite row, whose
+platform limit is 8 MB. The identity CLI reads export responses up to 8 MiB,
+revision inspection up to 5 MiB and every other response up to 2 MiB. Oversized responses fail explicitly; no evidence is
 silently truncated. Lists default to 50, accept 1-100, validate all
 filters/duplicates and use bounded opaque cursors tied to installation,
 operation, filters and a permanent insertion sequence upper bound. Current state

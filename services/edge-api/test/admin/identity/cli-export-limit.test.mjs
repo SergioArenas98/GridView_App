@@ -9,6 +9,7 @@ import {
   identityClient,
   responseBytes,
   responseCapFor,
+  revisionResponseBytes,
 } from '../../../scripts/identity/client.mjs';
 
 /**
@@ -63,14 +64,18 @@ afterEach(async () => {
 });
 
 describe('identity CLI export response bound', () => {
-  it('reads a revision export up to 4 MiB and every other response up to 2 MiB', () => {
-    expect(exportResponseBytes).toBe(4 * 1024 * 1024);
+  it('reads a revision export up to 8 MiB and every other response up to 2 MiB', () => {
+    expect(exportResponseBytes).toBe(8 * 1024 * 1024);
     expect(responseBytes).toBe(2 * 1024 * 1024);
     expect(responseCapFor(`/revisions/${revision}/export`)).toBe(
       exportResponseBytes,
     );
+    // A revision inspection carries one revision (snapshot up to 4 MiB).
+    expect(revisionResponseBytes).toBe(5 * 1024 * 1024);
+    expect(responseCapFor(`/revisions/${revision}`)).toBe(
+      revisionResponseBytes,
+    );
     for (const path of [
-      `/revisions/${revision}`,
       `/revisions/${revision}/export/extra`,
       '/revisions',
       '/health',
@@ -100,7 +105,7 @@ describe('identity CLI export response bound', () => {
     },
   );
 
-  it('still refuses an export response over 4 MiB and a 2 MiB+ read elsewhere', async () => {
+  it('still refuses an export response over 8 MiB and a 2 MiB+ read elsewhere', async () => {
     const config = {
       origin: 'http://127.0.0.1:8787',
       token: env.GRIDVIEW_IDENTITY_TOKEN,
@@ -115,7 +120,7 @@ describe('identity CLI export response bound', () => {
       identityClient(
         config,
         transportFor(body(realExports.staging).text),
-      )(`/revisions/${revision}`),
+      )('/revisions'),
     ).rejects.toThrow(/exceeded its limit/);
   });
 });

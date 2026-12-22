@@ -12,6 +12,7 @@ import type { PinnedCatalog } from '../identity/catalog/pin-contract';
 import { within } from '../identity/discovery/persist';
 import { readBoundedJson } from './submission';
 import { canonicalJson } from './canonical-json';
+import { catalogLimits } from '../identity/catalog/model';
 const catalogNamespaceOrigin = 'https://identity-catalog';
 export class BatchCatalogError extends Error {
   constructor(
@@ -61,7 +62,8 @@ export async function batchCatalogCall(
         body: response.body,
         duplex: 'half',
       } as RequestInit),
-      4 * 1024 * 1024,
+      // The runtime pin's bound (run-context.ts): twice one revision export.
+      catalogLimits.exportBytes * 2,
     );
     if (!parsed.ok) throw Error('catalog-response-invalid');
     return parsed.value;

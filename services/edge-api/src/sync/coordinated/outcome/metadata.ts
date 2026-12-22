@@ -23,7 +23,7 @@
 
 import dataSources from '../../../../../../content/attribution/data-sources.json';
 import { seasonMediaCatalogFor } from '../../../media/bundle';
-import season2026 from '../../../../../../content/seasons/2026/season-metadata.json';
+import { bundledSeasonFiles } from '../../../content/bundled-seasons';
 
 export interface CuratedSeasonMetadata {
   readonly contentVersion: string;
@@ -37,7 +37,9 @@ const attributionVersionPattern = /^data-sources-v[1-9]\d*$/;
 const MAXIMUM_LABEL_LENGTH = 120;
 
 /** Every curated season record the Worker bundles. */
-const curatedSeasonRecords: readonly unknown[] = [season2026];
+const curatedSeasonRecords: readonly unknown[] = bundledSeasonFiles().map(
+  (files) => files['season-metadata'],
+);
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

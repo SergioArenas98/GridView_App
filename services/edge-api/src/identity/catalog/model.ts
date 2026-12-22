@@ -107,9 +107,24 @@ export interface SeedArtifact {
   sources: RepositorySource[];
   snapshot: CatalogSnapshot;
 }
+/**
+ * Catalog capacity.
+ *
+ * - `exportBytes` bounds one revision export (seed, revision, lineage
+ *   headers and decisions) and a seed artifact. It is 4 MiB so a catalog
+ *   carrying a second season (2027) and its base import fits with room; see
+ *   test/identity/catalog/multi-season-capacity.test.ts for the budget. The
+ *   export wrapper and the runtime pin read twice this (8 MiB).
+ * - `snapshotBytes` bounds one revision's snapshot. It is 4 MiB: a revision
+ *   is stored as one Durable Object SQLite row, and the platform row limit is
+ *   8 MB, so a bounded revision (snapshot plus a header of a few KB) always
+ *   fits one row. Measured 2026-12-22: staging's snapshot is 1,061,573 bytes
+ *   and one 2027 base import takes it to about 1.93 MB, too close to the
+ *   former 2 MiB bound for a second import that season.
+ */
 export const catalogLimits = {
-  snapshotBytes: 2 * 1024 * 1024,
-  exportBytes: 2 * 1024 * 1024,
+  snapshotBytes: 4 * 1024 * 1024,
+  exportBytes: 4 * 1024 * 1024,
   drivers: 10000,
   bindings: 100000,
 } as const;

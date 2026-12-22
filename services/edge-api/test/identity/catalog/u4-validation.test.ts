@@ -1,7 +1,10 @@
 import { beforeAll, beforeEach, afterEach, it, expect, vi } from 'vitest';
 import { loadCorpus } from '../../../scripts/identity/corpus.mjs';
 import { prepareSeed } from '../../../src/identity/catalog/seed';
-import type { SeedArtifact } from '../../../src/identity/catalog/model';
+import {
+  catalogLimits,
+  type SeedArtifact,
+} from '../../../src/identity/catalog/model';
 import { hashIdentityProjection } from '../../../src/identity/discovery/keys';
 import { canonicalJson } from '../../../src/ingest/canonical-json';
 import { CatalogWorkflow } from '../../../src/identity/catalog/workflow';
@@ -94,10 +97,14 @@ it('fails capacity admission atomically and never truncates snapshot/export or a
     const f = await setup(h.storage, seed);
     root = f.root;
     const tooBig = structuredClone(seed.snapshot);
-    tooBig.drivers[0]!.profile.biography = 'x'.repeat(2 * 1024 * 1024);
+    tooBig.drivers[0]!.profile.biography = 'x'.repeat(
+      catalogLimits.snapshotBytes,
+    );
     expect(() => checkSnapshotCapacity(tooBig)).toThrow('snapshot-capacity');
     const largeExport = structuredClone(seed.snapshot);
-    largeExport.sourceDocuments[0]!.document.note = 'x'.repeat(1500000);
+    largeExport.sourceDocuments[0]!.document.note = 'x'.repeat(
+      catalogLimits.exportBytes,
+    );
     expect(() =>
       new Probe(h.storage, installation, f.authority).checkExport(
         root.revisionId,

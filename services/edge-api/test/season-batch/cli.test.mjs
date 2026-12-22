@@ -378,7 +378,7 @@ describe('season-batch CLI: catalog export bound', () => {
   it.each([
     ['the expected curated staging export, about 2.82 MB', 2_820_000],
     ['the expected curated production export, about 2.15 MB', 2_150_000],
-    ['exactly the bound', 4 * 1024 * 1024],
+    ['exactly the bound', 8 * 1024 * 1024],
   ])(
     'reads %s and hands it to the verifier',
     (_label, bytes) => {

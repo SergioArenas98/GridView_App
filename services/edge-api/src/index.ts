@@ -69,6 +69,7 @@ import {
   type CoordinatedSyncDependencies,
 } from './sync/coordinated/run';
 import { SynchronizationService } from './sync/sync-service';
+import { bootstrapSeason } from './content/bundled-seasons';
 import { runtimeSnapshotValidator } from './validation/snapshot-validator';
 
 export type { Env };
@@ -426,7 +427,8 @@ async function runScheduled(
       clock,
       logger,
     );
-    const season = (await storage.getCurrentSeason()) ?? 2026;
+    const season =
+      (await storage.getCurrentSeason()) ?? bootstrapSeason(clock.now());
     await sync.run({ season, trigger: 'scheduled' });
   } catch {
     logger.error({
@@ -473,7 +475,8 @@ async function runScheduledCoordinated(
           clock,
           purgeOrigin,
         ).guarded;
-  const season = (await storage.getCurrentSeason()) ?? 2026;
+  const season =
+    (await storage.getCurrentSeason()) ?? bootstrapSeason(clock.now());
   await runCoordinatedSync(
     { season, trigger: 'scheduled', ...runSignal(env) },
     coordinatedSyncDependencies(
