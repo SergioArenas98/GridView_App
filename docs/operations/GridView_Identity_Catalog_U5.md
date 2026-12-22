@@ -178,7 +178,8 @@ Minimal typed adapters add atomic candidate-dossier attachment, shared U2
 acknowledgement, admission, correction-report decision creation and reviewed
 sealed-base imports. Base-import decisions retain exact source bytes and
 hashes, rebuild the validated artifact, preserve runtime driver identities and
-profiles, forbid new driver bindings/retargets, reserve versions through U4's
+profiles, forbid retargets and new driver bindings (except a returning driver,
+ADR 0031 amendment 2026-12-22), reserve versions through U4's
 allocator and use the same U4 validation/activation flow. Offline export
 verification rebuilds these decisions as well. Historical test attribution
 remains readable alongside individually authenticated provenance.

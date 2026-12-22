@@ -93,7 +93,10 @@ describe('identity revision export response bound', () => {
     expect(replyReadLimitFor('export')).toBe(exportResponseLimit);
     expect(replyReadLimitFor('revisions-detail')).toBe(revisionDetailLimit);
     expect(replyReadLimitFor('import-base')).toBe(artifactLimit);
-    for (const operation of ['health', 'revisions', 'history', 'candidates'])
+    // One base import event carries its whole artifact.
+    expect(responseLimitFor('history')).toBe(artifactLimit);
+    expect(replyReadLimitFor('history')).toBe(artifactLimit);
+    for (const operation of ['health', 'revisions', 'candidates'])
       expect(responseLimitFor(operation)).toBe(ordinaryLimit);
   });
 

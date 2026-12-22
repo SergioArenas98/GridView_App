@@ -230,11 +230,30 @@ describe('the 2027 base import through the admin API', () => {
       await f.workflow.exportRevision(second.revisionId),
     );
     expect(verified.contentHash).toBe(second.contentHash);
+    // The audit event carries the two-season artifact, over 256 KiB, and is
+    // still readable: alone on its page.
+    const path = `/history?revisionId=${second.revisionId}`;
+    const page = await data(await f.call(path));
+    const imported = (page.items as { decision: { action: string } }[])[0]!;
+    expect(imported.decision.action).toBe('import-base');
+    expect(JSON.stringify(imported).length).toBeGreaterThan(256 * 1024);
     expect(season(root, 2027)).toBeUndefined();
     // The correction changes 2027 only, so only 2027 gets a new version.
     expect(season(second, 2027)!.datasetVersion).not.toBe(
       season(first, 2027)!.datasetVersion,
     );
+    // Every returning driver is linked by the import, to the same person.
+    const drivers = (year: number) =>
+      second.snapshot.bindings
+        .filter(
+          (b) =>
+            b.key.season === year &&
+            b.key.source === 'jolpica' &&
+            b.key.entity === 'driver',
+        )
+        .map((b) => [b.key.providerValue, b.targetId]);
+    expect(drivers(2027).length).toBeGreaterThan(30);
+    expect(drivers(2027)).toEqual(drivers(2026));
     const circuits = seasonProjection(second.snapshot, 2027).circuits;
     for (const [id] of newCircuits)
       expect(circuits.some((c) => c.id === id)).toBe(true);

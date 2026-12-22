@@ -3,7 +3,7 @@ import type { CatalogPrincipal } from '../../identity/catalog/review';
 import { IdentityAdminWorkflow } from '../../identity/catalog/admin-workflow';
 import type { IdentityHash } from '../../identity/discovery/model';
 import type { Route } from './requests';
-import { AdminError, ordinaryLimit } from './responses';
+import { AdminError, auditEventLimit, ordinaryLimit } from './responses';
 import { mutationNames, operationFamily } from './guards.mjs';
 import { administrativeExport } from '../../identity/catalog/admin-export';
 
@@ -19,7 +19,7 @@ export async function readIdentity(
     case 'health': {
       const h = w.head();
       const r = h.activeRevisionId
-        ? await w.readRevision(h.activeRevisionId)
+        ? await w.readCurrent(h.activeRevisionId)
         : null;
       return {
         schemaVersion: 1,
@@ -292,6 +292,7 @@ function history(
     ),
     c,
     Number(q.limit ?? 50),
+    auditEventLimit,
   );
 }
 function parseCursor(
@@ -328,13 +329,16 @@ function makePage(
   rows: Record<string, unknown>[],
   cursor: Cursor,
   limit: number,
+  // One row may pass the page bound only alone, and only up to this.
+  singleRowLimit = ordinaryLimit - 2048,
 ) {
   const items: unknown[] = [];
   let bytes = 1024,
     last = cursor.last;
   for (const row of rows.slice(0, limit)) {
     const size = utf8(String(row.body)).length;
-    if (bytes + size > ordinaryLimit - 2048) break;
+    const bound = items.length ? ordinaryLimit - 2048 : singleRowLimit;
+    if (bytes + size > bound) break;
     items.push(JSON.parse(String(row.body)));
     bytes += size;
     last = Number(row.sequence);

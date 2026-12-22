@@ -22,6 +22,13 @@ export const exportResponseLimit = catalogLimits.exportBytes * 2;
  * events and the envelope.
  */
 export const revisionDetailLimit = catalogLimits.snapshotBytes + 1024 * 1024;
+/**
+ * The largest single audit event, with its decision. A base import's decision
+ * repeats its whole artifact, which passes 256 KiB once it carries a second
+ * season. Such an event is served alone on its page; pages of several events
+ * keep the ordinary bound.
+ */
+export const auditEventLimit = artifactLimit - 4096;
 /** The Worker's read bound for a catalog object reply to `operation`. */
 export function replyReadLimitFor(operation: string): number {
   if (operation === 'export') return exportResponseLimit;
@@ -32,6 +39,7 @@ export function replyReadLimitFor(operation: string): number {
 export function responseLimitFor(operation: string): number {
   if (operation === 'export') return exportResponseLimit;
   if (operation === 'revisions-detail') return revisionDetailLimit;
+  if (operation === 'history') return artifactLimit;
   return ordinaryLimit;
 }
 export class AdminError extends Error {

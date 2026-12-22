@@ -12,7 +12,7 @@ export {
   resolveIdentityCatalogMode,
   type IdentityCatalogMode,
 } from '../../config/environment';
-import { canonicalJson } from '../../ingest/canonical-json';
+import { canonicalJson, utf8 } from '../../ingest/canonical-json';
 import type { Logger } from '../../logging/logger';
 import type { ProviderMappingRegistry } from '../../providers/mappings/mapping-registry';
 import {
@@ -64,18 +64,18 @@ import {
   type PinRequest,
 } from './pin-contract';
 import { verifyRevisionExport } from './revision-export';
-import type { CatalogRevision } from './revision';
+import { decodeRevision, type CatalogRevision } from './revision';
 import { exact, freeze } from './sources';
 
 /** Internal namespace routing only, following IdentityClient's call convention. */
 const pinRequestUrl = 'https://identity-catalog/run-pin';
 /**
  * Each pin attempt's deadline, response body included (ADR 0031, amended
- * 2026-11-23). The catalog object rebuilds the canonical lineage on every pin,
- * so its cost grows with the active revision's history: staging's three-
- * revision catalog R2 took 4.4 s, and two 2 s attempts both failed. Both
- * attempts still consume the 240 s coordination budget. Batch admission reads
- * the same pinned catalog and shares this deadline.
+ * 2026-11-23). A checkpointed revision is read without its history (amendment
+ * 2026-12-22). Only the first pin of a revision activated before checkpoints
+ * existed rebuilds the lineage, which took 4.4 s on staging's three-revision
+ * catalog. Both attempts still consume the 240 s coordination budget. Batch
+ * admission reads the same pinned catalog and shares this deadline.
  */
 export const pinAttemptTimeoutMs = 10_000;
 export class CatalogAdmissionError extends Error {
@@ -331,20 +331,31 @@ export async function bundledRunContext(input: {
   });
 }
 
-/** Verify complete U4 lineage before exposing any lookup. A partial response is never admitted. */
+/**
+ * Admit only the complete pinned revision. The catalog object verified its
+ * lineage before activation (ADR 0031, amendment 2026-12-22); here every byte
+ * of the snapshot must match the content hash its durable pin names.
+ */
 export async function contextFromPin(
   input: unknown,
   request: PinRequest,
 ): Promise<IdentityRunContext> {
-  exact(input, ['pin', 'receiptHash', 'lineage']);
+  exact(input, ['pin', 'receiptHash', 'revision']);
   const pin = decodeRunPin(input.pin);
   requireCatalog(
     samePinExecution(pin.request, request) &&
       input.receiptHash === (await hashIdentityProjection(pin)) &&
-      typeof input.lineage === 'string',
+      typeof input.revision === 'string',
     'pin-request-integrity',
   );
-  const revision = await verifyRevisionExport(input.lineage);
+  const revision = freeze(decodeRevision(JSON.parse(input.revision)));
+  const snapshotText = canonicalJson(revision.snapshot);
+  requireCatalog(
+    revision.contentHash ===
+      (await hashIdentityProjection(revision.snapshot)) &&
+      revision.snapshotByteLength === utf8(snapshotText).length,
+    'pin-revision-integrity',
+  );
   return contextFromRevision(revision, request, pin);
 }
 

@@ -311,7 +311,7 @@ Use `catalog_schema_version` for storage encoding and `revisionId` for content h
 
 - `bindingId` hash of immutable binding content; `key` is the existing complete typed ProviderMappingKey; `targetId`, `targetEntity` must agree with its entity; `decisionId`, nonempty `evidenceIds[]`, `createdAt` required.
 - In a revision, `UNIQUE(revisionId, canonicalKey(key))`; target is a member of that revision's canonical registry of the declared entity kind. A global admitted-key reservation prevents concurrent proposals for different targets of one key.
-- Season scope is exact, no effective-round wildcard or automatic next-season carry-over. Reuse across seasons requires separate evidence/review/binding. Suspected reuse within one season is quarantined and unresolved because the current key cannot distinguish it; extending scope would need another ADR.
+- Season scope is exact, no effective-round wildcard or automatic next-season carry-over. Reuse across seasons requires separate evidence/review/binding, except a returning Jolpica driver continued by a reviewed base import (ADR 0031, amendment 2026-12-22). Suspected reuse within one season is quarantined and unresolved because the current key cannot distinguish it; extending scope would need another ADR.
 - Multiple explicit aliases can target one identity; duplicate canonical rows within a single provider collection still fail normalization. Separate provider aliases do not authorize cross-provider name matching.
 - Activated binding keys and targets are append-only in phases 0-3. Never edit a target in place or silently remove a binding from a later revision. Administrative quarantine of a candidate does not disable an already active binding; that requires the incident containment procedure.
 

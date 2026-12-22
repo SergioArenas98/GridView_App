@@ -272,9 +272,10 @@ export async function buildCuratedBaseImport(input: CuratedImportInput) {
   for (const season of snapshot.seasonContent) {
     const old = parent.snapshot.seasonContent.find(
       (x) => x.season === season.season,
-    )!;
+    );
+    // No `old`: this import adds the season, so its label is new.
     season.datasetVersion =
-      old.seasonProjectionHash === season.seasonProjectionHash
+      old && old.seasonProjectionHash === season.seasonProjectionHash
         ? old.datasetVersion
         : input.decidedAt.slice(0, 10).replaceAll('-', '.') + '.1';
   }
@@ -320,6 +321,18 @@ export async function buildCuratedBaseImport(input: CuratedImportInput) {
     identities: {
       drivers: [parent.snapshot.drivers.length, snapshot.drivers.length],
       bindings: [parent.snapshot.bindings.length, snapshot.bindings.length],
+      // Reviewed as one list: each continues an earlier season's binding.
+      driverLinksAdded: snapshot.bindings
+        .filter(
+          (b) =>
+            b.key.entity === 'driver' &&
+            !parent.snapshot.bindings.some((x) => x.bindingId === b.bindingId),
+        )
+        .map((b) => ({
+          season: b.key.season,
+          driverId: b.key.providerValue,
+          targetId: b.targetId,
+        })),
       bindingTargetsUnchanged: parent.snapshot.bindings.every(
         (b) =>
           snapshot.bindings.find(

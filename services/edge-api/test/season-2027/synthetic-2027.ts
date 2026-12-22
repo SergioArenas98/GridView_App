@@ -37,20 +37,17 @@ const count = (sources: Sources, file: string, key: string) =>
 
 /** The reviewed profiles a real 2027 change would add for these corpora. */
 export function profiles2027(c2: CorpusProfile): CorpusProfile[] {
-  return [false, true].flatMap((driverRows) => {
-    const sources = corpusWith2027({ driverRows });
-    return [initialDataset, correctionDataset].map((dataset) => ({
-      ...c2,
-      season: 2027,
-      datasetVersion: driverRows ? dataset.replace(/1$/, '2') : dataset,
-      circuits: c2.circuits + newCircuits.length,
-      events: c2.events + newEvents.length,
-      identities: count(sources, 'provider-evidence', 'identities'),
-      mappings: count(sources, 'provider-mappings', 'mappings'),
-      acknowledged: count(sources, 'provider-evidence', 'acknowledgedUnmapped'),
-      ...(driverRows ? {} : { pendingKeys: [], reviewedAddition: null }),
-    }));
-  });
+  const sources = corpusWith2027();
+  return [initialDataset, correctionDataset].map((datasetVersion) => ({
+    ...c2,
+    season: 2027,
+    datasetVersion,
+    circuits: c2.circuits + newCircuits.length,
+    events: c2.events + newEvents.length,
+    identities: count(sources, 'provider-evidence', 'identities'),
+    mappings: count(sources, 'provider-mappings', 'mappings'),
+    acknowledged: count(sources, 'provider-evidence', 'acknowledgedUnmapped'),
+  }));
 }
 
 function source(path: string, document: Row): Sources[number] {
@@ -119,11 +116,18 @@ function withNewIdentities(path: string, document: Row): Row {
   return document;
 }
 
+/** The synthetic 2027 capture's facts for one Jolpica driver. */
+type ObservedDrivers = ReadonlyMap<string, Row>;
+
+/** Only Jolpica may continue a driver into a new season. */
+const continuable = (row: Row) =>
+  row.entity !== 'driver' || row.source === 'jolpica';
+
 function as2027(
   path: string,
   document: Row,
   correction: boolean,
-  driverRows: boolean,
+  observed: ObservedDrivers,
 ): Row {
   const d = JSON.parse(
     JSON.stringify(document)
@@ -133,21 +137,14 @@ function as2027(
   if (path.endsWith('/season-metadata.json'))
     return {
       ...d,
-      datasetVersion: (correction ? correctionDataset : initialDataset).replace(
-        /1$/,
-        driverRows ? '2' : '1',
-      ),
+      datasetVersion: correction ? correctionDataset : initialDataset,
       seasonLabel: '2027 FIA Formula One World Championship',
     };
   // A correction rewrites every seasonal file that a new capture touches.
   if (correction) d.note = 'Corrected from a second capture.';
-  if (!driverRows)
-    for (const key of ['mappings', 'identities', 'acknowledgedUnmapped'])
-      if (Array.isArray(d[key]))
-        d[key] = (d[key] as Row[]).filter((row) => row.entity !== 'driver');
   if (path.endsWith('/provider-mappings.json'))
     d.mappings = [
-      ...(d.mappings as Row[]),
+      ...(d.mappings as Row[]).filter(continuable),
       ...newCircuits.map(([id, key]) => ({
         ...circuitKey(key),
         gridviewId: id,
@@ -159,10 +156,18 @@ function as2027(
     ];
   if (path.endsWith('/provider-evidence.json'))
     d.identities = [
-      ...(d.identities as Row[]),
+      ...(d.identities as Row[]).filter(continuable).map((row) => {
+        const observedDriver =
+          row.entity === 'driver' && observed.get(row.providerValue as string);
+        return observedDriver ? { ...row, observedDriver } : row;
+      }),
       ...newCircuits.map(([, key]) => circuitKey(key)),
       ...newEvents.map(([, name, circuit], i) => eventKey(name, circuit, i)),
     ];
+  if (d.acknowledgedUnmapped)
+    d.acknowledgedUnmapped = (d.acknowledgedUnmapped as Row[]).filter(
+      continuable,
+    );
   if (path.endsWith('/event-display-names.json'))
     d.events = [
       ...(d.events as Row[]).map((row) =>
@@ -181,19 +186,33 @@ function as2027(
  * rewrites every 2027 file and, as the worst case, the bytes of all four
  * shared registries, which re-issues every import decision.
  *
- * 2027 maps no driver by default: a base import may not add a driver binding,
- * and a binding's key names its season. `driverRows` keeps them, only to
- * measure what lifting that rule would cost.
+ * Every driver 2026 maps returns in 2027, with the person's facts beside the
+ * evidence row as a 2027 capture would state them.
  */
-export function corpusWith2027({
-  correction = false,
-  driverRows = false,
-} = {}): Sources {
+export function corpusWith2027({ correction = false } = {}): Sources {
   const published = publishedCorpus();
   const parsed = published.map((s) => ({
     s,
     document: JSON.parse(s.text) as Row,
   }));
+  const rows = (path: string, key: string) =>
+    parsed.find(({ s }) => s.path === path)!.document[key] as Row[];
+  const people = new Map(
+    rows('content/registries/drivers.json', 'drivers').map((d) => [d.id, d]),
+  );
+  const observed: ObservedDrivers = new Map(
+    rows('content/seasons/2026/provider-mappings.json', 'mappings')
+      .filter((m) => m.entity === 'driver' && m.source === 'jolpica')
+      .map((m) => {
+        const { givenName, familyName, dateOfBirth } = people.get(
+          m.gridviewId,
+        )!;
+        return [
+          m.providerValue as string,
+          { givenName, familyName, dateOfBirth },
+        ];
+      }),
+  );
   return [
     ...parsed.map(({ s, document }) => {
       const next = withNewIdentities(s.path, document);
@@ -206,7 +225,7 @@ export function corpusWith2027({
       .filter(({ s }) => s.path.startsWith('content/seasons/2026/'))
       .map(({ s, document }) => {
         const path = s.path.replace('/2026/', '/2027/');
-        return source(path, as2027(path, document, correction, driverRows));
+        return source(path, as2027(path, document, correction, observed));
       }),
   ].sort((a, b) => (a.path < b.path ? -1 : 1));
 }

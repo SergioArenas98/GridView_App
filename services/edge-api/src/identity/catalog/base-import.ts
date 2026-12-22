@@ -1,6 +1,7 @@
 import { compareUtf8 } from '../../publication/canonical/ordering';
 /** Deterministic U5 adapter for the existing reviewed, sealed-base import.
- * Driver identities and all existing exact binding targets survive; driver
+ * Driver identities and all existing exact binding targets survive; a new
+ * driver binding only continues an earlier season's (`driver-links.ts`); driver
  * profiles survive too unless every artifact source is curated
  * (`refreshCuratedProfiles`, ADR 0033 step 5). */
 import { canonicalJson } from '../../ingest/canonical-json';
@@ -17,6 +18,7 @@ import { exact } from './sources';
 import { reviewedRegistry } from './indexes';
 import { curatedStatus } from './published-content';
 import { registryDriverProfiles } from './snapshot';
+import { requireContinuedDriver } from './driver-links';
 
 export interface BaseImportDecision {
   decisionId: string;
@@ -149,10 +151,8 @@ export async function applyReviewedBase(
       'base-import-binding-conflict',
     );
     if (!previous) {
-      requireCatalog(
-        binding.key.entity !== 'driver',
-        'base-import-driver-binding-forbidden',
-      );
+      if (binding.key.entity === 'driver')
+        requireContinuedDriver(parent, donor.sourceDocuments, binding);
       s.bindings.push(binding);
     }
   }

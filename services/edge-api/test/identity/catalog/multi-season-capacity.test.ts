@@ -175,33 +175,32 @@ describe('multi-season catalog capacity (2026 + synthetic 2027)', () => {
  * after `applyReviewedBase` of the synthetic 2027 corpus with its three new
  * circuits and events (`test/season-2027/synthetic-2027.ts`), and after one
  * and two corrections that rewrite every 2027 file and all four shared
- * registries. Each resulting export passed `verifyRevisionExport`.
+ * registries. Each export within the bound passed `verifyRevisionExport`.
  */
 const measured = {
   staging: {
-    snapshot: [1_061_573, 1_547_249, 1_896_061, 2_136_670],
-    row: [1_097_381, 1_593_621, 1_947_909, 2_188_878],
-    lineage: [2_007_176, 2_764_500, 3_366_376, 3_849_817],
+    snapshot: [1_061_573, 1_696_780, 2_133_086, 2_412_249],
+    row: [1_097_381, 1_747_878, 2_191_748, 2_471_271],
+    lineage: [2_007_176, 2_962_037, 3_694_137, 4_254_686],
   },
   production: {
-    snapshot: [862_429, 1_348_105, 1_696_917, 1_937_526],
-    row: [893_612, 1_389_853, 1_744_141, 1_985_110],
-    lineage: [1_660_622, 2_417_947, 3_019_823, 3_503_264],
+    snapshot: [862_429, 1_497_636, 1_933_942, 2_213_105],
+    row: [893_612, 1_544_110, 1_987_980, 2_267_503],
+    lineage: [1_660_622, 2_615_484, 3_347_584, 3_908_133],
   },
 };
 /**
- * A base import may not add a driver binding, and a binding names its season,
- * so each 2027 driver is one reviewed revision. Staging's one real reviewed
- * driver (`create-driver`) cost 17,069 bytes of lineage: its decision twice,
- * its dossier, its binding and a history header. A season has 22 seats; 34 is
- * every driver the 2026 registry holds.
+ * The import links every returning driver (ADR 0031, amendment 2026-12-22); a
+ * new driver is one reviewed revision. Staging's one real reviewed driver
+ * (`create-driver`) cost 17,069 bytes of lineage: its decision twice, its
+ * dossier, its binding and a history header.
  */
 const driverReviewBytes = 17_069;
-const driverReviews = 34;
+const newDrivers = 10;
 
 describe('2027 base imports on the measured environments', () => {
-  it('the 2027 import, one correction and every driver review fit every bound', () => {
-    const reviews = driverReviewBytes * driverReviews;
+  it('the 2027 import, one correction and ten new drivers fit every bound', () => {
+    const reviews = driverReviewBytes * newDrivers;
     for (const env of Object.values(measured))
       for (const n of [1, 2]) {
         expect(env.snapshot[n]! + reviews).toBeLessThan(
@@ -212,18 +211,20 @@ describe('2027 base imports on the measured environments', () => {
           revisionDetailLimit,
         );
         expect(env.row[n]! + reviews).toBeLessThan(durableObjectRowBytes);
-        // At least 200 KB of the export stays spare.
-        expect(env.lineage[n]! + reviews + 200_000).toBeLessThan(
+        // At least 300 KB of the export stays spare.
+        expect(env.lineage[n]! + reviews + 300_000).toBeLessThan(
           catalogLimits.exportBytes,
         );
       }
   });
 
-  it('a second correction on staging fits only with fewer driver reviews', () => {
-    const spare = catalogLimits.exportBytes - measured.staging.lineage[3]!;
-    expect(spare).toBeGreaterThan(0);
-    // 20 reviews: below the 22 seats, so it needs a reviewed lineage
-    // compaction first, not a larger bound.
-    expect(Math.floor(spare / driverReviewBytes)).toBe(20);
+  it('a second full correction on staging is refused by the export bound, before any write', () => {
+    // It needs a reviewed lineage compaction first, not a larger bound.
+    expect(measured.staging.lineage[3]!).toBeGreaterThan(
+      catalogLimits.exportBytes,
+    );
+    expect(measured.production.lineage[3]!).toBeLessThan(
+      catalogLimits.exportBytes,
+    );
   });
 });

@@ -11,6 +11,7 @@ import { applyDecision, type CatalogRevision } from './revision';
 import { reserveDatasetVersions } from './dataset-version';
 import { type RevisionOperation } from './activation';
 import { CatalogEvidenceStore } from './evidence-store';
+import { checkpointHash, hasCheckpoint } from './checkpoints';
 const same = (a: unknown, b: unknown) => canonicalJson(a) === canonicalJson(b);
 const size = (a: unknown) => utf8(canonicalJson(a)).length;
 interface SeedOperation {
@@ -176,8 +177,33 @@ export class CatalogRevisionStore extends CatalogEvidenceStore {
       ),
     };
   }
-  async readRevision(
+  /** Rebuilds and checks the complete lineage: activation and exports. */
+  async readRevision(id: string): Promise<CatalogRevision> {
+    return this.rebuild(id, false);
+  }
+  /**
+   * The same revision, but an activated ancestor (or the revision itself)
+   * with a matching checkpoint is not rebuilt again. Its own content hash,
+   * labels and indexes are still checked on every read, so the cost depends
+   * on the current state, not on the number of earlier revisions.
+   */
+  async readCurrent(id: string): Promise<CatalogRevision> {
+    return this.rebuild(id, true);
+  }
+  private async checkpointed(
+    r: CatalogRevision,
+  ): Promise<CatalogRevision | null> {
+    if (
+      this.status(r.revisionId) !== 'activated' ||
+      !hasCheckpoint(this.storage, r.revisionId, await checkpointHash(r))
+    )
+      return null;
+    this.checkState(r);
+    return freeze(r);
+  }
+  private async rebuild(
     id: string,
+    useCheckpoints: boolean,
     seen = new Set<string>(),
   ): Promise<CatalogRevision> {
     requireCatalog(!seen.has(id) && seen.size < 4096, 'revision-parent-cycle');
@@ -188,6 +214,10 @@ export class CatalogRevisionStore extends CatalogEvidenceStore {
         r.snapshotByteLength === size(r.snapshot),
       'revision-content-integrity',
     );
+    if (useCheckpoints) {
+      const verified = await this.checkpointed(r);
+      if (verified) return verified;
+    }
     requireCatalog(
       r.decisionIds.length === 1 &&
         new Set(r.candidateHeads.map((c) => c.candidateId)).size ===
@@ -224,7 +254,11 @@ export class CatalogRevisionStore extends CatalogEvidenceStore {
         'seed-decision-provenance',
       );
     } else {
-      const parent = await this.readRevision(r.parentRevisionId, seen);
+      const parent = await this.rebuild(
+        r.parentRevisionId,
+        useCheckpoints,
+        seen,
+      );
       requireCatalog(
         this.status(parent.revisionId) === 'activated' &&
           r.parentContentHash === parent.contentHash &&
@@ -296,6 +330,14 @@ export class CatalogRevisionStore extends CatalogEvidenceStore {
       }
       requireCatalog(same(rebuilt, r.snapshot), 'revision-parent-delta');
     }
+    this.checkState(r);
+    // Once, for the requested revision: each ancestor's own export was bounded
+    // when it was proposed.
+    if (seen.values().next().value === id) this.checkExportCapacity(r);
+    return freeze(r);
+  }
+  /** What a stored revision must satisfy without looking at its ancestors. */
+  private checkState(r: CatalogRevision): void {
     requireCatalog(
       r.baseContentDigest === r.snapshot.seasonContent[0]?.baseContentDigest,
       'revision-base-integrity',
@@ -310,8 +352,6 @@ export class CatalogRevisionStore extends CatalogEvidenceStore {
         'dataset-reservation-integrity',
       );
     this.checkIndexes(r);
-    this.checkExportCapacity(r);
-    return freeze(r);
   }
   protected fresh(r: CatalogRevision): void {
     for (const expected of r.candidateHeads) {

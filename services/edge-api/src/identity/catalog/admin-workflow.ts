@@ -24,6 +24,7 @@ import { canonicalKey } from '../discovery/keys';
 import type { CatalogRevision } from './revision';
 import {
   AdminError,
+  auditEventLimit,
   ordinaryLimit,
   artifactLimit,
 } from '../../admin/identity/responses';
@@ -140,8 +141,7 @@ export class IdentityAdminWorkflow extends CatalogWorkflow {
           ...event,
           decision: decision ? JSON.parse(String(decision.body)) : null,
         }),
-      ).length >
-      ordinaryLimit - 2048
+      ).length > auditEventLimit
     )
       throw new AdminError(503, 'CATALOG_CAPACITY');
     this.rows(
@@ -468,7 +468,7 @@ export class IdentityAdminWorkflow extends CatalogWorkflow {
   ): Promise<CatalogRevision> {
     const p = this.actor(cap, 'activator');
     this.assertHead(request);
-    const parent = await this.readRevision(request.expectedActiveRevisionId!);
+    const parent = await this.readCurrent(request.expectedActiveRevisionId!);
     const support = await this.evidence(evidenceIds),
       artifact = await validateSeed(input),
       time = this.time();
@@ -769,7 +769,7 @@ export class IdentityAdminWorkflow extends CatalogWorkflow {
     p: CatalogPrincipal,
     cap: unknown,
   ) {
-    const r = await this.readRevision(request.revisionId);
+    const r = await this.readCurrent(request.revisionId);
     if (
       !p.roles.includes('activator') &&
       r.createdByPrincipal !== p.principalId
@@ -780,7 +780,7 @@ export class IdentityAdminWorkflow extends CatalogWorkflow {
     return this.abandon(request, cap);
   }
   async revisionInfo(id: string) {
-    const revision = await this.readRevision(id);
+    const revision = await this.readCurrent(id);
     const parent = revision.parentRevisionId
       ? this.rawRevision(revision.parentRevisionId)
       : null;

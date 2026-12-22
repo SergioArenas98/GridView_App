@@ -57,6 +57,7 @@ export function catalogStorageBytes(storage: IdentityStorage): number {
   for (const name of [
     'identity_batch_receipts',
     'identity_run_pins',
+    'identity_revision_checkpoints',
     'identity_admin_receipts',
     'identity_admin_rates',
     'identity_admin_navigation',
