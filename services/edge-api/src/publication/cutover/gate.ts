@@ -10,7 +10,11 @@
 import type { EnvironmentName } from '../../config/environment';
 import type { PublicationAuthority } from '../authority';
 import type { SeasonPublicationSequencerPort } from '../sequencer/port';
-import type { CutoverControl, CutoverPhase } from './control';
+import {
+  controlForSeason,
+  type CutoverControl,
+  type CutoverPhase,
+} from './control';
 
 /**
  * Why an operation could not even be attempted.
@@ -61,10 +65,11 @@ export function cutoverGate(
   if (control.kind === 'disabled') {
     return { kind: 'refused', refusal: 'disabled' };
   }
-  if (control.season !== season) {
+  const named = controlForSeason(control, season);
+  if (named.kind === 'disabled') {
     return { kind: 'refused', refusal: 'season-not-paused' };
   }
-  if (control.kind !== phase) {
+  if (named.kind !== phase) {
     return { kind: 'refused', refusal: 'phase-not-permitted' };
   }
   if (phase === 'genesis') {

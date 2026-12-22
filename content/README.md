@@ -14,6 +14,14 @@ Two separate sets of identity files live here ([ADR 0033](../docs/adr/0033-publi
   source for a published environment. A published value is never corrected in
   place inside a mock file.
 
+A third, small set is **staged**: `registries/*.development.json` holds
+identities reserved for a later season and `seasons/2027/` is an empty
+`development` scaffold. Nothing imports either. The published
+registries are shared by every season, and a row that no bundled season maps is
+refused (PR #151), so a new identity waits there until the reviewed change that
+bundles its season moves it into the published registry. That move needs no new
+2026 dataset version. Validation refuses a staged id that is already published.
+
 Since dataset `2026.12.20.2` (ADR 0033 step 5 and amendment A1) every
 published file is `curated`. Every field Jolpica F1 provides is generated from
 the pinned values of one capture by `services/edge-api/scripts/identity/jolpica-content.mjs`;
@@ -77,6 +85,7 @@ content/
 ├── registries/        stable identities (drivers, constructors, circuits, events)
 ├── seasons/2026/      season entries, provider mappings, provider evidence,
 │                      event display names, overrides
+├── seasons/2027/      empty scaffold, not bundled and not published
 ├── attribution/       the data-source attribution record the app renders
 └── media/             media rights, descriptor source and season catalogs
 ```

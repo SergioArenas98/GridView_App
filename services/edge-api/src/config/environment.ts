@@ -206,14 +206,16 @@ export interface Env extends TestOnlyBindings {
    */
   RECOVERY_RESTORE?: string;
   /**
-   * The one season the guarded staging ingest of a reviewed season batch
-   * accepts (`POST /internal/admin/season/ingest`). Unset, the route is
+   * The season, or comma-separated distinct seasons (`2026,2027`), the
+   * guarded ingest of a reviewed season batch accepts
+   * (`POST /internal/admin/season/ingest`). Unset, the route is
    * disabled: it refuses before reading a body. Even when set, it admits
    * nothing outside `staging` and `production` (production only under its
    * genesis control), under `PROVIDER_MODE=coordinated`, without a reachable
    * sequencer, or while the bundled attribution record calls the batch's
-   * source anything but `active` or `automatic`. A value that is not a
-   * four-digit season with curated metadata is refused as
+   * source anything but `active` or `automatic`; in production every listed
+   * season needs its own `genesis:` control. A value that is not a list of
+   * four-digit seasons each with curated metadata is refused as
    * `ingest-misconfigured`, never read as a different season.
    */
   SEASON_BATCH_INGEST?: string;
@@ -431,7 +433,7 @@ export function resolvePublicationCutoverControl(
   const control = parseCutoverControl(value);
   if (control === null) {
     throw new ConfigurationError(
-      'SEASON_PUBLICATION_CUTOVER_CONTROL must be "seed:<supported season>", "activate:<supported season>" or "genesis:<supported season>".',
+      'SEASON_PUBLICATION_CUTOVER_CONTROL must be "seed:<supported season>", "activate:<supported season>" or "genesis:<supported season>", or a comma-separated list of those naming distinct seasons.',
     );
   }
   return control;

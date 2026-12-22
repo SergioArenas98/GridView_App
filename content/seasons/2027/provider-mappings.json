@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schemas/provider-mappings.schema.json",
+  "kind": "provider-mappings",
+  "schemaVersion": 2,
+  "status": "development",
+  "season": 2027,
+  "note": "Scaffold for 2027 (2027 plan step 7): development status, not reviewed, not bundled and not published. No environment reads it until a reviewed change adds the season to services/edge-api/src/content/bundled-seasons.ts. INTERNAL ONLY. Empty until the 2027 Jolpica identities are captured; rows are added from that capture only, byte-for-byte, never minted from a provider name.",
+  "mappings": []
+}

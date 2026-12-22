@@ -65,7 +65,10 @@ import dataSources from '../../../../content/attribution/data-sources.json';
 import type { EnvironmentName, ProviderMode } from '../config/environment';
 import type { Logger } from '../logging/logger';
 import type { GuardedPublicationCommands } from '../publication/commands';
-import type { CutoverControl } from '../publication/cutover/control';
+import {
+  controlForSeason,
+  type CutoverControl,
+} from '../publication/cutover/control';
 import type {
   PublicationReason,
   PublicationResult,
@@ -207,6 +210,21 @@ export interface SeasonBatchIngestDeps {
 }
 
 const seasonPattern = /^\d{4}$/;
+
+/**
+ * `SEASON_BATCH_INGEST`: one season (`2026`) or a comma-separated list of
+ * distinct seasons (`2026,2027`), so a new season can be enabled while the
+ * current one stays enabled. No whitespace, no empty item and no repeat is
+ * tolerated; anything else is `null`, which admission reports as
+ * `ingest-misconfigured` rather than reading it as some other season.
+ */
+export function parseEnabledSeasons(raw: string): readonly number[] | null {
+  const items = raw.split(',');
+  if (!items.every((item) => seasonPattern.test(item))) return null;
+  const seasons = items.map(Number);
+  if (new Set(seasons).size !== seasons.length) return null;
+  return seasons;
+}
 const creditedSourceId = 'jolpica';
 
 export interface Credit {
@@ -255,7 +273,15 @@ export function attributionCredit(record: unknown): Credit | null {
   };
 }
 
+/** What admission settles before a body is read: every enabled season. */
 interface Admitted {
+  readonly seasons: readonly number[];
+  readonly guarded: GuardedPublicationCommands;
+  readonly credit: Credit;
+}
+
+/** An admission narrowed to the one enabled season a submission names. */
+interface SeasonAdmitted {
   readonly season: number;
   readonly guarded: GuardedPublicationCommands;
   readonly credit: Credit;
@@ -282,7 +308,11 @@ export class SeasonBatchIngest {
       return 'runtime-batch-requires-u7';
     const raw = this.deps.enabledSeason;
     if (raw === undefined || raw === '') return 'ingest-disabled';
-    if (!seasonPattern.test(raw) || this.metadataFor(Number(raw)) === null) {
+    const seasons = parseEnabledSeasons(raw);
+    if (
+      seasons === null ||
+      seasons.some((season) => this.metadataFor(season) === null)
+    ) {
       return 'ingest-misconfigured';
     }
     if (
@@ -294,7 +324,9 @@ export class SeasonBatchIngest {
     const control = this.deps.cutoverControl;
     if (
       this.deps.environment === 'production' &&
-      !(control.kind === 'genesis' && control.season === Number(raw))
+      !seasons.every(
+        (season) => controlForSeason(control, season).kind === 'genesis',
+      )
     ) {
       return 'genesis-control-required';
     }
@@ -304,24 +336,34 @@ export class SeasonBatchIngest {
     if (this.deps.guarded === null) return 'authority-not-sequenced';
     const credit = attributionCredit(this.attributionRecord);
     if (credit === null || !credit.admitsBatch) return 'attribution-not-active';
-    return { season: Number(raw), guarded: this.deps.guarded, credit };
+    return { seasons, guarded: this.deps.guarded, credit };
   }
 
   /** Verifies and publishes one decoded submission for an admitted Worker. */
   async ingest(
-    admitted: Admitted,
+    admission: Admitted,
     submission: SeasonBatchSubmission,
   ): Promise<SeasonBatchIngestOutcome> {
-    if (this.deps.identityMode === 'runtime') {
-      if (!this.deps.identity?.namespace || !this.deps.ledger)
-        return this.refused('admission', 'runtime-batch-requires-u7');
-      return this.runtimeIngest(admitted, submission);
+    if (
+      this.deps.identityMode === 'runtime' &&
+      (!this.deps.identity?.namespace || !this.deps.ledger)
+    )
+      return this.refused('admission', 'runtime-batch-requires-u7');
+    if (!admission.seasons.includes(submission.season)) {
+      return this.refused('request', 'season-not-enabled');
     }
+    const admitted: SeasonAdmitted = {
+      season: submission.season,
+      guarded: admission.guarded,
+      credit: admission.credit,
+    };
+    if (this.deps.identityMode === 'runtime')
+      return this.runtimeIngest(admitted, submission);
     return this.verifiedIngest(admitted, submission);
   }
 
   private async verifiedIngest(
-    admitted: Admitted,
+    admitted: SeasonAdmitted,
     submission: SeasonBatchSubmission,
     context?: IdentityRunContext,
     now = this.deps.clock.now(),
@@ -356,7 +398,7 @@ export class SeasonBatchIngest {
   }
 
   private async runtimeIngest(
-    admitted: Admitted,
+    admitted: SeasonAdmitted,
     submission: SeasonBatchSubmission,
   ): Promise<SeasonBatchIngestOutcome> {
     if (submission.season !== admitted.season)
@@ -501,7 +543,7 @@ export class SeasonBatchIngest {
   }
 
   private async recoverBatch(
-    admitted: Admitted,
+    admitted: SeasonAdmitted,
     submission: SeasonBatchSubmission,
     context: IdentityRunContext,
     admittedAt: string,

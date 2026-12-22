@@ -123,6 +123,32 @@ describe('a paused season cannot be mutated through the admin surface', () => {
   });
 });
 
+describe('a list pauses every season it names, each in its own phase', () => {
+  const rollback = async (control: string, season: number) => {
+    const harness = createHarness();
+    await seedPublishedSnapshot(harness);
+    const response = await worker.fetch(
+      adminRequest(`/internal/admin/rollback?season=${season}`),
+      pausedEnv(harness, control),
+    );
+    return (await payload(response)).reason;
+  };
+
+  it.each([
+    `activate:${SEASON},genesis:2027`,
+    `genesis:${SEASON},genesis:2027`,
+    `seed:${SEASON},genesis:2027`,
+    `genesis:2027,seed:${SEASON}`,
+    `seed:${SEASON},seed:2027`,
+  ])('under %s', async (control) => {
+    expect(await rollback(control, SEASON)).toBe('season-paused-for-cutover');
+    expect(await rollback(control, 2027)).toBe('season-paused-for-cutover');
+    expect(await rollback(control, OTHER_SEASON)).not.toBe(
+      'season-paused-for-cutover',
+    );
+  });
+});
+
 describe('reads continue through the legacy authority before activation', () => {
   it('serves public reads while the paused season is uninitialized', async () => {
     const harness = createHarness();

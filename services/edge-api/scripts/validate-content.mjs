@@ -105,6 +105,9 @@ const publishedIdentityKinds = new Set([
 ]);
 const isMockIdentityFile = (label, kind) =>
   label.endsWith('.mock.json') && publishedIdentityKinds.has(kind);
+/** Registry identities staged for a later season: no published source. */
+const isStagedRegistryFile = (label, kind) =>
+  label.endsWith('.development.json') && kind.endsWith('-registry');
 
 heading('curated content');
 let failures = 0;
@@ -112,6 +115,8 @@ let failures = 0;
 const parsedByKind = new Map();
 /** Structurally valid mock identity documents: their own set (ADR 0033 D1). */
 const mockByKind = new Map();
+/** Structurally valid staged registries: checked against the published ids. */
+const stagedByKind = new Map();
 for (const file of files) {
   const label = relative(repoRoot, file);
   const raw = JSON.parse(readFileSync(file, 'utf8'));
@@ -131,7 +136,11 @@ for (const file of files) {
   delete data.$schema;
   if (validate(data)) {
     console.log(`ok   ${label}  (${kind})`);
-    const set = isMockIdentityFile(label, kind) ? mockByKind : parsedByKind;
+    const set = isMockIdentityFile(label, kind)
+      ? mockByKind
+      : isStagedRegistryFile(label, kind)
+        ? stagedByKind
+        : parsedByKind;
     if (!set.has(kind)) set.set(kind, []);
     set.get(kind).push({ label, data });
   } else {
@@ -263,6 +272,41 @@ for (const [kind, arrayKey] of [
       console.error(`FAIL ${problem.label}`);
       console.error(`  - (root) ${problem.message}`);
     }
+  }
+}
+
+// Staged registries hold identities reserved for a later season. They are
+// never a mapping target; an id already published would be a second owner.
+heading('staged registries');
+for (const [kind, arrayKey, entity] of [
+  ['driver-registry', 'drivers', 'driver'],
+  ['constructor-registry', 'constructors', 'constructor'],
+  ['circuit-registry', 'circuits', 'circuit'],
+  ['event-registry', 'events', 'event'],
+]) {
+  const documents = stagedByKind.get(kind) ?? [];
+  if (documents.length === 0) continue;
+  semanticChecks += 1;
+  const { problems, ids } = validateRegistryDocumentSet(
+    kind,
+    arrayKey,
+    documents,
+  );
+  const messages = problems.map((problem) => problem.message);
+  for (const { data } of documents) {
+    if (data.status !== 'development')
+      messages.push('a staged registry must have status "development"');
+  }
+  for (const id of ids) {
+    if (registryIds[entity].has(id))
+      messages.push(`"${id}" is already in the published ${kind}`);
+  }
+  if (messages.length === 0) {
+    console.log(`ok   ${kind} staged set  (${ids.size} ids)`);
+  } else {
+    failures += 1;
+    console.error(`FAIL ${documents[0].label}`);
+    for (const message of messages) console.error(`  - ${message}`);
   }
 }
 

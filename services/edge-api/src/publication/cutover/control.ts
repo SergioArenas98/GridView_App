@@ -18,7 +18,11 @@
  * SEASON_PUBLICATION_CUTOVER_CONTROL=seed:2026
  * SEASON_PUBLICATION_CUTOVER_CONTROL=activate:2026
  * SEASON_PUBLICATION_CUTOVER_CONTROL=genesis:2027
+ * SEASON_PUBLICATION_CUTOVER_CONTROL=activate:2026,genesis:2027
  * ```
+ *
+ * A comma-separated list gives each of several distinct seasons its own
+ * phase, so a new season's genesis never requires changing the live one's.
  *
  * `genesis:` is the third, separate phase (ADR 0025 D12, "Amendment
  * (2026-10-20): production genesis"). It is for a season with **no earlier
@@ -66,13 +70,33 @@ import { isSeason } from '../sequencer/store';
  * published and rolled back through the sequencer, while under `seed` it is
  * refused whatever the sequencer reports.
  */
-export type CutoverControl =
-  | { readonly kind: 'disabled' }
+export type SeasonCutoverControl =
   | { readonly kind: 'seed'; readonly season: number }
   | { readonly kind: 'activate'; readonly season: number }
   | { readonly kind: 'genesis'; readonly season: number };
 
-export const disabledCutoverControl: CutoverControl = { kind: 'disabled' };
+/** No season named: every cutover operation is refused. */
+export type DisabledCutoverControl = { readonly kind: 'disabled' };
+
+/**
+ * A single control (today's shape, kept so a one-season value resolves to
+ * exactly what it always did), or `multiple`: one phase for each of two or
+ * more distinct seasons, so a new season can be in `genesis:` while the
+ * current one stays `activate:` or `genesis:`. Consumers read one season's
+ * phase through {@link controlForSeason} and every named season through
+ * {@link controlledSeasons}.
+ */
+export type CutoverControl =
+  | DisabledCutoverControl
+  | SeasonCutoverControl
+  | {
+      readonly kind: 'multiple';
+      readonly controls: readonly SeasonCutoverControl[];
+    };
+
+export const disabledCutoverControl: DisabledCutoverControl = {
+  kind: 'disabled',
+};
 
 /** The three phases, as the operator surface names them. */
 export type CutoverPhase = 'seed' | 'activate' | 'genesis';
@@ -102,7 +126,24 @@ export function parseCutoverControl(
   value: string | undefined,
 ): CutoverControl | null {
   if (value === undefined || value === '') return disabledCutoverControl;
-  const parts = controlPattern.exec(value);
+  const controls: SeasonCutoverControl[] = [];
+  for (const item of value.split(',')) {
+    const control = parseSeasonControl(item);
+    if (control === null) return null;
+    if (controls.some((other) => other.season === control.season)) return null;
+    controls.push(control);
+  }
+  if (controls.length === 1) return controls[0]!;
+  return { kind: 'multiple', controls };
+}
+
+/**
+ * One `phase:YYYY` item. A list is comma-separated with no whitespace, and
+ * names each season at most once: two phases for one season is exactly the
+ * seed-and-activate conflation D12 forbids, so it is malformed.
+ */
+function parseSeasonControl(item: string): SeasonCutoverControl | null {
+  const parts = controlPattern.exec(item);
   if (parts === null) return null;
   const season = Number(parts[2]);
   if (!isSeason(season)) return null;
@@ -110,7 +151,32 @@ export function parseCutoverControl(
   return { kind, season };
 }
 
+/** Every season-scoped control, in the order the value named them. */
+export function seasonControls(
+  control: CutoverControl,
+): readonly SeasonCutoverControl[] {
+  if (control.kind === 'disabled') return [];
+  if (control.kind === 'multiple') return control.controls;
+  return [control];
+}
+
+/** Every season the control names, and therefore pauses for legacy writes. */
+export function controlledSeasons(control: CutoverControl): readonly number[] {
+  return seasonControls(control).map((entry) => entry.season);
+}
+
+/** The phase this control gives `season`, or `disabled` if it names none. */
+export function controlForSeason(
+  control: CutoverControl,
+  season: number,
+): SeasonCutoverControl | DisabledCutoverControl {
+  return (
+    seasonControls(control).find((entry) => entry.season === season) ??
+    disabledCutoverControl
+  );
+}
+
 /** Whether this control closes legacy mutation admission for `season`. */
 export function pausesSeason(control: CutoverControl, season: number): boolean {
-  return control.kind !== 'disabled' && control.season === season;
+  return controlForSeason(control, season).kind !== 'disabled';
 }

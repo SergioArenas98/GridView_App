@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schemas/provider-evidence.schema.json",
+  "kind": "provider-evidence",
+  "schemaVersion": 1,
+  "status": "development",
+  "season": 2027,
+  "note": "Scaffold for 2027 (2027 plan step 7): development status, not reviewed, not bundled and not published. No environment reads it until a reviewed change adds the season to services/edge-api/src/content/bundled-seasons.ts. INTERNAL ONLY. Empty until a 2027 Jolpica capture is recorded.",
+  "identities": [],
+  "acknowledgedUnmapped": []
+}

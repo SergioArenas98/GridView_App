@@ -1,0 +1,20 @@
+{
+  "$schema": "../schemas/event-registry.schema.json",
+  "kind": "event-registry",
+  "status": "development",
+  "note": "Identities a curator asked for on 2026-12-22 for the 2027 calendar (2027 plan step 6), staged and NOT published. The canonical registries are shared by every season, and a row that no bundled season maps is refused (PR #151), so these rows wait here until 2027 has mappings that use them. Moving them needs no new 2026 dataset version and does not change 2026 output. These rows move into events.json, unchanged in id, in the reviewed change that gives 2027 its corpus profile; this file is then deleted. Nothing imports it. Names are reviewer labels, never published (ADR 0033 D6). bahrain-grand-prix already exists: in 2026 it ran at Sepang, so only its circuit is missing here. The Saudi event had no 2026 round, so jeddah-corniche existed without an event.",
+  "events": [
+    {
+      "id": "saudi-arabian-grand-prix",
+      "name": "Saudi Arabian Grand Prix"
+    },
+    {
+      "id": "portuguese-grand-prix",
+      "name": "Portuguese Grand Prix"
+    },
+    {
+      "id": "turkish-grand-prix",
+      "name": "Turkish Grand Prix"
+    }
+  ]
+}

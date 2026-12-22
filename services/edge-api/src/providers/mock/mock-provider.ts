@@ -81,6 +81,41 @@ type RegistryConstructor = Pick<Constructor, 'id' | 'name'> &
   Partial<Omit<Constructor, 'id' | 'name' | 'media'>>;
 
 /**
+ * The seasons the mock answers. 2026 is the authored fixture; 2027 is the same
+ * fixture moved one year on (see {@link shiftedToSeason}), so development and
+ * tests can exercise a second season with no real 2027 data.
+ */
+export const mockSeasons: readonly number[] = Object.freeze([2026, 2027]);
+
+const authoredSeason = 2026;
+
+/**
+ * The authored 2026 season-scoped data, returned unchanged for 2026 (so its
+ * output stays byte-identical) and otherwise moved to `season`: every
+ * `season` number and every string that starts with the authored year - the
+ * `{season}-` ids, the dates and the instants - is rewritten to the target
+ * year. Registry identities are season-independent and are not touched.
+ */
+export function shiftedToSeason<T>(value: T, season: number): T {
+  if (season === authoredSeason) return value;
+  const prefix = `${authoredSeason}-`;
+  const shift = (node: unknown, key?: string): unknown => {
+    if (Array.isArray(node)) return node.map((item) => shift(item));
+    if (typeof node === 'object' && node !== null) {
+      return Object.fromEntries(
+        Object.entries(node).map(([k, v]) => [k, shift(v, k)]),
+      );
+    }
+    if (key === 'season' && node === authoredSeason) return season;
+    if (typeof node === 'string' && node.startsWith(prefix)) {
+      return `${season}-${node.slice(prefix.length)}`;
+    }
+    return node;
+  };
+  return shift(value) as T;
+}
+
+/**
  * A curated circuit registry row.
  *
  * Only `id` and `name` are curated for every circuit. The descriptive facts
@@ -131,7 +166,7 @@ export class MockFormulaOneProvider implements FormulaOneProvider {
       });
       throw new ProviderError('mock-provider-failure');
     }
-    if (season !== 2026) {
+    if (!mockSeasons.includes(season)) {
       this.ledger.record({
         sourceId: this.sourceId,
         outcome: 'failed',
@@ -165,6 +200,26 @@ export class MockFormulaOneProvider implements FormulaOneProvider {
           .circuits,
       ),
     );
+    const seasonal = shiftedToSeason(
+      {
+        calendar: buildCalendar(),
+        results: buildResults(),
+        sprintResults: buildSprintResults(),
+        driverEntries: clone(
+          (driverEntriesContent as { entries: DriverSeasonEntry[] }).entries,
+        ),
+        constructorEntries: clone(
+          (
+            constructorEntriesContent as {
+              entries: ConstructorSeasonEntry[];
+            }
+          ).entries,
+        ),
+        driverStandings: buildDriverStandings(),
+        constructorStandings: buildConstructorStandings(),
+      },
+      season,
+    );
     const source: ProviderSeasonSource = {
       season,
       contentVersion: this.options.contentVersion ?? '2026.07.18.1',
@@ -172,22 +227,17 @@ export class MockFormulaOneProvider implements FormulaOneProvider {
       attributionVersion: '1',
       sourceUpdatedAt:
         this.options.sourceUpdatedAt ?? '2026-07-18T11:55:00.000Z',
-      seasonLabel: '2026 FIA Formula One World Championship (mock)',
-      calendar: buildCalendar(),
-      results: buildResults(),
-      sprintResults: buildSprintResults(),
+      seasonLabel: `${season} FIA Formula One World Championship (mock)`,
+      calendar: seasonal.calendar,
+      results: seasonal.results,
+      sprintResults: seasonal.sprintResults,
       drivers,
       constructors,
       circuits,
-      driverEntries: clone(
-        (driverEntriesContent as { entries: DriverSeasonEntry[] }).entries,
-      ),
-      constructorEntries: clone(
-        (constructorEntriesContent as { entries: ConstructorSeasonEntry[] })
-          .entries,
-      ),
-      driverStandings: buildDriverStandings(),
-      constructorStandings: buildConstructorStandings(),
+      driverEntries: seasonal.driverEntries,
+      constructorEntries: seasonal.constructorEntries,
+      driverStandings: seasonal.driverStandings,
+      constructorStandings: seasonal.constructorStandings,
     };
 
     if (this.options.invalidData) {
