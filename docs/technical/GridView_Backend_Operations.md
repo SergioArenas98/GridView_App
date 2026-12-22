@@ -166,10 +166,11 @@ calendar and inventories. Then:
   published registries, with their Jolpica fields from the pinned capture, and
   delete the staged files;
 - add 2027 to `src/content/bundled-seasons.ts` and `source-spec.json`, and add
-  its reviewed corpus profile. `validateSeason` requires exactly 24 circuits
-  and 23 events for every season; those counts must become part of the
-  profile. The registries are shared, so 2026 also needs a new
-  `datasetVersion` and profile. This change ends 2026 catalog byte identity.
+  its reviewed corpus profile. This needs PR #151 merged first: with it, each
+  profile counts only the circuits and events its own season maps, so 2026
+  keeps its `datasetVersion`, profile and output. A registry row that no
+  bundled season maps is refused, so move the rows in the same change as the
+  2027 mappings that use them.
 
 **2. Identity catalog.** Import, review, validate and activate the base import
 in the target installation
