@@ -191,7 +191,7 @@ function page(
         args.push(q.status);
       }
       projection =
-        "json_object('revisionId',t.id,'parentRevisionId',t.parent,'catalogHash',t.hash,'status',(SELECT status FROM identity_catalog_statuses s WHERE s.id=t.id),'datasetVersions',json(json_extract(t.body,'$.snapshot.seasonContent')),'validation',(SELECT json(body) FROM identity_catalog_certificates c WHERE c.revision=t.id ORDER BY rowid DESC LIMIT 1))";
+        "json_object('revisionId',t.id,'parentRevisionId',t.parent,'catalogHash',t.hash,'status',(SELECT status FROM identity_catalog_statuses s WHERE s.id=t.id),'datasetVersions',json(json_extract(t.body,'$.snapshot.seasonContent')),'validation',json((SELECT body FROM identity_catalog_certificates c WHERE c.revision=t.id ORDER BY rowid DESC LIMIT 1)))";
       break;
     case 'candidate-evidence':
     case 'candidate-observations':
@@ -283,8 +283,10 @@ function history(
       args.push(q[field]!);
     }
   return makePage(
+    // json() wraps the subquery: whether a JSON value keeps its type through
+    // one depends on the SQLite version, and it could arrive as a string.
     w.query(
-      "SELECT a.sequence,json_set(a.body,'$.decision',(SELECT json(d.body) FROM identity_catalog_decisions d WHERE json_extract(d.body,'$.operationId')=json_extract(a.body,'$.operationId') AND json_extract(d.body,'$.principalId')=json_extract(a.body,'$.principalId') LIMIT 1)) body FROM identity_catalog_audit a WHERE " +
+      "SELECT a.sequence,json_set(a.body,'$.decision',json((SELECT d.body FROM identity_catalog_decisions d WHERE json_extract(d.body,'$.operationId')=json_extract(a.body,'$.operationId') AND json_extract(d.body,'$.principalId')=json_extract(a.body,'$.principalId') LIMIT 1))) body FROM identity_catalog_audit a WHERE " +
         where +
         ' ORDER BY sequence LIMIT ?',
       ...args,
