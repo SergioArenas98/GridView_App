@@ -5,14 +5,12 @@ built-ins at runtime. No framework, database, cache, queue, retries, data
 normalization or scheduling. GridView still owns reservations, pacing, 429
 holds, validation, synchronization, reconciliation and publication.
 
-**Current role (2026-11-25):** this transport supports the active production
-automatic-update path (AU-7, owner acceptance 2026-11-24). Staging also selects
-it but is deliberately unscheduled. The original Phase 2/3 preparation steps
-below are retained as provisioning guidance, not current deployment status.
-See [current backend operations](../../docs/technical/GridView_Backend_Operations.md)
-for monitoring, failure handling and recovery. Live provider tests still need
-separate authorization. Retiring the development worktree does not retire this
-deployed service or its source directory.
+**Rollback role.** Staging and production select direct Jolpica transport in
+Wrangler. Keep this service and its DNS, TLS and credentials available for
+emergency rollback during the December 2026 observation period. The original
+Phase 2/3 instructions below are retained as provisioning guidance.
+See [backend operations](../../docs/technical/GridView_Backend_Operations.md)
+for validation, monitoring and recovery.
 
 ## Contract and security
 

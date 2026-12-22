@@ -49,7 +49,7 @@ describe('wrangler staging configuration', () => {
     expect(config).not.toContain('Bearer ');
     expect(config).not.toContain('replace-with-disposable-local-token');
     expect(config).not.toMatch(/^\s*JOLPICA_PROXY_TOKEN\s*=/m);
-    // Staging and production (AU-7) name the same proxy; nothing else does.
+    // Only staging and production choose a transport and retain the proxy origin.
     expect(config.match(/^JOLPICA_TRANSPORT\s*=/gm)).toHaveLength(2);
     expect(config.match(/^JOLPICA_PROXY_ORIGIN\s*=/gm)).toHaveLength(2);
     expect(new Set(config.match(/^JOLPICA_PROXY_ORIGIN\s*=.*$/gm))).toEqual(
@@ -144,7 +144,7 @@ describe('season 2026 activation-phase configuration (ADR 0025 D12)', () => {
       'ENVIRONMENT = "staging"',
       'PROVIDER_MODE = "coordinated"',
       'PUBLIC_BASE_URL = "https://gridview-api-staging.sejuma18.workers.dev"',
-      'JOLPICA_TRANSPORT = "proxy"',
+      'JOLPICA_TRANSPORT = "direct"',
       'JOLPICA_PROXY_ORIGIN = "https://gridviewjol.vps.webdock.cloud"',
       'SEASON_PUBLICATION_CUTOVER_CONTROL = "activate:2026"',
       'SEASON_PUBLICATION_AUTHORITY = "sequencer"',
@@ -184,7 +184,7 @@ describe('season 2026 activation-phase configuration (ADR 0025 D12)', () => {
       'ENVIRONMENT = "production"',
       'PROVIDER_MODE = "coordinated"',
       'PUBLIC_BASE_URL = "https://gridview-api-production.sejuma18.workers.dev"',
-      'JOLPICA_TRANSPORT = "proxy"',
+      'JOLPICA_TRANSPORT = "direct"',
       'JOLPICA_PROXY_ORIGIN = "https://gridviewjol.vps.webdock.cloud"',
       'SEASON_PUBLICATION_CUTOVER_CONTROL = "genesis:2026"',
       'SEASON_PUBLICATION_AUTHORITY = "sequencer"',
