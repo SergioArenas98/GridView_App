@@ -107,9 +107,8 @@ ENVIRONMENT = "staging"
 PROVIDER_MODE = "coordinated"
 PUBLIC_BASE_URL = "https://gridview-api-staging.sejuma18.workers.dev"
 
-# Staging only. LIVE as read on 2026-11-17 (deployed 2026-11-12, version
-# `1d858d56-…`). The token is a Cloudflare secret, never a plain var.
-JOLPICA_TRANSPORT = "proxy"
+# Direct Jolpica egress. Keep the proxy origin and secret for rollback.
+JOLPICA_TRANSPORT = "direct"
 JOLPICA_PROXY_ORIGIN = "https://gridviewjol.vps.webdock.cloud"
 
 # Season 2026 cutover phase (ADR 0025 D12) - ACTIVATION PHASE, LIVE IN STAGING
@@ -362,17 +361,14 @@ preview_urls = false
 [env.production.vars]
 ENVIRONMENT = "production"
 # Automatic updates (ADR 0028, gate AU-7), as staging since AU-4: the
-# coordinated runtime against the network, reading the Jolpica proxy below
-# through the hardened HTTP client and the global `ProviderRateLimiter`, and
+# coordinated runtime against the network, reading Jolpica through the
+# hardened HTTP client and the global `ProviderRateLimiter`, and
 # recording every observation in the reconciliation ledger bound below. The
 # value `none` is the fallback to the guarded ingest.
 PROVIDER_MODE = "coordinated"
 PUBLIC_BASE_URL = "https://gridview-api-production.sejuma18.workers.dev"
-# The Jolpica proxy (staging's since 2026-11-12): an egress address of its
-# own, outside Cloudflare's shared Worker addresses. The token is the
-# Cloudflare secret `JOLPICA_PROXY_TOKEN`, never a plain var. The proxy holds
-# one token, so production carries the same value as staging.
-JOLPICA_TRANSPORT = "proxy"
+# Direct Jolpica egress. Keep the proxy origin and secret for rollback.
+JOLPICA_TRANSPORT = "direct"
 JOLPICA_PROXY_ORIGIN = "https://gridviewjol.vps.webdock.cloud"
 # The genesis phase for season 2026. It permits the one authenticated,
 # confirmed `POST /internal/admin/publication/cutover/genesis`, refuses the

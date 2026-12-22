@@ -3,7 +3,7 @@
 ## Current operating status — consolidated 2026-11-25
 
 AU-7 is active and was accepted by the owner on 2026-11-24. Production runs
-`coordinated` through the Jolpica proxy, with `17 * * * *` UTC; its first
+`coordinated` with direct Jolpica transport and `17 * * * *` UTC; its first
 complete automatic release was `pm1-0000000000002-7d45ceb6`. Staging completed
 its corrected scheduled-path verification on 2026-11-23 and is deliberately
 unscheduled again; E2E is unscheduled. Production monitoring runs hourly at
@@ -14,8 +14,9 @@ later deployment exists.
 The current pin deadline is 10 seconds per attempt (one identical retry),
 shared with batch admission, within the existing coordination budget. This
 supersedes the original two-second limit; see ADR 0031's 2026-11-23 amendment.
-Production and staging share proxy egress but have independent rate limiters;
-coordinate any manual/staging traffic with production.
+Staging also selects direct transport. Both environments have independent rate
+limiters, may share a Jolpica quota under `workers.dev`, and retain the proxy for
+rollback. Coordinate any manual or staging traffic with production.
 
 The cadence, failures and accepted limitations in §§1-6 remain the operating
 design. Earlier dormant/not-deployed statements and §8's activation instructions

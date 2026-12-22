@@ -132,7 +132,7 @@ describe('the resolved configuration', () => {
       ENVIRONMENT: 'staging',
       PROVIDER_MODE: 'coordinated',
       PUBLIC_BASE_URL: 'https://gridview-api-staging.sejuma18.workers.dev',
-      JOLPICA_TRANSPORT: 'proxy',
+      JOLPICA_TRANSPORT: 'direct',
       JOLPICA_PROXY_ORIGIN: 'https://gridviewjol.vps.webdock.cloud',
       SEASON_PUBLICATION_CUTOVER_CONTROL: 'activate:2026',
       SEASON_PUBLICATION_AUTHORITY: 'sequencer',

@@ -13,8 +13,8 @@ cutover history remain in [U11](../operations/GridView_Identity_Catalog_U11.md).
 
 | Environment | Committed operation |
 |---|---|
-| Production, `gridview-api-production` | `coordinated`, Jolpica `proxy`, cron `17 * * * *` UTC |
-| Staging, `gridview-api-staging` | `coordinated`, same proxy, deliberately unscheduled (`[]`) |
+| Production, `gridview-api-production` | `coordinated`, Jolpica `direct`, cron `17 * * * *` UTC |
+| Staging, `gridview-api-staging` | `coordinated`, Jolpica `direct`, deliberately unscheduled (`[]`) |
 | Demonstration, `gridview-api-e2e` | Isolated controlled KV source, unscheduled; no live provider |
 
 Production and staging each retain their own KV and four SQLite Durable Object
@@ -34,8 +34,9 @@ identical retry, within the existing 240-second coordination budget
 Catalog failure stops admission; it does not select bundled fallback.
 
 The hardened HTTP client owns request reservations, pacing (3.5 seconds by
-default), decoding, size limits and refusal handling. Its Jolpica transport
-forwards authenticated GETs to the configured HTTPS proxy. Caddy terminates
+default), decoding, size limits and refusal handling. Its direct transport sends canonical Jolpica requests to
+`https://api.jolpi.ca`. For rollback, the retained proxy transport forwards
+authenticated GETs to the configured HTTPS origin. Caddy terminates
 TLS; the Node service listens only on loopback and sends allowed paths to the
 fixed Jolpica origin over IPv4. It adds no scheduler, data cache, normalization,
 retry or fallback. See the [proxy contract](../../services/jolpica-proxy/README.md).
@@ -88,15 +89,26 @@ evidence privately before the recorded seven-day log retention expires.
 
 ### Maintenance and recovery
 
+- For an emergency transport rollback, stop manual provider traffic and record
+  the failure. From `services/edge-api`, run
+  `npm exec -- wrangler rollback <verified-proxy-version> --env <environment>`.
+  Verify the target is at 100%, still selects `proxy`, and has its original
+  bindings. Independently confirm the schedule is empty in staging or
+  `17 * * * *` in production and check public status and published data.
+  Preserve limiter holds and reconciliation state. If version rollback is
+  unavailable, deploy a reviewed, current revision with only the target's
+  transport restored to `proxy`. Reconcile that environment in Git before the
+  next deployment.
+
 - Keep the proxy service, DNS/TLS renewal, Node/OS updates and restricted
   SSH/firewall under the private operator procedure. Use loopback `/healthz`
   for process health; public health is blocked and local health never calls
   Jolpica or proves provider authentication. Preserve redaction and disabled
   access logs. Provider diagnostics consume budget and need a bounded plan.
-- Staging and production share one outbound IP but separate limiter objects.
-  Production is the only scheduled user. Before any staging/manual provider
-  run, coordinate aggregate traffic and existing holds with production; an
-  offset alone is not a guarantee of non-overlap.
+- Staging and production have separate limiter objects and may share a
+  Jolpica quota under `workers.dev`. They share the VPS outbound IP in proxy
+  mode. Before any staging or manual provider run, coordinate traffic and
+  existing holds with production.
 - For an authorized stop, set the target environment's cron to `[]` and deploy
   its triggers. Schedules are separate from Worker versions. To withhold
   publication use the reconciliation hold and drain/inspect active work; a

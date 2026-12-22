@@ -91,7 +91,7 @@ describe('the committed staging configuration (gate AU-4 step 1)', () => {
         'CONTROLLED_PROVIDER_SOURCE',
       );
       expect(resolved(environment).vars, environment).toMatchObject({
-        JOLPICA_TRANSPORT: 'proxy',
+        JOLPICA_TRANSPORT: 'direct',
       });
     }
     expect(resolved('e2e').vars).toMatchObject({

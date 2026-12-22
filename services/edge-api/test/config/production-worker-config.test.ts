@@ -4,7 +4,7 @@
  * driven through the real Worker entry points.
  *
  * `env.production` selects the sequencer authority, the `genesis:2026`
- * control, the coordinated runtime over the Jolpica proxy (AU-7) with the
+ * control, the coordinated runtime over direct Jolpica transport with the
  * hourly schedule, keeps the guarded season-batch ingest for 2026 as the
  * fallback, binds its four Durable Objects and its W2 KV namespace, and
  * persists Worker lines only. This file proves that the resolved
@@ -151,7 +151,7 @@ describe('the resolved production configuration', () => {
       ENVIRONMENT: 'production',
       PROVIDER_MODE: 'coordinated',
       PUBLIC_BASE_URL: 'https://gridview-api-production.sejuma18.workers.dev',
-      JOLPICA_TRANSPORT: 'proxy',
+      JOLPICA_TRANSPORT: 'direct',
       JOLPICA_PROXY_ORIGIN: PROXY_ORIGIN,
       SEASON_PUBLICATION_CUTOVER_CONTROL: 'genesis:2026',
       SEASON_PUBLICATION_AUTHORITY: 'sequencer',
@@ -213,23 +213,36 @@ describe('the resolved production configuration', () => {
     expect(rawConfig).not.toMatch(/^\s*JOLPICA_PROXY_TOKEN\s*=/m);
   });
 
-  it('resolves the proxy transport only with its secret (AU-7)', () => {
+  it('resolves direct transport with or without the retained proxy secret', () => {
     const vars = resolvedVars('production') as Env;
+    expect(resolveJolpicaTransport(vars)).toEqual({ mode: 'direct' });
+    expect(
+      resolveJolpicaTransport({
+        ...vars,
+        JOLPICA_PROXY_TOKEN: PROXY_TEST_TOKEN,
+      }),
+    ).toEqual({ mode: 'direct' });
+    expect(vars.CONTROLLED_PROVIDER_SOURCE).toBeUndefined();
+  });
+
+  it('resolves rollback to the proxy only with its secret', () => {
+    const vars: Env = {
+      ...resolvedVars('production'),
+      JOLPICA_TRANSPORT: 'proxy',
+    } as Env;
     expect(() => resolveJolpicaTransport(vars)).toThrow(
       'JOLPICA_PROXY_TOKEN must be a bearer token.',
     );
     expect(
       resolveJolpicaTransport({
         ...vars,
-        JOLPICA_PROXY_TOKEN: 'disposable-proxy-test-token',
+        JOLPICA_PROXY_TOKEN: PROXY_TEST_TOKEN,
       }),
     ).toEqual({
       mode: 'proxy',
       origin: PROXY_ORIGIN,
-      token: 'disposable-proxy-test-token',
+      token: PROXY_TEST_TOKEN,
     });
-    // Production never names a controlled source.
-    expect(vars.CONTROLLED_PROVIDER_SOURCE).toBeUndefined();
   });
 
   it('resolves runtime authority with the optional inventory only with the deployed catalog binding (U11 P4)', () => {
@@ -300,13 +313,13 @@ describe('the resolved production configuration', () => {
     expect(demonstration.triggers).toEqual({ crons: [] });
   });
 
-  it('keeps staging publication controls while selecting its temporary proxy', () => {
+  it('keeps staging publication controls while selecting direct Jolpica transport', () => {
     const staging = resolved('staging');
     expect(staging.vars).toEqual({
       ENVIRONMENT: 'staging',
       PROVIDER_MODE: 'coordinated',
       PUBLIC_BASE_URL: 'https://gridview-api-staging.sejuma18.workers.dev',
-      JOLPICA_TRANSPORT: 'proxy',
+      JOLPICA_TRANSPORT: 'direct',
       JOLPICA_PROXY_ORIGIN: 'https://gridviewjol.vps.webdock.cloud',
       SEASON_PUBLICATION_CUTOVER_CONTROL: 'activate:2026',
       SEASON_PUBLICATION_AUTHORITY: 'sequencer',
@@ -369,8 +382,6 @@ function production() {
   const env = {
     ...preCatalogMechanics(fallbackVars()),
     ADMIN_TOKEN,
-    // Required with the committed proxy transport (AU-7); never a real value.
-    JOLPICA_PROXY_TOKEN: PROXY_TEST_TOKEN,
     __LOCAL_STORAGE: storage,
     __SEASON_PUBLICATION_SEQUENCER: port,
     __CLOCK: clock,
@@ -498,6 +509,7 @@ describe('the committed production variables under the coordinated mode', () => 
     const missing = {
       ...env,
       PROVIDER_MODE: 'coordinated',
+      JOLPICA_TRANSPORT: 'proxy',
       JOLPICA_PROXY_TOKEN: undefined,
     } as Env;
     const response = await worker.fetch(
