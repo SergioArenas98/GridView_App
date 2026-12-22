@@ -21,7 +21,7 @@ import {
   requireCatalog,
   type RepositorySource,
 } from '../../src/identity/catalog/model';
-import { corpusProfiles } from '../../src/identity/catalog/sources';
+import { corpusProfiles } from '../../src/identity/catalog/corpus-profiles';
 import { sourceLayoutFor } from '../../src/identity/catalog/source-layouts';
 
 /**

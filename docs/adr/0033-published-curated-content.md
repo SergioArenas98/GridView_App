@@ -421,3 +421,62 @@ step 6 app release, which is the first app to show venue zones. It is not in
 `content/attribution/data-sources.json`, because a new attribution version
 would change every release's `attributionVersion` at deploy, before the one
 republication.
+
+### 2026-12-22 - Amendment A2: season-scoped corpus counts
+
+The circuit, event and constructor registries are shared by every season. The
+corpus check compared their total size with fixed numbers (11, 24 and 23), so a
+row that only 2027 uses was refused even though it changes nothing in 2026.
+
+- **Rule.** A corpus profile now counts the distinct constructors, circuits and
+  events that **its own season's mappings** target. Every row of those three
+  registries must also be mapped by at least one bundled season
+  (`registry-unmapped-identity`). For one season this accepts exactly the
+  counts it accepted before.
+- **Effect.** One 2027 base import carries 2027's files and its new circuits
+  and events. 2026 keeps its dataset version `2026.12.20.2`, its profile (C2),
+  its projection hash and its output. The snapshot, revision and export formats
+  do not change.
+- **Fix.** Re-validating or exporting a revision whose import adds a season
+  failed, because its parent has no such season. That season's version is now
+  treated as new.
+- **When rows are added.** A new row goes into the shared registry in the same
+  change as the 2027 mappings that use it, with its Jolpica facts (A1). Not
+  before: an unmapped row is refused, and any change to the bundled files
+  changes the base digest.
+
+Still true for the 2027 content change:
+
+- **Drivers.** A base import may not create a driver or add a driver binding,
+  and a binding names its season. Every 2027 driver therefore needs its own
+  candidate review (ADR 0031), including those who raced in 2026. New drivers
+  are not added to `drivers.json`; the profile still fixes its size.
+- **Deploy order.** The new bundle has a new base digest, so runs pinned to the
+  live 2026 base (`sha256:5625915e…`) stop until the 2027 import is activated.
+  That change needs a transitional predecessor base for this digest, as step 5
+  had for `sha256:923719d2…`.
+
+- **Pin time blocks the driver reviews.** The catalog re-validates its whole
+  lineage on every read, so each review slows every pin. Locally, a read took
+  1.5 s after the 2027 import and 1.9 s after one driver review, about 0.45 s
+  more per review. At that rate 22 reviews pass the 10 s pin deadline, and
+  staging has measured slower than that (ADR 0031, amendment 2026-11-23). The
+  follow-up recorded there (a pin cost independent of history) must land
+  before the 2027 driver reviews.
+
+**Capacity** (canonical bytes of the revision export, limit 4,194,304). Real
+staging and production exports of 2026-12-22, with a synthetic 2027 larger than
+a real season (26 events, 27 circuits) and corrections that rewrite every 2027
+file and all shared registries:
+
+| Lineage after             |   Staging | Production |
+| ------------------------- | --------: | ---------: |
+| Today                     | 2,007,176 |  1,660,622 |
+| 2027 import               | 2,764,500 |  2,417,947 |
+| One correction            | 3,366,376 |  3,019,823 |
+| ... and 34 driver reviews | 3,946,722 |  3,600,169 |
+| Spare                     |   247,582 |    594,135 |
+
+The driver line is an estimate: 17,069 bytes each, from staging's one real
+reviewed driver. A second correction on staging leaves room for only 20 driver
+reviews, so it needs a lineage compaction first.

@@ -11,6 +11,7 @@ import { canonicalJson, sha256Hex, utf8 } from '../../ingest/canonical-json';
 import { hashIdentityProjection } from '../discovery/keys';
 import { buildProviderMappingRegistry } from '../../providers/mappings/mapping-registry';
 import { isIanaTimezone } from '../../contract/event-presentation';
+import { corpusProfiles, type CorpusProfile } from './corpus-profiles';
 import {
   requireCatalog,
   catalogLimits,
@@ -99,115 +100,6 @@ export function freeze<T>(v: T): T {
   }
   return v;
 }
-/**
- * The closed set of reviewed seed corpora, identified by their dataset
- * version. R0 is the historical U3 corpus. P0 (U11 P4, the initial production
- * seed) is R0 plus exactly the reviewed Rafael Câmara identity and binding
- * from the activated staging catalog R1 (U11 Addendum O). C1 (ADR 0033 step
- * 5) is the first curated published corpus: P0's identities, bindings and
- * unresolved keys unchanged, with curated facts, venue zones and season
- * display names; it was never imported anywhere. C2 (ADR 0033 amendment A1)
- * replaces it as the published corpus: the same identities and bindings, with
- * every field Jolpica F1 provides copied from one pinned capture. It reaches
- * staging and production only as one reviewed base import. Any other corpus
- * is refused; there is no general driver curation through a seed.
- */
-export interface CorpusProfile {
-  readonly name: 'R0' | 'P0' | 'C1' | 'C2';
-  /** The season whose reviewed corpus this is. */
-  readonly season: number;
-  readonly datasetVersion: string;
-  readonly drivers: number;
-  readonly mappings: number;
-  readonly acknowledged: number;
-  /** November 2026 Jolpica driver keys that stay unresolved in this corpus. */
-  readonly pendingKeys: readonly string[];
-  /** The one reviewed identity and Jolpica binding P0 adds to R0; C1 keeps it. */
-  readonly reviewedAddition: {
-    readonly driver: { readonly id: string; readonly fullName: string };
-    readonly providerValue: string;
-  } | null;
-}
-export const corpusProfiles: readonly CorpusProfile[] = Object.freeze([
-  Object.freeze({
-    name: 'R0',
-    season: 2026,
-    datasetVersion: '2026.10.07.1',
-    drivers: 33,
-    mappings: 94,
-    acknowledged: 7,
-    pendingKeys: Object.freeze([
-      'rafael_camara',
-      'gabriele_mini',
-      'freddie_slater',
-      'nikola_tsolov',
-    ]),
-    reviewedAddition: null,
-  }),
-  Object.freeze({
-    name: 'P0',
-    season: 2026,
-    datasetVersion: '2026.11.22.1',
-    drivers: 34,
-    mappings: 95,
-    acknowledged: 6,
-    pendingKeys: Object.freeze([
-      'gabriele_mini',
-      'freddie_slater',
-      'nikola_tsolov',
-    ]),
-    reviewedAddition: Object.freeze({
-      driver: Object.freeze({
-        id: 'rafael-camara',
-        fullName: 'Rafael Câmara',
-      }),
-      providerValue: 'rafael_camara',
-    }),
-  }),
-  Object.freeze({
-    name: 'C1',
-    season: 2026,
-    datasetVersion: '2026.12.20.1',
-    drivers: 34,
-    mappings: 95,
-    acknowledged: 6,
-    pendingKeys: Object.freeze([
-      'gabriele_mini',
-      'freddie_slater',
-      'nikola_tsolov',
-    ]),
-    reviewedAddition: Object.freeze({
-      driver: Object.freeze({
-        id: 'rafael-camara',
-        fullName: 'Rafael Câmara',
-      }),
-      providerValue: 'rafael_camara',
-    }),
-  }),
-  // C2 (ADR 0033 amendment A1): the Jolpica-first dataset. The same
-  // identities, mappings and acknowledgements as C1; the reviewed addition
-  // now carries its full name exactly as Jolpica F1 writes it.
-  Object.freeze({
-    name: 'C2',
-    season: 2026,
-    datasetVersion: '2026.12.20.2',
-    drivers: 34,
-    mappings: 95,
-    acknowledged: 6,
-    pendingKeys: Object.freeze([
-      'gabriele_mini',
-      'freddie_slater',
-      'nikola_tsolov',
-    ]),
-    reviewedAddition: Object.freeze({
-      driver: Object.freeze({
-        id: 'rafael-camara',
-        fullName: 'Rafael Camara',
-      }),
-      providerValue: 'rafael_camara',
-    }),
-  }),
-]);
 /** The documents of one season of a validated source set, by kind. */
 export interface SeasonDocuments {
   readonly season: number;
@@ -338,6 +230,17 @@ export async function validateSources(input: unknown): Promise<{
   // Each season is checked on its own, against its own reviewed profile.
   for (const { season, documents: docs } of seasons)
     validateSeason(season, docs, documents, ids);
+  // The registries are shared, so a season may add rows without touching
+  // another season's profile; but no row may belong to no season at all.
+  for (const entity of seasonScopedEntities) {
+    const mapped = new Set(
+      seasons.flatMap((s) => [...mappedIds(s.documents, entity)]),
+    );
+    requireCatalog(
+      [...ids[entity]!].every((id) => mapped.has(id)),
+      'registry-unmapped-identity',
+    );
+  }
   requireCatalog(
     buildProviderMappingRegistry(
       seasons.map((s) => s.documents.get('provider-mappings')!),
@@ -347,6 +250,21 @@ export async function validateSources(input: unknown): Promise<{
   );
   sources.sort((a, b) => (a.path < b.path ? -1 : 1));
   return { sources, documents, seasons };
+}
+
+/** Shared registry entities a season's profile counts by its own mappings. */
+const seasonScopedEntities = ['constructor', 'circuit', 'event'] as const;
+
+/** The canonical ids one season's mappings target for `entity`. */
+function mappedIds(
+  docs: Map<string, Document>,
+  entity: string,
+): ReadonlySet<string> {
+  return new Set(
+    records(docs.get('provider-mappings')!.mappings)
+      .filter((m) => m.entity === entity)
+      .map((m) => m.gridviewId as string),
+  );
 }
 
 /** The checks one season's documents must pass, as the 2026 set always has. */
@@ -420,11 +338,11 @@ function validateSeason(
   const profile = corpusProfileFor({ season, documents: docs });
   requireCatalog(
     ids.driver!.size === profile.drivers &&
-      ids['constructor']!.size === 11 &&
-      ids.circuit!.size === 24 &&
-      ids.event!.size === 23 &&
+      mappedIds(docs, 'constructor').size === profile.constructors &&
+      mappedIds(docs, 'circuit').size === profile.circuits &&
+      mappedIds(docs, 'event').size === profile.events &&
       records(mapping.mappings).length === profile.mappings &&
-      records(evidence.identities).length === 101 &&
+      records(evidence.identities).length === profile.identities &&
       records(evidence.acknowledgedUnmapped).length === profile.acknowledged,
     'R0-corpus-counts',
   );

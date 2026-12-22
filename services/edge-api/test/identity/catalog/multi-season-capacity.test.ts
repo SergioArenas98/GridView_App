@@ -21,9 +21,8 @@
  *
  * The second block records the real environments, measured read-only on
  * 2026-12-22 from the active revisions' exports (staging 165433c4, production
- * 8353d0ef), and the 2027 base imports projected onto them. Staging's
- * snapshot already carries two 2026 base imports, each keeping its whole
- * artifact (about 250 KB with 2027), so it grows fastest.
+ * 8353d0ef), and the 2027 changes projected onto them with the real import and
+ * export code.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -172,45 +171,59 @@ describe('multi-season catalog capacity (2026 + synthetic 2027)', () => {
 /**
  * Measured 2026-12-22 (canonical bytes). `lineage` is the revision export
  * checked against `exportBytes`; `row` is the stored revision; `snapshot` is
- * checked against `snapshotBytes`. Index 0 is today, then one, two and three
- * 2027 base imports projected onto it.
+ * checked against `snapshotBytes`. Index 0 is today; then the real exports
+ * after `applyReviewedBase` of the synthetic 2027 corpus with its three new
+ * circuits and events (`test/season-2027/synthetic-2027.ts`), and after one
+ * and two corrections that rewrite every 2027 file and all four shared
+ * registries. Each resulting export passed `verifyRevisionExport`.
  */
 const measured = {
   staging: {
-    snapshot: [1_061_573, 1_925_470, 2_176_895, 2_428_320],
-    row: [1_097_381, 1_987_576, 2_239_361, 2_491_146],
-    lineage: [2_007_176, 3_176_228, 3_680_932, 4_185_636],
+    snapshot: [1_061_573, 1_547_249, 1_896_061, 2_136_670],
+    row: [1_097_381, 1_593_621, 1_947_909, 2_188_878],
+    lineage: [2_007_176, 2_764_500, 3_366_376, 3_849_817],
   },
   production: {
-    snapshot: [862_429, 1_608_049, 1_884_053, 2_160_057],
-    row: [893_612, 1_659_454, 1_935_818, 2_212_182],
-    lineage: [1_660_622, 2_723_823, 3_277_684, 3_831_545],
+    snapshot: [862_429, 1_348_105, 1_696_917, 1_937_526],
+    row: [893_612, 1_389_853, 1_744_141, 1_985_110],
+    lineage: [1_660_622, 2_417_947, 3_019_823, 3_503_264],
   },
 };
-const formerSnapshotBytes = 2 * 1024 * 1024;
+/**
+ * A base import may not add a driver binding, and a binding names its season,
+ * so each 2027 driver is one reviewed revision. Staging's one real reviewed
+ * driver (`create-driver`) cost 17,069 bytes of lineage: its decision twice,
+ * its dossier, its binding and a history header. A season has 22 seats; 34 is
+ * every driver the 2026 registry holds.
+ */
+const driverReviewBytes = 17_069;
+const driverReviews = 34;
 
 describe('2027 base imports on the measured environments', () => {
-  it('two 2027 imports fit every bound in both environments', () => {
+  it('the 2027 import, one correction and every driver review fit every bound', () => {
+    const reviews = driverReviewBytes * driverReviews;
     for (const env of Object.values(measured))
-      for (const n of [0, 1, 2]) {
-        expect(env.snapshot[n]).toBeLessThan(catalogLimits.snapshotBytes);
+      for (const n of [1, 2]) {
+        expect(env.snapshot[n]! + reviews).toBeLessThan(
+          catalogLimits.snapshotBytes,
+        );
         // Revision inspection: the revision plus its delta and audit events.
-        expect(env.row[n]! + 512 * 1024).toBeLessThan(revisionDetailLimit);
-        expect(env.row[n]).toBeLessThan(durableObjectRowBytes);
-        expect(env.lineage[n]).toBeLessThan(catalogLimits.exportBytes);
+        expect(env.row[n]! + reviews + 512 * 1024).toBeLessThan(
+          revisionDetailLimit,
+        );
+        expect(env.row[n]! + reviews).toBeLessThan(durableObjectRowBytes);
+        // At least 200 KB of the export stays spare.
+        expect(env.lineage[n]! + reviews + 200_000).toBeLessThan(
+          catalogLimits.exportBytes,
+        );
       }
   });
 
-  it("the former 2 MiB snapshot bound refused staging's second 2027 import", () => {
-    expect(measured.staging.snapshot[1]).toBeLessThan(formerSnapshotBytes);
-    expect(measured.staging.snapshot[2]).toBeGreaterThan(formerSnapshotBytes);
-  });
-
-  it('a third 2027 import on staging is refused by the export bound, before any write', () => {
-    // 8,668 bytes spare is not a usable margin: the next base import needs a
-    // reviewed lineage compaction (see the PR), not a larger bound.
-    expect(
-      catalogLimits.exportBytes - measured.staging.lineage[3]!,
-    ).toBeLessThan(16 * 1024);
+  it('a second correction on staging fits only with fewer driver reviews', () => {
+    const spare = catalogLimits.exportBytes - measured.staging.lineage[3]!;
+    expect(spare).toBeGreaterThan(0);
+    // 20 reviews: below the 22 seats, so it needs a reviewed lineage
+    // compaction first, not a larger bound.
+    expect(Math.floor(spare / driverReviewBytes)).toBe(20);
   });
 });
