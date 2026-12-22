@@ -16,10 +16,11 @@ Two separate sets of identity files live here ([ADR 0033](../docs/adr/0033-publi
 
 A third, small set is **staged**: `registries/*.development.json` holds
 identities reserved for a later season and `seasons/2027/` is an empty
-`development` scaffold. Nothing imports either. The registries are shared by
-every season and sealed into the 2026 catalog, so a new identity waits there
-until the reviewed change that bundles its season moves it into the published
-registry. Validation refuses a staged id that is already published.
+`development` scaffold. Nothing imports either. The published
+registries are shared by every season, and a row that no bundled season maps is
+refused (PR #151), so a new identity waits there until the reviewed change that
+bundles its season moves it into the published registry. That move needs no new
+2026 dataset version. Validation refuses a staged id that is already published.
 
 Since dataset `2026.12.20.2` (ADR 0033 step 5 and amendment A1) every
 published file is `curated`. Every field Jolpica F1 provides is generated from
