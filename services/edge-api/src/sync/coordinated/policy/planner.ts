@@ -52,6 +52,7 @@ import type {
 } from '../ledger/model';
 import {
   FINAL_CHECK_SLOT,
+  INITIAL_WINDOW_CHECKS,
   checkTime,
   currentSlot,
   isEligible,
@@ -287,8 +288,7 @@ function selectChecks(
  * The sprint rounds a publication run reads: every round whose calendar
  * carries a sprint start that is eligible, on the race checks' own offset.
  * Sprint classifications keep no ledger record: each publication run re-reads
- * them, exactly as it re-reads a race it has already classified, and they
- * never make a run due on their own.
+ * them, exactly as it re-reads a race it has already classified.
  */
 function sprintRounds(
   calendar: readonly CalendarAnchor[],
@@ -300,6 +300,33 @@ function sprintRounds(
         entry.sprintAnchor !== undefined && isEligible(entry.sprintAnchor, now),
     )
     .map((entry) => entry.round);
+}
+
+/**
+ * Whether a sprint makes a publication run due on its own, so a Saturday
+ * sprint is published before Sunday's race. It follows the race cadence's
+ * initial window (`FIRST_CHECK_OFFSET_MS` after the sprint start, then
+ * hourly, `INITIAL_WINDOW_CHECKS` checks): a slot is due when no publication
+ * has been confirmed since that slot's check time. With no ledger record the
+ * last confirmation stands in for the served slot; past the window, sprints
+ * are only re-read by runs that are due for another reason.
+ */
+export function sprintPublicationDue(
+  calendar: readonly CalendarAnchor[],
+  confirmedAt: string | null,
+  now: Date,
+): boolean {
+  const confirmed =
+    confirmedAt === null ? Number.NEGATIVE_INFINITY : Date.parse(confirmedAt);
+  return calendar.some((entry) => {
+    if (entry.sprintAnchor === undefined) return false;
+    const slot = currentSlot(entry.sprintAnchor, now);
+    return (
+      slot >= 1 &&
+      slot <= INITIAL_WINDOW_CHECKS &&
+      checkTime(entry.sprintAnchor, slot).getTime() > confirmed
+    );
+  });
 }
 
 /** What stops a season's publication until an operator acts. */
@@ -389,6 +416,12 @@ export function planRun(input: PlanInput): RunPlan {
     (!stopped &&
       seasonRecord!.publicationDueAt !== null &&
       isDue(seasonRecord!.publicationDueAt, now)) ||
+    (!stopped &&
+      sprintPublicationDue(
+        calendar,
+        seasonRecord!.lastPublication?.confirmedAt ?? null,
+        now,
+      )) ||
     releaseDrifted(snapshot);
 
   if (publication) {
