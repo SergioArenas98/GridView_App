@@ -368,7 +368,8 @@ function buildSprintResults(): RaceResult[] {
           status: 'dnf',
         },
       ],
-      fastestLap: { driverId: 'max-verstappen', timeMillis: 106789, lap: 12 },
+      // The same driver as the entry flag: `resultEntry` marks Lando Norris.
+      fastestLap: { driverId: 'lando-norris', timeMillis: 106789, lap: 12 },
     },
   ];
 }

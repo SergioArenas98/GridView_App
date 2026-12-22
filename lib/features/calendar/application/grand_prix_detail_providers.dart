@@ -266,9 +266,14 @@ final grandPrixResultsStateProvider = Provider.autoDispose
       final RefreshStatus status = ref.watch(
         grandPrixResultsControllerProvider(key),
       );
-      final AsyncValue<ResourceSyncState?> metadata = ref.watch(
+      final AsyncValue<ResourceSyncState?> raceMetadata = ref.watch(
         resourceSyncStateProvider(
           ResourceKey.grandPrixResults(key.season, key.round),
+        ),
+      );
+      final AsyncValue<ResourceSyncState?> sprintMetadata = ref.watch(
+        resourceSyncStateProvider(
+          ResourceKey.grandPrixSprintResults(key.season, key.round),
         ),
       );
       final DateTime now = ref.watch(clockProvider)();
@@ -276,7 +281,9 @@ final grandPrixResultsStateProvider = Provider.autoDispose
         results: cache.value,
         streamReady: cache.hasValue,
         expected: detail.value?.grandPrix.hasResults ?? false,
-        metadata: metadata.value,
+        // The race's freshness once the race has been synced; before that (a
+        // sprint weekend's Saturday) the sprint's, which is what is shown.
+        metadata: raceMetadata.value ?? sprintMetadata.value,
         refreshing: status.inProgress,
         lastFailure: status.lastFailure,
         now: now,

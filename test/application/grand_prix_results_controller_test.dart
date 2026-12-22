@@ -434,6 +434,8 @@ void main() {
           ready.documents.single.entries.map((RaceResultEntry e) => e.status),
           contains(FinishStatus.dsq),
         );
+        // Freshness follows the sprint's sync, not the race's absent one.
+        expect(ready.isStale, isFalse);
       },
     );
 
