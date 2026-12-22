@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  canonicalizeString,
   compareUtf8,
   encodeUtf8,
   utf8ByteLength,
@@ -89,5 +90,33 @@ describe('canonical key ordering', () => {
       const current = sorted[index] as string;
       expect(compareUtf8(previous, current)).toBeLessThan(0);
     }
+  });
+
+  it('equals the byte comparison of the canonicalized text for every pair', () => {
+    // The rule as documented, without the shortcut `compareUtf8` takes.
+    const byBytes = (left: string, right: string) =>
+      Math.sign(
+        Buffer.compare(
+          Buffer.from(encodeUtf8(canonicalizeString(left))),
+          Buffer.from(encodeUtf8(canonicalizeString(right))),
+        ),
+      );
+    // ASCII, the escaped backslash, both sides of the surrogate range, and
+    // lone or paired surrogates in every position.
+    const units = [
+      ...['a', '\\', 'u', '\u00e9', '\ud7ff', '\ud800'],
+      ...['\udbff', '\udc00', '\udfff', '\ue000', '\uffff'],
+    ];
+    const strings = ['', ...units];
+    for (const a of units) for (const b of units) strings.push(a + b);
+    for (const a of units.slice(4, 9))
+      for (const b of units.slice(4, 9))
+        for (const c of units) strings.push(a + b + c);
+    let different = 0;
+    for (const left of strings)
+      for (const right of strings)
+        if (Math.sign(compareUtf8(left, right)) !== byBytes(left, right))
+          different += 1;
+    expect(different).toBe(0);
   });
 });

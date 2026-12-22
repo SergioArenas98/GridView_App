@@ -463,7 +463,8 @@ export class CatalogWorkflow
           ?.seasonProjectionHash,
     );
     const responseHash = await hashIdentityProjection(result),
-      checkpoint = await checkpointHash(r);
+      checkpoint = await checkpointHash(r),
+      proposal = canonicalJson(r);
     try {
       return await this.commit(
         p,
@@ -476,7 +477,7 @@ export class CatalogWorkflow
           const current = this.head();
           requireCatalog(same(current, h), 'CATALOG_HEAD_CONFLICT');
           requireCatalog(
-            same(this.rawRevision(r.revisionId), r) &&
+            canonicalJson(this.rawRevision(r.revisionId)) === proposal &&
               same(this.body('certificates', cert.certificateId), cert),
             'activation-content-stale',
           );

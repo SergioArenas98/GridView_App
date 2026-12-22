@@ -383,3 +383,30 @@ during a deploy, refuse each other's pin; that run fails closed.
 An audit event may now reach the 2 MiB artifact bound. A base import's event
 repeats its artifact, which passes the former 256 KiB with a second season, so
 the import itself was refused. A larger event is served alone on its page.
+
+### Activation time (2026-12-22, no rule changed)
+
+Activation still rebuilds and checks the complete lineage, so its time still
+grows with history. The same checks now cost less: canonical key order is
+decided without encoding when no surrogate is involved, each document is
+serialized once per check instead of several times, and the admin route no
+longer rebuilds the proposal just before activation rebuilds it in full.
+Hashes, formats and stored bytes are unchanged.
+
+Local time after the 2027 import, four driver reviews and one full correction:
+
+| Admin call for the correction | Before | After |
+| ----------------------------- | -----: | ----: |
+| Import                        |  3.7 s | 1.1 s |
+| Validate                      |  4.4 s | 1.4 s |
+| Activate (10 s limit)         |  7.1 s | 1.4 s |
+
+Each further driver review adds about 0.1 s. That synthetic catalog starts from
+one revision; staging has four. On staging's real export, a full rebuild after
+the import and one correction went from 5.9 s to 1.6 s. With four reviews and
+the rest of the call, staging's activation is about 2.1 s locally.
+
+Staging ran 1.7 times slower than the local machine: its three-revision pin of
+2026-11-23 took 4.65 s, and the same two rebuilds take 2.8 s locally. The
+estimate for staging is therefore about 3.6 s, and about 7 s at twice that
+factor. It is an estimate until the import runs there.

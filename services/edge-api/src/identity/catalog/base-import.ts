@@ -201,11 +201,8 @@ export async function applyReviewedBase(
     (x) => x.decisionId,
   );
   await projectSeasons(s);
-  checkSnapshotCapacity(s);
+  const content = checkSnapshotCapacity(s);
   requireCatalog(reviewedRegistry(s).isValid, 'base-import-registry');
-  requireCatalog(
-    canonicalJson(parent) !== canonicalJson(s),
-    'no-effective-change',
-  );
+  requireCatalog(canonicalJson(parent) !== content, 'no-effective-change');
   return s;
 }

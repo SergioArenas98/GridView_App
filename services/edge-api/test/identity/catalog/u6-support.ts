@@ -1,9 +1,12 @@
 import { setup } from './u4-support';
 import { hashIdentityProjection } from '../../../src/identity/discovery/keys';
-export async function profileProposal(f: Awaited<ReturnType<typeof setup>>) {
+export async function profileProposal(
+  f: Awaited<ReturnType<typeof setup>>,
+  fullName = 'Synthetic U6 Reviewed Profile',
+) {
   const profile = {
     ...f.root.snapshot.drivers[0]!.profile,
-    fullName: 'Synthetic U6 Reviewed Profile',
+    fullName,
   };
   const e = await f.workflow.recordEvidence(
     {
