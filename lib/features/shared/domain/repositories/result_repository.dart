@@ -20,4 +20,13 @@ abstract interface class ResultRepository {
     bool bypassValidator = false,
     RemoteCancellation? cancellation,
   });
+
+  /// Refreshes a sprint weekend's sprint classification. The server has no
+  /// sprint document for a round whose sprint has not been classified; that
+  /// answer is a success that stores nothing, never a failure.
+  Future<RefreshResult> refreshSprintResults({
+    required int season,
+    required int round,
+    RemoteCancellation? cancellation,
+  });
 }

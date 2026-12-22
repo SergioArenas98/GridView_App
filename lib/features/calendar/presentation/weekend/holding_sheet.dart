@@ -109,10 +109,12 @@ class HoldingSheet extends StatelessWidget {
         !remaining.isNegative;
     final approach = countdown && remaining <= const Duration(hours: 1);
     final l10n = AppLocalizations.of(context);
-    // GridView publishes Grand Prix race results only (ADR 0028 D12, ADR 0033
-    // D9): every other session says so plainly instead of implying that its
-    // classification is missing or unconfirmed.
-    final raceOnly = s != null && s.type != SessionType.race;
+    // GridView publishes race and sprint classifications only: every other
+    // session says so plainly instead of implying that its classification is
+    // missing or unconfirmed. A sprint without a stored classification reads
+    // exactly as a race does (its results are published once classified).
+    final raceOnly =
+        s != null && s.type != SessionType.race && s.type != SessionType.sprint;
     final shown = raceOnly && state == ResultState.pending
         ? ResultState.completed
         : state;

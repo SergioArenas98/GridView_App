@@ -1078,7 +1078,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get weekendHoldingRaceResultsOnly =>
-      'GridView solo muestra resultados de carrera.';
+      'GridView solo muestra resultados de carrera y sprint.';
 
   @override
   String get weekendHoldingNoDataLabel => 'SIN DATOS';
@@ -1097,7 +1097,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get weekendHoldingBandProgramme => 'PROGRAMA NO DISPONIBLE';
 
   @override
-  String get weekendHoldingBandRaceOnly => 'SOLO RESULTADOS DE CARRERA';
+  String get weekendHoldingBandRaceOnly => 'SOLO CARRERA Y SPRINT';
 
   @override
   String get weekendHoldingBandNotPublished => 'RESULTADOS AÚN NO PUBLICADOS';

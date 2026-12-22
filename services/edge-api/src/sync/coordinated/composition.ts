@@ -434,6 +434,7 @@ export function selectedClassification(
   round: number,
 ): RaceResult | null {
   return payload.kind === 'session-classification' &&
+    payload.result.sessionType === 'race' &&
     payload.result.round === round &&
     payload.result.season === season
     ? payload.result

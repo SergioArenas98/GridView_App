@@ -146,7 +146,18 @@ export function calendarAnchorsOf(
     if (match === null) return null;
     const anchor = calendarAnchor(event.round, match[1]!, match[2]!);
     if (anchor === null) return null;
-    anchors.push(anchor);
+    // A sprint session with a complete UTC start schedules the round's sprint
+    // classification. One without a start schedules none: nothing is guessed.
+    const sprints = event.sessions.filter(
+      (session) => session.type === 'sprint',
+    );
+    if (sprints.length > 1) return null;
+    const sprintStart = sprints[0]?.startTime ?? null;
+    const sprintAnchor =
+      sprintStart !== null && raceInstantPattern.test(sprintStart)
+        ? new Date(Date.parse(sprintStart)).toISOString()
+        : null;
+    anchors.push(sprintAnchor === null ? anchor : { ...anchor, sprintAnchor });
   }
   return anchors.sort((left, right) => left.round - right.round);
 }

@@ -43,6 +43,9 @@ export const ROUND = 1;
 export const resultsUrl = (round: number = ROUND): string =>
   `https://api.jolpi.ca/ergast/f1/${SEASON}/${round}/results/?limit=${LIMIT}`;
 
+export const sprintResultsUrl = (round: number = ROUND): string =>
+  `https://api.jolpi.ca/ergast/f1/${SEASON}/${round}/sprint/?limit=${LIMIT}`;
+
 /** The curated locator of `round`, read from committed content. */
 export function locatorFor(round: number = ROUND) {
   const locator = curatedEventLocators().find((entry) => entry.round === round);
@@ -250,6 +253,8 @@ export interface ResultsEnvelopeOptions {
   readonly raceRound?: unknown;
   readonly raceName?: unknown;
   readonly circuitId?: unknown;
+  /** The member the rows are carried under. Defaults to `Results`. */
+  readonly collection?: 'Results' | 'SprintResults';
 }
 
 /** The Ergast-compatible envelope the results endpoint answers with. */
@@ -270,7 +275,7 @@ export function resultsEnvelope(
     },
     date: '1900-01-01',
     time: '00:00:00Z',
-    Results: rows,
+    [options.collection ?? 'Results']: rows,
   };
   return {
     MRData: {

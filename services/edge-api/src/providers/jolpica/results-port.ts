@@ -18,12 +18,19 @@
  * response-size caps. The client is injected, so no real network function can
  * be reached from here.
  *
- * **Scope.** The race classification of one round only:
- * `GET /ergast/f1/{season}/{round}/results/?limit=100`. Every other resource,
- * and every other session type - qualifying, sprint, sprint qualifying - is
- * refused as `resource-unsupported` before any capacity is reserved, any
- * request is built, any transport runs and any attempt is counted. One
- * request, one attempt, no retry and no second page.
+ * **Scope.** The race or sprint classification of one round only:
+ * `GET /ergast/f1/{season}/{round}/results/?limit=100` for the race and
+ * `GET /ergast/f1/{season}/{round}/sprint/?limit=100` for the sprint. Every
+ * other resource, and every other session type - qualifying, sprint
+ * qualifying - is refused as `resource-unsupported` before any capacity is
+ * reserved, any request is built, any transport runs and any attempt is
+ * counted. One request, one attempt, no retry and no second page.
+ *
+ * A sprint row has exactly the race row's shape on Jolpica (`SprintResults`
+ * instead of `Results`), so both are read by the same decoder and normalizer;
+ * every published value comes from the provider response. Identity discovery
+ * captures race answers only: a sprint answer names no identity a race of the
+ * same round does not.
  *
  * **What it produces** is one normalized `RaceResult` (ADR 0023 amendment A2).
  * It creates no participation span and no season entry, derives no
@@ -54,9 +61,14 @@ import {
 import type { ProviderAttemptOutcome } from '../provider-metrics';
 import {
   normalizeRaceResults,
+  type ClassifiedSessionType,
   type ResultsNormalization,
 } from './results-normalizer';
 import { decodeRaceResults, type ResultsDecodeResult } from './results-payload';
+import {
+  canonicalGrandPrixId,
+  canonicalRaceResultId,
+} from '../../contract/identity';
 
 /**
  * The page size this port requests, sent explicitly rather than relying on an
@@ -69,8 +81,14 @@ import { decodeRaceResults, type ResultsDecodeResult } from './results-payload';
 export const resultsPageLimit = 100;
 
 /** The documented Ergast-compatible path the hardened boundary pins. */
-const resultsPathFor = (season: number, round: number): string =>
-  `/ergast/f1/${season}/${round}/results/`;
+const resultsPathFor = (
+  season: number,
+  round: number,
+  sessionType: ClassifiedSessionType,
+): string =>
+  sessionType === 'sprint'
+    ? `/ergast/f1/${season}/${round}/sprint/`
+    : `/ergast/f1/${season}/${round}/results/`;
 
 export interface JolpicaResultsPortOptions {
   readonly discovery?: DiscoverySink;
@@ -113,7 +131,7 @@ export class JolpicaResultsPort implements ProviderResourcePort {
     // capacity, builds no request, runs no transport and creates no attempt.
     if (
       resource.kind !== 'session-classification' ||
-      resource.sessionType !== 'race'
+      (resource.sessionType !== 'race' && resource.sessionType !== 'sprint')
     ) {
       return { outcome: 'not-attempted', reason: 'resource-unsupported' };
     }
@@ -126,9 +144,10 @@ export class JolpicaResultsPort implements ProviderResourcePort {
 
     // Season and round come from the requested resource, never a constant.
     const { season, round } = resource;
+    const sessionType: ClassifiedSessionType = resource.sessionType;
     const result = await this.client.getJson({
       sourceId: 'jolpica',
-      path: resultsPathFor(season, round),
+      path: resultsPathFor(season, round, sessionType),
       query: { limit: resultsPageLimit },
       signal: request.signal,
     });
@@ -145,25 +164,39 @@ export class JolpicaResultsPort implements ProviderResourcePort {
     // error is provider-derived and unbounded, so it is dropped.
     let decoded: ResultsDecodeResult;
     try {
-      decoded = decodeRaceResults(result.data, season, round, resultsPageLimit);
+      decoded = decodeRaceResults(
+        result.data,
+        season,
+        round,
+        resultsPageLimit,
+        sessionType === 'sprint' ? 'SprintResults' : 'Results',
+      );
     } catch {
       decoded = { ok: false, problem: 'envelope' };
     }
     if (!decoded.ok)
       return this.invalidPayload(season, attempt, decoded.problem);
 
-    captureDiscovery(
-      this.discovery,
-      {
-        endpointKind: 'race-results',
-        season,
-        round,
-        requestedLimit: resultsPageLimit,
-        decoded,
-      },
-      result.data,
-      this.registry,
-    );
+    if (sessionType === 'race')
+      captureDiscovery(
+        this.discovery,
+        {
+          endpointKind: 'race-results',
+          season,
+          round,
+          requestedLimit: resultsPageLimit,
+          decoded,
+        },
+        result.data,
+        this.registry,
+      );
+    if (decoded.race === null && sessionType === 'sprint') {
+      // A sprint round Jolpica answers with no classification (not yet run,
+      // or cancelled). It is a meaningful absence, never an empty
+      // classification: no entries, `unavailable`, and season assembly
+      // publishes no sprint document for it.
+      return this.unavailableSprint(season, round, attempt);
+    }
     if (decoded.race === null) {
       // C-9: a structurally valid answer naming no race. It identifies no
       // event, so no result document can be built from it, and an empty
@@ -184,7 +217,12 @@ export class JolpicaResultsPort implements ProviderResourcePort {
 
     let normalized: ResultsNormalization;
     try {
-      normalized = normalizeRaceResults(decoded.race, season, this.registry);
+      normalized = normalizeRaceResults(
+        decoded.race,
+        season,
+        this.registry,
+        sessionType,
+      );
     } catch {
       return this.invalidPayload(season, attempt, 'normalization');
     }
@@ -205,6 +243,40 @@ export class JolpicaResultsPort implements ProviderResourcePort {
       return { outcome: 'mapping-failure', attempts: [attempt] };
     }
     return this.invalidPayload(season, attempt, normalized.problem);
+  }
+
+  /**
+   * The `unavailable` sprint document for a round with no sprint rows. Its
+   * event identity comes from the curated mapping of the round's event, so a
+   * round the registry does not know is a mapping failure, as for a race.
+   */
+  private unavailableSprint(
+    season: number,
+    round: number,
+    attempt: ProviderTransportAttempt,
+  ): ProviderResourceOutcome {
+    const eventId = this.registry.eventForRound(season, 'jolpica', round);
+    if (eventId === null) {
+      return { outcome: 'mapping-failure', attempts: [attempt] };
+    }
+    const grandPrixId = canonicalGrandPrixId(season, eventId);
+    return {
+      outcome: 'candidate',
+      attempts: [attempt],
+      payload: {
+        kind: 'session-classification',
+        result: {
+          id: canonicalRaceResultId(grandPrixId, 'sprint'),
+          season,
+          round,
+          grandPrixId,
+          sessionType: 'sprint',
+          status: 'unavailable',
+          entries: [],
+          fastestLap: null,
+        },
+      },
+    };
   }
 
   /**

@@ -483,7 +483,7 @@ const exact: Partial<Record<string, CanonicalSpec>> = {
   media: seasonMedia,
 };
 
-const roundResultsPattern = /^grand-prix:\d+:results$/;
+const roundResultsPattern = /^grand-prix:\d+:(?:sprint-)?results$/;
 const roundPattern = /^grand-prix:\d+$/;
 
 /**

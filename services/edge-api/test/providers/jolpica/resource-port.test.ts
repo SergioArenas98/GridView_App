@@ -79,12 +79,6 @@ const unrouted: readonly CoordinatedResource[] = [
     kind: 'session-classification',
     season: SEASON,
     round: 7,
-    sessionType: 'sprint',
-  },
-  {
-    kind: 'session-classification',
-    season: SEASON,
-    round: 7,
     sessionType: 'qualifying',
   },
   {

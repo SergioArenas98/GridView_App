@@ -497,8 +497,8 @@ describe('resource refusal and request control', () => {
     }
   });
 
-  it('refuses every non-race session type before any reservation, request or attempt', async () => {
-    for (const sessionType of ['qualifying', 'sprint', 'sprint_qualifying']) {
+  it('refuses every session type but race and sprint before any reservation, request or attempt', async () => {
+    for (const sessionType of ['qualifying', 'sprint_qualifying']) {
       const harness = resultsHarness();
       const outcome = await harness.port.fetchResource({
         source: 'jolpica',
@@ -635,7 +635,7 @@ describe('an answer with no classification (C-9)', () => {
 });
 
 describe('the status table is closed (C-5)', () => {
-  it('holds exactly the six observed pairs', () => {
+  it('holds exactly the seven observed pairs', () => {
     expect(
       resultStatusTable.map(
         (entry) => `${entry.status}|${entry.positionText}|${entry.rowClass}`,
@@ -647,11 +647,12 @@ describe('the status table is closed (C-5)', () => {
       'Retired|numeric|retired-classified',
       'Retired|R|retired',
       'Did not start|W|did-not-start',
+      'Disqualified|D|disqualified',
     ]);
   });
 
   const unapproved: readonly [string, string][] = [
-    ['Disqualified', 'D'],
+    ['Disqualified', 'R'],
     ['Excluded', 'E'],
     ['Did not qualify', 'F'],
     ['Not classified', 'N'],

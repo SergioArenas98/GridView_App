@@ -1417,9 +1417,9 @@
   "@weekendHoldingResultsPending": {
     "description": "Race Weekend holding sheet, shown in place of a session's results. Neutral body for a race whose results are not published yet."
   },
-  "weekendHoldingRaceResultsOnly": "GridView shows race results only.",
+  "weekendHoldingRaceResultsOnly": "GridView shows race and sprint results only.",
   "@weekendHoldingRaceResultsOnly": {
-    "description": "Race Weekend holding sheet, shown in place of a session's results. Neutral body for practice, qualifying and sprint sessions: GridView publishes Grand Prix race results only (ADR 0028 D12, ADR 0033 D9)."
+    "description": "Race Weekend holding sheet, shown in place of a session's results. Neutral body for practice and qualifying sessions: GridView publishes race and sprint classifications only."
   },
   "weekendHoldingNoDataLabel": "NO DATA",
   "@weekendHoldingNoDataLabel": {
@@ -1441,7 +1441,7 @@
   "@weekendHoldingBandProgramme": {
     "description": "Race Weekend holding sheet, shown in place of a session's results. Hatched band when the weekend has no session programme."
   },
-  "weekendHoldingBandRaceOnly": "RACE RESULTS ONLY",
+  "weekendHoldingBandRaceOnly": "RACE AND SPRINT ONLY",
   "@weekendHoldingBandRaceOnly": {
     "description": "Race Weekend holding sheet, shown in place of a session's results. Hatched band for sessions whose results GridView does not show."
   },

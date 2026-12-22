@@ -153,6 +153,19 @@ class FixtureGridViewApi implements GridViewApi {
     cancellation: cancellation,
   );
 
+  @override
+  Future<RemoteResult<RaceResultDto>> fetchGrandPrixSprintResults({
+    required int season,
+    required int round,
+    String? etag,
+    RemoteCancellation? cancellation,
+  }) => _load<RaceResultDto>(
+    'sprint-results-$season-$round.json',
+    (Object? d) => RaceResultDto.fromJson(_asMap(d)),
+    etag: etag,
+    cancellation: cancellation,
+  );
+
   // --- Standings ----------------------------------------------------------
 
   @override

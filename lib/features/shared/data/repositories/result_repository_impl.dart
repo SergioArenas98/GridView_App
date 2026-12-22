@@ -1,6 +1,9 @@
 // ignore_for_file: prefer_initializing_formals
 import '../../../../core/api/dto/result_dto.dart';
+import '../../../../core/api/errors/api_failure.dart';
 import '../../../../core/database/daos/results_dao.dart';
+import '../../../../core/database/entity_validation.dart';
+import '../../domain/entities/enums.dart';
 import '../../domain/entities/race_result.dart';
 import '../../domain/entities/resource_key.dart';
 import '../../domain/refresh_result.dart';
@@ -73,4 +76,48 @@ class ResultRepositoryImpl extends SyncedRepository
       cancellation: cancellation,
     );
   }
+
+  @override
+  Future<RefreshResult> refreshSprintResults({
+    required int season,
+    required int round,
+    RemoteCancellation? cancellation,
+  }) async {
+    final RefreshResult result = await refreshResource<RaceResultDto>(
+      key: ResourceKey.grandPrixSprintResults(season, round),
+      scope: ResourceScope(season: season, round: round),
+      fetch: ({String? etag, RemoteCancellation? cancellation}) =>
+          remote.fetchGrandPrixSprintResults(
+            season: season,
+            round: round,
+            etag: etag,
+            cancellation: cancellation,
+          ),
+      metaOf: (RemoteModified<RaceResultDto> m) =>
+          RemoteSnapshotMeta.fromMeta(m.meta, etag: m.etag),
+      writeDomain: (RemoteModified<RaceResultDto> m) =>
+          _local.writeRaceResult(_sprintOnly(raceResultFromDto(m.data))),
+      hasLocalRepresentation: collectionRepresentation,
+      cancellation: cancellation,
+    );
+    // No sprint document: the sprint has not been classified, or the round is
+    // not a sprint weekend. Nothing is stored and nothing is wrong.
+    if (result case RefreshFailure(
+      :final ApiFailure failure,
+    ) when failure.kind == ApiFailureKind.notFound) {
+      return const RefreshSuccess(application: RefreshApplication.notModified);
+    }
+    return result;
+  }
+}
+
+/// A sprint endpoint answer must be a sprint classification. Anything else is
+/// an invalid response, never written over the round's race document.
+RaceResult _sprintOnly(RaceResult result) {
+  if (result.sessionType != SessionType.sprint) {
+    throw const InvalidEntityException(
+      'sprint-results carried a non-sprint result',
+    );
+  }
+  return result;
 }

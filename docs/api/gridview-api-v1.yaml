@@ -366,6 +366,42 @@ paths:
         "404": { $ref: '#/components/responses/NotFound' }
         default: { $ref: '#/components/responses/InternalError' }
 
+  /v1/seasons/{season}/grand-prix/{round}/sprint-results:
+    get:
+      operationId: getGrandPrixSprintResults
+      tags: [Calendar]
+      summary: Grand Prix sprint results
+      description: >
+        Returns the sprint classification of a sprint weekend, with
+        `sessionType = sprint`. Optional and additive: it exists only for a
+        round whose schedule has a `sprint` session and whose sprint has been
+        classified. Every other round, including a sprint weekend before its
+        sprint has run, answers `404 NOT_FOUND`; a client treats that as "no
+        sprint result", never as an error. Clients that do not know this route
+        are unaffected.
+      parameters:
+        - $ref: '#/components/parameters/SeasonPath'
+        - $ref: '#/components/parameters/RoundPath'
+      responses:
+        "200":
+          description: Sprint result document.
+          headers:
+            ETag: { $ref: '#/components/headers/ETag' }
+            Cache-Control: { $ref: '#/components/headers/CacheControl' }
+            X-Request-Id: { $ref: '#/components/headers/XRequestId' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: '#/components/schemas/RaceResult' }
+                  meta: { $ref: '#/components/schemas/SeasonSnapshotMeta' }
+        "304": { $ref: '#/components/responses/NotModified' }
+        "400": { $ref: '#/components/responses/BadRequest' }
+        "404": { $ref: '#/components/responses/NotFound' }
+        default: { $ref: '#/components/responses/InternalError' }
+
   /v1/seasons/{season}/standings/drivers:
     get:
       operationId: getDriverStandings
@@ -1635,7 +1671,9 @@ components:
       properties:
         id:
           $ref: '#/components/schemas/GridViewId'
-          description: Result document ID, e.g. `2026-belgian-grand-prix-race-results`.
+          description: >
+            Result document ID, e.g. `2026-belgian-grand-prix-race-results`, or
+            `2026-belgian-grand-prix-sprint-results` for a sprint.
         season:
           type: integer
         round:

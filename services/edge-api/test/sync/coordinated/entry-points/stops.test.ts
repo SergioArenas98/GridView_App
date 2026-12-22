@@ -26,6 +26,7 @@ import { sequencerTransports } from '../../../publication/sequenced/support';
 import {
   asAmendedByAdr0028,
   asAmendedByAdr0032,
+  asAmendedBySprintResults,
   wholeSeasonTrace,
   withoutInspectionReasons,
   type StepTrace,
@@ -327,7 +328,9 @@ describe('mock and none with a ledger bound', () => {
     // sync, admin and public step - is the baseline, byte for byte.
     expect(withoutInspectionReasons(trace)).toEqual(
       withoutInspectionReasons(
-        asAmendedByAdr0032(asAmendedByAdr0028(recorded)),
+        asAmendedBySprintResults(
+          asAmendedByAdr0032(asAmendedByAdr0028(recorded)),
+        ),
       ),
     );
     expect(ledger.calls).toEqual([]);

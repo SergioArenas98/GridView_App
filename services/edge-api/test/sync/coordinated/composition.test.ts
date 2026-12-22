@@ -265,7 +265,7 @@ describe('a composed coordinated runtime', () => {
       kind: 'session-classification',
       season: SEASON,
       round: 3,
-      sessionType: 'sprint',
+      sessionType: 'qualifying',
     } as const;
     const request = { source: 'jolpica', resource } as const;
     expect(await registration.fetchResource(request)).toEqual(
@@ -354,7 +354,7 @@ describe('a composed coordinated runtime', () => {
         kind: 'session-classification',
         season: SEASON,
         round: 3,
-        sessionType: 'sprint',
+        sessionType: 'qualifying',
       },
     ] as const) {
       expect(

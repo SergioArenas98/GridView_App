@@ -153,6 +153,14 @@ export async function observationOutcomes(
     if (coordination === undefined) {
       return { kind: 'refused', reason: 'coordination-defect' };
     }
+    // Only race classifications keep a ledger record; a sprint is read for
+    // the release it is published in and leaves no check behind.
+    if (
+      resource.kind === 'session-classification' &&
+      resource.sessionType !== 'race'
+    ) {
+      continue;
+    }
     const answered = await outcomeOf(resource, coordination);
     // A defect still refuses the whole mapping, late or not.
     if (answered.kind === 'refused') return answered;

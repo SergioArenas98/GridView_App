@@ -400,3 +400,66 @@ export function asAmendedByAdr0032(
     ]),
   );
 }
+
+/**
+ * The recording as amended by sprint results: the mock season has one sprint
+ * classification (round 13), so each mock publication writes exactly one more
+ * document, `grand-prix:13:sprint-results`, and the operator purge's answer
+ * lists `/v1/seasons/2026/grand-prix/13/sprint-results` among its URLs.
+ * Nothing else - no status, header, log line or provider call - moves.
+ *
+ * Applied on top of ADR 0032, with exact old-to-new substitutions so the
+ * amendment is auditable.
+ */
+const sprintResultsStorage: ReadonlyMap<string, StepTrace['storage']> = new Map(
+  [
+    [
+      '195:c2872e143c575fd3ab1d55234ac4eeeaa9431b6372e88d8ce68daa0488d66aed',
+      {
+        calls: 197,
+        sha256:
+          'fcbf5771fb579df474ca030c6bb3c1f4ae43f576d800eb34adb9a8e8dc786c33',
+      },
+    ],
+    [
+      '100:552cd60382f87e8f2b8a36150c9db34ce259748f44cf85f395e7eeaee2ac49c1',
+      {
+        calls: 101,
+        sha256:
+          '6fa1b657837efd648ce2bd9c1f1928251e11d02817941aa86ad9b29d183f7b7c',
+      },
+    ],
+  ],
+);
+
+const sprintResultsPurgeBodies: ReadonlyMap<string, string> = new Map([
+  [
+    '40394029f569b782a2ff2eb96d6fc14e920a006e4b03403097658a6dcb7732ae',
+    '88740a2cc2f29eeaf034961b2d1764341cc839b7b72e0d2f71659c8806c876e6',
+  ],
+]);
+
+export function asAmendedBySprintResults(
+  recorded: Record<string, StepTrace[]>,
+): Record<string, StepTrace[]> {
+  return Object.fromEntries(
+    Object.entries(recorded).map(([key, steps]) => [
+      key,
+      steps.map((step) => {
+        const storage = sprintResultsStorage.get(
+          `${step.storage.calls}:${step.storage.sha256}`,
+        );
+        const body =
+          step.step === 'POST /internal/admin/cache/purge' &&
+          step.bodySha256 !== null
+            ? sprintResultsPurgeBodies.get(step.bodySha256)
+            : undefined;
+        return {
+          ...step,
+          ...(storage === undefined ? {} : { storage }),
+          ...(body === undefined ? {} : { bodySha256: body }),
+        };
+      }),
+    ]),
+  );
+}

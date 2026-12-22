@@ -572,3 +572,165 @@ describe('determinism', () => {
     expect(now.toISOString()).toBe('2026-06-21T12:17:00.000Z');
   });
 });
+
+describe('sprint classifications', () => {
+  // A weekly calendar whose rounds 2 and 4 are sprint weekends, each sprint a
+  // day before its race.
+  const sprintCalendar = weeklyCalendar(5, '2026-03-08T04:00:00.000Z').map(
+    (entry) =>
+      entry.round === 2 || entry.round === 4
+        ? {
+            ...entry,
+            sprintAnchor: plus(entry.anchor, -DAY).toISOString(),
+          }
+        : entry,
+  );
+  const sprintResources = (result: RunPlan) =>
+    result.resources.filter(
+      (resource) =>
+        resource.kind === 'session-classification' &&
+        resource.sessionType === 'sprint',
+    );
+
+  it('reads every eligible sprint round in a publication run, and counts it', () => {
+    const result = plan(new Date('2026-06-21T12:17:00.000Z'), {
+      season: quietSeason(sprintCalendar, FAR),
+    });
+
+    expect(result.kind).toBe('publication');
+    expect(sprintResources(result)).toEqual([
+      {
+        kind: 'session-classification',
+        season: 2026,
+        round: 2,
+        sessionType: 'sprint',
+      },
+      {
+        kind: 'session-classification',
+        season: 2026,
+        round: 4,
+        sessionType: 'sprint',
+      },
+    ]);
+    expect(result.kind === 'publication' && result.providerRequests).toBe(
+      6 + 5 + 2,
+    );
+    for (const resource of result.resources) {
+      expect(isCoordinatedResource(resource)).toBe(true);
+    }
+  });
+
+  it('reads no sprint before it is eligible, and none on a round without one', () => {
+    // Round 2's sprint is eligible, round 4's is still ahead.
+    const round4Sprint = sprintCalendar.find((entry) => entry.round === 4)!;
+    const now = plus(round4Sprint.sprintAnchor!, -HOUR);
+    const result = plan(
+      now,
+      {
+        season: quietSeason(sprintCalendar, FAR),
+      },
+      'manual',
+    );
+
+    expect(
+      sprintResources(result).map(
+        (resource) => 'round' in resource && resource.round,
+      ),
+    ).toEqual([2]);
+  });
+
+  it('makes no run due on its own past its window: a quiet season stays quiet', () => {
+    const quiet = plan(new Date('2026-06-21T12:17:00.000Z'), {
+      season: quietSeason(
+        sprintCalendar.map((entry) => ({
+          round: entry.round,
+          anchor: entry.anchor,
+          anchorKind: entry.anchorKind,
+        })),
+        FAR,
+      ),
+    });
+    const withSprints = plan(new Date('2026-06-21T12:17:00.000Z'), {
+      season: quietSeason(sprintCalendar, FAR),
+    });
+
+    expect(withSprints.kind).toBe(quiet.kind);
+  });
+
+  // Round 4's sprint is on Saturday; its race is a day later.
+  const round4Sprint = sprintCalendar.find(
+    (entry) => entry.round === 4,
+  )!.sprintAnchor!;
+  const lastPublication = (confirmedAt: string) => ({
+    digest: 'a'.repeat(64),
+    activeVersion: 'pm1-0000000000001-00000000',
+    publishedAt: confirmedAt,
+    confirmedAt,
+  });
+  const onlySprint = (confirmedAt: string | null) =>
+    quietSeason(
+      sprintCalendar.filter((entry) => entry.round === 4),
+      FAR,
+      confirmedAt === null
+        ? {}
+        : { lastPublication: lastPublication(confirmedAt) },
+    );
+
+  it('makes a publication due on Saturday once its sprint is past the first check', () => {
+    const before = plan(plus(round4Sprint, 89 * MINUTE), {
+      season: onlySprint(plus(round4Sprint, -DAY).toISOString()),
+    });
+    const after = plan(plus(round4Sprint, 91 * MINUTE), {
+      season: onlySprint(plus(round4Sprint, -DAY).toISOString()),
+    });
+
+    expect(before.kind).toBe('nothing-due');
+    expect(after.kind).toBe('publication');
+    expect(
+      sprintResources(after).map(
+        (resource) => 'round' in resource && resource.round,
+      ),
+    ).toEqual([4]);
+    // The race is not yet eligible: only the sprint is read.
+    expect(
+      after.kind === 'publication' && after.checks.map((check) => check.round),
+    ).toEqual([]);
+  });
+
+  it('serves each hourly slot once: a confirmation after the slot quiets it', () => {
+    const now = plus(round4Sprint, 2 * HOUR);
+    // Slot 2 (2 h 30 min) is ahead; slot 1 (1 h 30 min) is served.
+    const served = plan(now, {
+      season: onlySprint(plus(round4Sprint, 100 * MINUTE).toISOString()),
+    });
+    const next = plan(plus(round4Sprint, 151 * MINUTE), {
+      season: onlySprint(plus(round4Sprint, 100 * MINUTE).toISOString()),
+    });
+
+    expect(served.kind).toBe('nothing-due');
+    expect(next.kind).toBe('publication');
+  });
+
+  it('stops after the initial window and never acts while publication is stopped', () => {
+    // The window's last check is 10 h 30 min after the sprint start, served
+    // at 10 h 35 min; nothing is due again before the race.
+    const late = plan(plus(round4Sprint, 14 * HOUR), {
+      season: onlySprint(plus(round4Sprint, 635 * MINUTE).toISOString()),
+    });
+    const held = plan(plus(round4Sprint, 91 * MINUTE), {
+      season: quietSeason(
+        sprintCalendar.filter((entry) => entry.round === 4),
+        FAR,
+        {
+          operatorHold: {
+            since: plus(round4Sprint, -DAY).toISOString(),
+            operationId: '11111111-1111-1111-8111-111111111111',
+          },
+        },
+      ),
+    });
+
+    expect(late.kind).toBe('nothing-due');
+    expect(held.kind).not.toBe('publication');
+  });
+});

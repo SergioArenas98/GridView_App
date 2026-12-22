@@ -324,6 +324,12 @@ export interface CalendarAnchor {
   readonly round: number;
   readonly anchor: LedgerInstant;
   readonly anchorKind: AnchorKind;
+  /**
+   * The scheduled sprint start of a sprint round, from the same calendar.
+   * Absent on every other round, and on anchors recorded before sprint
+   * results existed. It schedules the round's sprint classification only.
+   */
+  readonly sprintAnchor?: LedgerInstant;
 }
 
 /**

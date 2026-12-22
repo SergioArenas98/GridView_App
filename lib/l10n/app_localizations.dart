@@ -1982,10 +1982,10 @@ abstract class AppLocalizations {
   /// **'Results appear here once they are published.'**
   String get weekendHoldingResultsPending;
 
-  /// Race Weekend holding sheet, shown in place of a session's results. Neutral body for practice, qualifying and sprint sessions: GridView publishes Grand Prix race results only (ADR 0028 D12, ADR 0033 D9).
+  /// Race Weekend holding sheet, shown in place of a session's results. Neutral body for practice and qualifying sessions: GridView publishes race and sprint classifications only.
   ///
   /// In en, this message translates to:
-  /// **'GridView shows race results only.'**
+  /// **'GridView shows race and sprint results only.'**
   String get weekendHoldingRaceResultsOnly;
 
   /// Race Weekend holding sheet, shown in place of a session's results. Status label when nothing is known about the session.
@@ -2021,7 +2021,7 @@ abstract class AppLocalizations {
   /// Race Weekend holding sheet, shown in place of a session's results. Hatched band for sessions whose results GridView does not show.
   ///
   /// In en, this message translates to:
-  /// **'RACE RESULTS ONLY'**
+  /// **'RACE AND SPRINT ONLY'**
   String get weekendHoldingBandRaceOnly;
 
   /// Race Weekend holding sheet, shown in place of a session's results. Hatched band for a race whose scheduled start has passed with no results published.

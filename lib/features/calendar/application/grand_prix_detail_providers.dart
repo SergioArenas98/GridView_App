@@ -6,11 +6,15 @@ import '../../../core/api/errors/api_failure.dart';
 import '../../shared/application/providers.dart';
 import '../../shared/application/refresh_status.dart';
 import '../../shared/data/remote/remote_cancellation.dart';
+import '../../shared/domain/entities/enums.dart';
+import '../../shared/domain/entities/grand_prix.dart';
 import '../../shared/domain/entities/grand_prix_view.dart';
 import '../../shared/domain/entities/race_result.dart';
 import '../../shared/domain/entities/resource_key.dart';
+import '../../shared/domain/entities/session.dart';
 import '../../shared/domain/entities/sync_state.dart';
 import '../../shared/domain/refresh_result.dart';
+import '../../shared/domain/repositories/result_repository.dart';
 import 'grand_prix_detail_state.dart';
 import 'grand_prix_results_state.dart';
 
@@ -142,34 +146,86 @@ class GrandPrixResultsController extends Notifier<RefreshStatus> {
     // decided on real local state rather than on "not loaded yet".
     if (!results.hasValue || !detail.hasValue) return;
 
-    final bool hasStored = (results.value ?? const <RaceResult>[]).any(
-      (RaceResult r) => r.entries.isNotEmpty,
-    );
-    final bool advertised = detail.value?.grandPrix.hasResults ?? false;
-    if (!hasStored && !advertised) return;
+    final _Wanted wanted = _wanted();
+    if (!wanted.race && !wanted.sprint) return;
 
     _requested = true;
     unawaited(refresh());
   }
 
+  /// Which classifications this round can ask for now.
+  ///
+  /// - The race: once one is stored, or the event advertises `hasResults`.
+  /// - The sprint: only on a sprint weekend, once one is stored or its sprint
+  ///   session has started. A standard weekend never asks for a sprint, and a
+  ///   sprint weekend never asks before its sprint.
+  _Wanted _wanted() {
+    final List<RaceResult> stored =
+        ref.read(grandPrixResultsCacheProvider(key)).value ??
+        const <RaceResult>[];
+    bool storedOf(SessionType type) => stored.any(
+      (RaceResult r) => r.sessionType == type && r.entries.isNotEmpty,
+    );
+    final GrandPrix? grandPrix = ref
+        .read(grandPrixCacheProvider(key))
+        .value
+        ?.grandPrix;
+    final bool race =
+        storedOf(SessionType.race) || (grandPrix?.hasResults ?? false);
+    final bool sprint =
+        grandPrix?.format == WeekendFormat.sprint &&
+        (storedOf(SessionType.sprint) ||
+            sprintStarted(grandPrix!, ref.read(clockProvider)()));
+    return (race: race, sprint: sprint);
+  }
+
   Future<void> refresh() async {
     if (state.inProgress) return;
     state = RefreshStatus.running;
-    final RefreshResult result = await ref
-        .read(resultRepositoryProvider)
-        .refreshResults(
+    final ResultRepository repository = ref.read(resultRepositoryProvider);
+    final _Wanted wanted = _wanted();
+    // A direct retry with nothing eligible still asks for the race, exactly as
+    // before sprint results existed.
+    final bool race = wanted.race || !wanted.sprint;
+    final List<RefreshResult> outcomes = <RefreshResult>[
+      if (race)
+        await repository.refreshResults(
           season: key.season,
           round: key.round,
           cancellation: _cancellation,
-        );
+        ),
+      if (wanted.sprint && ref.mounted)
+        await repository.refreshSprintResults(
+          season: key.season,
+          round: key.round,
+          cancellation: _cancellation,
+        ),
+    ];
     if (!ref.mounted) return;
-    state = switch (result) {
-      RefreshSuccess() => RefreshStatus.idle,
-      RefreshFailure(:final ApiFailure failure) => RefreshStatus.idle.failed(
-        failure,
-      ),
-    };
+    final ApiFailure? failure = outcomes
+        .whereType<RefreshFailure>()
+        .map((RefreshFailure f) => f.failure)
+        .firstOrNull;
+    state = failure == null
+        ? RefreshStatus.idle
+        : RefreshStatus.idle.failed(failure);
   }
+}
+
+typedef _Wanted = ({bool race, bool sprint});
+
+/// Whether a sprint weekend's sprint session has started at [now]. A weekend
+/// with no timed sprint session has none to ask for.
+bool sprintStarted(GrandPrix grandPrix, DateTime now) {
+  for (final Session session in grandPrix.sessions) {
+    final DateTime? start = session.startTime;
+    if (session.type == SessionType.sprint &&
+        start != null &&
+        !now.isBefore(start)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 final grandPrixResultsControllerProvider = NotifierProvider.autoDispose
@@ -210,9 +266,14 @@ final grandPrixResultsStateProvider = Provider.autoDispose
       final RefreshStatus status = ref.watch(
         grandPrixResultsControllerProvider(key),
       );
-      final AsyncValue<ResourceSyncState?> metadata = ref.watch(
+      final AsyncValue<ResourceSyncState?> raceMetadata = ref.watch(
         resourceSyncStateProvider(
           ResourceKey.grandPrixResults(key.season, key.round),
+        ),
+      );
+      final AsyncValue<ResourceSyncState?> sprintMetadata = ref.watch(
+        resourceSyncStateProvider(
+          ResourceKey.grandPrixSprintResults(key.season, key.round),
         ),
       );
       final DateTime now = ref.watch(clockProvider)();
@@ -220,7 +281,9 @@ final grandPrixResultsStateProvider = Provider.autoDispose
         results: cache.value,
         streamReady: cache.hasValue,
         expected: detail.value?.grandPrix.hasResults ?? false,
-        metadata: metadata.value,
+        // The race's freshness once the race has been synced; before that (a
+        // sprint weekend's Saturday) the sprint's, which is what is shown.
+        metadata: raceMetadata.value ?? sprintMetadata.value,
         refreshing: status.inProgress,
         lastFailure: status.lastFailure,
         now: now,

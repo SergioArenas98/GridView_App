@@ -181,6 +181,14 @@ function resolveSeasonRoute(
         season,
       );
     }
+    if (parts.length === 6 && parts[5] === 'sprint-results') {
+      return match(
+        '/v1/seasons/{season}/grand-prix/{round}/sprint-results',
+        `grand-prix:${round}:sprint-results`,
+        'event',
+        season,
+      );
+    }
   }
   return notFound();
 }

@@ -1913,6 +1913,26 @@ rollback to the mock baseline (O-15). The procedure is in section 6,
 release as `guard-round-coverage-regression`. That is one-way; see "No way back
 to the mock release" under "Guarded season-batch ingest" in section 6.
 
+**Worker code rollback across sprint results (PR #148).** From PR #148, a
+calendar observation stores an optional `sprintAnchor` on each sprint round
+of the season record's `calendarAnchors`. The ledger decodes those keys
+strictly, so a Worker built before PR #148 cannot read a season record
+written by a newer Worker on a sprint season: its coordinated runs fail on the
+record instead of planning, and it cannot refresh the record itself.
+
+- Prefer rolling forward (a fix on top of PR #148) to a code rollback.
+- If a code rollback past PR #148 is unavoidable on a season whose record
+  already carries `sprintAnchor`, hold the season first. Coordinated runs stay
+  stopped until the record is rewritten without `sprintAnchor`; no operator
+  route does that today, so it is a reviewed one-off change.
+- A season whose record has no sprint round (no `sprintAnchor` stored) rolls
+  back with no extra step.
+
+Published releases are unaffected: a `grand-prix:{round}:sprint-results`
+document in an active release is simply not routed by an older Worker, and a
+rollback to a release without it only removes the sprint route's answers
+(404). A content rollback (this section) needs no extra step.
+
 ## 12. Observability and redaction
 
 The observability helper tails the deployed Worker while it drives a full

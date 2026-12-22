@@ -35,7 +35,7 @@ import {
   canonicalSessionId,
 } from '../../contract/identity';
 import { isClassifiedResult } from '../../contract/participation';
-import type { DriverSeasonEntry } from '../../contract/types';
+import type { DriverSeasonEntry, RaceResult } from '../../contract/types';
 import type { ProviderSeasonSource } from '../formula-one-provider';
 
 /**
@@ -173,6 +173,13 @@ export const seasonRelations = [
   'result-entry-constructor',
   /** `results[].fastestLap.driverId`, when present, is published verbatim. */
   'result-fastest-lap-driver',
+  /**
+   * Every `sprintResults[]` document is a `sprint` classification of an event
+   * that has a `sprint` session, and every `results[]` document is a `race`
+   * one. The two collections are published under different document names,
+   * so a classification in the wrong one would be served as the other.
+   */
+  'result-session-type',
   /**
    * Classification to span (ADR 0026 D5 rule 8, D12 item 5).
    *
@@ -442,6 +449,7 @@ const duplicateIdentityCategories = [
   'race-result',
   'race-result-round',
   'race-result-entry',
+  'sprint-result-round',
   'driver-standing',
   'constructor-standing',
   'driver-season-entry-id',
@@ -451,6 +459,11 @@ const duplicateIdentityCategories = [
 
 export type DuplicateIdentityCategory =
   (typeof duplicateIdentityCategories)[number];
+
+/** The race classifications, then the sprint ones. */
+function allResults(source: ProviderSeasonSource): readonly RaceResult[] {
+  return [...source.results, ...(source.sprintResults ?? [])];
+}
 
 /**
  * Every identity list to check, by category.
@@ -474,12 +487,16 @@ function identitiesByCategory(
     session: source.calendar.flatMap((event) =>
       event.sessions.map((session) => session.id),
     ),
-    'race-result': source.results.map((result) => result.id),
+    // Race and sprint classifications share the results table, keyed by id.
+    'race-result': allResults(source).map((result) => result.id),
     'race-result-round': source.results.map((result) => result.round),
     // `race_result_entries` keys on (resultId, driverId): one classification
     // per driver per result.
-    'race-result-entry': source.results.flatMap((result) =>
+    'race-result-entry': allResults(source).flatMap((result) =>
       result.entries.map((entry) => composite(result.id, entry.driverId)),
+    ),
+    'sprint-result-round': (source.sprintResults ?? []).map(
+      (result) => result.round,
     ),
     // Standings key on (season, driverId) / (season, constructorId); the season
     // is uniform across an assembled source, so the participant is the identity.
@@ -603,7 +620,22 @@ export function validateSeasonReferences(
       fail('constructor-standing-constructor');
     }
   }
+  const sprintEvents = new Set(
+    source.calendar
+      .filter((event) =>
+        event.sessions.some((session) => session.type === 'sprint'),
+      )
+      .map((event) => event.round),
+  );
   for (const result of source.results) {
+    if (result.sessionType !== 'race') fail('result-session-type');
+  }
+  for (const result of source.sprintResults ?? []) {
+    if (result.sessionType !== 'sprint' || !sprintEvents.has(result.round)) {
+      fail('result-session-type');
+    }
+  }
+  for (const result of allResults(source)) {
     // A classification is published under its round's event, so it must name
     // an event that exists *and* be the classification of that same event.
     if (eventIdByRound.get(result.round) !== result.grandPrixId) {

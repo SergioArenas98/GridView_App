@@ -103,6 +103,14 @@
     "note": "structured timing + fractional points"
   },
   {
+    "file": "results/sprint.json",
+    "type": "envelope",
+    "data": "RaceResult",
+    "dataKind": "single",
+    "meta": "SeasonSnapshotMeta",
+    "note": "sprint classification with dns and dsq rows"
+  },
+  {
     "file": "results/unavailable.json",
     "type": "envelope",
     "data": "RaceResult",

@@ -520,6 +520,22 @@ void main() {
   );
 
   testWidgets(
+    'a sprint classified before its race shows on Saturday, race still ahead',
+    (tester) async {
+      await _open(
+        tester,
+        location: '/calendar/2026/13?section=results&session=sprint',
+        now: DateTime.utc(2026, 7, 25, 12),
+        repository: _repo(results: [_sprint()]),
+      );
+      final cover = tester.widget<CommandCover>(find.byType(CommandCover));
+      expect(cover.link.session?.type, SessionType.sprint);
+      expect(find.text('SPRINT · FINAL CLASSIFICATION'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'manual session survives appearance changes and has no unsupported controls',
     (tester) async {
       await _open(
@@ -528,7 +544,7 @@ void main() {
         now: DateTime.utc(2026, 8, 1),
       );
       await _select(tester, SessionType.qualifying);
-      expect(find.text('RACE RESULTS ONLY'), findsOneWidget);
+      expect(find.text('RACE AND SPRINT ONLY'), findsOneWidget);
       expect(find.byType(TimingHeading), findsNothing);
       await tester.tap(find.bySemanticsLabel('Switch to light appearance'));
       await tester.pumpAndSettle();
@@ -627,35 +643,24 @@ void main() {
   });
 
   group('neutral wording for sessions without results (M5, D8)', () {
-    testWidgets('an elapsed sprint says GridView shows race results only', (
-      tester,
-    ) async {
-      await _open(
-        tester,
-        location: '/calendar/2026/13?section=results&session=sprint',
-        now: DateTime.utc(2026, 8, 1),
-      );
-      expect(find.text('GridView shows race results only.'), findsOneWidget);
-      expect(find.text('RACE RESULTS ONLY'), findsOneWidget);
-      expect(find.textContaining('not been confirmed'), findsNothing);
-      expect(find.textContaining('Classification unavailable'), findsNothing);
-      expect(find.text('CLASSIFICATION UNAVAILABLE'), findsNothing);
-    });
-
-    testWidgets('the holding sheet reads in Spanish', (tester) async {
-      await _open(
-        tester,
-        location: '/calendar/2026/13?section=results&session=sprint',
-        now: DateTime.utc(2026, 8, 1),
-        locale: const Locale('es'),
-      );
-      expect(
-        find.text('GridView solo muestra resultados de carrera.'),
-        findsOneWidget,
-      );
-      expect(find.text('SOLO RESULTADOS DE CARRERA'), findsOneWidget);
-      expect(find.text('HORARIO CUMPLIDO'), findsOneWidget);
-    });
+    testWidgets(
+      'an elapsed sprint without a classification waits for it, like the race',
+      (tester) async {
+        await _open(
+          tester,
+          location: '/calendar/2026/13?section=results&session=sprint',
+          now: DateTime.utc(2026, 8, 1),
+        );
+        expect(
+          find.text('Results appear here once they are published.'),
+          findsOneWidget,
+        );
+        expect(find.text('RESULTS NOT PUBLISHED YET'), findsOneWidget);
+        expect(find.textContaining('results only'), findsNothing);
+        expect(find.textContaining('not been confirmed'), findsNothing);
+        expect(find.text('CLASSIFICATION UNAVAILABLE'), findsNothing);
+      },
+    );
 
     testWidgets('an elapsed race reads in Spanish', (tester) async {
       await _open(

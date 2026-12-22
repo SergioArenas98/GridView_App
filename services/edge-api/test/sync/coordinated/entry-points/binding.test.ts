@@ -39,6 +39,7 @@ import { SynchronizationService } from '../../../../src/sync/sync-service';
 import {
   asAmendedByAdr0028,
   asAmendedByAdr0032,
+  asAmendedBySprintResults,
   wholeSeasonTrace,
   withoutInspectionReasons,
   type StepTrace,
@@ -427,7 +428,9 @@ describe('mock and none with a RECONCILIATION_LEDGER binding', () => {
     // sync, admin and public step is the baseline, byte for byte.
     expect(withoutInspectionReasons(trace)).toEqual(
       withoutInspectionReasons(
-        asAmendedByAdr0032(asAmendedByAdr0028(recorded)),
+        asAmendedBySprintResults(
+          asAmendedByAdr0032(asAmendedByAdr0028(recorded)),
+        ),
       ),
     );
     expect(touched).toBe(0);
