@@ -272,12 +272,11 @@ export class CatalogRevisionStore extends CatalogEvidenceStore {
         )!;
         const old = parent.snapshot.seasonContent.find(
           (x) => x.season === s.season,
-        )!;
-        const label =
-          s.seasonProjectionHash === old.seasonProjectionHash
-            ? old.datasetVersion
-            : actual.datasetVersion;
-        if (s.seasonProjectionHash !== old.seasonProjectionHash)
+        );
+        // No `old`: this base import added the season, so its label is new.
+        const unchanged = s.seasonProjectionHash === old?.seasonProjectionHash;
+        const label = unchanged ? old!.datasetVersion : actual.datasetVersion;
+        if (!unchanged)
           requireCatalog(
             this.rows(
               'SELECT revision FROM identity_catalog_labels WHERE season=? AND label=?',

@@ -196,9 +196,10 @@ export async function verifyRevisionExport(
         );
         const old = previous.snapshot.seasonContent.find(
           (x) => x.season === s.season,
-        )!;
+        );
+        // No `old`: this base import added the season, so its label is new.
         requireCatalog(
-          s.seasonProjectionHash === old.seasonProjectionHash
+          old && s.seasonProjectionHash === old.seasonProjectionHash
             ? next.datasetVersion === old.datasetVersion
             : /^\d{4}\.\d{2}\.\d{2}\.[1-9]\d*$/.test(next.datasetVersion) &&
                 next.datasetVersion.startsWith(
