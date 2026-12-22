@@ -447,36 +447,37 @@ row that only 2027 uses was refused even though it changes nothing in 2026.
 
 Still true for the 2027 content change:
 
-- **Drivers.** A base import may not create a driver or add a driver binding,
-  and a binding names its season. Every 2027 driver therefore needs its own
-  candidate review (ADR 0031), including those who raced in 2026. New drivers
-  are not added to `drivers.json`; the profile still fixes its size.
+- **Drivers.** A base import links returning drivers under the rule of
+  [ADR 0031](0031-identity-review-authority-and-catalog-cutover.md)
+  (amendment 2026-12-22): each driver evidence row carries `observedDriver`,
+  copied from the pinned 2027 capture. A new driver still needs its own
+  candidate review and is not added to `drivers.json`; the profile still fixes
+  its size.
 - **Deploy order.** The new bundle has a new base digest, so runs pinned to the
   live 2026 base (`sha256:5625915e…`) stop until the 2027 import is activated.
   That change needs a transitional predecessor base for this digest, as step 5
   had for `sha256:923719d2…`.
 
-- **Pin time blocks the driver reviews.** The catalog re-validates its whole
-  lineage on every read, so each review slows every pin. Locally, a read took
-  1.5 s after the 2027 import and 1.9 s after one driver review, about 0.45 s
-  more per review. At that rate 22 reviews pass the 10 s pin deadline, and
-  staging has measured slower than that (ADR 0031, amendment 2026-11-23). The
-  follow-up recorded there (a pin cost independent of history) must land
-  before the 2027 driver reviews.
+**Correction (2026-12-22).** This amendment first said that about 22 driver
+reviews would pass the 10 s pin deadline. The real number was about six: one
+pin read the lineage twice, and took 8.1 s locally after four reviews. ADR 0031
+(amendment 2026-12-22) removes both causes: returning drivers need no review,
+and a pin no longer reads the history.
 
 **Capacity** (canonical bytes of the revision export, limit 4,194,304). Real
 staging and production exports of 2026-12-22, with a synthetic 2027 larger than
 a real season (26 events, 27 circuits) and corrections that rewrite every 2027
 file and all shared registries:
 
-| Lineage after             |   Staging | Production |
-| ------------------------- | --------: | ---------: |
-| Today                     | 2,007,176 |  1,660,622 |
-| 2027 import               | 2,764,500 |  2,417,947 |
-| One correction            | 3,366,376 |  3,019,823 |
-| ... and 34 driver reviews | 3,946,722 |  3,600,169 |
-| Spare                     |   247,582 |    594,135 |
+| Lineage after         |   Staging | Production |
+| --------------------- | --------: | ---------: |
+| Today                 | 2,007,176 |  1,660,622 |
+| 2027 import           | 2,962,037 |  2,615,484 |
+| One correction        | 3,694,137 |  3,347,584 |
+| ... and 4 new drivers | 3,762,413 |  3,415,860 |
+| Spare                 |   431,891 |    778,444 |
 
-The driver line is an estimate: 17,069 bytes each, from staging's one real
-reviewed driver. A second correction on staging leaves room for only 20 driver
-reviews, so it needs a lineage compaction first.
+The import includes every returning driver's link. The new-driver line is an
+estimate: 17,069 bytes each, from staging's one real reviewed driver. A second
+correction that rewrites everything does not fit on staging (60,382 bytes
+over): it needs a lineage compaction first.

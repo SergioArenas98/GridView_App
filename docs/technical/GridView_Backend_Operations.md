@@ -170,7 +170,12 @@ calendar and inventories. Then:
   profile counts only the circuits and events its own season maps, so 2026
   keeps its `datasetVersion`, profile and output. A registry row that no
   bundled season maps is refused, so move the rows in the same change as the
-  2027 mappings that use them.
+  2027 mappings that use them;
+- map every returning driver, and give its evidence row `observedDriver` (given
+  name, family name, date of birth) copied from the pinned capture. The import
+  then links them all; a mismatch refuses it (ADR 0031, amendment 2026-12-22).
+  Leave new drivers unmapped and acknowledged: each needs its own candidate
+  review after the import.
 
 **2. Identity catalog.** Import, review, validate and activate the base import
 in the target installation

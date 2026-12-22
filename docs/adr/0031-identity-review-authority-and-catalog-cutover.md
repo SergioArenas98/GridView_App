@@ -310,3 +310,76 @@ sequence orders the steps for each environment:
 
 Each step needs its own approval, as in section 10 of the Identity Catalog
 Runbook.
+
+## Amendment (2026-12-22): continued drivers and verified checkpoints
+
+Approved by the owner on 2026-12-22. It changes two rules. No revision,
+snapshot or export format changes, and 2026 output stays byte-identical.
+
+### Returning drivers in a base import
+
+Until now every season needed a separate review for every driver, because a
+binding names its season. A reviewed base import may now add a driver binding
+for a new season when all of these hold:
+
+1. it is a Jolpica `driverId`;
+2. the parent revision binds the same `driverId` in an earlier season, and
+   every binding of that id targets the same driver;
+3. the new season's evidence row states `observedDriver` (given name, family
+   name, date of birth) and all three equal the reviewed profile exactly. A
+   missing value never matches.
+
+One failure refuses the whole import (`base-import-driver-binding-forbidden`
+or `base-import-driver-facts-mismatch`). The reviewer sees all links as one
+list (`deltaFromParent.bindingsAdded`, and `driverLinksAdded` in the offline
+rehearsal) before validation and activation, which stay separate.
+
+- New drivers, changed names and OpenF1 car numbers still need individual
+  review. An import still never creates or merges a driver.
+- `observedDriver` is copied from the season's pinned Jolpica capture. Before
+  the first race that is the season's driver list, not participation:
+  participation still comes only from accepted race results (ADR 0030 D3).
+- The rule relies on Jolpica not giving one `driverId` to two people with the
+  same name and date of birth.
+
+### Checkpoints: reading without history
+
+The follow-up recorded on 2026-11-23. The catalog object keeps one derived row
+per verified revision (`identity_revision_checkpoints`): a hash of the complete
+stored revision, written in the activation transaction, or by the first pin of
+a revision activated earlier. It applies only while the stored bytes, and the
+checkpoint format, are the same. It is not exported, and deleting it only
+causes one full rebuild.
+
+- **Runs** (pins and batch admission) read the active revision and check its
+  hash, labels, indexes and season registration. They do not rebuild its
+  ancestors. The pin response carries that revision instead of the lineage, and
+  the Worker checks it against the content hash in the durable pin.
+- **Reviews and validation** rebuild the proposal on its checkpointed parent.
+- **Activation and exports** still rebuild and check the complete lineage.
+
+Accepted trade-off: damage to an _older_ stored revision is found at the next
+activation or export, not at the next run. Damage to the active revision is
+still found at every run.
+
+Batch admission still assembles the export to hash it, without validating it
+again, so a small part of its cost grows with history.
+
+Measured locally on the synthetic 2027 import (ADR 0033 amendment A2):
+
+| One run's catalog step | Before | After |
+| ---------------------- | -----: | ----: |
+| Pin, 2027 import       |  3.2 s | 0.7 s |
+| Pin, plus 4 reviews    |  8.1 s | 0.7 s |
+| Worker, 2027 import    |  2.0 s | 0.2 s |
+| Worker, plus 4 reviews |  3.1 s | 0.2 s |
+
+The first run after the deploy pays one full rebuild, as every run did before.
+A Worker and a catalog object of different versions, possible for moments
+during a deploy, refuse each other's pin; that run fails closed.
+
+### Audit events
+
+An audit event may now reach the 2 MiB artifact bound. A base import's event
+repeats its artifact, which passes the former 256 KiB with a second season, so
+the import itself was refused. A larger event is served alone on its page.

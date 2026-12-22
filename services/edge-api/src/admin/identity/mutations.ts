@@ -170,7 +170,7 @@ export async function mutateIdentity(
     requireCurated(payload.baseArtifact);
     const support = payload.support as Support;
     await w.checkedSupport(support.evidenceIds);
-    const parent = await w.readRevision(r.expectedActiveRevisionId!);
+    const parent = await w.readCurrent(r.expectedActiveRevisionId!);
     context.decorate = (result) => {
       const revision = result as CatalogRevision;
       return {
@@ -194,7 +194,7 @@ export async function mutateIdentity(
     return;
   }
   if (['validate', 'activate', 'abandon'].includes(route.operation)) {
-    const revision = await w.readRevision(id);
+    const revision = await w.readCurrent(id);
     if (revision.contentHash !== payload.catalogHash)
       throw new AdminError(409, 'CATALOG_HEAD_CONFLICT');
     const cmd = { ...operation, revisionId: id };
@@ -357,7 +357,7 @@ export async function mutateIdentity(
             ? 'request-correction'
             : payload.action;
   if (route.operation === 'approve-profile') {
-    const revision = await w.readRevision(r.expectedActiveRevisionId!);
+    const revision = await w.readCurrent(r.expectedActiveRevisionId!);
     const driver = revision.snapshot.drivers.find(
       (d) => d.anchor.driverId === id,
     );

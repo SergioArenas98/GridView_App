@@ -15,6 +15,7 @@ import {
 export type { PinRequest, RunPin, PinnedCatalog } from './pin-contract';
 import { CatalogRevisionStore } from './revision-store';
 import { reviewedRegistry } from './indexes';
+import { checkpointHash, saveCheckpoint } from './checkpoints';
 
 /** Separate additive migration; U2/U4 migration bytes and ledger v1 stay intact. */
 export function initializePins(storage: IdentityStorage): void {
@@ -80,7 +81,7 @@ export class CatalogRunPins extends CatalogRevisionStore {
     const head = this.head();
     requireCatalog(head.admissionState === 'open', 'pin-admission-paused');
     requireCatalog(head.activeRevisionId !== null, 'pin-no-active-head');
-    const revision = await this.readRevision(head.activeRevisionId);
+    const revision = await this.readCurrent(head.activeRevisionId);
     requireCatalog(
       this.status(revision.revisionId) === 'activated' &&
         revision.sequence === head.activationSequence &&
@@ -104,6 +105,7 @@ export class CatalogRunPins extends CatalogRevisionStore {
       snapshotIdentity: revision.revisionId + ':' + revision.contentHash,
     };
     const hash = await hashIdentityProjection(pin);
+    const checkpoint = await checkpointHash(revision);
     const admitted = this.storage.transactionSync(() => {
       const existing = this.stored(request);
       if (existing) return existing;
@@ -118,6 +120,9 @@ export class CatalogRunPins extends CatalogRevisionStore {
       );
       this.checkIndexes(revision);
       this.checkSeason(pin);
+      // A revision activated before checkpoints existed gets one here, after
+      // the full read above.
+      saveCheckpoint(this.storage, revision.revisionId, checkpoint);
       this.rows(
         'INSERT INTO identity_run_pins VALUES(?,?,?,?,?)',
         request.runId,
@@ -140,7 +145,7 @@ export class CatalogRunPins extends CatalogRevisionStore {
       row?.hash === (await hashIdentityProjection(pin)),
       'pin-integrity',
     );
-    const r = await this.readRevision(pin.revisionId);
+    const r = await this.readCurrent(pin.revisionId);
     const s = r.snapshot.seasonContent.find(
       (s) => s.season === pin.request.season,
     );
@@ -157,7 +162,7 @@ export class CatalogRunPins extends CatalogRevisionStore {
     return freeze({
       pin,
       receiptHash: String(row!.hash),
-      lineage: canonicalJson(this.revisionExport(r)),
+      revision: canonicalJson(r),
     });
   }
   private checkSeason(pin: RunPin): void {

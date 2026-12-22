@@ -1,3 +1,4 @@
+import { checkpointHash, saveCheckpoint } from './checkpoints';
 import { canonicalJson, utf8 } from '../../ingest/canonical-json';
 import { canonicalKey } from '../discovery/keys';
 import { hashIdentityProjection } from '../discovery/keys';
@@ -53,7 +54,7 @@ export class CatalogWorkflow
       replay = await this.replay<ReviewResult>(p, 'review', r.operationId, r);
     if (replay) return replay;
     this.expectHead(r.expectedActiveRevisionId, r.expectedActivationSequence);
-    const parent = await this.readRevision(r.expectedActiveRevisionId);
+    const parent = await this.readCurrent(r.expectedActiveRevisionId);
     const c = this.checkCandidate(r),
       supports = await this.evidence(r.evidenceIds);
     if (c) {
@@ -302,7 +303,7 @@ export class CatalogWorkflow
         cmd.expectedActiveRevisionId === r.parentRevisionId,
         'proposal-parent-conflict',
       );
-      await this.readRevision(r.revisionId);
+      await this.readCurrent(r.revisionId);
       this.fresh(r);
     } catch (error) {
       issues.push(error instanceof Error ? error.message : 'validation-failed');
@@ -461,7 +462,8 @@ export class CatalogWorkflow
         origin.snapshot.seasonContent.find((x) => x.season === s.season)
           ?.seasonProjectionHash,
     );
-    const responseHash = await hashIdentityProjection(result);
+    const responseHash = await hashIdentityProjection(result),
+      checkpoint = await checkpointHash(r);
     try {
       return await this.commit(
         p,
@@ -532,6 +534,8 @@ export class CatalogWorkflow
             "UPDATE identity_catalog_statuses SET status='activated' WHERE id=? AND status='validated'",
             r.revisionId,
           );
+          // The complete lineage was rebuilt above, before this transaction.
+          saveCheckpoint(this.storage, r.revisionId, checkpoint);
           this.rows(
             'UPDATE identity_catalog_keys SET activated=1 WHERE revision=? AND activated=0',
             r.revisionId,
@@ -591,7 +595,7 @@ export class CatalogWorkflow
         cmd,
       );
     if (replay) return replay;
-    const r = await this.readRevision(cmd.revisionId);
+    const r = await this.readCurrent(cmd.revisionId);
     requireCatalog(
       p.roles.includes('activator') || r.createdByPrincipal === p.principalId,
       'catalog-authority',

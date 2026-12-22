@@ -467,7 +467,7 @@ describe('U6 complete contexts and durable pins', () => {
       { pin: wire.pin },
       { ...wire, extra: 1 },
       { ...wire, pin: { ...wire.pin, datasetVersion: '2026.01.01.1' } },
-      { ...wire, lineage: '{}' },
+      { ...wire, revision: '{}' },
     ])
       await expect(contextFromPin(bad, r)).rejects.toThrow();
   });

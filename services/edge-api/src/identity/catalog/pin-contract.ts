@@ -53,7 +53,8 @@ export interface RunPin {
 export interface PinnedCatalog {
   pin: RunPin;
   receiptHash: string;
-  lineage: string;
+  /** The pinned revision alone; the catalog object verified its lineage. */
+  revision: string;
 }
 
 /** Lease reacquisition supplies a new fence, not a new logical execution.

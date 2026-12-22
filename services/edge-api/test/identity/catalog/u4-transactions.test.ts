@@ -84,9 +84,9 @@ it('rolls back at every activation write including audit and durable receipt, th
         certificateId: cert.certificateId,
       };
     const before = dump(h);
-    // Seven authoritative writes: head, status, key reservation, season record,
-    // candidate, audit, receipt. Every interruption must leave identical bytes.
-    for (let n = 1; n <= 7; n++) {
+    // Seven authoritative writes (head, status, key reservation, season record,
+    // candidate, audit, receipt), and the checkpoint table and its row. Every interruption must leave identical bytes.
+    for (let n = 1; n <= 9; n++) {
       fault.fail(n);
       await expect(f.workflow.activate(request, f.cap)).rejects.toThrow(
         'injected-u4-write-' + n,
@@ -103,7 +103,7 @@ it('rolls back at every activation write including audit and durable receipt, th
     fault.fail(null);
     const result = await f.workflow.activate(request, f.cap);
     expect(result.outcome).toBe('activated');
-    expect(fault.count()).toBe(7);
+    expect(fault.count()).toBe(9);
     fault.fail(null);
     expect(await f.workflow.activate(request, f.cap)).toEqual(result);
     expect(fault.count()).toBe(0);

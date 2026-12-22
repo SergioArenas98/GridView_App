@@ -73,6 +73,19 @@
             },
             "evidence": {
               "$ref": "provider-mappings.schema.json#/$defs/evidence"
+            },
+            "observedDriver": {
+              "$ref": "#/$defs/observedDriver"
+            }
+          },
+          "if": {
+            "required": ["observedDriver"]
+          },
+          "then": {
+            "properties": {
+              "entity": {
+                "const": "driver"
+              }
             }
           }
         },
@@ -162,6 +175,24 @@
           }
         }
       ]
+    },
+    "observedDriver": {
+      "description": "The person exactly as the pinned Jolpica F1 capture of this season states them for this driverId. A base import needs it to continue a driver binding from an earlier season (ADR 0031, amendment 2026-12-22): it must equal the already reviewed profile. Copied from the capture, never typed by hand.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["givenName", "familyName", "dateOfBirth"],
+      "properties": {
+        "givenName": {
+          "$ref": "provider-mappings.schema.json#/$defs/providerString"
+        },
+        "familyName": {
+          "$ref": "provider-mappings.schema.json#/$defs/providerString"
+        },
+        "dateOfBirth": {
+          "type": "string",
+          "format": "date"
+        }
+      }
     },
     "acknowledgement": {
       "type": "object",

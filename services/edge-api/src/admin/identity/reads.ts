@@ -3,7 +3,7 @@ import type { CatalogPrincipal } from '../../identity/catalog/review';
 import { IdentityAdminWorkflow } from '../../identity/catalog/admin-workflow';
 import type { IdentityHash } from '../../identity/discovery/model';
 import type { Route } from './requests';
-import { AdminError, ordinaryLimit } from './responses';
+import { AdminError, auditEventLimit, ordinaryLimit } from './responses';
 import { mutationNames, operationFamily } from './guards.mjs';
 import { administrativeExport } from '../../identity/catalog/admin-export';
 
@@ -19,7 +19,7 @@ export async function readIdentity(
     case 'health': {
       const h = w.head();
       const r = h.activeRevisionId
-        ? await w.readRevision(h.activeRevisionId)
+        ? await w.readCurrent(h.activeRevisionId)
         : null;
       return {
         schemaVersion: 1,
@@ -191,7 +191,7 @@ function page(
         args.push(q.status);
       }
       projection =
-        "json_object('revisionId',t.id,'parentRevisionId',t.parent,'catalogHash',t.hash,'status',(SELECT status FROM identity_catalog_statuses s WHERE s.id=t.id),'datasetVersions',json(json_extract(t.body,'$.snapshot.seasonContent')),'validation',(SELECT json(body) FROM identity_catalog_certificates c WHERE c.revision=t.id ORDER BY rowid DESC LIMIT 1))";
+        "json_object('revisionId',t.id,'parentRevisionId',t.parent,'catalogHash',t.hash,'status',(SELECT status FROM identity_catalog_statuses s WHERE s.id=t.id),'datasetVersions',json(json_extract(t.body,'$.snapshot.seasonContent')),'validation',json((SELECT body FROM identity_catalog_certificates c WHERE c.revision=t.id ORDER BY rowid DESC LIMIT 1)))";
       break;
     case 'candidate-evidence':
     case 'candidate-observations':
@@ -283,8 +283,10 @@ function history(
       args.push(q[field]!);
     }
   return makePage(
+    // json() wraps the subquery: whether a JSON value keeps its type through
+    // one depends on the SQLite version, and it could arrive as a string.
     w.query(
-      "SELECT a.sequence,json_set(a.body,'$.decision',(SELECT json(d.body) FROM identity_catalog_decisions d WHERE json_extract(d.body,'$.operationId')=json_extract(a.body,'$.operationId') AND json_extract(d.body,'$.principalId')=json_extract(a.body,'$.principalId') LIMIT 1)) body FROM identity_catalog_audit a WHERE " +
+      "SELECT a.sequence,json_set(a.body,'$.decision',json((SELECT d.body FROM identity_catalog_decisions d WHERE json_extract(d.body,'$.operationId')=json_extract(a.body,'$.operationId') AND json_extract(d.body,'$.principalId')=json_extract(a.body,'$.principalId') LIMIT 1))) body FROM identity_catalog_audit a WHERE " +
         where +
         ' ORDER BY sequence LIMIT ?',
       ...args,
@@ -292,6 +294,7 @@ function history(
     ),
     c,
     Number(q.limit ?? 50),
+    auditEventLimit,
   );
 }
 function parseCursor(
@@ -328,13 +331,16 @@ function makePage(
   rows: Record<string, unknown>[],
   cursor: Cursor,
   limit: number,
+  // One row may pass the page bound only alone, and only up to this.
+  singleRowLimit = ordinaryLimit - 2048,
 ) {
   const items: unknown[] = [];
   let bytes = 1024,
     last = cursor.last;
   for (const row of rows.slice(0, limit)) {
     const size = utf8(String(row.body)).length;
-    if (bytes + size > ordinaryLimit - 2048) break;
+    const bound = items.length ? ordinaryLimit - 2048 : singleRowLimit;
+    if (bytes + size > bound) break;
     items.push(JSON.parse(String(row.body)));
     bytes += size;
     last = Number(row.sequence);

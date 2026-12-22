@@ -171,7 +171,7 @@ export class CatalogBatchAdmissions extends CatalogRunPins {
         head.admissionState === 'open',
       'batch-stale-catalog',
     );
-    const revision = await this.readRevision(catalog.pin.revisionId);
+    const revision = await this.readCurrent(catalog.pin.revisionId);
     const legacyAllowed =
       head.legacyV1AdmissionEnabled &&
       !head.hasRuntimeOnlyActivation &&
@@ -199,7 +199,10 @@ export class CatalogBatchAdmissions extends CatalogRunPins {
       : [];
     const exported = await administrativeExport(
       this.installation,
-      JSON.parse(catalog.lineage) as Record<string, unknown>,
+      JSON.parse(canonicalJson(this.revisionExport(revision))) as Record<
+        string,
+        unknown
+      >,
       imports,
     );
     const receipt: BatchAdmissionReceipt = {
