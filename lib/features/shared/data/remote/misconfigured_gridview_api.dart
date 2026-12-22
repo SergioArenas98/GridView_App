@@ -97,6 +97,14 @@ class MisconfiguredGridViewApi implements GridViewApi {
   }) async => _fail<RaceResultDto>();
 
   @override
+  Future<RemoteResult<RaceResultDto>> fetchGrandPrixSprintResults({
+    required int season,
+    required int round,
+    String? etag,
+    RemoteCancellation? cancellation,
+  }) async => _fail<RaceResultDto>();
+
+  @override
   Future<RemoteResult<List<DriverStandingDto>>> fetchDriverStandings({
     required int season,
     String? etag,

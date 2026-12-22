@@ -593,6 +593,7 @@ function decodeOperatorAction(
 }
 
 const anchorKeys = ['round', 'anchor', 'anchorKind'] as const;
+const sprintAnchorKeys = [...anchorKeys, 'sprintAnchor'] as const;
 
 /** Bounded, one entry per round, strictly ascending by round. */
 function decodeCalendarAnchors(
@@ -603,12 +604,21 @@ function decodeCalendarAnchors(
   const anchors: CalendarAnchor[] = [];
   let previousRound = 0;
   for (const entry of value) {
-    if (!isObject(entry) || !hasExactKeys(entry, anchorKeys)) return 'invalid';
+    if (
+      !isObject(entry) ||
+      !(
+        hasExactKeys(entry, anchorKeys) || hasExactKeys(entry, sprintAnchorKeys)
+      )
+    ) {
+      return 'invalid';
+    }
+    const sprint = 'sprintAnchor' in entry;
     if (
       !isRound(entry.round) ||
       entry.round <= previousRound ||
       !isLedgerInstant(entry.anchor) ||
-      !isOneOf(anchorKinds, entry.anchorKind)
+      !isOneOf(anchorKinds, entry.anchorKind) ||
+      (sprint && !isLedgerInstant(entry.sprintAnchor))
     ) {
       return 'invalid';
     }
@@ -617,6 +627,7 @@ function decodeCalendarAnchors(
       round: entry.round,
       anchor: entry.anchor,
       anchorKind: entry.anchorKind,
+      ...(sprint ? { sprintAnchor: entry.sprintAnchor as string } : {}),
     });
   }
   return anchors;

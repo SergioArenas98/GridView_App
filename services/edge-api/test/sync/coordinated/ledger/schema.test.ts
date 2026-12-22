@@ -238,6 +238,25 @@ describe('the season record schema', () => {
     expect(decodeSeasonRecord(record)).toEqual({ ok: true, value: record });
   });
 
+  it('accepts a sprint round anchor beside rounds recorded without one', () => {
+    const record = seasonRecord({
+      calendarAnchors: [
+        {
+          round: 1,
+          anchor: '2026-03-08T04:00:00.000Z',
+          anchorKind: 'date-time',
+        },
+        {
+          round: 2,
+          anchor: '2026-03-15T04:00:00.000Z',
+          anchorKind: 'date-time',
+          sprintAnchor: '2026-03-14T03:00:00.000Z',
+        },
+      ],
+    });
+    expect(decodeSeasonRecord(record)).toEqual({ ok: true, value: record });
+  });
+
   it('accepts the publication state: last publication, ordering input and each disposition', () => {
     const lastPublication = {
       digest: rev('candidate'),
@@ -400,6 +419,18 @@ describe('the season record schema', () => {
             anchor: '2026-03-08T04:00:00.000Z',
             anchorKind: 'date-time',
             raceName: 'A Grand Prix',
+          },
+        ]),
+    ],
+    [
+      'a sprint anchor that is not an instant',
+      (r: Record<string, unknown>) =>
+        (r.calendarAnchors = [
+          {
+            round: 1,
+            anchor: '2026-03-08T04:00:00.000Z',
+            anchorKind: 'date-time',
+            sprintAnchor: '2026-03-07',
           },
         ]),
     ],

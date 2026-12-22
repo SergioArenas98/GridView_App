@@ -216,6 +216,20 @@ export function generateSnapshotSet(
         ),
       );
     }
+    const sprint = source.sprintResults?.find(
+      (item) => item.round === event.round,
+    );
+    if (sprint) {
+      documents.push(
+        stored(
+          `grand-prix:${event.round}:sprint-results`,
+          sprint,
+          source,
+          generatedAt,
+          staleAfter,
+        ),
+      );
+    }
   }
 
   for (const driver of source.drivers) {

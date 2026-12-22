@@ -77,6 +77,8 @@ export type ResultsDecodeProblem = (typeof resultsDecodeProblems)[number];
  * - `retired` - `Retired` with `positionText` `R`. Unclassified.
  * - `did-not-start` - `Did not start` with `positionText` `W`. Unclassified,
  *   and still a participation fact (ADR 0026 D3).
+ * - `disqualified` - `Disqualified` with `positionText` `D`. Unclassified. First
+ *   observed in a 2026 sprint classification; taken from Jolpica as written.
  */
 export type ResultRowClass =
   | 'finished'
@@ -84,7 +86,8 @@ export type ResultRowClass =
   | 'lapped-display-retired'
   | 'retired-classified'
   | 'retired'
-  | 'did-not-start';
+  | 'did-not-start'
+  | 'disqualified';
 
 /** Whether a row class keeps a classified position. */
 export const classifiedRowClasses: ReadonlySet<ResultRowClass> = new Set([
@@ -95,7 +98,7 @@ export const classifiedRowClasses: ReadonlySet<ResultRowClass> = new Set([
 ]);
 
 /** The `positionText` shapes the status table distinguishes. */
-type PositionTextShape = 'numeric' | 'R' | 'W';
+type PositionTextShape = 'numeric' | 'R' | 'W' | 'D';
 
 /**
  * The closed status table (C-5): every accepted `(status, positionText)` pair,
@@ -116,7 +119,15 @@ export const resultStatusTable: readonly {
   },
   { status: 'Retired', positionText: 'R', rowClass: 'retired' },
   { status: 'Did not start', positionText: 'W', rowClass: 'did-not-start' },
+  { status: 'Disqualified', positionText: 'D', rowClass: 'disqualified' },
 ];
+
+/**
+ * The member a race object carries its rows under: `Results` on the race
+ * endpoint, `SprintResults` on the sprint endpoint. The rows have the same
+ * shape on both, so one decoder reads either.
+ */
+export type ResultsCollection = 'Results' | 'SprintResults';
 
 /** One decoded fastest-lap block. */
 export interface DecodedFastestLap {
@@ -246,7 +257,7 @@ function positionTextShape(
   value: unknown,
   position: number,
 ): PositionTextShape | null {
-  if (value === 'R' || value === 'W') return value;
+  if (value === 'R' || value === 'W' || value === 'D') return value;
   // A numeric display position must restate the structured one exactly.
   return value === String(position) ? 'numeric' : null;
 }
@@ -429,6 +440,7 @@ function readRace(
   value: unknown,
   season: number,
   round: number,
+  collection: ResultsCollection,
 ): DecodedRaceResult | ResultsDecodeProblem {
   if (!isRecord(value)) return 'race-row';
   if (field(value, 'season') !== String(season)) return 'season-mismatch';
@@ -443,7 +455,7 @@ function readRace(
   const circuitId = field(circuit, 'circuitId');
   if (!isNonEmptyString(circuitId)) return 'circuit-id';
 
-  const results = field(value, 'Results');
+  const results = field(value, collection);
   if (!Array.isArray(results)) return 'result-collection';
   // A race listed with no rows is not a classification. The empty form Jolpica
   // answers for a race without results is an empty race list (C-9).
@@ -487,6 +499,7 @@ export function decodeRaceResults(
   season: number,
   round: number,
   requestedLimit: number,
+  collection: ResultsCollection = 'Results',
 ): ResultsDecodeResult {
   if (!isRecord(body)) return fail('envelope');
   const mrData = field(body, 'MRData');
@@ -519,6 +532,7 @@ export function decodeRaceResults(
     field(races as unknown as Record<string, unknown>, '0'),
     season,
     round,
+    collection,
   );
   if (typeof race === 'string') return fail(race);
   // The page contradicts its own metadata, or more rows exist than returned.

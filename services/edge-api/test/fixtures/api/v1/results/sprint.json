@@ -1,0 +1,118 @@
+{
+  "_note": "Sprint classification of the Belgian sprint weekend (round 13), served by /grand-prix/{round}/sprint-results: a winner time, a lapped finisher, a retirement, a did-not-start and a disqualification.",
+  "data": {
+    "id": "2026-belgian-grand-prix-sprint-results",
+    "season": 2026,
+    "round": 13,
+    "grandPrixId": "2026-belgian-grand-prix",
+    "sessionType": "sprint",
+    "status": "final",
+    "entries": [
+      {
+        "driverId": "lando-norris",
+        "constructorId": "mclaren",
+        "position": 1,
+        "gridPosition": 2,
+        "points": 8,
+        "status": "finished",
+        "laps": 15,
+        "elapsedTimeMillis": 1823456,
+        "gapToLeaderMillis": null,
+        "lapsBehind": null,
+        "fastestLap": false,
+        "dnfReason": null,
+        "gapText": null
+      },
+      {
+        "driverId": "max-verstappen",
+        "constructorId": "red-bull",
+        "position": 2,
+        "gridPosition": 1,
+        "points": 7,
+        "status": "finished",
+        "laps": 15,
+        "elapsedTimeMillis": null,
+        "gapToLeaderMillis": null,
+        "lapsBehind": null,
+        "fastestLap": true,
+        "dnfReason": null,
+        "gapText": null
+      },
+      {
+        "driverId": "charles-leclerc",
+        "constructorId": "ferrari",
+        "position": 3,
+        "gridPosition": 4,
+        "points": 6,
+        "status": "lapped",
+        "laps": 14,
+        "elapsedTimeMillis": null,
+        "gapToLeaderMillis": null,
+        "lapsBehind": 1,
+        "fastestLap": false,
+        "dnfReason": null,
+        "gapText": null
+      },
+      {
+        "driverId": "oscar-piastri",
+        "constructorId": "mclaren",
+        "position": null,
+        "gridPosition": 3,
+        "points": 0,
+        "status": "dnf",
+        "laps": 9,
+        "elapsedTimeMillis": null,
+        "gapToLeaderMillis": null,
+        "lapsBehind": null,
+        "fastestLap": false,
+        "dnfReason": null,
+        "gapText": null
+      },
+      {
+        "driverId": "lewis-hamilton",
+        "constructorId": "ferrari",
+        "position": null,
+        "gridPosition": 5,
+        "points": 0,
+        "status": "dns",
+        "laps": 0,
+        "elapsedTimeMillis": null,
+        "gapToLeaderMillis": null,
+        "lapsBehind": null,
+        "fastestLap": false,
+        "dnfReason": null,
+        "gapText": null
+      },
+      {
+        "driverId": "george-russell",
+        "constructorId": "mercedes",
+        "position": null,
+        "gridPosition": 6,
+        "points": 0,
+        "status": "dsq",
+        "laps": 15,
+        "elapsedTimeMillis": null,
+        "gapToLeaderMillis": null,
+        "lapsBehind": null,
+        "fastestLap": false,
+        "dnfReason": null,
+        "gapText": null
+      }
+    ],
+    "fastestLap": {
+      "driverId": "max-verstappen",
+      "timeMillis": 106789,
+      "lap": 12
+    }
+  },
+  "meta": {
+    "apiVersion": "1",
+    "schemaVersion": 1,
+    "season": 2026,
+    "generatedAt": "2026-07-25T12:00:00Z",
+    "sourceUpdatedAt": "2026-07-25T11:55:00Z",
+    "staleAfter": "2026-07-25T12:15:00Z",
+    "contentVersion": "2026.07.25.1",
+    "requestId": "req-mock-0002"
+  }
+}

@@ -60,6 +60,11 @@ class ResourceKey {
   static String grandPrixResults(int season, int round) =>
       'grand-prix-results:$season:$round';
 
+  /// A sprint weekend's sprint classification
+  /// (`GET /v1/seasons/{season}/grand-prix/{round}/sprint-results`).
+  static String grandPrixSprintResults(int season, int round) =>
+      'grand-prix-sprint-results:$season:$round';
+
   /// The curated content/media manifest (`GET /v1/content/manifest`).
   static String contentManifest() => 'content:manifest';
 

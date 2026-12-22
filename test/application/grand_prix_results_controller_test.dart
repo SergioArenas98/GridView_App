@@ -14,6 +14,8 @@ import 'package:gridview/features/shared/application/providers.dart';
 import 'package:gridview/features/shared/data/remote/gridview_api.dart';
 import 'package:gridview/features/shared/data/remote/remote_cancellation.dart';
 import 'package:gridview/features/shared/data/remote/remote_result.dart';
+import 'package:gridview/features/shared/domain/entities/enums.dart';
+import 'package:gridview/features/shared/domain/entities/race_result.dart';
 
 import '../support/fake_api.dart';
 import '../support/scripted_api.dart';
@@ -55,6 +57,13 @@ RemoteResult<GrandPrixDto> _detail(
   etag: etag,
   sourceUpdatedAt: sourceUpdatedAt,
 );
+
+RemoteResult<RaceResultDto> _sprintResult({String etag = 'W/"spr"'}) =>
+    modifiedFromFixture<RaceResultDto>(
+      'results/sprint.json',
+      (Object? d) => RaceResultDto.fromJson(d! as Map<String, dynamic>),
+      etag: etag,
+    );
 
 RemoteResult<RaceResultDto> _raceResult({String etag = 'W/"res"'}) =>
     modifiedFromFixture<RaceResultDto>(
@@ -355,6 +364,105 @@ void main() {
         c.read(grandPrixResultsStateProvider(italian)),
         isA<GrandPrixResultsReady>(),
       );
+    });
+  });
+
+  group('sprint results', () {
+    // The Belgian sprint weekend's sprint starts 2026-07-25T09:00Z.
+    final DateTime beforeSprint = DateTime.utc(2026, 7, 25, 8, 59);
+    final DateTime afterSprint = DateTime.utc(2026, 7, 25, 11);
+
+    ProviderContainer at(DateTime now) {
+      final ProviderContainer c = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          remoteApiProvider.overrideWithValue(api),
+          clockProvider.overrideWithValue(() => now),
+        ],
+      );
+      addTearDown(c.dispose);
+      return c;
+    }
+
+    test('a standard weekend never asks for a sprint', () async {
+      api.grandPrix = (String? etag) => _detail('standard-weekend');
+      api.results = (String? etag) => _raceResult();
+      final ProviderContainer c = at(afterSprint);
+      _open(c, italian);
+      await _settle();
+
+      expect(api.callsFor('results'), 1);
+      expect(api.callsFor('sprintResults'), 0);
+    });
+
+    test(
+      'a sprint weekend asks for nothing before its sprint starts',
+      () async {
+        api.grandPrix = (String? etag) => _detail('sprint-weekend');
+        final ProviderContainer c = at(beforeSprint);
+        _open(c, belgian);
+        await _settle();
+
+        expect(api.callsFor('sprintResults'), 0);
+        expect(api.callsFor('results'), 0);
+      },
+    );
+
+    test(
+      'after its sprint it asks once for the sprint, not the race',
+      () async {
+        api.grandPrix = (String? etag) => _detail('sprint-weekend');
+        api.sprintResults = (String? etag) => _sprintResult();
+        final ProviderContainer c = at(afterSprint);
+        _open(c, belgian);
+        await _settle();
+
+        expect(api.callsFor('sprintResults'), 1);
+        expect(
+          api.callsFor('results'),
+          0,
+          reason: 'the race is not advertised',
+        );
+        final GrandPrixResultsState state = c.read(
+          grandPrixResultsStateProvider(belgian),
+        );
+        expect(state, isA<GrandPrixResultsReady>());
+        final GrandPrixResultsReady ready = state as GrandPrixResultsReady;
+        expect(ready.documents.single.sessionType, SessionType.sprint);
+        expect(ready.documents.single.entries, hasLength(6));
+        expect(
+          ready.documents.single.entries.map((RaceResultEntry e) => e.status),
+          contains(FinishStatus.dsq),
+        );
+      },
+    );
+
+    test('a 404 for the sprint is no sprint yet, never an error', () async {
+      api.grandPrix = (String? etag) => _detail('sprint-weekend');
+      final ProviderContainer c = at(afterSprint);
+      _open(c, belgian);
+      await _settle();
+
+      expect(api.callsFor('sprintResults'), 1);
+      expect(
+        c.read(grandPrixResultsControllerProvider(belgian)).lastFailure,
+        isNull,
+      );
+      expect(
+        c.read(grandPrixResultsStateProvider(belgian)),
+        isNot(isA<GrandPrixResultsError>()),
+      );
+    });
+
+    test('a sprint answer carrying a race document is never stored', () async {
+      api.grandPrix = (String? etag) => _detail('sprint-weekend');
+      api.sprintResults = (String? etag) => _raceResult();
+      final ProviderContainer c = at(afterSprint);
+      _open(c, belgian);
+      await _settle();
+
+      expect(api.callsFor('sprintResults'), 1);
+      expect(await db.resultsDao.resultsForSeasonRound(2026, 12), isEmpty);
     });
   });
 

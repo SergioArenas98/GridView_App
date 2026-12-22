@@ -19,6 +19,8 @@ export type SnapshotDocumentName =
   | 'calendar'
   | `grand-prix:${number}`
   | `grand-prix:${number}:results`
+  /** A sprint round's sprint classification. Absent on other rounds. */
+  | `grand-prix:${number}:sprint-results`
   | 'drivers'
   | 'constructors'
   | 'circuits'

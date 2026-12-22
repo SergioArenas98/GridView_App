@@ -82,6 +82,14 @@ abstract class BaseFakeGridViewApi implements GridViewApi {
   }) async => notFound<RaceResultDto>();
 
   @override
+  Future<RemoteResult<RaceResultDto>> fetchGrandPrixSprintResults({
+    required int season,
+    required int round,
+    String? etag,
+    RemoteCancellation? cancellation,
+  }) async => notFound<RaceResultDto>();
+
+  @override
   Future<RemoteResult<List<DriverStandingDto>>> fetchDriverStandings({
     required int season,
     String? etag,

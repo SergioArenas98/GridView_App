@@ -93,6 +93,17 @@ abstract interface class GridViewApi {
     RemoteCancellation? cancellation,
   });
 
+  /// `GET /v1/seasons/{season}/grand-prix/{round}/sprint-results` — the sprint
+  /// classification of a sprint weekend. Any other round, and a sprint weekend
+  /// whose sprint has not been classified, answers `404` (a `notFound`
+  /// failure), which means "no sprint result" rather than an error.
+  Future<RemoteResult<RaceResultDto>> fetchGrandPrixSprintResults({
+    required int season,
+    required int round,
+    String? etag,
+    RemoteCancellation? cancellation,
+  });
+
   // --- Standings ----------------------------------------------------------
 
   /// `GET /v1/seasons/{season}/standings/drivers`.

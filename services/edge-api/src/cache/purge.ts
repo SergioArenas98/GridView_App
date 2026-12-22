@@ -226,9 +226,13 @@ function publicPathForDocument(
   if (document === 'media') return `/v1/seasons/${season}/media`;
   if (document.startsWith('grand-prix:')) {
     const [, round, suffix] = document.split(':');
-    return suffix === 'results'
-      ? `/v1/seasons/${season}/grand-prix/${round}/results`
-      : `/v1/seasons/${season}/grand-prix/${round}`;
+    if (suffix === 'results') {
+      return `/v1/seasons/${season}/grand-prix/${round}/results`;
+    }
+    if (suffix === 'sprint-results') {
+      return `/v1/seasons/${season}/grand-prix/${round}/sprint-results`;
+    }
+    return `/v1/seasons/${season}/grand-prix/${round}`;
   }
   if (document.startsWith('driver:')) {
     return `/v1/drivers/${document.slice('driver:'.length)}?season=${season}`;

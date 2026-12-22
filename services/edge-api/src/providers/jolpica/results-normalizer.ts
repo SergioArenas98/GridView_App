@@ -46,6 +46,9 @@ import type {
 import { classifiedRowClasses } from './results-payload';
 
 /** Why a resolved classification still could not be normalized. Closed. */
+/** The session types this normalizer builds a classification for. */
+export type ClassifiedSessionType = 'race' | 'sprint';
+
 export type ResultsNormalizationProblem =
   /**
    * Two distinct provider driver identities resolved to one canonical driver.
@@ -80,6 +83,7 @@ const finishStatuses: Record<ResultRowClass, FinishStatus> = {
   'retired-classified': 'dnf',
   retired: 'dnf',
   'did-not-start': 'dns',
+  disqualified: 'dsq',
 };
 
 interface ResolvedRow {
@@ -99,6 +103,7 @@ export function normalizeRaceResults(
   race: DecodedRaceResult,
   season: number,
   registry: ProviderMappingRegistry,
+  sessionType: ClassifiedSessionType = 'race',
 ): ResultsNormalization {
   const failures: ProviderMappingFailure[] = [];
   const addFailure = (failure: ProviderMappingFailure): void => {
@@ -187,11 +192,11 @@ export function normalizeRaceResults(
   return {
     ok: true,
     result: {
-      id: canonicalRaceResultId(grandPrixId, 'race'),
+      id: canonicalRaceResultId(grandPrixId, sessionType),
       season,
       round: race.round,
       grandPrixId,
-      sessionType: 'race',
+      sessionType,
       // C-1: a curator decision on Jolpica's reconciled role, not a finality
       // marker carried by the payload.
       status: 'final',

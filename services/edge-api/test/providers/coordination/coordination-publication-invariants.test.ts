@@ -30,7 +30,10 @@ import {
   type CoordinationRun,
 } from '../../../src/providers/coordination';
 import type { ProviderSeasonSource } from '../../../src/providers/formula-one-provider';
-import { canonicalRaceResultId } from '../../../src/contract/identity';
+import {
+  canonicalRaceResultId,
+  canonicalSessionId,
+} from '../../../src/contract/identity';
 import type { RaceResult } from '../../../src/contract/types';
 import {
   FIXED_NOW,
@@ -177,6 +180,61 @@ describe('only a race classification is published as the Grand Prix result', () 
       expect((document?.data as RaceResult).sessionType, sessionType).toBe(
         'race',
       );
+    }
+  });
+
+  it("publishes a sprint weekend's sprint under its own document, beside the race", async () => {
+    const base = await seasonFixture();
+    const round = rounds(base)[0];
+    if (round === undefined) throw new Error('fixture gap');
+    const sprint = nonRaceResultFor(base, round, 'sprint');
+    const source = sourceWith(base, {
+      calendar: base.calendar.map((event) => {
+        if (event.round !== round) return event;
+        const race = event.sessions.find((session) => session.type === 'race');
+        const start = Date.parse(race?.startTime ?? '') - 24 * 3_600_000;
+        return {
+          ...event,
+          format: 'sprint',
+          sessions: [
+            ...event.sessions,
+            {
+              ...race!,
+              id: canonicalSessionId(event.id, 'sprint'),
+              type: 'sprint',
+              name: 'Sprint',
+              startTime: new Date(start).toISOString(),
+              endTime: null,
+            },
+          ],
+        };
+      }),
+      results: [sprint, ...base.results],
+    });
+    const harness = await publicationHarness();
+
+    const run = await coordinate(source, [
+      ...fullPlan(base).resources,
+      classificationResource(round, 'sprint'),
+    ]);
+    const outcome = await publish(harness, run, source);
+
+    expect(outcome.outcome).toBe('published');
+    const sprintDocument = await harness.activeDocument(
+      `grand-prix:${round}:sprint-results`,
+    );
+    expect(sprintDocument?.data).toEqual(sprint);
+    const raceDocument = await harness.activeDocument(
+      `grand-prix:${round}:results`,
+    );
+    expect((raceDocument?.data as RaceResult).id).toBe(
+      raceResultFor(base, round).id,
+    );
+    // No other round has a sprint document.
+    for (const other of rounds(base).filter((value) => value !== round)) {
+      expect(
+        await harness.activeDocument(`grand-prix:${other}:sprint-results`),
+      ).toBeNull();
     }
   });
 

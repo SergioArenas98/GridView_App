@@ -175,6 +175,7 @@ export class MockFormulaOneProvider implements FormulaOneProvider {
       seasonLabel: '2026 FIA Formula One World Championship (mock)',
       calendar: buildCalendar(),
       results: buildResults(),
+      sprintResults: buildSprintResults(),
       drivers,
       constructors,
       circuits,
@@ -337,6 +338,37 @@ function buildCalendar(): GrandPrix[] {
       sessions: [],
       hasResults: false,
       media: null,
+    },
+  ];
+}
+
+/**
+ * The sprint classification of the mock sprint weekend (Belgium, round 13):
+ * its sprint has run while its race is still upcoming, so the round has a
+ * sprint document and an `unavailable` race document.
+ */
+function buildSprintResults(): RaceResult[] {
+  const belgian = buildCalendar().find((event) => event.round === 13);
+  if (belgian === undefined) return [];
+  return [
+    {
+      id: canonicalRaceResultId(belgian.id, 'sprint'),
+      season: belgian.season,
+      round: belgian.round,
+      grandPrixId: belgian.id,
+      sessionType: 'sprint',
+      status: 'final',
+      entries: [
+        resultEntry('lando-norris', 'mclaren', 1, 2, 8, 1823456, null),
+        resultEntry('max-verstappen', 'red-bull', 2, 1, 7, null, 1234),
+        resultEntry('charles-leclerc', 'ferrari', 3, 4, 6, null, 4567),
+        resultEntry('oscar-piastri', 'mclaren', 4, 3, 5, null, 8901),
+        {
+          ...resultEntry('lewis-hamilton', 'ferrari', null, 5, 0, null, null),
+          status: 'dnf',
+        },
+      ],
+      fastestLap: { driverId: 'max-verstappen', timeMillis: 106789, lap: 12 },
     },
   ];
 }

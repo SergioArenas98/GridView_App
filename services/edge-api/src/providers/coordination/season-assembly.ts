@@ -380,9 +380,26 @@ export function assembleSeasonSource(
   // first is what gets published.
   const classifications: RaceResult[] = [];
   const classifiedRounds = new Set<number>();
+  // Sprint classifications are published beside the race ones, under their own
+  // document (`grand-prix:{round}:sprint-results`). They create no
+  // participation and no `hasResults`; only a classified sprint is carried.
+  // A sprint the planner asked for and did not get has already withheld the
+  // run above (`resource-unavailable`); one Jolpica answered with no rows
+  // (a cancelled sprint) is `unavailable` and simply publishes nothing.
+  const sprintByRound = new Map<number, RaceResult>();
   let nonParticipatingClassification = false;
   for (const entry of selectedPayloads(run, 'session-classification')) {
     if (entry.payload.kind !== 'session-classification') continue;
+    const selected = entry.payload.result;
+    if (selected.sessionType === 'sprint') {
+      if (
+        isClassifiedResult(selected.status) &&
+        sourceOf(entry.resource) === 'jolpica'
+      ) {
+        sprintByRound.set(selected.round, selected);
+      }
+      continue;
+    }
     if (entry.payload.result.sessionType !== 'race') continue;
     classifications.push(entry.payload.result);
     if (isClassifiedResult(entry.payload.result.status)) {
@@ -412,6 +429,21 @@ export function assembleSeasonSource(
         ? { ...event, sessions: [...event.sessions], hasResults }
         : { ...event, sessions: [...sessions], hasResults };
     })
+    .sort((left, right) => left.round - right.round);
+
+  // A sprint is carried only beside an event whose schedule has a sprint
+  // session: the round's sprint document belongs to that weekend, and a
+  // sprint answer for a round the calendar does not schedule one for is not
+  // published under it.
+  const sprintRoundsInCalendar = new Set(
+    calendar
+      .filter((event) =>
+        event.sessions.some((session) => session.type === 'sprint'),
+      )
+      .map((event) => event.round),
+  );
+  const sprintResults = [...sprintByRound.values()]
+    .filter((result) => sprintRoundsInCalendar.has(result.round))
     .sort((left, right) => left.round - right.round);
 
   const missingClassifications = calendar
@@ -538,6 +570,7 @@ export function assembleSeasonSource(
     seasonLabel: metadata.seasonLabel,
     calendar,
     results,
+    ...(sprintResults.length > 0 ? { sprintResults } : {}),
     drivers,
     constructors: [...participants.constructors] as Constructor[],
     circuits: [...circuitsPayload.circuits] as Circuit[],

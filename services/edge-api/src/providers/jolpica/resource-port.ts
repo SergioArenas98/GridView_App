@@ -78,7 +78,8 @@ export class JolpicaResourcePort implements ProviderResourcePort {
     if (owner === undefined) return null;
     if (
       resource.kind === 'session-classification' &&
-      resource.sessionType !== 'race'
+      resource.sessionType !== 'race' &&
+      resource.sessionType !== 'sprint'
     ) {
       return null;
     }

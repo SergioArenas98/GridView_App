@@ -198,6 +198,21 @@ class FakeRaceWeekendRepository
     return onRefreshResults?.call(season, round) ??
         Future<RefreshResult>.value(const RefreshSuccess());
   }
+
+  /// Sprint result refreshes requested, and an optional scripted answer.
+  int sprintResultsRefreshCount = 0;
+  Future<RefreshResult> Function(int season, int round)? onRefreshSprintResults;
+
+  @override
+  Future<RefreshResult> refreshSprintResults({
+    required int season,
+    required int round,
+    RemoteCancellation? cancellation,
+  }) {
+    sprintResultsRefreshCount++;
+    return onRefreshSprintResults?.call(season, round) ??
+        Future<RefreshResult>.value(const RefreshSuccess());
+  }
 }
 
 /// A plain-Dart fake [StandingsRepository] for widget tests.

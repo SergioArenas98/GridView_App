@@ -51,6 +51,10 @@ class ScriptedGridViewApi extends BaseFakeGridViewApi {
 
   /// The round of every results request, in order.
   final List<int> resultRounds = <int>[];
+
+  /// The sprint-results responder; counted under `sprintResults`. Unset, it
+  /// answers `404` like every unscripted endpoint.
+  FutureOr<RemoteResult<RaceResultDto>> Function(String? etag)? sprintResults;
   FutureOr<RemoteResult<List<DriverStandingDto>>> Function(String? etag)?
   driverStandings;
   FutureOr<RemoteResult<List<ConstructorStandingDto>>> Function(String? etag)?
@@ -151,6 +155,14 @@ class ScriptedGridViewApi extends BaseFakeGridViewApi {
       byRound == null ? results : (String? e) => byRound(round, e),
     );
   }
+
+  @override
+  Future<RemoteResult<RaceResultDto>> fetchGrandPrixSprintResults({
+    required int season,
+    required int round,
+    String? etag,
+    RemoteCancellation? cancellation,
+  }) async => _dispatch('sprintResults', etag, sprintResults);
 
   @override
   Future<RemoteResult<List<DriverStandingDto>>> fetchDriverStandings({

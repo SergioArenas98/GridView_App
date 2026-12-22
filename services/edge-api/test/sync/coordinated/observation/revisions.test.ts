@@ -198,6 +198,36 @@ describe('calendar anchors', () => {
     expect(calendarAnchorsOf(calendar([]), SEASON)).toEqual([]);
   });
 
+  it('carry the sprint start of a sprint round, and nothing for a sprint without one', () => {
+    const sprint = event(1, '2026-03-08T04:00:00Z');
+    sprint.sessions.push({
+      type: 'sprint',
+      startTime: '2026-03-07T03:00:00Z',
+    } as GrandPrix['sessions'][number]);
+    const untimed = event(2, '2026-03-15T04:00:00Z');
+    untimed.sessions.push({
+      type: 'sprint',
+      startTime: null,
+    } as unknown as GrandPrix['sessions'][number]);
+    expect(calendarAnchorsOf(calendar([sprint, untimed]), SEASON)).toEqual([
+      {
+        round: 1,
+        anchor: '2026-03-08T04:00:00.000Z',
+        anchorKind: 'date-time',
+        sprintAnchor: '2026-03-07T03:00:00.000Z',
+      },
+      { round: 2, anchor: '2026-03-15T04:00:00.000Z', anchorKind: 'date-time' },
+    ]);
+    const twoSprints = event(3, '2026-03-22T04:00:00Z');
+    for (let index = 0; index < 2; index += 1) {
+      twoSprints.sessions.push({
+        type: 'sprint',
+        startTime: '2026-03-21T03:00:00Z',
+      } as GrandPrix['sessions'][number]);
+    }
+    expect(calendarAnchorsOf(calendar([twoSprints]), SEASON)).toBeNull();
+  });
+
   it('refuse a calendar they cannot anchor exactly', () => {
     const twoRaces = event(1, '2026-03-08T04:00:00Z');
     twoRaces.sessions.push({ ...twoRaces.sessions[1]! });

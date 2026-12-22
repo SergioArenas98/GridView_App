@@ -126,6 +126,15 @@ export class ProviderMappingRegistry {
   private constructor(
     private readonly index: ReadonlyMap<string, IndexedTarget> | null,
     readonly problems: readonly RegistryProblem[],
+    /**
+     * `season:source:round` -> the curated event of that round, or `null`
+     * when more than one event mapping names the round. Derived from the
+     * validated index only.
+     */
+    private readonly eventsByRound: ReadonlyMap<
+      string,
+      string | null
+    > = new Map(),
   ) {}
 
   /** True when every curated record validated and the index is usable. */
@@ -151,8 +160,28 @@ export class ProviderMappingRegistry {
   private static make(
     index: ReadonlyMap<string, IndexedTarget> | null,
     problems: readonly RegistryProblem[],
+    eventsByRound: ReadonlyMap<string, string | null> = new Map(),
   ): ProviderMappingRegistry {
-    return new ProviderMappingRegistry(index, Object.freeze([...problems]));
+    return new ProviderMappingRegistry(
+      index,
+      Object.freeze([...problems]),
+      index === null ? new Map() : eventsByRound,
+    );
+  }
+
+  /**
+   * The curated event a source's round maps to, for an answer that carries no
+   * event locator of its own (an empty sprint classification). `null` when the
+   * registry is invalid, no event mapping names the round, or more than one
+   * does. It reads only validated curated content and never guesses.
+   */
+  eventForRound(
+    season: number,
+    source: ProviderMappingKey['source'],
+    round: number,
+  ): string | null {
+    if (this.index === null) return null;
+    return this.eventsByRound.get(`${season}:${source}:${round}`) ?? null;
   }
 
   /**
@@ -238,6 +267,7 @@ export class ProviderMappingRegistry {
   ): ProviderMappingRegistry {
     const problems: RegistryProblem[] = [];
     const index = new Map<string, IndexedTarget>();
+    const eventsByRound = new Map<string, string | null>();
     /**
      * Seasons already claimed by an accepted document.
      *
@@ -353,6 +383,16 @@ export class ProviderMappingRegistry {
         }
 
         index.set(encoded, Object.freeze({ gridviewId: target, at }));
+        if (key.entity === 'event' && key.providerField === 'eventLocator') {
+          const roundKey = `${key.season}:${key.source}:${key.providerValue.round}`;
+          eventsByRound.set(
+            roundKey,
+            eventsByRound.has(roundKey) &&
+              eventsByRound.get(roundKey) !== target
+              ? null
+              : target,
+          );
+        }
       });
     });
 
@@ -361,7 +401,7 @@ export class ProviderMappingRegistry {
       return ProviderMappingRegistry.make(null, problems);
     }
 
-    return ProviderMappingRegistry.make(index, []);
+    return ProviderMappingRegistry.make(index, [], eventsByRound);
   }
 }
 

@@ -473,7 +473,7 @@ void main() {
           );
           expect(tester.takeException(), isNull);
           expect(
-            find.text('GridView shows race results only.'),
+            find.text('Results appear here once they are published.'),
             findsOneWidget,
           );
           await expectLater(

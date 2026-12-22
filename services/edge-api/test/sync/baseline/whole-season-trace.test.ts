@@ -19,6 +19,7 @@ import { describe, expect, it } from 'vitest';
 import {
   asAmendedByAdr0028,
   asAmendedByAdr0032,
+  asAmendedBySprintResults,
   combinations,
   steps,
   wholeSeasonTrace,
@@ -70,7 +71,7 @@ describe('the whole-season modes are unchanged from the baseline', () => {
 
   it('makes exactly the baseline calls and gives exactly the baseline answers', async () => {
     const trace = await wholeSeasonTrace();
-    const current = asAmendedByAdr0032(recorded);
+    const current = asAmendedBySprintResults(asAmendedByAdr0032(recorded));
     for (const key of Object.keys(current)) {
       expect(trace[key], key).toEqual(current[key]);
     }

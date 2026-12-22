@@ -28,6 +28,12 @@ export interface ProviderSeasonSource {
   seasonLabel: string | null;
   calendar: GrandPrix[];
   results: RaceResult[];
+  /**
+   * Sprint classifications, one per sprint round that has one. Optional and
+   * additive: a source without sprints, and every pre-sprint source, omits it,
+   * and it then publishes exactly what it did before.
+   */
+  sprintResults?: RaceResult[];
   drivers: Driver[];
   constructors: Constructor[];
   circuits: Circuit[];

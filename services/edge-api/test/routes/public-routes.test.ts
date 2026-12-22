@@ -17,6 +17,7 @@ const publicRoutes = [
   '/v1/seasons/2026/calendar',
   '/v1/seasons/2026/grand-prix/13',
   '/v1/seasons/2026/grand-prix/13/results',
+  '/v1/seasons/2026/grand-prix/13/sprint-results',
   '/v1/seasons/2026/standings/drivers',
   '/v1/seasons/2026/standings/constructors',
   '/v1/seasons/2026/drivers',
@@ -62,6 +63,29 @@ describe('public routes', () => {
       getResponse.headers.get('Cache-Control'),
     );
     expect(await headResponse.text()).toBe('');
+  });
+
+  it("serves a sprint weekend's sprint classification and 404s every other round", async () => {
+    const harness = createHarness();
+    await seedPublishedSnapshot(harness);
+
+    const sprint = await worker.fetch(
+      request('/v1/seasons/2026/grand-prix/13/sprint-results'),
+      harness.env,
+    );
+    expect(sprint.status).toBe(200);
+    const body = (await sprint.json()) as {
+      data: { sessionType: string; id: string; entries: unknown[] };
+    };
+    expect(body.data.sessionType).toBe('sprint');
+    expect(body.data.id).toBe('2026-belgian-grand-prix-sprint-results');
+    expect(body.data.entries.length).toBeGreaterThan(0);
+
+    const race = await worker.fetch(
+      request('/v1/seasons/2026/grand-prix/12/sprint-results'),
+      harness.env,
+    );
+    expect(race.status).toBe(404);
   });
 
   it('rejects invalid season, round and ID values before storage access', async () => {

@@ -572,3 +572,88 @@ describe('determinism', () => {
     expect(now.toISOString()).toBe('2026-06-21T12:17:00.000Z');
   });
 });
+
+describe('sprint classifications', () => {
+  // A weekly calendar whose rounds 2 and 4 are sprint weekends, each sprint a
+  // day before its race.
+  const sprintCalendar = weeklyCalendar(5, '2026-03-08T04:00:00.000Z').map(
+    (entry) =>
+      entry.round === 2 || entry.round === 4
+        ? {
+            ...entry,
+            sprintAnchor: plus(entry.anchor, -DAY).toISOString(),
+          }
+        : entry,
+  );
+  const sprintResources = (result: RunPlan) =>
+    result.resources.filter(
+      (resource) =>
+        resource.kind === 'session-classification' &&
+        resource.sessionType === 'sprint',
+    );
+
+  it('reads every eligible sprint round in a publication run, and counts it', () => {
+    const result = plan(new Date('2026-06-21T12:17:00.000Z'), {
+      season: quietSeason(sprintCalendar, FAR),
+    });
+
+    expect(result.kind).toBe('publication');
+    expect(sprintResources(result)).toEqual([
+      {
+        kind: 'session-classification',
+        season: 2026,
+        round: 2,
+        sessionType: 'sprint',
+      },
+      {
+        kind: 'session-classification',
+        season: 2026,
+        round: 4,
+        sessionType: 'sprint',
+      },
+    ]);
+    expect(result.kind === 'publication' && result.providerRequests).toBe(
+      6 + 5 + 2,
+    );
+    for (const resource of result.resources) {
+      expect(isCoordinatedResource(resource)).toBe(true);
+    }
+  });
+
+  it('reads no sprint before it is eligible, and none on a round without one', () => {
+    // Round 2's sprint is eligible, round 4's is still ahead.
+    const round4Sprint = sprintCalendar.find((entry) => entry.round === 4)!;
+    const now = plus(round4Sprint.sprintAnchor!, -HOUR);
+    const result = plan(
+      now,
+      {
+        season: quietSeason(sprintCalendar, FAR),
+      },
+      'manual',
+    );
+
+    expect(
+      sprintResources(result).map(
+        (resource) => 'round' in resource && resource.round,
+      ),
+    ).toEqual([2]);
+  });
+
+  it('makes no run due on its own: a quiet season with sprints stays quiet', () => {
+    const quiet = plan(new Date('2026-06-21T12:17:00.000Z'), {
+      season: quietSeason(
+        sprintCalendar.map((entry) => ({
+          round: entry.round,
+          anchor: entry.anchor,
+          anchorKind: entry.anchorKind,
+        })),
+        FAR,
+      ),
+    });
+    const withSprints = plan(new Date('2026-06-21T12:17:00.000Z'), {
+      season: quietSeason(sprintCalendar, FAR),
+    });
+
+    expect(withSprints.kind).toBe(quiet.kind);
+  });
+});

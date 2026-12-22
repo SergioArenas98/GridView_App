@@ -79,7 +79,7 @@ export type PlannedResource =
       readonly kind: 'session-classification';
       readonly season: number;
       readonly round: number;
-      readonly sessionType: 'race';
+      readonly sessionType: 'race' | 'sprint';
     };
 
 export type PlannedCheck =
@@ -283,6 +283,25 @@ function selectChecks(
   return checks;
 }
 
+/**
+ * The sprint rounds a publication run reads: every round whose calendar
+ * carries a sprint start that is eligible, on the race checks' own offset.
+ * Sprint classifications keep no ledger record: each publication run re-reads
+ * them, exactly as it re-reads a race it has already classified, and they
+ * never make a run due on their own.
+ */
+function sprintRounds(
+  calendar: readonly CalendarAnchor[],
+  now: Date,
+): number[] {
+  return calendar
+    .filter(
+      (entry) =>
+        entry.sprintAnchor !== undefined && isEligible(entry.sprintAnchor, now),
+    )
+    .map((entry) => entry.round);
+}
+
 /** What stops a season's publication until an operator acts. */
 export type PublicationStop = 'operator-hold' | 'durable-block';
 
@@ -373,6 +392,7 @@ export function planRun(input: PlanInput): RunPlan {
     releaseDrifted(snapshot);
 
   if (publication) {
+    const sprints = sprintRounds(calendar, now);
     const resources = [
       ...seasonResources(season, publicationRefresh),
       ...checks.map((check): PlannedResource => ({
@@ -380,6 +400,12 @@ export function planRun(input: PlanInput): RunPlan {
         season,
         round: check.round,
         sessionType: 'race',
+      })),
+      ...sprints.map((round): PlannedResource => ({
+        kind: 'session-classification',
+        season,
+        round,
+        sessionType: 'sprint',
       })),
     ];
     return {
@@ -390,7 +416,8 @@ export function planRun(input: PlanInput): RunPlan {
       refresh: publicationRefresh,
       checks,
       resources,
-      providerRequests: modelledRequests(publicationRefresh) + checks.length,
+      providerRequests:
+        modelledRequests(publicationRefresh) + checks.length + sprints.length,
     };
   }
 

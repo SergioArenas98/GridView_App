@@ -73,7 +73,12 @@ export async function seasonFixture(): Promise<ProviderSeasonSource> {
     sourceUpdatedAt: '2026-07-18T11:55:00.000Z',
     contentVersion: '2026.07.18.1',
   });
-  const source = await provider.fetchSeasonSource(SEASON, ['season-calendar']);
+  // The coordination fixture is the race-only season these suites were
+  // written against: a sprint classification is added by the tests that need
+  // one, beside the calendar they build it for.
+  const fetched = await provider.fetchSeasonSource(SEASON, ['season-calendar']);
+  const source = { ...fetched };
+  delete source.sprintResults;
   const classified = new Set(
     source.results
       .filter(
