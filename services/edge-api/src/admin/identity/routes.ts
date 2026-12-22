@@ -87,7 +87,7 @@ export async function handleIdentityRequest(
       10000,
     );
     // The catalog object already bounds each reply (responseLimitFor); only a
-    // revision export may exceed the 2 MiB artifact bound.
+    // revision export may exceed the 2 MiB artifact bound (up to 8 MiB).
     const content = await boundedBody(
       response,
       route.operation === 'export' ? exportResponseLimit : artifactLimit,

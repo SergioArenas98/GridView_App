@@ -1,5 +1,10 @@
-import published from './source-spec.json';
 import legacy from './legacy-source-spec.json';
+import {
+  bundledSeasons,
+  seasonalFileNames,
+  seasonalPath,
+  type SeasonalKind,
+} from '../../content/bundled-seasons';
 import { hashIdentityProjection } from '../discovery/keys';
 import type { Document } from './model';
 
@@ -7,13 +12,44 @@ import type { Document } from './model';
 export type SourceSpec = Readonly<Record<string, string>>;
 type SourceDocument = { readonly path: string; readonly document: Document };
 
+/** The season-independent published sources: the four canonical registries. */
+export const registrySourceSpec: SourceSpec = Object.freeze({
+  'content/registries/drivers.json': 'driver-registry',
+  'content/registries/constructors.json': 'constructor-registry',
+  'content/registries/circuits.json': 'circuit-registry',
+  'content/registries/events.json': 'event-registry',
+});
+
 /**
- * The catalog's source set (ADR 0033 D1): the published identity files, which
- * carry no `.mock` or `.development` suffix. The bundled context seals exactly
- * these, and every new seed or base import must name exactly these paths.
- * The fixture overrides are not part of it.
+ * The published layout for `seasons`: the registries plus each season's six
+ * files. For the bundled seasons it is exactly `source-spec.json`, which the
+ * identity corpus scripts read (a test keeps the two equal).
  */
-export const publishedSourceSpec: SourceSpec = Object.freeze({ ...published });
+export function publishedSourceSpecFor(seasons: readonly number[]): SourceSpec {
+  const spec: Record<string, string> = { ...registrySourceSpec };
+  for (const season of seasons)
+    for (const kind of Object.keys(seasonalFileNames) as SeasonalKind[])
+      spec[seasonalPath(season, kind)] = kind;
+  return Object.freeze(spec);
+}
+
+/**
+ * The catalog's source set (ADR 0033 D1): the published identity files of
+ * every bundled season, which carry no `.mock` or `.development` suffix. The
+ * bundled context seals exactly these, and every new seed or base import must
+ * name exactly these paths. The fixture overrides are not part of it.
+ */
+export const publishedSourceSpec: SourceSpec =
+  publishedSourceSpecFor(bundledSeasons());
+
+/**
+ * The season a published seasonal path belongs to, or `null` for a registry
+ * (or any path outside `content/seasons/<season>/`).
+ */
+export function seasonOfPath(path: string): number | null {
+  const match = /^content\/seasons\/(\d{4})\//.exec(path);
+  return match ? Number(match[1]) : null;
+}
 
 /**
  * The layout every catalog revision sealed before ADR 0033 D1 carries: R0,
@@ -38,10 +74,25 @@ export const legacyOverridesSemanticHash =
 
 const byPath = (a: string, b: string) => (a < b ? -1 : 1);
 
-/** The one layout whose paths are exactly `paths`, each once; otherwise null. */
+/**
+ * The one layout whose paths are exactly `paths`, each once; otherwise null.
+ * The published layout may name any non-empty set of seasons, each complete;
+ * the legacy layout is the sealed 2026 set only.
+ */
 export function sourceLayoutFor(paths: readonly string[]): SourceSpec | null {
   if (new Set(paths).size !== paths.length) return null;
-  for (const layout of [publishedSourceSpec, legacySourceSpec]) {
+  const seasons = [
+    ...new Set(paths.map(seasonOfPath).filter((s): s is number => s !== null)),
+  ].sort((a, b) => a - b);
+  const bundled = bundledSeasons();
+  const published =
+    seasons.length === 0
+      ? null
+      : seasons.join() === bundled.join()
+        ? publishedSourceSpec
+        : publishedSourceSpecFor(seasons);
+  for (const layout of [published, legacySourceSpec]) {
+    if (layout === null) continue;
     const keys = Object.keys(layout);
     if (
       keys.length === paths.length &&
@@ -50,6 +101,11 @@ export function sourceLayoutFor(paths: readonly string[]): SourceSpec | null {
       return layout;
   }
   return null;
+}
+
+/** Whether `layout` is a published layout (any season set), not the legacy one. */
+export function isPublishedLayout(layout: SourceSpec | null): boolean {
+  return layout !== null && layout !== legacySourceSpec;
 }
 
 /** Every document kind either layout names, legacy order first. */
@@ -119,11 +175,15 @@ export async function legacyBaseDigest(
       legacyOverridesSemanticHash
   )
     return null;
+  // The legacy layout is the 2026 set: only the registries and 2026 files of
+  // the published content can stand in for it.
   const byKind = new Map(
-    publishedDocuments.map((d) => {
-      const kind = publishedSourceSpec[d.path]!;
-      return [kind, legacyView(kind, d.document)];
-    }),
+    publishedDocuments
+      .filter((d) => [null, 2026].includes(seasonOfPath(d.path)))
+      .map((d) => {
+        const kind = publishedSourceSpec[d.path]!;
+        return [kind, legacyView(kind, d.document)];
+      }),
   );
   const documents = Object.keys(legacySourceSpec)
     .sort(byPath)

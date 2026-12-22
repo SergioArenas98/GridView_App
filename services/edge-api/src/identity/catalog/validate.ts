@@ -29,12 +29,12 @@ export async function validateSeed(input: unknown): Promise<SeedArtifact> {
       v.parentRevisionId === null,
     'seed-version',
   );
-  const { sources, documents } = await validateSources(v.sources);
+  const { sources, documents, seasons } = await validateSources(v.sources);
   requireCatalog(
     canonicalJson(sources) === canonicalJson(v.sources),
     'source-order',
   );
-  const snapshot = await deriveSnapshot(sources, documents);
+  const snapshot = await deriveSnapshot(sources, documents, seasons);
   requireCatalog(
     canonicalJson(snapshot) === canonicalJson(v.snapshot),
     'snapshot-source-parity',

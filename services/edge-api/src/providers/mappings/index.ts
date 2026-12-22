@@ -18,7 +18,7 @@ import driversRegistry from '../../../../../content/registries/drivers.json';
 import constructorsRegistry from '../../../../../content/registries/constructors.json';
 import circuitsRegistry from '../../../../../content/registries/circuits.json';
 import eventsRegistry from '../../../../../content/registries/events.json';
-import mappings2026 from '../../../../../content/seasons/2026/provider-mappings.json';
+import { bundledSeasonFiles } from '../../content/bundled-seasons';
 
 import {
   buildProviderMappingRegistry,
@@ -59,9 +59,12 @@ export function curatedRegistries(): CanonicalRegistries {
   };
 }
 
-/** Every curated mapping document, in a fixed order that never affects lookup. */
+/**
+ * Every bundled season's curated mapping document, ascending by season: a
+ * fixed order that never affects lookup.
+ */
 export function curatedMappingDocuments(): readonly unknown[] {
-  return [mappings2026];
+  return bundledSeasonFiles().map((files) => files['provider-mappings']);
 }
 
 let cached: ProviderMappingRegistry | undefined;

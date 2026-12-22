@@ -23,7 +23,10 @@
  */
 
 import eventsRegistry from '../../../../../content/registries/events.json';
-import displayNames2026 from '../../../../../content/seasons/2026/event-display-names.json';
+import {
+  bundledSeasonFilesFor,
+  bundledSeasons,
+} from '../../content/bundled-seasons';
 import { seasonEventNamesFrom } from '../../contract/event-presentation';
 
 export {
@@ -33,17 +36,25 @@ export {
 
 export type CuratedEventNames = ReadonlyMap<string, string>;
 
-let cached: CuratedEventNames | undefined;
+const cached = new Map<number, CuratedEventNames>();
 
 /**
- * The published 2026 `eventSlug` to display-name lookup, from the committed
- * files. The bundled repository default for direct wiring; a run takes its
- * names from its admitted catalog context instead.
+ * The published `eventSlug` to display-name lookup of one bundled season,
+ * from the committed files: `season` defaults to the latest bundled season.
+ * The bundled repository default for direct wiring; a run takes its names
+ * from its admitted catalog context instead. A season with no bundled
+ * display names gets the reviewer labels, as a sealed pre-D6 revision does.
  */
-export function curatedEventNames(): CuratedEventNames {
-  cached ??= seasonEventNamesFrom(
-    eventsRegistry.events,
-    displayNames2026.events,
-  );
-  return cached;
+export function curatedEventNames(
+  season: number = Math.max(...bundledSeasons()),
+): CuratedEventNames {
+  let names = cached.get(season);
+  if (names === undefined) {
+    names = seasonEventNamesFrom(
+      eventsRegistry.events,
+      bundledSeasonFilesFor(season)?.['event-display-names'].events ?? null,
+    );
+    cached.set(season, names);
+  }
+  return names;
 }

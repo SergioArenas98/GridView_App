@@ -10,9 +10,9 @@ export const artifactLimit = 2 * 1024 * 1024;
  * its `{ data, requestId, replayed }` envelope). The wrapper repeats the
  * revision and decisions beside the lineage, so it may exceed one revision
  * export: it gets the same bound as `verifyCatalogFile` and the runtime pin,
- * twice `catalogLimits.exportBytes` (4 MiB). The lineage itself keeps the
- * 2 MiB revision bound. After the ADR 0033 curated base import the staging
- * response is 2,927,045 bytes and production's 2,259,547, both over 2 MiB.
+ * twice `catalogLimits.exportBytes` (8 MiB). The lineage itself keeps the
+ * 4 MiB revision export bound. After the ADR 0033 curated base import the
+ * staging response is 2,927,045 bytes and production's 2,259,547.
  */
 export const exportResponseLimit = catalogLimits.exportBytes * 2;
 /** The response bound for one identity admin operation. */

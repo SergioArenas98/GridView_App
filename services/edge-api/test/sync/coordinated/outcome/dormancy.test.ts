@@ -86,11 +86,12 @@ describe('the publication half is wired through one entry, unbound', () => {
       }
     }
     // No provider module: the bridge is reached through the composed runtime.
-    // The only content read is the two curated records O-14 names, plus the
-    // bundled media catalog whose version `mediaVersion` echoes (ADR 0032 D5).
+    // The only content read is the two curated records O-14 names (the
+    // season records through the bundled season list), plus the bundled
+    // media catalog whose version `mediaVersion` echoes (ADR 0032 D5).
     expect([...outside].sort()).toEqual([
       '../../../content/attribution/data-sources.json',
-      '../../../content/seasons/2026/season-metadata.json',
+      'content/bundled-seasons.ts',
       'media/bundle.ts',
       'publication/canonical/ordering.ts',
       'publication/publication-metadata.ts',

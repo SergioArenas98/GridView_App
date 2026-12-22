@@ -63,8 +63,8 @@ afterEach(async () => {
 });
 
 describe('identity CLI export response bound', () => {
-  it('reads a revision export up to 4 MiB and every other response up to 2 MiB', () => {
-    expect(exportResponseBytes).toBe(4 * 1024 * 1024);
+  it('reads a revision export up to 8 MiB and every other response up to 2 MiB', () => {
+    expect(exportResponseBytes).toBe(8 * 1024 * 1024);
     expect(responseBytes).toBe(2 * 1024 * 1024);
     expect(responseCapFor(`/revisions/${revision}/export`)).toBe(
       exportResponseBytes,
@@ -100,7 +100,7 @@ describe('identity CLI export response bound', () => {
     },
   );
 
-  it('still refuses an export response over 4 MiB and a 2 MiB+ read elsewhere', async () => {
+  it('still refuses an export response over 8 MiB and a 2 MiB+ read elsewhere', async () => {
     const config = {
       origin: 'http://127.0.0.1:8787',
       token: env.GRIDVIEW_IDENTITY_TOKEN,

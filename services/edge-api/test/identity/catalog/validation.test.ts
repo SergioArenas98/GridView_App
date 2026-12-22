@@ -1,4 +1,5 @@
 import { beforeAll, afterEach, describe, it, expect, vi } from 'vitest';
+import { catalogLimits } from '../../../src/identity/catalog/model';
 import { loadCorpus } from '../../../scripts/identity/corpus.mjs';
 import { prepareSeed } from '../../../src/identity/catalog/seed';
 import { validateSeed } from '../../../src/identity/catalog/validate';
@@ -172,9 +173,9 @@ describe('whole R0 rejection', () => {
     },
   );
   it('refuses oversized export, accessors and unsupported prototypes without executing them', async () => {
-    await expect(importSeed(' '.repeat(2 * 1024 * 1024 + 1))).rejects.toThrow(
-      'export-capacity',
-    );
+    await expect(
+      importSeed(' '.repeat(catalogLimits.exportBytes + 1)),
+    ).rejects.toThrow('export-capacity');
     const getter = vi.fn(() => original.snapshot),
       bad = { ...original };
     Object.defineProperty(bad, 'snapshot', { get: getter, enumerable: true });

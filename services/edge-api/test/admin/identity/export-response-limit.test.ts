@@ -82,8 +82,8 @@ async function throughRoute(path: string, value: object) {
 }
 
 describe('identity revision export response bound', () => {
-  it('is twice one revision export (4 MiB), the verifyCatalogFile and pin bound', () => {
-    expect(exportResponseLimit).toBe(4 * 1024 * 1024);
+  it('is twice one revision export (8 MiB), the verifyCatalogFile and pin bound', () => {
+    expect(exportResponseLimit).toBe(8 * 1024 * 1024);
     expect(exportResponseLimit).toBe(catalogLimits.exportBytes * 2);
     expect(responseLimitFor('export')).toBe(exportResponseLimit);
     expect(responseLimitFor('revisions-detail')).toBe(artifactLimit);
@@ -111,7 +111,7 @@ describe('identity revision export response bound', () => {
     },
   );
 
-  it('still refuses an export response over 4 MiB', () => {
+  it('still refuses an export response over 8 MiB', () => {
     expect(() =>
       reply(envelopeOf(exportResponseLimit), 200, {}, exportResponseLimit),
     ).not.toThrow();
@@ -139,7 +139,7 @@ describe('identity revision export response bound', () => {
     },
   );
 
-  it('keeps the 2 MiB bound on every other route and 4 MiB on export', async () => {
+  it('keeps the 2 MiB bound on every other route and 8 MiB on export', async () => {
     const detail = await throughRoute(
       `/revisions/${revisionId}`,
       envelope(dataOf(realExports.staging)),

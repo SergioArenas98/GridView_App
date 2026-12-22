@@ -7,6 +7,7 @@ import type { PublicationAuthority } from '../publication/authority';
 import type { PublicationCommands } from '../publication/commands';
 import type { CutoverPreparationService } from '../publication/cutover/service';
 import type { Clock } from '../runtime/clock';
+import { bootstrapSeason } from '../content/bundled-seasons';
 import type { CoordinatedSyncOutcome } from '../sync/coordinated/run';
 import type { SynchronizationService } from '../sync/sync-service';
 import { emptySyncState } from '../sync/sync-service';
@@ -204,7 +205,11 @@ export async function handleAdminRequest(
       );
     }
     if (url.pathname === '/internal/admin/sync/status') {
-      const season = await resolveAdminSeason(request, context.storage);
+      const season = await resolveAdminSeason(
+        request,
+        context.storage,
+        context.clock,
+      );
       const state =
         (await context.storage.getSyncState(season)) ?? emptySyncState(season);
       return jsonResponse(
@@ -230,7 +235,11 @@ export async function handleAdminRequest(
     return methodNotAllowed(context.requestId, 'GET, POST');
   }
 
-  const season = await resolveAdminSeason(request, context.storage);
+  const season = await resolveAdminSeason(
+    request,
+    context.storage,
+    context.clock,
+  );
   const synchronization = context.synchronization;
   if (
     synchronization.mode === 'coordinated' &&
@@ -357,11 +366,12 @@ export async function handleAdminRequest(
 async function resolveAdminSeason(
   request: Request,
   storage: SnapshotStorage,
+  clock: Clock,
 ): Promise<number> {
   const url = new URL(request.url);
   const fromQuery = url.searchParams.get('season');
   if (fromQuery && /^\d{4}$/.test(fromQuery)) return Number(fromQuery);
-  return (await storage.getCurrentSeason()) ?? 2026;
+  return (await storage.getCurrentSeason()) ?? bootstrapSeason(clock.now());
 }
 
 function allSyncJobs(): SyncJobCategory[] {

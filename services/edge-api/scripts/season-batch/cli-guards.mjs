@@ -18,10 +18,10 @@ import {
  * `verifyCatalogFile` and the runtime pin accept, twice one revision export
  * (`catalogLimits.exportBytes`), because the wrapper carries more than one
  * revision. The staging export after the curated base import (ADR 0033 step
- * 5) is about 2.82 MB and production's about 2.15 MB, both over 2 MiB.
+ * 5) is about 2.82 MB and production's about 2.15 MB.
  * test/season-batch/catalog-export-bound.test.ts pins it to that limit.
  */
-export const catalogExportReadLimit = 4 * 1024 * 1024;
+export const catalogExportReadLimit = 8 * 1024 * 1024;
 
 export const usage =
   'Usage: npm run season-batch:generate -- --capture <dir> --out <dir> [--allow-dirty-tree] [--identity-mode runtime --installation-id <uuid> --catalog-export <local-file> [--inventory-policy strict-v1|optional-driver-inventory-v1]]';

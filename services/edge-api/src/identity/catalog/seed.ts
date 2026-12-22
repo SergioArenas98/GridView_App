@@ -22,8 +22,8 @@ export async function prepareSeed(
       };
     }),
   );
-  const { sources, documents } = await validateSources(enriched);
-  const snapshot = await deriveSnapshot(sources, documents);
+  const { sources, documents, seasons } = await validateSources(enriched);
+  const snapshot = await deriveSnapshot(sources, documents, seasons);
   const seed: SeedArtifact = {
     format: 'gridview-identity-seed/1',
     catalogSchemaVersion: 1,

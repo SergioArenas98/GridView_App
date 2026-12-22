@@ -1,5 +1,5 @@
 import schemas from './content-schemas.cjs';
-import { sourceLayoutFor } from './source-layouts';
+import { seasonOfPath, sourceLayoutFor } from './source-layouts';
 import {
   validateRegistryDocumentSet,
   validateSeasonalDocumentSet,
@@ -114,6 +114,8 @@ export function freeze<T>(v: T): T {
  */
 export interface CorpusProfile {
   readonly name: 'R0' | 'P0' | 'C1' | 'C2';
+  /** The season whose reviewed corpus this is. */
+  readonly season: number;
   readonly datasetVersion: string;
   readonly drivers: number;
   readonly mappings: number;
@@ -129,6 +131,7 @@ export interface CorpusProfile {
 export const corpusProfiles: readonly CorpusProfile[] = Object.freeze([
   Object.freeze({
     name: 'R0',
+    season: 2026,
     datasetVersion: '2026.10.07.1',
     drivers: 33,
     mappings: 94,
@@ -143,6 +146,7 @@ export const corpusProfiles: readonly CorpusProfile[] = Object.freeze([
   }),
   Object.freeze({
     name: 'P0',
+    season: 2026,
     datasetVersion: '2026.11.22.1',
     drivers: 34,
     mappings: 95,
@@ -162,6 +166,7 @@ export const corpusProfiles: readonly CorpusProfile[] = Object.freeze([
   }),
   Object.freeze({
     name: 'C1',
+    season: 2026,
     datasetVersion: '2026.12.20.1',
     drivers: 34,
     mappings: 95,
@@ -184,6 +189,7 @@ export const corpusProfiles: readonly CorpusProfile[] = Object.freeze([
   // now carries its full name exactly as Jolpica F1 writes it.
   Object.freeze({
     name: 'C2',
+    season: 2026,
     datasetVersion: '2026.12.20.2',
     drivers: 34,
     mappings: 95,
@@ -202,15 +208,31 @@ export const corpusProfiles: readonly CorpusProfile[] = Object.freeze([
     }),
   }),
 ]);
-export function corpusProfileFor(documents: Map<string, Document>) {
-  const version = documents.get('season-metadata')?.datasetVersion;
-  const profile = corpusProfiles.find((p) => p.datasetVersion === version);
+/** The documents of one season of a validated source set, by kind. */
+export interface SeasonDocuments {
+  readonly season: number;
+  readonly documents: Map<string, Document>;
+}
+/**
+ * The reviewed corpus profile of one season's documents. A season or dataset
+ * version with no reviewed profile is refused: no season enters the catalog
+ * without one.
+ */
+export function corpusProfileFor(season: SeasonDocuments): CorpusProfile {
+  const version = season.documents.get('season-metadata')?.datasetVersion;
+  const profile = corpusProfiles.find(
+    (p) => p.season === season.season && p.datasetVersion === version,
+  );
   requireCatalog(profile !== undefined, 'seed-dataset-version');
   return profile;
 }
-export async function validateSources(
-  input: unknown,
-): Promise<{ sources: RepositorySource[]; documents: Map<string, Document> }> {
+export async function validateSources(input: unknown): Promise<{
+  sources: RepositorySource[];
+  /** The season-independent documents (the registries), by kind. */
+  documents: Map<string, Document>;
+  /** Each season's documents, ascending by season, each season once. */
+  seasons: SeasonDocuments[];
+}> {
   const values = boundedJson(input);
   requireCatalog(Array.isArray(values), 'complete-source-set');
   // ADR 0033 D1: a complete set in exactly one layout. New artifacts name the
@@ -224,7 +246,8 @@ export async function validateSources(
   );
   requireCatalog(spec !== null, 'complete-source-set');
   const sources: RepositorySource[] = [],
-    documents = new Map<string, Document>();
+    documents = new Map<string, Document>(),
+    bySeason = new Map<number, Map<string, Document>>();
   for (const v of values) {
     exact(v, [
       'path',
@@ -278,15 +301,20 @@ export async function validateSources(
       schemas[kind.replaceAll('-', '_')]!(domain),
       'source-schema',
     );
-    requireCatalog(
-      document.kind === kind && !documents.has(kind),
-      'source-kind',
-    );
-    if (v.path.includes('/2026/'))
-      requireCatalog(document.season === 2026, 'source-season');
+    const season = seasonOfPath(v.path);
+    if (season !== null && !bySeason.has(season))
+      bySeason.set(season, new Map());
+    const target = season === null ? documents : bySeason.get(season)!;
+    requireCatalog(document.kind === kind && !target.has(kind), 'source-kind');
+    if (season !== null)
+      requireCatalog(document.season === season, 'source-season');
     sources.push(v as unknown as RepositorySource);
-    documents.set(kind, domain);
+    target.set(kind, domain);
   }
+  const seasons: SeasonDocuments[] = [...bySeason.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([season, docs]) => ({ season, documents: docs }));
+  requireCatalog(seasons.length > 0, 'complete-source-set');
   const ids: Record<string, ReadonlySet<string>> = {};
   for (const entity of ['driver', 'constructor', 'circuit', 'event']) {
     const kind = entity + '-registry',
@@ -299,8 +327,37 @@ export async function validateSources(
     requireCatalog(result.problems.length === 0, 'registry-completeness');
     ids[entity] = result.ids;
   }
-  const mapping = documents.get('provider-mappings')!,
-    evidence = documents.get('provider-evidence')!;
+  // ADR 0033 D4: a curated venue zone is a known IANA name, never a guess.
+  for (const row of records(documents.get('circuit-registry')!.circuits))
+    requireCatalog(
+      row.timezone === undefined ||
+        row.timezone === null ||
+        isIanaTimezone(row.timezone),
+      'venue-timezone',
+    );
+  // Each season is checked on its own, against its own reviewed profile.
+  for (const { season, documents: docs } of seasons)
+    validateSeason(season, docs, documents, ids);
+  requireCatalog(
+    buildProviderMappingRegistry(
+      seasons.map((s) => s.documents.get('provider-mappings')!),
+      ids as unknown as Parameters<typeof buildProviderMappingRegistry>[1],
+    ).isValid,
+    'resolver',
+  );
+  sources.sort((a, b) => (a.path < b.path ? -1 : 1));
+  return { sources, documents, seasons };
+}
+
+/** The checks one season's documents must pass, as the 2026 set always has. */
+function validateSeason(
+  season: number,
+  docs: Map<string, Document>,
+  documents: Map<string, Document>,
+  ids: Record<string, ReadonlySet<string>>,
+): void {
+  const mapping = docs.get('provider-mappings')!,
+    evidence = docs.get('provider-evidence')!;
   requireCatalog(
     validateSeasonalDocumentSet(
       [{ label: 'mapping', data: mapping }],
@@ -321,14 +378,13 @@ export async function validateSources(
     'resolver',
   );
   requireCatalog(
-    validateDriverSeasonEntries(documents.get('driver-season-entries'))
-      .length === 0,
+    validateDriverSeasonEntries(docs.get('driver-season-entries')).length === 0,
     'driver-season-entries',
   );
   for (const kind of ['driver-season-entries', 'constructor-season-entries'])
-    for (const row of records(documents.get(kind)!.entries)) {
+    for (const row of records(docs.get(kind)!.entries)) {
       requireCatalog(
-        row.season === 2026 &&
+        row.season === season &&
           (row.driverId === undefined ||
             ids.driver!.has(row.driverId as string)) &&
           (row.constructorId === null ||
@@ -337,18 +393,10 @@ export async function validateSources(
         'entry-reference',
       );
     }
-  // ADR 0033 D4: a curated venue zone is a known IANA name, never a guess.
-  for (const row of records(documents.get('circuit-registry')!.circuits))
-    requireCatalog(
-      row.timezone === undefined ||
-        row.timezone === null ||
-        isIanaTimezone(row.timezone),
-      'venue-timezone',
-    );
   // ADR 0033 D6: in the published layout, the season's display names cover
   // exactly the events it maps, each once, so no published name falls back
   // to a reviewer label. The legacy layout carries no such document.
-  const displayNames = documents.get('event-display-names');
+  const displayNames = docs.get('event-display-names');
   if (displayNames !== undefined) {
     const named = records(displayNames.events).map((r) => r.eventSlug);
     const mappedEvents = new Set(
@@ -369,11 +417,7 @@ export async function validateSources(
       'event-display-names-coverage',
     );
   }
-  const meta = documents.get('season-metadata')!;
-  const profile = corpusProfiles.find(
-    (p) => p.datasetVersion === meta.datasetVersion,
-  );
-  requireCatalog(profile !== undefined, 'seed-dataset-version');
+  const profile = corpusProfileFor({ season, documents: docs });
   requireCatalog(
     ids.driver!.size === profile.drivers &&
       ids['constructor']!.size === 11 &&
@@ -402,6 +446,4 @@ export async function validateSources(
         ),
       'P0-reviewed-addition',
     );
-  sources.sort((a, b) => (a.path < b.path ? -1 : 1));
-  return { sources, documents };
 }
