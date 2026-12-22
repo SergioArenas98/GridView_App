@@ -82,6 +82,19 @@ describe('verified revision checkpoints', () => {
     vi.restoreAllMocks();
   });
 
+  it('refuses to activate a valid proposal over damaged history', async () => {
+    const c = await twoRevisions();
+    const third = await profileProposal(c.f, 'Another Reviewed Name');
+    await damageAncestor(c);
+    // Validation starts at the checkpointed parent, so it passes: the refusal
+    // comes from activation's own rebuild of the complete lineage.
+    await expect(
+      validateAndActivate(c.f, third.revisionId),
+    ).rejects.toMatchObject({ code: 'revision-content-integrity' });
+    expect(c.f.workflow.head().activeRevisionId).toBe(c.next.revisionId);
+    await expect(c.pins().pinRun(request())).resolves.toBeDefined();
+  });
+
   it('gives a revision activated before checkpoints existed one, at its first pin', async () => {
     const c = await twoRevisions();
     c.h.db.exec('DROP TABLE identity_revision_checkpoints');

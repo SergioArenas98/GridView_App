@@ -1,5 +1,5 @@
 import { canonicalJson, utf8 } from '../../ingest/canonical-json';
-import { hashIdentityProjection } from '../discovery/keys';
+import { hashIdentityProjection, identityHash } from '../discovery/keys';
 import {
   catalogLimits,
   requireCatalog,
@@ -24,6 +24,7 @@ export async function prepareSeed(
   );
   const { sources, documents, seasons } = await validateSources(enriched);
   const snapshot = await deriveSnapshot(sources, documents, seasons);
+  const content = canonicalJson(snapshot);
   const seed: SeedArtifact = {
     format: 'gridview-identity-seed/1',
     catalogSchemaVersion: 1,
@@ -31,8 +32,8 @@ export async function prepareSeed(
     revisionId: null,
     sequence: 0,
     parentRevisionId: null,
-    contentHash: await hashIdentityProjection(snapshot),
-    snapshotByteLength: utf8(canonicalJson(snapshot)).length,
+    contentHash: await identityHash(content),
+    snapshotByteLength: utf8(content).length,
     sources,
     snapshot,
   };

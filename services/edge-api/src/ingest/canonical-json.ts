@@ -26,6 +26,15 @@ function isPlainObject(value: object): boolean {
   return prototype === Object.prototype || prototype === null;
 }
 
+/** `record`'s present keys in canonical order. Parsed canonical text is
+ * already in order, so the sort is skipped when nothing is out of place. */
+function orderedKeys(record: Record<string, unknown>): string[] {
+  const keys = Object.keys(record).filter((key) => record[key] !== undefined);
+  for (let i = 1; i < keys.length; i += 1)
+    if (compareUtf8(keys[i - 1]!, keys[i]!) > 0) return keys.sort(compareUtf8);
+  return keys;
+}
+
 function write(value: unknown, indent: string): string {
   if (value === null) return 'null';
   switch (typeof value) {
@@ -42,24 +51,24 @@ function write(value: unknown, indent: string): string {
       throw new CanonicalJsonError();
   }
   const inner = `${indent}  `;
+  let out = '';
   if (Array.isArray(value)) {
     if (value.length === 0) return '[]';
-    const items = value.map((item: unknown) => {
+    // By index, so a hole is refused like any other `undefined`.
+    for (let i = 0; i < value.length; i += 1) {
+      const item: unknown = value[i];
       if (item === undefined) throw new CanonicalJsonError();
-      return `${inner}${write(item, inner)}`;
-    });
-    return `[\n${items.join(',\n')}\n${indent}]`;
+      out += `${i === 0 ? '' : ',\n'}${inner}${write(item, inner)}`;
+    }
+    return `[\n${out}\n${indent}]`;
   }
   if (!isPlainObject(value)) throw new CanonicalJsonError();
   const record = value as Record<string, unknown>;
-  const keys = Object.keys(record)
-    .filter((key) => record[key] !== undefined)
-    .sort(compareUtf8);
+  const keys = orderedKeys(record);
   if (keys.length === 0) return '{}';
-  const members = keys.map(
-    (key) => `${inner}${JSON.stringify(key)}: ${write(record[key], inner)}`,
-  );
-  return `{\n${members.join(',\n')}\n${indent}}`;
+  for (const key of keys)
+    out += `${out === '' ? '' : ',\n'}${inner}${JSON.stringify(key)}: ${write(record[key], inner)}`;
+  return `{\n${out}\n${indent}}`;
 }
 
 /** The canonical text of `value`, ending in exactly one `\n`. */
@@ -75,7 +84,9 @@ export async function sha256Hex(bytes: Uint8Array): Promise<string> {
     .join('');
 }
 
+const encoder = new TextEncoder();
+
 /** The UTF-8 bytes of `text`. */
 export function utf8(text: string): Uint8Array {
-  return new TextEncoder().encode(text);
+  return encoder.encode(text);
 }

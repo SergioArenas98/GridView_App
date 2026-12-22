@@ -220,13 +220,16 @@ export async function applyDecision(
   );
   return s;
 }
-export function checkSnapshotCapacity(s: ReviewedSnapshot): void {
+/** Checks the bounds and returns the canonical text it measured. */
+export function checkSnapshotCapacity(s: ReviewedSnapshot): string {
+  const content = canonicalJson(s);
   requireCatalog(
     s.drivers.length <= catalogLimits.drivers &&
       s.bindings.length <= catalogLimits.bindings &&
-      utf8(canonicalJson(s)).length <= catalogLimits.snapshotBytes,
+      utf8(content).length <= catalogLimits.snapshotBytes,
     'snapshot-capacity',
   );
+  return content;
 }
 export function decodeRevision(input: unknown): CatalogRevision {
   const v = boundedJson(input);

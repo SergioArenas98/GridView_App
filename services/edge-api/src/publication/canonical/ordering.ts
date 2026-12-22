@@ -65,6 +65,10 @@ function isHighSurrogate(unit: number): boolean {
   return unit >= HIGH_SURROGATE_START && unit <= HIGH_SURROGATE_END;
 }
 
+function isSurrogate(unit: number): boolean {
+  return unit >= HIGH_SURROGATE_START && unit <= LOW_SURROGATE_END;
+}
+
 function isLowSurrogate(unit: number): boolean {
   return unit >= LOW_SURROGATE_START && unit <= LOW_SURROGATE_END;
 }
@@ -139,8 +143,27 @@ export function canonicalizeString(value: string): string {
  *
  * Returns a negative number, zero or a positive number, so it can be handed
  * straight to `Array.prototype.sort`.
+ *
+ * Nothing is encoded unless a surrogate decides the order. Up to the first
+ * differing code unit both strings canonicalize identically; if neither unit
+ * there is a surrogate (or one string ends there), code-unit order, code-point
+ * order and UTF-8 byte order are the same. Sorting object keys dominates
+ * canonical JSON, so this is the hot path of every catalog check.
  */
 export function compareUtf8(left: string, right: string): number {
+  const units = Math.min(left.length, right.length);
+  let at = 0;
+  while (at < units && left.charCodeAt(at) === right.charCodeAt(at)) at += 1;
+  // `NaN` past the end: never a surrogate, so a prefix orders by length.
+  const l = left.charCodeAt(at);
+  const r = right.charCodeAt(at);
+  if (!isSurrogate(l) && !isSurrogate(r))
+    return at < units ? l - r : left.length - right.length;
+  return compareEncoded(left, right);
+}
+
+/** The rule itself, byte by byte: used when a surrogate is involved. */
+function compareEncoded(left: string, right: string): number {
   const a = encoder.encode(canonicalizeString(left));
   const b = encoder.encode(canonicalizeString(right));
   const shared = Math.min(a.length, b.length);

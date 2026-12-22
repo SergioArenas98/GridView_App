@@ -194,7 +194,11 @@ export async function mutateIdentity(
     return;
   }
   if (['validate', 'activate', 'abandon'].includes(route.operation)) {
-    const revision = await w.readCurrent(id);
+    // Activation rebuilds the complete lineage itself before it commits.
+    const revision =
+      route.operation === 'activate'
+        ? w.storedRevision(id)
+        : await w.readCurrent(id);
     if (revision.contentHash !== payload.catalogHash)
       throw new AdminError(409, 'CATALOG_HEAD_CONFLICT');
     const cmd = { ...operation, revisionId: id };

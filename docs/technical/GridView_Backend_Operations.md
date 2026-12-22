@@ -158,24 +158,38 @@ owner accepts the switch. A later committed 2026 publication moves the pointer
 **back** to 2026.
 
 **1. Reviewed content (one PR, no remote change).** Capture the 2027 Jolpica
-calendar and inventories. Then:
+calendar and inventories, with the circuit history of every listed circuit, in
+the format of the 2026-12-20 capture. Build the content from it, in
+`services/edge-api`:
 
-- fill `content/seasons/2027/` (mappings, evidence, `event-display-names.json`,
-  a new `datasetVersion`) and set it `curated`;
-- move the needed rows from `content/registries/*.development.json` into the
-  published registries, with their Jolpica fields from the pinned capture, and
-  delete the staged files;
+```sh
+node scripts/identity/season-content.mjs --season 2027 \
+  --dataset <YYYY.MM.DD.N> --capture <capture root> --out <new folder>
+```
+
+It sends nothing and writes only the new folder. `approval.md` there is the one
+list to approve: linked drivers, teams, circuits, calendar and added registry
+rows. New drivers, and known drivers whose name or birth date changed, are
+listed apart for individual review. If it lists questions first (exit code 2),
+answer them in a `--decisions` file and run it again. After the owner approves
+the list's digest, run it with `--approve <digest>`: only then are the files
+`curated`, and any change since gives another digest. Then:
+
+- copy the generated files over `content/`. They cover the mappings, evidence,
+  metadata, display names and the new circuit and event rows. Fill
+  `constructor-entries.json` by hand, and the length of each new circuit;
+- delete the staged `*.development.json` files whose rows are now published;
+- extend `scripts/identity/jolpica-content.mjs` to a second season: today it
+  refuses a circuit that 2026 does not map;
 - add 2027 to `src/content/bundled-seasons.ts` and `source-spec.json`, and add
-  its reviewed corpus profile. This needs PR #151 merged first: with it, each
+  its reviewed corpus profile (its counts are at the end of `approval.md`). Each
   profile counts only the circuits and events its own season maps, so 2026
   keeps its `datasetVersion`, profile and output. A registry row that no
   bundled season maps is refused, so move the rows in the same change as the
-  2027 mappings that use them;
-- map every returning driver, and give its evidence row `observedDriver` (given
-  name, family name, date of birth) copied from the pinned capture. The import
-  then links them all; a mismatch refuses it (ADR 0031, amendment 2026-12-22).
-  Leave new drivers unmapped and acknowledged: each needs its own candidate
-  review after the import.
+  2027 mappings that use them.
+
+The import then links every returning driver; a mismatch refuses it (ADR 0031,
+amendment 2026-12-22). Each new driver needs its own candidate review after it.
 
 **2. Identity catalog.** Import, review, validate and activate the base import
 in the target installation

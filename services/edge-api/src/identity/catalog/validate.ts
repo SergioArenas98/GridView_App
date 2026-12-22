@@ -1,5 +1,5 @@
 import { canonicalJson, utf8 } from '../../ingest/canonical-json';
-import { hashIdentityProjection } from '../discovery/keys';
+import { identityHash } from '../discovery/keys';
 import { requireCatalog, type SeedArtifact } from './model';
 import { boundedJson, exact, freeze, validateSources } from './sources';
 import { deriveSnapshot } from './snapshot';
@@ -35,13 +35,14 @@ export async function validateSeed(input: unknown): Promise<SeedArtifact> {
     'source-order',
   );
   const snapshot = await deriveSnapshot(sources, documents, seasons);
+  const content = canonicalJson(snapshot);
   requireCatalog(
-    canonicalJson(snapshot) === canonicalJson(v.snapshot),
+    content === canonicalJson(v.snapshot),
     'snapshot-source-parity',
   );
   requireCatalog(
-    v.contentHash === (await hashIdentityProjection(snapshot)) &&
-      v.snapshotByteLength === utf8(canonicalJson(snapshot)).length,
+    v.contentHash === (await identityHash(content)) &&
+      v.snapshotByteLength === utf8(content).length,
     'snapshot-hash',
   );
   return freeze(v as unknown as SeedArtifact);

@@ -65,6 +65,17 @@ export function extractPinnedValues(captureRoot) {
     });
     return data;
   };
+  // One page must hold the whole inventory: a missing driver would look like
+  // one who left.
+  const whole = (data, rows) => {
+    if (Number(data.total) !== rows.length)
+      throw Error(`incomplete inventory: ${rows.length} of ${data.total}`);
+    return rows;
+  };
+  const inventory = (file, rowsOf) => {
+    const data = take(capture, file);
+    return whole(data, rowsOf(data));
+  };
   const driverFields = [
     'driverId',
     'permanentNumber',
@@ -74,36 +85,38 @@ export function extractPinnedValues(captureRoot) {
     'dateOfBirth',
     'nationality',
   ];
-  const drivers = take(capture, 'drivers.json').DriverTable.Drivers.map((row) =>
-    Object.fromEntries(
-      driverFields.flatMap((k) => (k in row ? [[k, row[k]]] : [])),
-    ),
+  const drivers = inventory('drivers.json', (d) => d.DriverTable.Drivers).map(
+    (row) =>
+      Object.fromEntries(
+        driverFields.flatMap((k) => (k in row ? [[k, row[k]]] : [])),
+      ),
   );
-  const constructors = take(
-    capture,
+  const constructors = inventory(
     'constructors.json',
-  ).ConstructorTable.Constructors.map(
-    ({ constructorId, name, nationality }) => ({
-      constructorId,
-      name,
-      nationality,
-    }),
-  );
-  const circuits = take(capture, 'circuits.json').CircuitTable.Circuits.map(
-    ({ circuitId, circuitName, Location }) => ({
-      circuitId,
-      circuitName,
-      lat: Location.lat,
-      long: Location.long,
-      locality: Location.locality,
-      country: Location.country,
-    }),
-  );
-  const races = take(capture, 'calendar.json').RaceTable.Races.map((r) => ({
-    round: r.round,
-    raceName: r.raceName,
-    circuitId: r.Circuit.circuitId,
+    (d) => d.ConstructorTable.Constructors,
+  ).map(({ constructorId, name, nationality }) => ({
+    constructorId,
+    name,
+    nationality,
   }));
+  const circuits = inventory(
+    'circuits.json',
+    (d) => d.CircuitTable.Circuits,
+  ).map(({ circuitId, circuitName, Location }) => ({
+    circuitId,
+    circuitName,
+    lat: Location.lat,
+    long: Location.long,
+    locality: Location.locality,
+    country: Location.country,
+  }));
+  const races = inventory('calendar.json', (d) => d.RaceTable.Races).map(
+    (r) => ({
+      round: r.round,
+      raceName: r.raceName,
+      circuitId: r.Circuit.circuitId,
+    }),
+  );
   const circuitFirstSeason = {};
   for (const entry of history.manifest.responses) {
     const id = entry.file.slice(0, -'.json'.length);
@@ -117,7 +130,7 @@ export function extractPinnedValues(captureRoot) {
     note:
       'The Jolpica F1 values the published identity files are generated from (ADR 0033 amendment A1), ' +
       'extracted by scripts/identity/jolpica-content.mjs --extract from the complete operator capture ' +
-      'of 2026-12-20, which stays in custody. Each value is exactly as Jolpica writes it. Data from ' +
+      `of ${capture.manifest.observedAt.slice(0, 10)}, which stays in custody. Each value is exactly as Jolpica writes it. Data from ` +
       'Jolpica F1 (https://github.com/jolpica/jolpica-f1), available under CC BY-NC-SA 4.0 ' +
       '(https://creativecommons.org/licenses/by-nc-sa/4.0/); ShareAlike: this file stays available ' +
       'under the same licence, with this attribution retained (ADR 0019).',

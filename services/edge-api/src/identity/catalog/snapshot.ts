@@ -45,13 +45,16 @@ export async function deriveSnapshot(
   seasons: readonly SeasonDocuments[],
 ): Promise<CatalogSnapshot> {
   const get = (kind: string) => documents.get(kind)!;
+  // Parsed once: every decision and evidence row cites one of these.
+  const described = sources.map((source) => ({
+    source,
+    kind: (JSON.parse(source.text) as Document).kind,
+    season: seasonOfPath(source.path),
+  }));
   const sourceOf = (kind: string, season: number | null) =>
-    sources.find((s) => {
-      const d = JSON.parse(s.text) as Document;
-      return (
-        d.kind === kind && (season === null || seasonOfPath(s.path) === season)
-      );
-    })!;
+    described.find(
+      (d) => d.kind === kind && (season === null || d.season === season),
+    )!.source;
   const reference = (
     kind: string,
     pointer: string,

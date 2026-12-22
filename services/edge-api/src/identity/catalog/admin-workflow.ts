@@ -348,6 +348,11 @@ export class IdentityAdminWorkflow extends CatalogWorkflow {
       time,
     );
   }
+  /** The stored revision, not rebuilt: only for a caller that then runs an
+   * operation which rebuilds it in full, such as `activate`. */
+  storedRevision(id: string): CatalogRevision {
+    return this.rawRevision(id);
+  }
   activationTime(): string {
     return this.commitTime;
   }

@@ -29,7 +29,9 @@ export function boundedJson(
   const visit = (v: unknown, depth: number): Json => {
     requireCatalog(++nodes <= 200000 && depth <= 32, 'structure-limit');
     if (typeof v === 'string') {
-      size += utf8(v).length;
+      // At most its UTF-8 length: this only stops early. The exact bound is
+      // the canonical byte length below, which contains every string.
+      size += v.length;
       requireCatalog(size <= maxBytes, 'byte-limit');
       return v;
     }
@@ -66,7 +68,7 @@ export function boundedJson(
           'value' in d,
         'property',
       );
-      size += utf8(k).length;
+      size += k.length;
       out[k] = visit(d.value, depth + 1);
     }
     return out;

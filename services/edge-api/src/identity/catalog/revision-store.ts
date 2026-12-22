@@ -1,7 +1,7 @@
 import { applyReviewedBase } from './base-import';
 import { canonicalJson, utf8 } from '../../ingest/canonical-json';
 import { canonicalKey } from '../discovery/keys';
-import { hashIdentityProjection } from '../discovery/keys';
+import { hashIdentityProjection, identityHash } from '../discovery/keys';
 import { integer } from '../wire-decoders';
 import { catalogLimits, requireCatalog } from './model';
 import { validateSeed } from './validate';
@@ -13,7 +13,6 @@ import { type RevisionOperation } from './activation';
 import { CatalogEvidenceStore } from './evidence-store';
 import { checkpointHash, hasCheckpoint } from './checkpoints';
 const same = (a: unknown, b: unknown) => canonicalJson(a) === canonicalJson(b);
-const size = (a: unknown) => utf8(canonicalJson(a)).length;
 interface SeedOperation {
   schemaVersion: 1;
   operationId: string;
@@ -135,13 +134,23 @@ export class CatalogRevisionStore extends CatalogEvidenceStore {
       createdAt,
     );
   }
-  protected checkExportCapacity(r: CatalogRevision): void {
+  /** Checks the bound and returns the canonical export text it measured. */
+  protected checkExportCapacity(
+    r: CatalogRevision,
+    ancestors?: ReadonlyMap<string, CatalogRevision>,
+  ): string {
+    const text = canonicalJson(this.revisionExport(r, ancestors));
     requireCatalog(
-      size(this.revisionExport(r)) <= catalogLimits.exportBytes,
+      utf8(text).length <= catalogLimits.exportBytes,
       'revision-export-capacity',
     );
+    return text;
   }
-  protected revisionExport(r: CatalogRevision) {
+  /** `ancestors`: revisions the caller has just read, so not read again. */
+  protected revisionExport(
+    r: CatalogRevision,
+    ancestors?: ReadonlyMap<string, CatalogRevision>,
+  ) {
     const chain: CatalogRevision[] = [r],
       seen = new Set([r.revisionId]);
     let parent = r.parentRevisionId;
@@ -151,7 +160,7 @@ export class CatalogRevisionStore extends CatalogEvidenceStore {
         'revision-parent-cycle',
       );
       seen.add(parent);
-      const previous = this.rawRevision(parent);
+      const previous = ancestors?.get(parent) ?? this.rawRevision(parent);
       chain.unshift(previous);
       parent = previous.parentRevisionId;
     }
@@ -204,14 +213,16 @@ export class CatalogRevisionStore extends CatalogEvidenceStore {
   private async rebuild(
     id: string,
     useCheckpoints: boolean,
-    seen = new Set<string>(),
+    read = new Map<string, CatalogRevision>(),
   ): Promise<CatalogRevision> {
-    requireCatalog(!seen.has(id) && seen.size < 4096, 'revision-parent-cycle');
-    seen.add(id);
+    requireCatalog(!read.has(id) && read.size < 4096, 'revision-parent-cycle');
     const r = this.rawRevision(id);
+    read.set(id, r);
+    // One serialization serves the hash, the length and the parity check.
+    const content = canonicalJson(r.snapshot);
     requireCatalog(
-      r.contentHash === (await hashIdentityProjection(r.snapshot)) &&
-        r.snapshotByteLength === size(r.snapshot),
+      r.contentHash === (await identityHash(content)) &&
+        r.snapshotByteLength === utf8(content).length,
       'revision-content-integrity',
     );
     if (useCheckpoints) {
@@ -257,7 +268,7 @@ export class CatalogRevisionStore extends CatalogEvidenceStore {
       const parent = await this.rebuild(
         r.parentRevisionId,
         useCheckpoints,
-        seen,
+        read,
       );
       requireCatalog(
         this.status(parent.revisionId) === 'activated' &&
@@ -328,12 +339,15 @@ export class CatalogRevisionStore extends CatalogEvidenceStore {
         );
         s.datasetVersion = label;
       }
-      requireCatalog(same(rebuilt, r.snapshot), 'revision-parent-delta');
+      requireCatalog(
+        canonicalJson(rebuilt) === content,
+        'revision-parent-delta',
+      );
     }
     this.checkState(r);
     // Once, for the requested revision: each ancestor's own export was bounded
     // when it was proposed.
-    if (seen.values().next().value === id) this.checkExportCapacity(r);
+    if (read.keys().next().value === id) this.checkExportCapacity(r, read);
     return freeze(r);
   }
   /** What a stored revision must satisfy without looking at its ancestors. */
@@ -424,8 +438,6 @@ export class CatalogRevisionStore extends CatalogEvidenceStore {
     return v as unknown as RevisionOperation;
   }
   async exportRevision(id: string): Promise<string> {
-    const revision = await this.readRevision(id);
-    this.checkExportCapacity(revision);
-    return canonicalJson(this.revisionExport(revision));
+    return this.checkExportCapacity(await this.readRevision(id));
   }
 }
