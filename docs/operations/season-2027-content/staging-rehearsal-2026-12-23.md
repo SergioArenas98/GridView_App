@@ -60,8 +60,58 @@ slower. Scratch lineage after the 2026 seed, the import and the correction:
 - `wrangler dev` cannot run this import: its SQLite refuses rows over 2 MB. The
   real platform accepts them.
 - **Three settled 2026 grids changed at Jolpica**, which blocks every new 2026
-  release until an operator decides: Monaco (Bortoleto 16 to 23), Britain
-  (Alonso 21 to 23) and Las Vegas (Lawson 7 to 23). Sprint results reach the
-  API only with a new release, so staging and production still answer 404 for
-  them. A local Worker running the staging code published all six sprints, and
-  race plus sprint points match both championship tables.
+  release until an operator decides. See below.
+
+## Grid 23 means a pit-lane start
+
+| Round | Driver | Before | Now | Why they started from the pit lane |
+| --- | --- | ---: | ---: | --- |
+| 6 Monaco | Bortoleto | 16 | 23 | The car shut off before the formation lap ([Audi](https://www.audif1.com/news/2026/monaco-grand-prix-day-3)) |
+| 9 Britain | Alonso | 21 | 23 | The car stopped on the formation lap ([Honda](https://honda.racing/f1/post/f1-2026-rd09-race)) |
+| 21 Las Vegas | Lawson | 7 | 23 | Fuel leak repaired too late for the grid ([Speedcafe](https://speedcafe.com/f1-news-2026-las-vegas-grand-prix-liam-lawson-pit-lane-start-reason-why-racing-bulls-grid/)) |
+
+Jolpica no longer uses Ergast's 0 for pit-lane starters. It orders them
+["after the grid starters"](https://github.com/jolpica/jolpica-f1/blob/main/libraries/jolpica-schemas/src/jolpica_schemas/f1_api/alpha/shared.py)
+and records the flag since
+[jolpica-f1 #466](https://github.com/jolpica/jolpica-f1/pull/466), merged on
+2026-12-21. The slot each driver left stays empty, so with 22 cars the first
+pit-lane starter is 23. No FIA document was found for these three starts; the
+sources are the teams, press reports and Jolpica's own code.
+
+**Owner decision, 2026-12-23: accept the new positions and keep Jolpica's value
+as it is.** Staging first. The app shows it as "Grid 23" in the driver's row.
+
+## Accepted on staging, 2026-12-23
+
+| Time (UTC) | Event |
+| --- | --- |
+| 13:47 | First run sees the three corrections and withholds the release |
+| 15:08 | Second run stages them; publication is `blocked` |
+| 15:10 | `accept-staged` applied to rounds 6, 9 and 21 |
+| 15:22 | Third run publishes `pm1-0000000000024-159b24e9` (35 requests, 219 s) |
+
+The new release changes the three grid positions, adds the six sprint results
+(rounds 2, 4, 5, 9, 12 and 17) and moves its own timestamps. No other public
+document changed. Race plus sprint points match both championship tables.
+The app showed all six sprints on first open, on an emulator against staging.
+
+## What production needs
+
+Not done, and each step needs its own authorization.
+
+1. **Deploy `master`.** Production runs PR #147, which has no sprint results.
+   `wrangler.toml` has not changed since, and `master` accepts production's
+   active catalog (`8353d0ef`). This is one-way: once a run stores the sprint
+   times, a Worker older than #148 cannot read the season record.
+2. **Start a publication.** Neither the deployment nor the corrections start
+   one. The next is the weekly refresh, about 2026-12-27. An operator
+   hold followed by a release makes it due at the next hourly run.
+3. **Two hourly runs** see and then stage the corrections. The current release
+   keeps being served.
+4. **Accept** rounds 6, 9 and 21 with `accept-staged`, after checking that the
+   staged revisions are the ones accepted on staging (`d9846da7`, `a09eda68`,
+   `05a77be3`).
+5. **The next hourly run publishes.** Compare the public documents as above.
+
+Corrections alone need steps 2 to 5; sprint results also need step 1. Users see
+sprints only with an app release that includes them: 2.1.1 does not.
