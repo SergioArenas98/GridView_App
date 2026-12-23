@@ -131,7 +131,8 @@ flutter run --flavor staging --dart-define=APP_ENV=staging \
 # Production always talks to the real API; a missing API_BASE_URL is a
 # controlled configuration failure, never fixtures. Release builds take every
 # define from the committed file, which test/release/ guards
-# (docs/release/production-release-plan.md, A2).
+# (docs/release/production-release-plan.md, A2). A bundle for Play is built with
+# the full A2 procedure: this command alone uploads no Crashlytics mapping.
 flutter build appbundle --release --flavor production \
   --dart-define-from-file=config/dart_defines/production.json
 

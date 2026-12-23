@@ -119,10 +119,13 @@ Confirmed in Play Console on 2026-10-20 (read-only, developer account
 
   **A published production release must still have its mapping uploaded**, or
   JVM frames in its crash reports are unreadable. That is the authorized release
-  step's job: it sets
-  `ORG_GRADLE_PROJECT_gridviewCrashlyticsUploadMapping=true` for its own single
-  invocation and retains the task output as the record that the upload occurred.
-  A local temporary directory is not such a record. See
+  step's job: it runs
+  `:app:uploadCrashlyticsMappingFileProductionRelease` in the same Gradle
+  invocation as the bundle, with `-PgridviewCrashlyticsUploadMapping=true`, and
+  retains the task output as the record that the upload occurred. The property
+  alone uploads nothing, because `flutter build` never requests that task. A
+  local temporary directory is not such a record. The exact commands are in
+  `production-release-plan.md`, A2. See also
   `../technical/GridView_Observability.md` §3.1.
 
   **The Phase 8C-1 mapping-upload incident remains possible and unverified in

@@ -191,12 +191,16 @@ production flavor, which the build-type-scoped DSL cannot express.
 
 The property is an authorization switch, not a credential: it holds no secret,
 and it is never placed in `gradle.properties`, a CI environment block or a local
-template. A future authorized release step — and only that step — may set
-`ORG_GRADLE_PROJECT_gridviewCrashlyticsUploadMapping=true` for its own
-invocation. The equivalent direct form is
-`-PgridviewCrashlyticsUploadMapping=true`, but note that ordinary
-`flutter build` commands do not forward arbitrary `-P` arguments to Gradle,
-which is why the environment-variable form is the practical one.
+template. Only the authorized release step may set it, for its own invocation.
+
+**Authorization does not run the upload.** `flutter build appbundle` requests
+only `bundleProductionRelease`, which does not depend on
+`uploadCrashlyticsMappingFileProductionRelease`. With the property set through
+`ORG_GRADLE_PROJECT_gridviewCrashlyticsUploadMapping=true`, the 2.1.1+13 build
+uploaded nothing and carried an all-zero mapping ID. The release step therefore
+calls Gradle directly, with `-PgridviewCrashlyticsUploadMapping=true` and both
+tasks in one invocation. That gives the bundle a real ID matching the uploaded
+file. The commands are in `../release/production-release-plan.md`, A2.
 
 **An ordinary `flutter build apk --release --flavor production` generates the
 mapping locally and uploads nothing.** No flag, no `-x` and nothing for the

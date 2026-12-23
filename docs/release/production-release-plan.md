@@ -731,15 +731,51 @@ commit, in PowerShell, with the API live and holding data (W3, D2, then the
 first automatic release of AU-7; D3 is superseded) and the
 policy published (P2):
 
-```text
-$env:ORG_GRADLE_PROJECT_gridviewCrashlyticsUploadMapping = "true"
-flutter build appbundle --release --flavor production --dart-define-from-file=config/dart_defines/production.json
-Remove-Item Env:ORG_GRADLE_PROJECT_gridviewCrashlyticsUploadMapping
+```powershell
+& {
+  $aab = "build\app\outputs\bundle\productionRelease\app-production-release.aab"
+  $idXml = "build\app\generated\res\injectCrashlyticsMappingFileIdProductionRelease\values\com_google_firebase_crashlytics_mappingfileid.xml"
+  New-Item -ItemType Directory -Force build | Out-Null
+
+  # 1. Flutter build. Uploads nothing; its log records the Gradle arguments.
+  cmd /c "flutter build appbundle -v --release --flavor production --dart-define-from-file=config/dart_defines/production.json > build\release-flutter.log 2>&1"
+  if ($LASTEXITCODE -ne 0) { throw "Flutter build failed: build\release-flutter.log" }
+  $line = Select-String build\release-flutter.log -Pattern "executing: .*gradlew.* bundleProductionRelease" | Select-Object -First 1
+  $props = [regex]::Matches("$($line.Line)", "-P(?!verbose)[\w-]+=\S+") | ForEach-Object { $_.Value }
+  if (-not ($props -match "^-Pdart-defines=")) { throw "No Gradle arguments in build\release-flutter.log" }
+
+  # 2. Final bundle and mapping upload, in one Gradle invocation.
+  cmd /c "android\gradlew.bat -p android --info $props -PgridviewCrashlyticsUploadMapping=true :app:bundleProductionRelease :app:uploadCrashlyticsMappingFileProductionRelease > build\release-upload.log 2>&1"
+  if ($LASTEXITCODE -ne 0) { throw "Gradle build or upload failed: build\release-upload.log" }
+
+  # 3. The upload happened, and the bundle carries its ID.
+  if (-not (Select-String build\release-upload.log -Pattern "^Mapping file uploaded: " -Quiet)) { throw "Mapping not uploaded" }
+  $id = [regex]::Match((Get-Content $idXml -Raw), ">([0-9a-f]{32})<").Groups[1].Value
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $aab).Path)
+  try {
+    $reader = [IO.StreamReader]::new($zip.GetEntry("base/resources.pb").Open(), [Text.Encoding]::GetEncoding(28591))
+    $resources = $reader.ReadToEnd()
+  } finally { $zip.Dispose() }
+  if ($id -notmatch "[1-9a-f]" -or -not $resources.Contains($id)) { throw "The bundle has no valid mapping ID: '$id'" }
+  "Mapping uploaded, ID $id"
+  Get-FileHash $aab -Algorithm SHA256 | Format-List Hash, Path
+}
 ```
 
-The variable authorizes the Crashlytics mapping upload for this one
-invocation, as `play-store-baseline.md` requires. Keep the Gradle output as the
-upload record.
+Run the block whole: any failure stops it, and a bundle from a stopped run is
+not a release. `JAVA_HOME` must point to a JDK 17. Keep
+`build\release-upload.log` with the release evidence as the upload record.
+
+**`flutter build` alone never uploads the mapping.** It requests only
+`bundleProductionRelease`, and the upload is a separate task that the bundle
+does not depend on. Setting
+`ORG_GRADLE_PROJECT_gridviewCrashlyticsUploadMapping`, as this plan said until
+2026-12-23, authorizes the task but does not run it. 2.1.1+13 was built that
+way: its mapping ID is all zeros, so its JVM crash reports cannot be decoded.
+The ID is written during the build, so uploading a mapping afterwards does not
+repair a finished bundle. 2.0.0+8 and 2.1.2+14 ran both tasks together, as
+above.
 
 **Use a fresh clone or a new worktree, never the everyday checkout.** On
 2026-11-04 a production profile build in the everyday checkout packaged a
@@ -760,6 +796,8 @@ Artifact checks before upload:
 - **Endpoint:** the production URL is present in `libapp.so`, and no
   `staging` host is.
 - **Permissions:** only those listed in `data-safety.md` §2.
+- **Crash mapping:** the A2 block ended with "Mapping uploaded" and an ID.
+  `verify-aab.py` does not check this.
 - **Hash:** record the AAB's SHA-256.
 
 ## 7. Track R — Google Play
