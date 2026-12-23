@@ -42,10 +42,8 @@ class WeekendLink {
     required this.time,
     this.display,
     required this.setTime,
-    required this.onTheme,
     required this.openDriver,
     required this.openTeam,
-    this.openCircuit,
     required this.moment,
   });
 
@@ -59,12 +57,10 @@ class WeekendLink {
   final TimeContext time;
   final TimeDisplayPreference? display;
   final ValueChanged<TimeContext> setTime;
-  final VoidCallback onTheme;
 
   final ValueChanged<String> openDriver;
 
   final ValueChanged<String>? openTeam;
-  final VoidCallback? openCircuit;
 
   /// The event identity stays stable during programme and result refreshes.
   final Object moment;
@@ -205,26 +201,6 @@ class BackTile extends StatelessWidget {
     film: film,
     onTap: link.back,
   );
-}
-
-/// The appearance tile uses the existing saved theme preference.
-class AppearanceTile extends StatelessWidget {
-  const AppearanceTile({super.key, required this.link, this.film = false});
-  final WeekendLink link;
-  final bool film;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return GlassTile(
-      icon: p.isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-      label: p.isDark
-          ? 'Switch to light appearance'
-          : 'Switch to dark appearance',
-      film: film,
-      onTap: link.onTheme,
-    );
-  }
 }
 
 /// TRACK or YOURS: which clock the weekend's times are read in. The
@@ -649,104 +625,6 @@ class TrackTimeNote extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// The circuit: its outline from the bundled geometry and the facts the
-/// replay holds, none estimated.
-class CircuitCard extends StatelessWidget {
-  const CircuitCard({super.key, required this.link});
-  final WeekendLink link;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final f = link.facts;
-    final type = context.type;
-    final rows = [
-      if (f.venueLocation case final location?) ('LOCATION', location),
-      if (f.lengthKm case final km?)
-        ('LAP LENGTH', '${km.toStringAsFixed(3)} km'),
-      if (f.firstGrandPrix case final year?) ('FIRST GRAND PRIX', '$year'),
-      if (f.lapRecord case final record?) ('LAP RECORD', record),
-      if (f.race.timezone case final zone?
-          when f.utcOffset(TimeContext.track).isNotEmpty)
-        (
-          'TIME ZONE',
-          '${zone.replaceAll('_', ' ')} · ${f.utcOffset(TimeContext.track)}',
-        ),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Circuit',
-          style: type.display(DisplayRole.section).copyWith(fontSize: 22),
-        ),
-        const SizedBox(height: 10),
-        Panel(
-          corner: SurfaceCorner.compact,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (f.layout != null)
-                  SizedBox(
-                    width: 112,
-                    height: 112,
-                    child: CustomPaint(
-                      painter: CircuitStroke(
-                        layout: f.layout,
-                        draw: 1,
-                        line: p.ink,
-                        ribbon: p.accent.withValues(alpha: .18),
-                        ribbonWidth: 6,
-                        lineWidth: 1.6,
-                        inset: 8,
-                      ),
-                    ),
-                  ),
-                if (f.layout != null) const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        f.circuitLabel ?? 'Circuit details',
-                        style: type.body(14, bold: true),
-                      ),
-                      const SizedBox(height: 8),
-                      for (final (label, value) in rows) ...[
-                        Text(label, style: type.label(7, tracking: 1)),
-                        const SizedBox(height: 1),
-                        Text(value, style: type.body(12)),
-                        const SizedBox(height: 6),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (f.layout != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            'Outline from bundled circuit geometry.',
-            style: type.body(10.5, color: p.muted),
-          ),
-        ] else if (f.layoutResolved) ...[
-          // Said only once the geometry has loaded, never while it loads.
-          const SizedBox(height: 8),
-          Text(
-            AppLocalizations.of(context).circuitLayoutUnavailable,
-            key: const ValueKey<String>('weekend-layout-unavailable'),
-            style: type.body(10.5, color: p.muted),
-          ),
-        ],
-      ],
     );
   }
 }

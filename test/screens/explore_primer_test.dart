@@ -11,7 +11,7 @@ import 'package:gridview/core/preferences/preference_values.dart';
 import 'package:gridview/core/preferences/preferences_providers.dart';
 import 'package:gridview/core/theme/theme.dart';
 import 'package:gridview/core/widgets/widgets.dart';
-import 'package:gridview/features/circuits/presentation/circuit_detail_screen.dart';
+import 'package:gridview/features/calendar/presentation/calendar_screen.dart';
 import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
 import 'package:gridview/features/explore/application/explore_state.dart';
@@ -858,12 +858,8 @@ void _legacyTests() {
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
       await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<CircuitDetailScreen>(find.byType(CircuitDetailScreen))
-            .circuitId,
-        'monza',
-      );
+      // Explore itself is retired; its circuit links resolve to the Calendar.
+      expect(find.byType(CalendarScreen), findsOneWidget);
     });
 
     testWidgets('keyboard focus shows the ring on a row and on an option', (

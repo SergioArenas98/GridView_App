@@ -7,7 +7,6 @@ import 'package:gridview/features/calendar/presentation/atlas/geo/geo_data.dart'
 import 'package:gridview/features/calendar/presentation/atlas/season_atlas.dart';
 import 'package:gridview/features/calendar/presentation/calendar_screen.dart';
 import 'package:gridview/features/calendar/presentation/grand_prix_detail_screen.dart';
-import 'package:gridview/features/circuits/presentation/circuit_detail_screen.dart';
 import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
 import 'package:gridview/features/home/presentation/home_screen.dart';
@@ -30,7 +29,6 @@ void main() {
     ('/standings/constructors/2026', StandingsScreen),
     ('/drivers/a-driver', DriverDetailScreen),
     ('/constructors/scuderia-rossa', ConstructorDetailScreen),
-    ('/circuits/northgate', CircuitDetailScreen),
     ('/settings', SettingsScreen),
   ];
 
@@ -68,7 +66,6 @@ void main() {
       ('Standings', '/standings'),
       ('Driver detail', '/drivers/a-driver'),
       ('Team detail', '/constructors/scuderia-rossa'),
-      ('Circuit detail', '/circuits/northgate'),
     ];
 
     /// Nothing stored and nothing materialized, so every screen holds its

@@ -9,10 +9,6 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router/entity_navigation.dart';
 import '../../../app/router/route_paths.dart';
 import '../../../core/api/errors/api_failure.dart';
-import '../../../core/preferences/preference_values.dart'
-    show AppThemePreference;
-import '../../../core/preferences/preferences_providers.dart';
-import '../../../core/preferences/preferences_repository.dart';
 import '../../../core/theme/red_horizon/data_state.dart';
 import '../../../core/time/session_time_scope.dart';
 import '../../../core/widgets/gv_primer_notice.dart';
@@ -30,6 +26,7 @@ import '../application/grand_prix_detail_state.dart';
 import '../application/grand_prix_results_state.dart';
 import 'atlas/grand_prix_names.dart' show atlasLayoutKey;
 import 'calendar_screen.dart' show atlasGeographyProvider;
+import 'weekend/circuit_section.dart';
 import 'weekend/command_cover.dart';
 import 'weekend/holding_sheet.dart';
 import 'weekend/results_kit.dart';
@@ -318,7 +315,6 @@ class _GrandPrixDetailScreenState extends ConsumerState<GrandPrixDetailScreen>
       race: gp,
       circuit: state.view.circuit,
       layout: geo?.circuits[atlasLayoutKey(gp.circuitId)],
-      layoutResolved: geo != null,
       clock: ref.watch(clockProvider)(),
       presenter: timePresenter,
       summaryRaceStart: summary,
@@ -327,7 +323,6 @@ class _GrandPrixDetailScreenState extends ConsumerState<GrandPrixDetailScreen>
       liveStatusFresh: !state.isStale,
     );
     _updateClockAtNextBoundary(facts);
-    final brightness = Theme.of(context).brightness;
     final link = WeekendLink(
       facts: facts,
       choice: _choice,
@@ -337,20 +332,6 @@ class _GrandPrixDetailScreenState extends ConsumerState<GrandPrixDetailScreen>
       time: _manualTime ?? facts.defaultTime,
       display: _manualTime == null ? timePresenter.preference : null,
       setTime: (value) => setState(() => _manualTime = value),
-      onTheme: () async {
-        final result = await ref
-            .read(appPreferencesProvider.notifier)
-            .setTheme(
-              brightness == Brightness.dark
-                  ? AppThemePreference.light
-                  : AppThemePreference.dark,
-            );
-        if (result == PreferenceWriteOutcome.failed && context.mounted) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(strings.settingsSaveFailed)));
-        }
-      },
       openDriver: (id) => context.openEntity(
         RoutePaths.driver(id),
         season: gp.season,
@@ -361,12 +342,6 @@ class _GrandPrixDetailScreenState extends ConsumerState<GrandPrixDetailScreen>
         season: gp.season,
         round: gp.round,
       ),
-      openCircuit: gp.circuitId.isEmpty
-          ? null
-          : () => context.openEntity(
-              RoutePaths.circuit(gp.circuitId),
-              season: gp.season,
-            ),
       moment: gp.id,
     );
     final session = link.session;
@@ -500,7 +475,6 @@ class _GrandPrixDetailScreenState extends ConsumerState<GrandPrixDetailScreen>
                               if (sheet != null)
                                 SheetMasthead(
                                   key: ValueKey('results-head-${result!.id}'),
-                                  link: link,
                                   sheet: sheet,
                                 )
                               else
@@ -573,25 +547,24 @@ class _GrandPrixDetailScreenState extends ConsumerState<GrandPrixDetailScreen>
                 ),
             ],
           ),
-          if (link.openCircuit != null)
-            SliverToBoxAdapter(
-              child: ClipBeneath(
-                anchor: _coverBottom,
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    14,
-                    30,
-                    14,
-                    96 + MediaQuery.paddingOf(context).bottom,
-                  ),
-                  child: InkWell(
-                    key: const ValueKey('gp-circuit-link'),
-                    onTap: link.openCircuit,
-                    child: CircuitCard(link: link),
-                  ),
+          SliverToBoxAdapter(
+            child: ClipBeneath(
+              anchor: _coverBottom,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  14,
+                  30,
+                  14,
+                  96 + MediaQuery.paddingOf(context).bottom,
+                ),
+                child: CircuitSection(
+                  key: const ValueKey('gp-circuit'),
+                  race: gp,
+                  summary: state.view.circuit,
                 ),
               ),
             ),
+          ),
         ],
       ),
     );

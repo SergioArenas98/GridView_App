@@ -214,29 +214,6 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the circuit detail surfaces no stable identifier', (
-    WidgetTester tester,
-  ) async {
-    final SemanticsHandle handle = tester.ensureSemantics();
-    await pumpApp(
-      tester,
-      initialLocation: '/circuits/$circuitIdSentinel',
-      surfaceSize: tall,
-      disableAnimations: true,
-      circuits: FakeCircuitRepository(
-        profile: (int season, String circuitId) => circuitProfileFixture(
-          season: season,
-          circuitId: circuitId,
-          name: 'Real Circuit',
-        ),
-      ),
-    );
-
-    expect(labelOccurrences(tester, 'Real Circuit'), greaterThan(0));
-    expectNoLeak(tester, <String>[circuitIdSentinel]);
-    handle.dispose();
-  });
-
   testWidgets('Settings surfaces neither the policy URL nor the contact '
       'address', (WidgetTester tester) async {
     final SemanticsHandle handle = tester.ensureSemantics();

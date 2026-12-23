@@ -11,7 +11,6 @@ class AtlasLink {
     required this.round,
     required this.selectRound,
     required this.open,
-    required this.onTheme,
     this.buildLabel,
   });
 
@@ -19,6 +18,5 @@ class AtlasLink {
   final GeoData geo;
   final AtlasRound round;
   final ValueChanged<AtlasRound> selectRound, open;
-  final VoidCallback onTheme;
   final String? buildLabel;
 }

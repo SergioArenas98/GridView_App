@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gridview/features/calendar/presentation/calendar_screen.dart';
-import 'package:gridview/features/calendar/presentation/grand_prix_detail_screen.dart';
-import 'package:gridview/features/circuits/presentation/circuit_detail_screen.dart';
 import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
 import 'package:gridview/features/home/presentation/home_screen.dart';
@@ -89,30 +87,6 @@ void main() {
       await tester.tap(find.text('McLaren Formula 1 Team').first);
       await tester.pumpAndSettle();
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
-    });
-
-    testWidgets('Race Weekend → Circuit detail', (WidgetTester tester) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/calendar/2026/13',
-        surfaceSize: _tallSurface,
-      );
-      final circuit = find.byKey(const ValueKey('gp-circuit-link'));
-      await tester.ensureVisible(circuit);
-      await tester.tap(circuit);
-      await tester.pumpAndSettle();
-      expect(find.byType(CircuitDetailScreen), findsOneWidget);
-    });
-
-    testWidgets('Circuit → related Grand Prix', (WidgetTester tester) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/circuits/spa-francorchamps',
-        surfaceSize: _tallSurface,
-      );
-      await tester.tap(find.text('Belgian Grand Prix'));
-      await tester.pumpAndSettle();
-      expect(find.byType(GrandPrixDetailScreen), findsOneWidget);
     });
 
     testWidgets('Driver detail → Team detail', (WidgetTester tester) async {
@@ -217,31 +191,6 @@ void main() {
       expect(find.byType(StandingsScreen), findsOneWidget);
     });
 
-    testWidgets('Grand Prix → Circuit → the same Grand Prix pops', (
-      WidgetTester tester,
-    ) async {
-      final GoRouter router = await pumpApp(
-        tester,
-        initialLocation: '/calendar',
-        disableAnimations: true,
-        surfaceSize: _tallSurface,
-      );
-      unawaited(router.push('/calendar/2026/13'));
-      await tester.pumpAndSettle();
-      expect(find.byType(GrandPrixDetailScreen), findsOneWidget);
-
-      final circuit = find.byKey(const ValueKey('gp-circuit-link'));
-      await tester.ensureVisible(circuit);
-      await tester.tap(circuit);
-      await tester.pumpAndSettle();
-      expect(find.byType(CircuitDetailScreen), findsOneWidget);
-
-      await tester.tap(find.text('Belgian Grand Prix'));
-      await tester.pumpAndSettle();
-      expect(find.byType(CircuitDetailScreen), findsNothing);
-      expect(find.byType(GrandPrixDetailScreen), findsOneWidget);
-    });
-
     testWidgets('a different entity still pushes normally', (
       WidgetTester tester,
     ) async {
@@ -303,7 +252,7 @@ void main() {
         surfaceSize: _tallSurface,
         disableAnimations: true,
       );
-      unawaited(router.push('/circuits/monza'));
+      unawaited(router.push('/drivers/max-verstappen'));
       await tester.pumpAndSettle();
 
       await tester.binding.handlePopRoute();

@@ -624,43 +624,6 @@ void _phase7cGoldens() {
     );
   });
 
-  testWidgets('golden: circuit detail complete', (WidgetTester tester) async {
-    await pumpEntity(tester, '/circuits/spa-francorchamps');
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('goldens/circuit_detail_complete.png'),
-    );
-  });
-
-  // No layout media, no physical facts and no related event this season: still
-  // a useful, controlled screen.
-  testWidgets('golden: circuit detail partial', (WidgetTester tester) async {
-    await pumpEntity(
-      tester,
-      '/circuits/monza',
-      circuits: FakeCircuitRepository(
-        profile: (int season, String id) => circuitProfileFixture(
-          season: season,
-          circuitId: id,
-          name: 'Autodromo Nazionale Monza',
-          locality: 'Monza',
-          country: 'Italy',
-          lengthMeters: null,
-          cornerCount: null,
-          direction: null,
-          firstGrandPrixYear: null,
-          withLapRecord: false,
-          withRelated: false,
-        ),
-      ),
-      syncMetadata: (String key) => null,
-    );
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('goldens/circuit_detail_partial.png'),
-    );
-  });
-
   // Cached content with a non-blocking refresh failure: the content stays, the
   // notice is discreet and nothing claims the device is offline.
   testWidgets('golden: entity detail cached failure', (

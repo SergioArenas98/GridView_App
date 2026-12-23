@@ -11,8 +11,6 @@ import '../../../application/home_state.dart';
 import '../../../domain/home_temporal_state.dart';
 import '../../home_formatting.dart';
 
-enum SessionState { completed, live, upcoming, unconfirmed }
-
 /// Maps production event and time policy to the Lab cover's readout.
 class CoverFacts {
   CoverFacts({
@@ -50,29 +48,23 @@ class CoverFacts {
     _ => event.sessionFocus?.session,
   };
 
-  bool get focusIsLive => focus?.status == SessionStatus.live;
-
-  SessionState state(Session session) {
-    final status = session.status;
-    if (status == SessionStatus.completed) return SessionState.completed;
-    if (status == SessionStatus.cancelled ||
-        status == SessionStatus.postponed ||
+  /// Whether [session] is still ahead, so a countdown to it is true.
+  bool _isUpcoming(Session session) {
+    if (session.status == SessionStatus.completed ||
+        session.status == SessionStatus.cancelled ||
+        session.status == SessionStatus.postponed ||
+        session.status == SessionStatus.live ||
         race.status == EventStatus.cancelled ||
-        race.status == EventStatus.postponed) {
-      return SessionState.unconfirmed;
-    }
-    if (status == SessionStatus.live) return SessionState.live;
-    if (session.type == SessionType.race && isEventSettled(race)) {
-      return SessionState.completed;
+        race.status == EventStatus.postponed ||
+        (session.type == SessionType.race && isEventSettled(race))) {
+      return false;
     }
     final start = session.startTime;
     return start != null &&
-            start.isAfter(clock) &&
-            event.phase != HomeTemporalPhase.postRace &&
-            !hasElapsedRaceSchedule(race, clock) &&
-            !unconfirmedNext
-        ? SessionState.upcoming
-        : SessionState.unconfirmed;
+        start.isAfter(clock) &&
+        event.phase != HomeTemporalPhase.postRace &&
+        !hasElapsedRaceSchedule(race, clock) &&
+        !unconfirmedNext;
   }
 
   String name(Session session) => sessionDisplayName(format.l10n, session);
@@ -86,37 +78,6 @@ class CoverFacts {
       weekendFormatLabel(format.l10n, race.format).toUpperCase(),
   ].join('  ·  ');
 
-  String get focusWord {
-    if (race.status == EventStatus.cancelled ||
-        race.status == EventStatus.postponed) {
-      return requiredEventStatusLabel(format.l10n, race.status).toUpperCase();
-    }
-    if (hasElapsedRaceSchedule(race, clock)) return 'SCHEDULE ELAPSED';
-    if (race.status == EventStatus.completed && !race.hasResults) {
-      return 'COMPLETED';
-    }
-    final session = focus;
-    if (session == null) {
-      if (event.phase == HomeTemporalPhase.postRace) {
-        return race.hasResults ? 'RESULT PUBLISHED' : 'COMPLETED';
-      }
-      return race.status == EventStatus.inProgress ? 'LIVE' : 'WEEKEND';
-    }
-    return switch (state(session)) {
-      SessionState.live => 'LIVE',
-      SessionState.upcoming => 'NEXT',
-      SessionState.completed => 'FINISHED',
-      SessionState.unconfirmed when unconfirmedNext =>
-        format.l10n.homeNextSessionUnconfirmed.toUpperCase(),
-      SessionState.unconfirmed
-          when session.status == SessionStatus.cancelled ||
-              session.status == SessionStatus.postponed =>
-        requiredSessionStatusLabel(format.l10n, session.status).toUpperCase(),
-      SessionState.unconfirmed when session.startTime == null => 'WEEKEND',
-      SessionState.unconfirmed => 'SCHEDULE',
-    };
-  }
-
   DateTime sessionDate(DateTime utc) =>
       format.time.primaryLocalTime(utc, eventTimeZone: race.timezone);
   String date(DateTime utc, String pattern) =>
@@ -126,16 +87,6 @@ class CoverFacts {
   /// usable zone, so the cover shows device times and says so.
   bool get trackTimeUnavailable =>
       sessions.isNotEmpty && format.time.trackTimeUnavailable(race.timezone);
-
-  String get clockLabel {
-    final shown = _shown(sessions.first);
-    if (shown?.trackTimeUnavailable ?? false) {
-      return format.l10n.timeTrackUnavailableLabel;
-    }
-    return shown?.primary.mode == SessionTimeZoneMode.event
-        ? 'track time'
-        : 'device time';
-  }
 
   PresentedTime? _shown(Session? session) =>
       format.time.present(session?.startTime, eventTimeZone: race.timezone);
@@ -159,7 +110,9 @@ class CoverFacts {
   String when(Session? session) {
     if (session == null) {
       return switch (race.status) {
-        EventStatus.cancelled || EventStatus.postponed => '',
+        // The only sign on the cover that the event is not going ahead.
+        EventStatus.cancelled || EventStatus.postponed =>
+          requiredEventStatusLabel(format.l10n, race.status),
         EventStatus.completed when !race.hasResults =>
           format.l10n.grandPrixResultsPending,
         _ when event.phase == HomeTemporalPhase.postRace => '',
@@ -171,15 +124,13 @@ class CoverFacts {
       time(session),
       zone(session),
     ].where((part) => part.isNotEmpty).join(' ');
-    return [
-      if (primary.isNotEmpty) primary,
-      ?secondTime(session),
-    ].join('  ·  ');
+    if (primary.isEmpty) return format.l10n.homeSessionUnavailable;
+    return [primary, ?secondTime(session)].join('  ·  ');
   }
 
   String get countdown {
     final session = focus;
-    if (session == null || state(session) != SessionState.upcoming) return '';
+    if (session == null || !_isUpcoming(session)) return '';
     final left = session.startTime!.difference(clock);
     if (left.inDays >= 2) return 'In ${left.inDays} days';
     if (left.inHours >= 1) {
@@ -188,17 +139,6 @@ class CoverFacts {
     return 'In ${left.inMinutes} min';
   }
 }
-
-String sessionCode(Session session) => switch (session.type) {
-  SessionType.practice1 => 'FP1',
-  SessionType.practice2 => 'FP2',
-  SessionType.practice3 => 'FP3',
-  SessionType.sprintQualifying => 'SQ',
-  SessionType.sprint => 'SPR',
-  SessionType.qualifying => 'Q',
-  SessionType.race => 'GP',
-  SessionType.unknown => '—',
-};
 
 String two(int value) => value.toString().padLeft(2, '0');
 

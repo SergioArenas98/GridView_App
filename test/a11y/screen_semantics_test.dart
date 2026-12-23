@@ -42,75 +42,57 @@ void main() {
   );
 
   group('B1 reading order', () {
-    final Map<String, (String, List<String>)> families =
-        <String, (String, List<String>)>{
-          // Red Horizon retired the Primer reading orders of Home, Calendar
-          // (Season Atlas), Grand Prix (Race Weekend), both Standings tables,
-          // Driver detail and Team detail. Their new orders are validated in
-          // the deferred accessibility phase (GridView_Red_Horizon_Integration,
-          // "Deferred accessibility checks"), not re-baselined here.
-          'Circuit detail': (
-            '/circuits/spa-francorchamps',
-            <String>[
-              'Back',
-              'Circuit Details',
-              'Circuit de Spa-Francorchamps',
-              'Belgian Grand Prix',
-              'Locate in Season Atlas',
-            ],
-          ),
-          'Settings': (
-            '/settings',
-            <String>[
-              'Settings',
-              'Appearance',
-              'Language',
-              'Time display',
-              'Acknowledgements',
-              'No privacy policy is configured',
-              "What's new",
-            ],
-          ),
-          'Settings language': (
-            '/settings/language',
-            <String>['Language', 'System default', 'Español', 'Close'],
-          ),
-          'Settings theme': (
-            '/settings/theme',
-            <String>['Appearance', 'System', 'Dark', 'Light', 'Close'],
-          ),
-          'Settings time': (
-            '/settings/time',
-            <String>[
-              'Time display',
-              'Device time',
-              'Event time',
-              'Both',
-              'Close',
-            ],
-          ),
-          // The information screens merge their whole field list into one
-          // node, so the landmarks here are node-granular rather than
-          // field-granular: the order that matters is back, title, then the
-          // content.
-          'Settings whats new': (
-            '/settings/whats-new',
-            <String>['Back', "What's new", 'Coming soon', '2.0.0', '1.2.1'],
-          ),
-          'Settings about': (
-            '/settings/about',
-            <String>[
-              'Acknowledgements',
-              'Jolpica F1',
-              'Terms of use',
-              'Natural Earth',
-              'Tomislav Bacinger',
-              'independent application',
-              'Licences and notices',
-              'Close',
-            ],
-          ),
-        };
+    final Map<String, (String, List<String>)>
+    families = <String, (String, List<String>)>{
+      // Red Horizon retired the Primer reading orders of Home, Calendar
+      // (Season Atlas), Grand Prix (Race Weekend), both Standings tables,
+      // Driver detail and Team detail; Circuit detail is gone. Their new orders are validated in
+      // the deferred accessibility phase (GridView_Red_Horizon_Integration,
+      // "Deferred accessibility checks"), not re-baselined here.
+      'Settings': (
+        '/settings',
+        <String>[
+          'Settings',
+          'Appearance',
+          'Language',
+          'Time display',
+          'Acknowledgements',
+          'No privacy policy is configured',
+          "What's new",
+        ],
+      ),
+      'Settings language': (
+        '/settings/language',
+        <String>['Language', 'System default', 'Español', 'Close'],
+      ),
+      'Settings theme': (
+        '/settings/theme',
+        <String>['Appearance', 'System', 'Dark', 'Light', 'Close'],
+      ),
+      'Settings time': (
+        '/settings/time',
+        <String>['Time display', 'Device time', 'Event time', 'Both', 'Close'],
+      ),
+      // The information screens merge their whole field list into one
+      // node, so the landmarks here are node-granular rather than
+      // field-granular: the order that matters is back, title, then the
+      // content.
+      'Settings whats new': (
+        '/settings/whats-new',
+        <String>['Back', "What's new", '2.1.3', '2.0.0', '1.2.1'],
+      ),
+      'Settings about': (
+        '/settings/about',
+        <String>[
+          'Acknowledgements',
+          'Jolpica F1',
+          'Natural Earth',
+          'Tomislav Bacinger',
+          'independent application',
+          'Close',
+        ],
+      ),
+    };
 
     families.forEach((String family, (String, List<String>) spec) {
       final (String location, List<String> landmarks) = spec;
@@ -127,8 +109,8 @@ void main() {
 
     testWidgets('every screen family is covered', (WidgetTester tester) async {
       // A guard against a family being quietly dropped from the table above
-      // (seven Red Horizon families are deferred; see the note above).
-      expect(families, hasLength(7));
+      // (eight Red Horizon families are deferred; see the note above).
+      expect(families, hasLength(6));
     });
   });
 

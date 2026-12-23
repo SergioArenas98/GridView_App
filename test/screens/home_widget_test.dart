@@ -114,6 +114,9 @@ List<String> semanticLabels(WidgetTester tester) => tester
     .where((String s) => s.isNotEmpty)
     .toList(growable: false);
 
+/// The countdown to a confirmed next session on the cover.
+final Finder _countdown = find.textContaining(RegExp(r'^IN \d+ (DAYS|H|MIN)'));
+
 void main() {
   group('first-load and degraded states', () {
     testWidgets('a first load with no representation shows the skeleton', (
@@ -195,7 +198,7 @@ void main() {
       WidgetTester tester,
     ) async {
       await pumpHome(tester);
-      expect(find.text('NEXT  ·  '), findsOneWidget);
+      expect(_countdown, findsOneWidget);
       expect(find.bySemanticsLabel('Belgian Grand Prix'), findsWidgets);
       // Visually "Round" above "13"; announced as one phrase.
       expect(find.textContaining('ROUND 13'), findsOneWidget);
@@ -217,7 +220,7 @@ void main() {
       );
     });
 
-    testWidgets('a live session is announced as live', (
+    testWidgets('a live session shows its time without a countdown', (
       WidgetTester tester,
     ) async {
       await pumpHome(
@@ -238,11 +241,11 @@ void main() {
         ),
       );
 
-      expect(find.bySemanticsLabel(RegExp(r'^LIVE, Race')), findsOneWidget);
-      expect(
-        find.bySemanticsLabel(RegExp(r'Weekend programme.*live now')),
-        findsOneWidget,
-      );
+      expect(find.bySemanticsLabel(RegExp(r'^Race, ')), findsOneWidget);
+      // The cover carries no status text, and never counts down to a session
+      // that has started.
+      expect(find.textContaining('LIVE'), findsNothing);
+      expect(_countdown, findsNothing);
     });
 
     testWidgets('post-race leads with the latest Grand Prix', (
@@ -319,7 +322,7 @@ void main() {
       expect(find.textContaining('UTC'), findsWidgets);
       expect(find.textContaining('CEST'), findsNothing);
       expect(
-        find.bySemanticsLabel(RegExp(r'Weekend programme.*Practice 1.*UTC')),
+        find.bySemanticsLabel(RegExp(r'^Practice 1, .*UTC')),
         findsOneWidget,
       );
     });
@@ -398,29 +401,20 @@ void main() {
           clock: DateTime.utc(2026, 7, 25, 9),
           repository: repo,
         );
-        expect(
-          find.bySemanticsLabel(RegExp(r'^NEXT SESSION UNCONFIRMED, Race')),
-          findsOneWidget,
-        );
-        expect(find.text('NEXT SESSION UNCONFIRMED  ·  '), findsOneWidget);
-        expect(find.text('NEXT  ·  '), findsNothing);
-        expect(
-          find.bySemanticsLabel(RegExp('^NEXT SESSION UNCONFIRMED, Race')),
-          findsOneWidget,
-        );
+        // An unconfirmed summary row shows its time without a countdown.
+        expect(find.bySemanticsLabel(RegExp(r'^Race, ')), findsOneWidget);
+        expect(_countdown, findsNothing);
 
         // The detail and Home streams can emit in either order. An early detail
         // emission must never certify the older summary row as next.
         detail.add(grandPrixDetailFixture(summary.season, summary.round));
         await tester.pumpAndSettle();
-        expect(find.text('NEXT SESSION UNCONFIRMED  ·  '), findsOneWidget);
-        expect(find.text('NEXT  ·  '), findsNothing);
+        expect(_countdown, findsNothing);
 
         dashboard.add(homeDashboardFixture());
         await tester.pumpAndSettle();
-        expect(find.text('NEXT SESSION UNCONFIRMED  ·  '), findsNothing);
-        expect(find.bySemanticsLabel(RegExp(r'^NEXT, Sprint')), findsOneWidget);
-        expect(find.text('NEXT  ·  '), findsOneWidget);
+        expect(find.bySemanticsLabel(RegExp(r'^Sprint, ')), findsOneWidget);
+        expect(_countdown, findsOneWidget);
         expect(repo.grandPrixRefreshCount, 0);
       },
     );
@@ -444,22 +438,21 @@ void main() {
         disableAnimations: true,
         repository: repo,
       );
-      expect(find.text('NEXT  ·  '), findsOneWidget);
-      expect(find.text('NEXT SESSION UNCONFIRMED  ·  '), findsNothing);
+      expect(_countdown, findsOneWidget);
       expect(repo.grandPrixRefreshCount, 0);
     });
 
-    testWidgets('shows the next session and the delivered programme', (
+    testWidgets('shows the next session without the weekend programme', (
       WidgetTester tester,
     ) async {
       await pumpHome(tester);
-      expect(find.text('NEXT  ·  '), findsOneWidget);
+      expect(_countdown, findsOneWidget);
       expect(
         find.byKey(const ValueKey<String>('home-session-focus')),
         findsOne,
       );
       for (final code in ['FP1', 'SQ', 'SPR', 'Q', 'GP']) {
-        expect(find.text(code), findsOneWidget);
+        expect(find.text(code), findsNothing);
       }
     });
 
@@ -497,8 +490,11 @@ void main() {
         ),
       );
 
-      expect(find.bySemanticsLabel(RegExp(r'WEEKEND, Race')), findsWidgets);
-      expect(find.text('NEXT  ·  '), findsNothing);
+      expect(
+        find.bySemanticsLabel('Race, Session times not available'),
+        findsOneWidget,
+      );
+      expect(_countdown, findsNothing);
       expect(
         renderedText(tester).join(' '),
         isNot(contains('00:00')),
@@ -848,7 +844,7 @@ void main() {
           tester,
           dashboard: homeDashboardFixture(upcoming: const <CalendarEntry>[]),
         );
-        expect(find.text('NEXT  ·  '), findsOneWidget);
+        expect(_countdown, findsOneWidget);
         expect(find.text('Upcoming events'), findsNothing);
         expect(find.text('No upcoming events'), findsNothing);
         expect(find.bySemanticsLabel('Belgian Grand Prix'), findsWidgets);
@@ -1231,18 +1227,14 @@ void main() {
       expect(headings, isNotEmpty);
     });
 
-    testWidgets('the session block announces name, time and status', (
+    testWidgets('the session readout announces its name and time', (
       WidgetTester tester,
     ) async {
       await pumpHome(tester);
       expect(
-        semanticLabels(tester).any(
-          (String l) =>
-              l.contains('Weekend programme') &&
-              l.contains('Practice 1') &&
-              l.contains('UTC') &&
-              l.contains('next'),
-        ),
+        semanticLabels(
+          tester,
+        ).any((String l) => l.startsWith('Practice 1, ') && l.contains('UTC')),
         isTrue,
       );
     });
@@ -1265,7 +1257,7 @@ void main() {
       final Finder controls = find
           .descendant(of: cover, matching: find.byType(IconButton))
           .hitTestable();
-      expect(controls, findsNWidgets(2));
+      expect(controls, findsOneWidget);
       for (final Element element in controls.evaluate()) {
         expect(
           tester.getSize(find.byWidget(element.widget)),

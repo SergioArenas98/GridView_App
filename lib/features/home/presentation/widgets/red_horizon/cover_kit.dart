@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 
 import '../../../../../core/media/media_image_loader.dart';
@@ -99,49 +97,6 @@ class _CoverPlanes extends CustomPainter {
   @override
   bool shouldRepaint(_CoverPlanes oldDelegate) =>
       film != oldDelegate.film || accent != oldDelegate.accent;
-}
-
-class AppearanceControl extends StatelessWidget {
-  const AppearanceControl({super.key, required this.onTheme});
-
-  final VoidCallback onTheme;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        ClipRRect(
-          borderRadius: SurfaceCorner.button.circular,
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 13, sigmaY: 13),
-            child: const SizedBox.square(dimension: 44),
-          ),
-        ),
-        IconButton(
-          tooltip: p.isDark
-              ? 'Switch to light appearance'
-              : 'Switch to dark appearance',
-          onPressed: onTheme,
-          icon: Icon(
-            p.isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-            size: 20,
-            color: coverWhite,
-          ),
-          style: IconButton.styleFrom(
-            fixedSize: const Size(44, 44),
-            shape: RoundedRectangleBorder(
-              borderRadius: SurfaceCorner.button.circular,
-            ),
-            tapTargetSize: MaterialTapTargetSize.padded,
-            backgroundColor: p.film.withValues(alpha: .26),
-            side: BorderSide(color: coverWhite.withValues(alpha: .26)),
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 /// The route into the race weekend: words and an arrow set straight into the

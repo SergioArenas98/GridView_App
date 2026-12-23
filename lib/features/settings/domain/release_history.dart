@@ -75,20 +75,25 @@ class ReleaseNote {
 /// so neither appears.
 const List<ReleaseNote> releaseHistory = <ReleaseNote>[
   ReleaseNote(
-    status: ReleaseStatus.upcoming,
-    title: ReleaseText(en: 'A refreshed look', es: 'Un aspecto renovado'),
+    status: ReleaseStatus.published,
+    version: '2.1.3',
+    // Add `date` once the publication date is confirmed.
+    title: ReleaseText(
+      en: 'A simpler GridView',
+      es: 'Una GridView más sencilla',
+    ),
     changes: <ReleaseText>[
       ReleaseText(
-        en: 'A refined design across the app, with smoother navigation and motion.',
-        es: 'Un diseño más cuidado en toda la aplicación, con navegación y animaciones más fluidas.',
+        en: 'Circuit information is now on each Grand Prix page, below the schedule and results.',
+        es: 'La información del circuito está ahora en la página de cada gran premio, debajo del horario y los resultados.',
       ),
       ReleaseText(
-        en: 'Text now scales more comfortably when you increase the system text size.',
-        es: 'El texto se adapta mejor al aumentar el tamaño de letra del sistema.',
+        en: 'A cleaner Home, race results and championship standings.',
+        es: 'Inicio, resultados y clasificaciones del campeonato más limpios.',
       ),
       ReleaseText(
-        en: "A simpler Settings screen, with What's new and a direct link to the privacy policy.",
-        es: 'Ajustes más sencillos, con Novedades y acceso directo a la política de privacidad.',
+        en: 'The light and dark theme is now changed only in Settings.',
+        es: 'El tema claro u oscuro se cambia ahora solo en Ajustes.',
       ),
     ],
   ),

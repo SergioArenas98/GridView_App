@@ -139,7 +139,7 @@ void main() {
       final GoRouter router = await _pump(
         tester,
         at: '/standings/drivers/2024',
-        size: const Size(390, 600),
+        size: const Size(390, 560),
       );
       final Finder list = find
           .descendant(

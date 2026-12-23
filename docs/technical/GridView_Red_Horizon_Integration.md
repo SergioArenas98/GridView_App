@@ -7,6 +7,23 @@ the authority for scheduling, publication, offline data and navigation. The
 integration branch is `feat/red-horizon-foundation-home`, based on
 `866032632757bb09171e3cdcfdda5850360588b2`.
 
+## Simplification in 2.1.3 (2026-12-23)
+
+This section supersedes the matching parts below.
+
+- The appearance control is only in Settings; no other header has one.
+- The Home cover has no weekend timeline, status or session name. It keeps its
+  height (`home_cover_height_test.dart`), a countdown while the next session is
+  ahead, and the session time. A cancelled or postponed event says so in place
+  of the time.
+- The classification header shows only its figures and FINAL or PROVISIONAL.
+- Circuit Detail is gone. `CircuitSection` closes Race Weekend and owns the
+  on-demand refresh of `circuit:<id>:<season>`; a failure there never affects
+  the programme or the results. `/circuits/:circuitId` redirects to Calendar.
+- The Standings leader has no gap rail.
+- The licence page and the Terms of use link are gone from Acknowledgements.
+  The notices are recorded in [`data-notices.md`](../legal/data-notices.md).
+
 ## Home visual fidelity correction (2026-12-15)
 
 The corrected Home adapts the Lab's Dynamic Cover, Weekend Timeline, Race Strip,

@@ -274,6 +274,14 @@
   "@fieldBase": {
     "description": "Constructor base field label."
   },
+  "fieldCountry": "Country",
+  "@fieldCountry": {
+    "description": "Circuit country field label."
+  },
+  "fieldLapLength": "Lap length",
+  "@fieldLapLength": {
+    "description": "Circuit lap length field label."
+  },
   "fieldLength": "Length",
   "@fieldLength": {
     "description": "Circuit length field label."
@@ -834,25 +842,9 @@
   "@fieldLapRecordYear": {
     "description": "Field label for the year the lap record was set."
   },
-  "circuitDirectionClockwise": "Clockwise",
-  "@circuitDirectionClockwise": {
-    "description": "A clockwise circuit."
-  },
-  "circuitDirectionCounterClockwise": "Counter-clockwise",
-  "@circuitDirectionCounterClockwise": {
-    "description": "A counter-clockwise circuit."
-  },
-  "circuitDirectionUnknown": "Direction unavailable",
-  "@circuitDirectionUnknown": {
-    "description": "Safe fallback for an unknown or unsupplied racing direction."
-  },
   "circuitLapRecordDriverUnavailable": "Driver unavailable",
   "@circuitLapRecordDriverUnavailable": {
     "description": "Shown when the lap-record holder's name is not resolvable locally. Never the driver identifier."
-  },
-  "circuitNoRelatedGrandPrix": "No Grand Prix this season",
-  "@circuitNoRelatedGrandPrix": {
-    "description": "Shown when a circuit hosts no event in the selected season. A valid state, not an error."
   },
   "circuitOpenGrandPrix": "Open {name}",
   "@circuitOpenGrandPrix": {
@@ -1204,10 +1196,6 @@
   "@settingsAcknowledgementsMedia": {
     "description": "Section header for media attributions."
   },
-  "settingsSourceTerms": "Terms of use",
-  "@settingsSourceTerms": {
-    "description": "Link row that opens a data source's published terms of use."
-  },
   "settingsSourceCopyright": "Copyright",
   "@settingsSourceCopyright": {
     "description": "Label for a copyright notice supplied by a data source, shown as published."
@@ -1243,10 +1231,6 @@
   "settingsCircuitCredit": "Circuit outlines · Tomislav Bacinger",
   "@settingsCircuitCredit": {
     "description": "Acknowledgements credit for the bundled circuit outlines used by Atlas, Race Weekend and Circuit Detail."
-  },
-  "settingsLicences": "Licences and notices",
-  "@settingsLicences": {
-    "description": "Opens the offline licence and notice viewer."
   },
   "mediaCategoryPortrait": "Portrait",
   "@mediaCategoryPortrait": {
@@ -1368,10 +1352,6 @@
   "horizonSourceUpdated": "Source last updated",
   "@horizonSourceUpdated": {
     "description": "Label for when the data source last published an update."
-  },
-  "circuitLayoutUnavailable": "Track layout not available yet",
-  "@circuitLayoutUnavailable": {
-    "description": "Placeholder on a circuit stage or circuit card when GridView has no verified track outline for the venue."
   },
   "weekendHoldingRunningLabel": "UNDER WAY",
   "@weekendHoldingRunningLabel": {

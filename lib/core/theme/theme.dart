@@ -1,6 +1,5 @@
 export 'gridview_theme.dart';
 export 'gv_app_surfaces.dart';
-export 'gv_font_licenses.dart';
 export 'gv_primer_components.dart';
 export 'gv_primer_effects.dart';
 export 'gv_primer_role_groups.dart';

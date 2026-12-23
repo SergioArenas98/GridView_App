@@ -496,53 +496,6 @@ void main() {
       expect(requested(loader, 'max-red-bull-2026'), isFalse);
       expect(requested(loader, 'max-other-team-2026'), isFalse);
     });
-
-    SeasonMediaCatalog layoutCatalog(String assertedCircuit) =>
-        SeasonMediaCatalog(
-          season: 2026,
-          catalogVersion: kCatalogDigestA,
-          assets: <MediaAsset>[layoutOf('round-13-layout', assertedCircuit)],
-          grandPrixLayouts: <SeasonGrandPrixLayoutLink>[
-            SeasonGrandPrixLayoutLink(
-              round: 13,
-              circuitId: assertedCircuit,
-              mediaId: 'round-13-layout',
-            ),
-          ],
-        );
-
-    FakeCircuitRepository circuitWithEdition() => FakeCircuitRepository(
-      profile: (int season, String circuitId) => circuitProfileFixture(
-        season: season,
-        circuitId: circuitId,
-        related: relatedGrandPrix(season: season, round: 13),
-      ),
-    );
-
-    testWidgets('circuit detail requests no layout media', (
-      WidgetTester tester,
-    ) async {
-      final _RecordingLoader loader = await pumpAt(
-        tester,
-        '/circuits/spa-francorchamps',
-        <int, SeasonMediaCatalog>{2026: layoutCatalog('spa-francorchamps')},
-        circuits: circuitWithEdition(),
-      );
-      expect(requested(loader, 'round-13-layout'), isFalse);
-    });
-
-    testWidgets(
-      'circuit detail shows no layout when the round circuit changed',
-      (WidgetTester tester) async {
-        final _RecordingLoader loader = await pumpAt(
-          tester,
-          '/circuits/spa-francorchamps',
-          <int, SeasonMediaCatalog>{2026: layoutCatalog('another-circuit')},
-          circuits: circuitWithEdition(),
-        );
-        expect(requested(loader, 'round-13-layout'), isFalse);
-      },
-    );
   });
 }
 

@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/gv_primer_livery_cut.dart';
-import '../../../../l10n/app_localizations.dart';
-import '../../application/external_links.dart';
 import 'settings_primer_text.dart';
 
 /// The Primer V2 inverse snackbar, local to the migrated Settings screens
@@ -42,25 +39,6 @@ void showSettingsSnackbar(ScaffoldMessengerState messenger, String message) {
       shape: const RoundedRectangleBorder(),
     ),
   );
-}
-
-/// Opens an allow-listed external destination through the injected
-/// launcher, reporting a failed hand-off with the Primer snackbar
-/// (`settingsOpenFailed`). The URL and any platform exception are never
-/// shown.
-///
-/// Used by every Settings destination outside GridView: the attribution links
-/// and the privacy policy (Step 55C.13B, owner decision SF-15).
-Future<void> openSettingsExternalLink(
-  BuildContext context,
-  WidgetRef ref,
-  ExternalLink link,
-) async {
-  final AppLocalizations l10n = AppLocalizations.of(context);
-  final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
-  final bool opened = await ref.read(externalLinkLauncherProvider).open(link);
-  if (opened) return;
-  showSettingsSnackbar(messenger, l10n.settingsOpenFailed);
 }
 
 /// The snackbar's visible content: the inverse plane, the seam and the

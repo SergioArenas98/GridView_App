@@ -25,7 +25,6 @@ class StandingsLink {
     required this.format,
     required this.onChampionship,
     required this.openProfile,
-    required this.onTheme,
     required this.onRefresh,
     this.buildLabel,
   });
@@ -35,7 +34,6 @@ class StandingsLink {
   final StandingsFormatter format;
   final ValueChanged<StandingsChampionship> onChampionship;
   final ValueChanged<String> openProfile;
-  final VoidCallback onTheme;
   final Future<void> Function() onRefresh;
   final String? buildLabel;
 
@@ -61,8 +59,7 @@ String championshipLabel(
 // The compact header.
 
 /// The compact contextual header: *Standings*, what the tables follow, the
-/// Drivers / Constructors toggle and the appearance tile. 64 dp, no
-/// wordmark.
+/// Drivers / Constructors toggle. 64 dp, no wordmark.
 class StandingsHeader extends StatelessWidget {
   const StandingsHeader({super.key, required this.link, this.collapse = 0});
 
@@ -164,22 +161,13 @@ class StandingsHeader extends StatelessWidget {
                     excluding: isCondensed,
                     child: Opacity(
                       opacity: 1 - condensed,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerRight,
-                              child: ChampionshipToggle(
-                                selected: link.championship,
-                                onSelect: link.onChampionship,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          StandingsTile(onTheme: link.onTheme),
-                        ],
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: ChampionshipToggle(
+                          selected: link.championship,
+                          onSelect: link.onChampionship,
+                        ),
                       ),
                     ),
                   ),
@@ -287,71 +275,6 @@ class ChampionshipToggle extends StatelessWidget {
     );
   }
 }
-
-/// The appearance control: a 44 dp frosted tile in a 48 dp target.
-class StandingsTile extends StatelessWidget {
-  const StandingsTile({super.key, required this.onTheme});
-
-  final VoidCallback onTheme;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Semantics(
-      label: p.isDark
-          ? 'Switch to light appearance'
-          : 'Switch to dark appearance',
-      button: true,
-      excludeSemantics: true,
-      onTap: onTheme,
-      child: SizedBox.square(
-        dimension: 48,
-        child: Center(
-          child: ClipRRect(
-            borderRadius: SurfaceCorner.button.circular,
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 13, sigmaY: 13),
-              child: Material(
-                color: p.surface.withValues(alpha: p.isDark ? .42 : .55),
-                shape: RoundedRectangleBorder(
-                  borderRadius: SurfaceCorner.button.circular,
-                  side: BorderSide(color: p.line.withValues(alpha: .7)),
-                ),
-                child: InkWell(
-                  onTap: onTheme,
-                  child: SizedBox.square(
-                    dimension: 44,
-                    child: Icon(
-                      p.isDark
-                          ? Icons.light_mode_outlined
-                          : Icons.dark_mode_outlined,
-                      size: 20,
-                      color: p.ink,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Lays out [text] for painting in the screen's type, at the text scale.
-TextPainter layoutText(
-  String text,
-  TextStyle style,
-  TextScaler scaler, {
-  double maxWidth = double.infinity,
-}) => TextPainter(
-  text: TextSpan(text: text, style: style),
-  textDirection: TextDirection.ltr,
-  textScaler: scaler,
-  maxLines: 1,
-  ellipsis: '…',
-)..layout(maxWidth: maxWidth);
 
 /// A value that rolls up into place when it changes.
 class RollingText extends StatelessWidget {

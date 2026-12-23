@@ -8,9 +8,6 @@ import 'package:go_router/go_router.dart';
 import '../../../app/router/entity_navigation.dart';
 import '../../../app/router/route_paths.dart';
 import '../../../core/media/media_image_loader.dart';
-import '../../../core/preferences/preference_values.dart';
-import '../../../core/preferences/preferences_providers.dart';
-import '../../../core/preferences/preferences_repository.dart';
 import '../../../core/theme/red_horizon/data_state.dart';
 import '../../../core/theme/red_horizon/red_horizon.dart';
 import '../../../core/theme/theme.dart';
@@ -128,7 +125,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             subtitle: season,
             environment: _homeBuildLabel(ref),
             onSettings: () => context.openSettings(),
-            onAppearance: () => _changeAppearance(context, ref),
           ),
         ),
       ),
@@ -282,7 +278,6 @@ class _HomeDashboard extends ConsumerWidget {
         environment: _homeBuildLabel(ref),
         onOpen: () => openGrandPrix(state.event.round),
         onSettings: () => context.openSettings(),
-        onTheme: () => _changeAppearance(context, ref),
         slivers: [
           SliverToBoxAdapter(
             child: Center(
@@ -611,20 +606,6 @@ HomeFormatter _formatter(BuildContext context, WidgetRef ref) => HomeFormatter(
   Localizations.localeOf(context).toLanguageTag(),
   sessionTimePresenterOf(context, ref),
 );
-
-Future<void> _changeAppearance(BuildContext context, WidgetRef ref) async {
-  final target = Theme.of(context).brightness == Brightness.dark
-      ? AppThemePreference.light
-      : AppThemePreference.dark;
-  final outcome = await ref
-      .read(appPreferencesProvider.notifier)
-      .setTheme(target);
-  if (outcome == PreferenceWriteOutcome.failed && context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).settingsSaveFailed)),
-    );
-  }
-}
 
 String? _homeBuildLabel(WidgetRef ref) {
   final environment = ref.watch(appEnvironmentProvider);

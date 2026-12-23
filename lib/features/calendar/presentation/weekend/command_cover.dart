@@ -149,7 +149,7 @@ class _CoverFrame extends StatelessWidget {
   final double progress, extent;
 
   static const _barLeft = 60.0;
-  static const _barRight = 64.0;
+  static const _barRight = 16.0;
   static const _placeTop = 22.0;
   static const _readoutTop = 43.0;
 
@@ -159,7 +159,7 @@ class _CoverFrame extends StatelessWidget {
     final tone = _Tone.of(p);
     final link = delegate.link;
     final facts = link.facts;
-    final barRight = link.hasClockChoice ? 152.0 : _barRight;
+    final barRight = link.hasClockChoice ? 104.0 : _barRight;
     final top = delegate.top;
     final width = MediaQuery.sizeOf(context).width;
     final motion = !MediaQuery.disableAnimationsOf(context);
@@ -408,7 +408,7 @@ class _CoverFrame extends StatelessWidget {
             ),
             if (delegate.buildLabel case final badge? when barFade > 0)
               Positioned(
-                right: 60,
+                right: 12,
                 top: top + 44,
                 child: Opacity(
                   opacity: barFade,
@@ -429,7 +429,6 @@ class _CoverFrame extends StatelessWidget {
                   const Spacer(),
                   if (link.hasClockChoice)
                     TimeSwitch(link: link, film: !tone.light),
-                  AppearanceTile(link: link, film: !tone.light),
                 ],
               ),
             ),

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/core/api/errors/api_failure.dart';
-import 'package:gridview/features/calendar/presentation/grand_prix_detail_screen.dart';
 import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
 import 'package:gridview/features/shared/domain/entities/entity_profile.dart';
@@ -24,13 +23,6 @@ const Size _tallSurface = Size(400, 2400);
 /// No resource has ever synchronised, so nothing is materialized and a profile
 /// that is nonetheless present is a **partial**, collection-derived one.
 ResourceSyncState? _neverSynced(String key) => null;
-
-/// The circuit name as rendered. Step 55C.11: the Primer sheet keeps a
-/// short hyphenated word whole with a word joiner (U+2060) after its hyphen,
-/// so the visible text is compared with the joiner removed.
-Finder _circuitName(String name) => find.byWidgetPredicate(
-  (Widget w) => w is Text && w.data?.replaceAll('⁠', '') == name,
-);
 
 /// A name as read: the Red Horizon profile hero sets given and family name on
 /// separate lines.
@@ -571,185 +563,6 @@ void main() {
       );
       expect(standings.season, 2024, reason: 'the exact origin season travels');
       expect(standings.championship, StandingsChampionship.constructors);
-    });
-  });
-
-  group('circuit detail', () {
-    testWidgets('renders physical facts, the lap record and the event', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/circuits/spa-francorchamps',
-        surfaceSize: _tallSurface,
-      );
-
-      expect(_circuitName('Circuit de Spa-Francorchamps'), findsWidgets);
-      expect(find.textContaining('STAVELOT, BELGIUM'), findsOneWidget);
-      // Red Horizon circuit file: the figure and its unit label apart.
-      expect(find.text('7.004'), findsOneWidget);
-      expect(find.text('LAP LENGTH \u00b7 KM'), findsOneWidget);
-      expect(find.text('19'), findsWidgets);
-      expect(find.text('Clockwise'), findsOneWidget);
-      expect(find.text('1950'), findsOneWidget);
-      expect(
-        find.text('1:46.286 \u00b7 Valtteri Bottas \u00b7 2018'),
-        findsOneWidget,
-      );
-      expect(find.text('Belgian Grand Prix'), findsOneWidget);
-
-      expect(find.text('Identifier'), findsNothing);
-      expect(find.textContaining('spa-francorchamps'), findsNothing);
-    });
-
-    testWidgets('a missing lap-record driver is omitted, never an id', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/circuits/monza',
-        surfaceSize: _tallSurface,
-        circuits: FakeCircuitRepository(
-          profile: (int s, String id) => circuitProfileFixture(
-            season: s,
-            circuitId: id,
-            name: 'Autodromo Nazionale Monza',
-            lapRecordDriverName: null,
-          ),
-        ),
-      );
-      // Red Horizon omits an unresolved holder: time and year remain.
-      expect(find.text('1:46.286 \u00b7 2018'), findsOneWidget);
-      expect(find.textContaining('valtteri-bottas'), findsNothing);
-    });
-
-    testWidgets('an unknown direction is omitted from the circuit file', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/circuits/monza',
-        surfaceSize: _tallSurface,
-        circuits: FakeCircuitRepository(
-          profile: (int s, String id) => circuitProfileFixture(
-            season: s,
-            circuitId: id,
-            direction: CircuitDirection.unknown,
-          ),
-        ),
-      );
-      expect(find.text('DIRECTION'), findsNothing);
-      expect(find.text('Clockwise'), findsNothing);
-      expect(find.text('7.004'), findsOneWidget);
-    });
-
-    testWidgets('an unnamed related event is never shown by identifier', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/circuits/monza',
-        surfaceSize: _tallSurface,
-        circuits: FakeCircuitRepository(
-          profile: (int s, String id) => circuitProfileFixture(
-            season: s,
-            circuitId: id,
-            related: relatedGrandPrix(season: s, name: null),
-          ),
-        ),
-      );
-      // With no saved calendar to name it, the event row is omitted.
-      expect(
-        find.byKey(const ValueKey<String>('circuit-event-2026-13')),
-        findsNothing,
-      );
-      // Never the Phase 3 skeleton placeholder, and never the identifier.
-      expect(find.text('Profile placeholder'), findsNothing);
-      expect(find.textContaining('spa-francorchamps'), findsNothing);
-    });
-
-    testWidgets('no related event this season is a valid state', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/circuits/test-venue',
-        surfaceSize: _tallSurface,
-        circuits: FakeCircuitRepository(
-          profile: (int s, String id) => circuitProfileFixture(
-            season: s,
-            circuitId: id,
-            withRelated: false,
-          ),
-        ),
-      );
-      // The saved season calendar holds no event at this venue: the absence
-      // is stated, and Locate in Season Atlas has no round to select.
-      expect(
-        find.text('No Grand Prix at this circuit in 2026.'),
-        findsOneWidget,
-      );
-      expect(find.text('Locate in Season Atlas'), findsNothing);
-      expect(_circuitName('Circuit de Spa-Francorchamps'), findsWidgets);
-    });
-
-    testWidgets('missing physical facts hide the card entirely', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/circuits/monza',
-        surfaceSize: _tallSurface,
-        circuits: FakeCircuitRepository(
-          profile: (int s, String id) => circuitProfileFixture(
-            season: s,
-            circuitId: id,
-            lengthMeters: null,
-            cornerCount: null,
-            direction: null,
-            firstGrandPrixYear: null,
-            withLapRecord: false,
-          ),
-        ),
-      );
-      expect(find.text('Circuit facts'), findsNothing);
-      expect(find.text('Lap record'), findsNothing);
-      // The circuit is still useful.
-      expect(_circuitName('Circuit de Spa-Francorchamps'), findsWidgets);
-    });
-
-    testWidgets('the related event opens the exact season and round', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/circuits/spa-francorchamps',
-        surfaceSize: _tallSurface,
-      );
-      await tester.tap(find.text('Belgian Grand Prix'));
-      await tester.pumpAndSettle();
-
-      final GrandPrixDetailScreen event = tester.widget<GrandPrixDetailScreen>(
-        find.byType(GrandPrixDetailScreen),
-      );
-      expect(event.season, 2026);
-      expect(
-        event.round,
-        13,
-        reason: 'the exact related round, from local data',
-      );
-    });
-
-    testWidgets('race distance and event laps never become circuit identity', (
-      WidgetTester tester,
-    ) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/circuits/spa-francorchamps',
-        surfaceSize: _tallSurface,
-      );
-      // The circuit facts card carries length and corners, never a lap count.
-      expect(find.text('Laps'), findsNothing);
     });
   });
 

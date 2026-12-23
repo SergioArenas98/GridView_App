@@ -2,8 +2,7 @@ part of 'standings_page.dart';
 
 // The leader.
 
-/// The leader on film: the name in italic, the points, the margin and a
-/// rail with the second place on it.
+/// The leader on film: the name in italic, the points and the margin.
 class _LeaderSlab extends StatelessWidget {
   const _LeaderSlab({required this.link, required this.table});
 
@@ -49,8 +48,9 @@ class _LeaderSlab extends StatelessWidget {
         child: InkWell(
           onTap: () => link.open(leader.id),
           splashColor: coverWhite.withValues(alpha: .08),
-          child: SizedBox(
-            height: 168,
+          // Grows with large text; the default text rests at 134 dp.
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 134),
             child: Stack(
               children: [
                 Positioned.fill(
@@ -75,7 +75,7 @@ class _LeaderSlab extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 16, 16, 0),
+                  padding: const EdgeInsets.fromLTRB(18, 16, 16, 14),
                   child: LayoutBuilder(
                     builder: (context, constraints) => Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -218,29 +218,6 @@ class _LeaderSlab extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (second != null &&
-                    lead != null &&
-                    lead > 0 &&
-                    second.points >= 0)
-                  Positioned(
-                    left: 18,
-                    right: 16,
-                    bottom: 12,
-                    height: 22,
-                    child: CustomPaint(
-                      painter: _LeadRail(
-                        leader: leader.points,
-                        second: second.points,
-                        secondMark: secondMark!,
-                        margin: '+${link.format.points(lead)}',
-                        secondColor: second.view.accentColor ?? coverSoft,
-                        leaderColor: color ?? accent,
-                        accent: accent,
-                        style: type.label(6.8, color: coverSoft, tracking: .6),
-                        scaler: MediaQuery.textScalerOf(context),
-                      ),
-                    ),
-                  ),
               ],
             ),
           ),
@@ -334,90 +311,4 @@ class _SlabPainter extends CustomPainter {
   @override
   bool shouldRepaint(_SlabPainter old) =>
       old.team != team || old.film != film || old.accent != accent;
-}
-
-/// The leader's margin on a rail: zero to the leader's points, the second
-/// place's mark on it and the margin between them in the accent.
-class _LeadRail extends CustomPainter {
-  const _LeadRail({
-    required this.leader,
-    required this.second,
-    required this.secondMark,
-    required this.margin,
-    required this.secondColor,
-    required this.leaderColor,
-    required this.accent,
-    required this.style,
-    required this.scaler,
-  });
-
-  final num leader, second;
-  final String secondMark, margin;
-  final Color secondColor, leaderColor, accent;
-  final TextStyle style;
-  final TextScaler scaler;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final y = size.height - 4;
-    double x(num v) => leader <= 0 ? 0 : v / leader * size.width;
-    canvas.drawLine(
-      Offset(0, y),
-      Offset(size.width, y),
-      Paint()
-        ..color = coverWhite.withValues(alpha: .22)
-        ..strokeWidth = 1,
-    );
-    canvas.drawLine(
-      Offset(x(second), y),
-      Offset(size.width, y),
-      Paint()
-        ..color = accent
-        ..strokeWidth = 2.4,
-    );
-    for (final (v, color) in [(second, secondColor), (leader, leaderColor)]) {
-      final path = BladePainter.path(
-        const Size(4, 10),
-        .3,
-      ).shift(Offset(x(v) - 2, y - 5));
-      canvas.drawPath(path, Paint()..color = color);
-    }
-    final label = layoutText(secondMark, style, scaler);
-    label.paint(
-      canvas,
-      Offset(
-        (x(second) - label.width / 2).clamp(
-          0,
-          math.max(0, size.width - label.width),
-        ),
-        y - 8 - label.height,
-      ),
-    );
-    label.dispose();
-    final marginText = layoutText(
-      margin,
-      style.copyWith(color: accent),
-      scaler,
-    );
-    final mid = (x(second) + size.width) / 2;
-    if (size.width - x(second) > marginText.width + 8) {
-      marginText.paint(
-        canvas,
-        Offset(mid - marginText.width / 2, y - 8 - marginText.height),
-      );
-    }
-    marginText.dispose();
-  }
-
-  @override
-  bool shouldRepaint(_LeadRail old) =>
-      old.leader != leader ||
-      old.second != second ||
-      old.accent != accent ||
-      old.leaderColor != leaderColor ||
-      old.secondColor != secondColor ||
-      old.secondMark != secondMark ||
-      old.margin != margin ||
-      old.style != style ||
-      old.scaler != scaler;
 }

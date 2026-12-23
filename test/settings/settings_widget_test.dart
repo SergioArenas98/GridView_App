@@ -1,14 +1,11 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/app/environment/app_environment.dart';
-import 'package:gridview/core/legal/data_licenses.dart';
 import 'package:gridview/core/preferences/preference_store.dart';
 import 'package:gridview/core/preferences/preference_values.dart';
 import 'package:gridview/core/preferences/preferences_repository.dart';
-import 'package:gridview/core/theme/red_horizon/atlas_licenses.dart';
 import 'package:gridview/core/theme/red_horizon/red_horizon.dart';
 import 'package:gridview/features/settings/application/app_info.dart';
 import 'package:gridview/features/settings/application/external_links.dart';
@@ -469,8 +466,8 @@ void main() {
           'Formula 1, the FIA or its teams.',
         ),
       );
-      expect(find.text('Licences and notices'), findsOneWidget);
-      expect(find.text('Terms of use'), findsOneWidget);
+      expect(find.text('Licences and notices'), findsNothing);
+      expect(find.text('Terms of use'), findsNothing);
       // The Lab's replay-fixture credit has no production backing.
       expect(all, isNot(contains('Formula 1 and FIA records')));
       expect(find.byKey(AboutSettingsScreen.creditsKey), findsNothing);
@@ -492,36 +489,44 @@ void main() {
         ),
       );
       expect(all, contains('Trazados de circuitos · Tomislav Bacinger'));
-      expect(find.text('Condiciones de uso'), findsOneWidget);
-      expect(find.text('Licencias y avisos'), findsOneWidget);
+      expect(find.text('Condiciones de uso'), findsNothing);
+      expect(find.text('Licencias y avisos'), findsNothing);
       expect(all, isNot(contains('does not guarantee')));
     });
 
-    testWidgets(
-      'the source, licence and Terms of use open the recorded links',
-      (WidgetTester tester) async {
-        final RecordingExternalLinkLauncher launcher =
-            RecordingExternalLinkLauncher();
-        await pumpSettings(
-          tester,
-          location: '/settings/about',
-          linkLauncher: launcher,
-        );
+    testWidgets('the source and licence open the recorded links', (
+      WidgetTester tester,
+    ) async {
+      final RecordingExternalLinkLauncher launcher =
+          RecordingExternalLinkLauncher();
+      await pumpSettings(
+        tester,
+        location: '/settings/about',
+        linkLauncher: launcher,
+      );
 
-        await tapInCredit(tester, 'Jolpica F1');
-        await tester.pumpAndSettle();
-        await tapInCredit(tester, 'CC BY-NC-SA 4.0');
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Terms of use'));
-        await tester.pumpAndSettle();
+      await tapInCredit(tester, 'Jolpica F1');
+      await tester.pumpAndSettle();
+      await tapInCredit(tester, 'CC BY-NC-SA 4.0');
+      await tester.pumpAndSettle();
 
-        expect(launcher.opened, <Uri>[
-          Uri.parse('https://github.com/jolpica/jolpica-f1'),
-          Uri.parse('https://creativecommons.org/licenses/by-nc-sa/4.0/'),
-          Uri.parse('https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md'),
-        ]);
-      },
-    );
+      expect(launcher.opened, <Uri>[
+        Uri.parse('https://github.com/jolpica/jolpica-f1'),
+        Uri.parse('https://creativecommons.org/licenses/by-nc-sa/4.0/'),
+      ]);
+    });
+
+    testWidgets('a retired licence link opens App information', (
+      WidgetTester tester,
+    ) async {
+      for (final String location in <String>[
+        '/settings/licences',
+        '/settings/licenses',
+      ]) {
+        await pumpSettings(tester, location: location);
+        expect(find.byType(AboutSettingsScreen), findsOneWidget);
+      }
+    });
 
     testWidgets('the inline names are announced as links', (
       WidgetTester tester,
@@ -546,8 +551,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('supplied notices are retained and a missing terms link is '
-        'absent', (WidgetTester tester) async {
+    testWidgets('supplied notices are retained', (WidgetTester tester) async {
       await pumpSettings(
         tester,
         location: '/settings/about',
@@ -576,10 +580,6 @@ void main() {
       final String all = renderedText(tester).join(' ');
       expect(all, contains('Copyright · (c) Example Contributors'));
       expect(all, contains('Credit · Example Creator'));
-      expect(
-        find.byKey(const ValueKey<String>('data-source-example-terms')),
-        findsNothing,
-      );
     });
 
     testWidgets('an unreadable record says so and keeps the other credits', (
@@ -598,68 +598,6 @@ void main() {
       );
       expect(find.text('Data source details could not be loaded.'), findsOne);
       expect(find.byKey(AboutSettingsScreen.assetCreditsKey), findsOneWidget);
-      expect(find.text('Licences and notices'), findsOneWidget);
-    });
-
-    testWidgets('Licences and notices opens the offline licence viewer', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(tester, location: '/settings/about');
-      await tester.tap(find.byKey(AboutSettingsScreen.licencesKey));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(LicensePage), findsOneWidget);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.byType(LicensePage), findsNothing);
-      expect(find.byType(AboutSettingsScreen), findsOneWidget);
-    });
-
-    test(
-      'the circuit, map and globe notices are registered licences',
-      () async {
-        TestWidgetsFlutterBinding.ensureInitialized();
-        registerAtlasLicenses();
-        final List<LicenseEntry> entries = await LicenseRegistry.licenses
-            .toList();
-        final Map<String, String> notices = <String, String>{
-          for (final LicenseEntry entry in entries)
-            for (final String package in entry.packages)
-              package: entry.paragraphs
-                  .map((LicenseParagraph p) => p.text)
-                  .join('\n'),
-        };
-        expect(
-          notices['Season Atlas geography and circuit outlines'],
-          allOf(contains('Tomislav Bacinger'), contains('Natural Earth')),
-        );
-        expect(
-          notices['Season Atlas globe imagery'],
-          allOf(contains('NASA'), contains('GEBCO')),
-        );
-      },
-    );
-
-    test('the Jolpica and time zone notices are registered licences', () async {
-      TestWidgetsFlutterBinding.ensureInitialized();
-      registerDataLicenses();
-      final List<LicenseEntry> entries = await LicenseRegistry.licenses
-          .toList();
-      final Map<String, String> notices = <String, String>{
-        for (final LicenseEntry entry in entries)
-          for (final String package in entry.packages)
-            package: entry.paragraphs
-                .map((LicenseParagraph p) => p.text)
-                .join('\n'),
-      };
-      expect(
-        notices[jolpicaLicensePackage],
-        allOf(contains('Jolpica F1'), contains('CC BY-NC-SA 4.0')),
-      );
-      expect(
-        notices[timeZoneLicensePackage],
-        allOf(contains('timezone-boundary-builder'), contains('ODbL')),
-      );
     });
 
     group('media credits', () {
@@ -725,7 +663,23 @@ void main() {
     testWidgets('outside production an upcoming draft is labelled as one', (
       WidgetTester tester,
     ) async {
-      await pumpSettings(tester, location: '/settings/whats-new');
+      await pumpSettings(
+        tester,
+        location: '/settings/whats-new',
+        providerOverrides: <Override>[
+          releaseHistoryProvider.overrideWithValue(const <ReleaseNote>[
+            ReleaseNote(
+              status: ReleaseStatus.upcoming,
+              changes: <ReleaseText>[ReleaseText(en: 'Next.', es: 'Luego.')],
+            ),
+            ReleaseNote(
+              status: ReleaseStatus.published,
+              version: '2.0.0',
+              changes: <ReleaseText>[ReleaseText(en: 'One.', es: 'Uno.')],
+            ),
+          ]),
+        ],
+      );
 
       expect(find.text('Coming soon'), findsOneWidget);
       expect(find.text('Draft, not released yet'), findsOneWidget);
@@ -733,6 +687,28 @@ void main() {
         tester.getTopLeft(find.text('Coming soon')).dy,
         lessThan(tester.getTopLeft(find.text('2.0.0')).dy),
       );
+    });
+
+    testWidgets('a short history starts right under the header', (
+      WidgetTester tester,
+    ) async {
+      await pumpSettings(
+        tester,
+        location: '/settings/whats-new',
+        providerOverrides: <Override>[
+          releaseHistoryProvider.overrideWithValue(const <ReleaseNote>[
+            ReleaseNote(
+              status: ReleaseStatus.published,
+              version: '9.9.9',
+              changes: <ReleaseText>[ReleaseText(en: 'One.', es: 'Uno.')],
+            ),
+          ]),
+        ],
+      );
+      final double header = tester
+          .getRect(find.byIcon(Icons.arrow_back))
+          .bottom;
+      expect(tester.getRect(find.text('9.9.9')).top - header, lessThan(60));
     });
 
     testWidgets('production lists published releases only, in Spanish', (
@@ -748,8 +724,9 @@ void main() {
       expect(find.text('Novedades'), findsOneWidget);
       expect(find.text('Una nueva GridView'), findsOneWidget);
       expect(find.text('Próximamente'), findsNothing);
-      expect(find.byKey(WhatsNewScreen.releaseKey(1)), findsOneWidget);
-      expect(find.byKey(WhatsNewScreen.releaseKey(2)), findsNothing);
+      expect(find.text('2.1.3'), findsOneWidget);
+      expect(find.byKey(WhatsNewScreen.releaseKey(2)), findsOneWidget);
+      expect(find.byKey(WhatsNewScreen.releaseKey(3)), findsNothing);
     });
 
     for (final (Locale locale, String expected) in <(Locale, String)>[

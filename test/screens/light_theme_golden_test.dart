@@ -84,12 +84,6 @@ void main() {
     await _expectGolden(tester, 'light_grand_prix');
   });
 
-  // Circuit detail: an entity detail with a media placeholder slot.
-  testWidgets('golden: circuit detail light', (WidgetTester tester) async {
-    await _pumpLight(tester, '/circuits/spa-francorchamps');
-    await _expectGolden(tester, 'light_circuit_detail');
-  });
-
   // A degraded state, where the stale/warning role must stay legible on a light
   // surface without shouting.
   testWidgets('golden: stale cached state light', (WidgetTester tester) async {

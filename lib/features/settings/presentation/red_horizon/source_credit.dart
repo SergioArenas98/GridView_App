@@ -38,8 +38,7 @@ class SettingsCreditLine extends StatelessWidget {
 ///    availability or accuracy."
 ///
 /// Then any notice the licensor supplied (creator designation, copyright),
-/// retained verbatim (CC BY-NC-SA 4.0 §3(a)(1)(A)), and a Terms of use link
-/// when the record has one.
+/// retained verbatim (CC BY-NC-SA 4.0 §3(a)(1)(A)).
 ///
 /// Every name, link and supplied notice comes from the repository-owned record
 /// unchanged; only the two sentences are GridView's own, localized copy. Links
@@ -71,9 +70,6 @@ class _SettingsSourceCreditState extends ConsumerState<SettingsSourceCredit> {
   late final TapGestureRecognizer _licenseTap = _recognizer(
     () => widget.source.licenseLink,
   );
-  late final TapGestureRecognizer _termsTap = _recognizer(
-    () => widget.source.termsLink!,
-  );
 
   TapGestureRecognizer _recognizer(ExternalLink Function() link) =>
       TapGestureRecognizer()..onTap = () => _open(link());
@@ -92,7 +88,6 @@ class _SettingsSourceCreditState extends ConsumerState<SettingsSourceCredit> {
   void dispose() {
     _sourceTap.dispose();
     _licenseTap.dispose();
-    _termsTap.dispose();
     super.dispose();
   }
 
@@ -141,19 +136,6 @@ class _SettingsSourceCreditState extends ConsumerState<SettingsSourceCredit> {
               '$label · $notice',
               locale: SettingsSourceCredit.recordTextLocale,
             ),
-        if (source.termsLink != null)
-          Padding(
-            key: ValueKey<String>('data-source-${source.sourceId}-terms'),
-            padding: const EdgeInsets.only(bottom: 6),
-            child: Text.rich(
-              TextSpan(
-                text: l10n.settingsSourceTerms,
-                style: link,
-                recognizer: _termsTap,
-                semanticsLabel: l10n.settingsSourceTerms,
-              ),
-            ),
-          ),
       ],
     );
   }

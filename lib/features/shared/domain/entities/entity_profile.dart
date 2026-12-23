@@ -212,28 +212,6 @@ class TeamProfile {
       (constructor.biography?.trim().isNotEmpty ?? false);
 }
 
-/// A cached published race classification for one event held at a circuit.
-///
-/// The event's own calendar facts travel with it so the circuit's history can
-/// be dated and named without reading the season calendar.
-class CircuitPublishedRace {
-  const CircuitPublishedRace({
-    required this.season,
-    required this.round,
-    required this.result,
-    this.eventName,
-    this.startDate,
-    this.endDate,
-    this.raceStart,
-    this.timezone,
-  });
-
-  final int season, round;
-  final RaceResult result;
-  final String? eventName, startDate, endDate, timezone;
-  final DateTime? raceStart;
-}
-
 /// Circuit detail: the stable circuit identity and physical facts, plus the one
 /// related Grand Prix for the selected season.
 class CircuitProfile {
@@ -242,7 +220,6 @@ class CircuitProfile {
     required this.season,
     this.relatedGrandPrix,
     this.lapRecordDriverName,
-    this.publishedRaces = const <CircuitPublishedRace>[],
   });
 
   /// The authoritative identity. Never a referential stub.
@@ -258,11 +235,6 @@ class CircuitProfile {
   /// unknown or still an unresolved stub. Presentation then uses localized
   /// unavailable copy — never the driver identifier.
   final String? lapRecordDriverName;
-
-  /// Published race classifications already cached for events held at this
-  /// circuit, in any stored season, newest first. Event facts, never circuit
-  /// identity: a winner's completed laps describe that race only.
-  final List<CircuitPublishedRace> publishedRaces;
 
   String get circuitId => circuit.id;
 

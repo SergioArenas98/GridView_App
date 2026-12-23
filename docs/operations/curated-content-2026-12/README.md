@@ -183,4 +183,5 @@ guard sees every round the current releases hold.
 
 **Afterwards:** a PR removes the predecessor admission (`isPredecessorBase`)
 and its tests. The app release that first shows venue zones adds the ODbL
-notice to its licence screen.
+notice to its licence screen. (2.1.3 removed that screen by owner decision;
+the notice is kept in `docs/legal/data-notices.md`.)

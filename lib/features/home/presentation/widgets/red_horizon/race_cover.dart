@@ -9,7 +9,6 @@ import '../../../../../core/theme/red_horizon/red_horizon.dart';
 import '../../../../../l10n/app_localizations.dart';
 import 'cover_kit.dart';
 import 'cover_readout.dart';
-import 'weekend_timeline.dart';
 
 /// A scroll view led by the [RaceCover], followed by [slivers]. It measures
 /// how far the page can scroll and hands that to the cover, so the race bar
@@ -19,7 +18,6 @@ class CoverScrollView extends StatefulWidget {
     super.key,
     required this.facts,
     required this.onOpen,
-    required this.onTheme,
     required this.onSettings,
     this.artwork,
     this.environment,
@@ -29,7 +27,7 @@ class CoverScrollView extends StatefulWidget {
   });
 
   final CoverFacts facts;
-  final VoidCallback onOpen, onTheme, onSettings;
+  final VoidCallback onOpen, onSettings;
   final MediaImageRequest? artwork;
   final String? environment;
   final List<Widget> slivers;
@@ -72,7 +70,6 @@ class _CoverScrollViewState extends State<CoverScrollView> {
               viewport: constraints.maxHeight - widget.bottomInset,
               scrollExtent: scrollExtent,
               onOpen: widget.onOpen,
-              onTheme: widget.onTheme,
               onSettings: widget.onSettings,
               artwork: widget.artwork,
               environment: widget.environment,
@@ -86,8 +83,8 @@ class _CoverScrollViewState extends State<CoverScrollView> {
 }
 
 /// The Dynamic Home race cover. Edge-to-edge race artwork from behind the
-/// status bar, about half the usable screen tall, led by the weekend
-/// timeline. Scrolling compresses it into a pinned race bar: the title travels
+/// status bar, about half the usable screen tall, led by the race
+/// name. Scrolling compresses it into a pinned race bar: the title travels
 /// into the bar and the photo slides to keep the car in view.
 ///
 /// The transformation completes over the scroll Home naturally has, given as
@@ -102,7 +99,6 @@ class RaceCover extends StatelessWidget {
     required this.viewport,
     required this.scrollExtent,
     required this.onOpen,
-    required this.onTheme,
     required this.onSettings,
     this.artwork,
     this.environment,
@@ -115,7 +111,7 @@ class RaceCover extends StatelessWidget {
 
   /// The Home scroll view's maximum scroll extent, once laid out.
   final double? scrollExtent;
-  final VoidCallback onOpen, onTheme, onSettings;
+  final VoidCallback onOpen, onSettings;
   final MediaImageRequest? artwork;
   final String? environment;
 
@@ -129,7 +125,6 @@ class RaceCover extends StatelessWidget {
         metrics: m,
         scrollExtent: scrollExtent,
         onOpen: onOpen,
-        onTheme: onTheme,
         onSettings: onSettings,
         artwork: artwork,
         environment: environment,
@@ -150,6 +145,7 @@ class CoverMetrics {
     required this.nameStyle,
     required this.textScale,
     required this.readout,
+    required this.lift,
   });
 
   factory CoverMetrics.of(
@@ -198,7 +194,7 @@ class CoverMetrics {
           : line(24, 1.06);
       suffix.dispose();
     }
-    // The round line beside the settings and appearance buttons: one line at
+    // The round line beside the settings button: one line at
     // the default size, but large text wraps it, and every extra line pushes
     // the name down.
     final headline = TextPainter(
@@ -217,7 +213,7 @@ class CoverMetrics {
         ? headline.height
         : line(10.15, 1.2);
     headline.dispose();
-    // The note that times are the reader's own, shown under the timeline when
+    // The note that times are the reader's own, shown under the circuit when
     // the track's time zone is unknown; it pushes the name up, so the cover
     // grows by its height.
     var noteHeight = 0.0;
@@ -235,6 +231,11 @@ class CoverMetrics {
     }
     final bar = math.max(60.0, line(9.65, 1.2) + line(13.65, 1.2) + 26);
     final readout = math.max(48.0, line(10.15, 1.2) + 4 + line(20.65, 1.2));
+    // Free height the cover keeps around the race name when the weekend has a
+    // programme. It is part of the cover's fixed height.
+    final breathing = facts.sessions.isEmpty
+        ? 0.0
+        : 42 + line(9.65, 1.2) + line(10.15, 1.2);
     final content =
         4 +
         math.max(48, 9 + line(19, 1.25) + 6 + headlineHeight) +
@@ -243,7 +244,7 @@ class CoverMetrics {
         suffixHeight +
         4 +
         placeHeight +
-        (facts.sessions.isEmpty ? 0 : 14 + WeekendTimeline.heightFor(scaler)) +
+        breathing +
         noteHeight +
         12 +
         readout +
@@ -257,12 +258,17 @@ class CoverMetrics {
       nameStyle: nameStyle,
       textScale: scaler.scale(1),
       readout: readout,
+      lift: breathing * .4,
     );
   }
 
   static const nameSize = 92.0;
 
   final double top, bar, expanded, textScale, readout;
+
+  /// How far the name and circuit sit above the readout beyond the usual gap,
+  /// so the cover's free height is shared above and below them.
+  final double lift;
   final Size name;
   final TextStyle nameStyle;
 
@@ -280,7 +286,6 @@ class _CoverDelegate extends SliverPersistentHeaderDelegate {
     required this.metrics,
     required this.scrollExtent,
     required this.onOpen,
-    required this.onTheme,
     required this.onSettings,
     this.artwork,
     this.environment,
@@ -289,7 +294,7 @@ class _CoverDelegate extends SliverPersistentHeaderDelegate {
   final CoverFacts facts;
   final CoverMetrics metrics;
   final double? scrollExtent;
-  final VoidCallback onOpen, onTheme, onSettings;
+  final VoidCallback onOpen, onSettings;
   final MediaImageRequest? artwork;
   final String? environment;
 
@@ -347,7 +352,6 @@ class _CoverDelegate extends SliverPersistentHeaderDelegate {
       artwork != oldDelegate.artwork ||
       environment != oldDelegate.environment ||
       onOpen != oldDelegate.onOpen ||
-      onTheme != oldDelegate.onTheme ||
       onSettings != oldDelegate.onSettings ||
       scrollExtent != oldDelegate.scrollExtent ||
       metrics.top != oldDelegate.metrics.top ||
@@ -355,7 +359,9 @@ class _CoverDelegate extends SliverPersistentHeaderDelegate {
       metrics.expanded != oldDelegate.metrics.expanded ||
       metrics.name != oldDelegate.metrics.name ||
       metrics.nameStyle != oldDelegate.metrics.nameStyle ||
-      metrics.textScale != oldDelegate.metrics.textScale;
+      metrics.textScale != oldDelegate.metrics.textScale ||
+      metrics.readout != oldDelegate.metrics.readout ||
+      metrics.lift != oldDelegate.metrics.lift;
 }
 
 enum _Slot {
@@ -501,7 +507,9 @@ class _CoverFrame extends StatelessWidget {
                       name: m.name,
                       compactScale: compactScale,
                       readout: m.readout,
+                      lift: m.lift,
                       barBlock: readout.barBlock(scaler),
+                      counting: facts.countdown.isNotEmpty,
                     )
                   : _CoverLayout(
                       top: m.top,
@@ -518,7 +526,6 @@ class _CoverFrame extends StatelessWidget {
                     opacity: topFade,
                     child: _TopRow(
                       facts: facts,
-                      onTheme: delegate.onTheme,
                       onSettings: delegate.onSettings,
                       environment: delegate.environment,
                     ),
@@ -555,7 +562,7 @@ class _CoverFrame extends StatelessWidget {
                   ),
                   LayoutId(
                     id: _Slot.label,
-                    child: ReadoutLabel(facts: facts, motion: readout),
+                    child: ReadoutCountdown(facts: facts, motion: readout),
                   ),
                   LayoutId(
                     id: _Slot.time,
@@ -577,7 +584,11 @@ class _CoverFrame extends StatelessWidget {
                     id: _Slot.below,
                     child: _Faded(
                       opacity: belowFade,
-                      child: _Below(facts: facts, onOpen: delegate.onOpen),
+                      child: _Below(
+                        facts: facts,
+                        metrics: m,
+                        onOpen: delegate.onOpen,
+                      ),
                     ),
                   ),
                   LayoutId(
@@ -643,10 +654,15 @@ class _MotionLayout extends MultiChildLayoutDelegate {
     required this.name,
     required this.compactScale,
     required this.readout,
+    required this.lift,
     required this.barBlock,
+    required this.counting,
   });
 
-  final double top, band, eased, compactScale, readout, barBlock;
+  final double top, band, eased, compactScale, readout, lift, barBlock;
+
+  /// Whether a countdown sits above the session time in the expanded cover.
+  final bool counting;
   final Size name;
 
   @override
@@ -660,7 +676,7 @@ class _MotionLayout extends MultiChildLayoutDelegate {
       _Slot.upper,
       BoxConstraints.tightFor(width: inner),
     );
-    final upperY = size.height - 16 - readout - 12 - upper.height;
+    final upperY = size.height - 16 - readout - 12 - lift - upper.height;
     positionChild(_Slot.upper, Offset(margin, upperY));
     layoutChild(_Slot.name, BoxConstraints.tight(name));
     final compactY = top + (band - name.height * compactScale) / 2;
@@ -688,8 +704,10 @@ class _MotionLayout extends MultiChildLayoutDelegate {
       _Slot.action,
       BoxConstraints.loose(Size(inner, 48)),
     );
+    // Alone, the time is centred on the action instead of hanging below it.
+    final alone = !counting ? (readout - time.height) / 2 : 0;
     final timeBottom = lerpDouble(
-      size.height - 16,
+      size.height - 16 - alone,
       top + (band + barBlock) / 2,
       eased,
     )!;
@@ -723,7 +741,9 @@ class _MotionLayout extends MultiChildLayoutDelegate {
       name != oldDelegate.name ||
       compactScale != oldDelegate.compactScale ||
       readout != oldDelegate.readout ||
-      barBlock != oldDelegate.barBlock;
+      lift != oldDelegate.lift ||
+      barBlock != oldDelegate.barBlock ||
+      counting != oldDelegate.counting;
 }
 
 class _CoverLayout extends MultiChildLayoutDelegate {
@@ -793,17 +813,16 @@ class _CoverLayout extends MultiChildLayoutDelegate {
       motion != oldDelegate.motion;
 }
 
-/// The wordmark with the round and weekend type, and the appearance control.
+/// The wordmark with the round and weekend type, and the settings button.
 class _TopRow extends StatelessWidget {
   const _TopRow({
     required this.facts,
-    required this.onTheme,
     required this.onSettings,
     this.environment,
   });
 
   final CoverFacts facts;
-  final VoidCallback onTheme, onSettings;
+  final VoidCallback onSettings;
   final String? environment;
 
   @override
@@ -842,13 +861,12 @@ class _TopRow extends StatelessWidget {
             color: coverWhite,
           ),
         ),
-        AppearanceControl(onTheme: onTheme),
       ],
     );
   }
 }
 
-/// The expanded cover's Grand Prix line, circuit and weekend timeline.
+/// The expanded cover's Grand Prix line, circuit and dates.
 class _Upper extends StatelessWidget {
   const _Upper({required this.facts});
 
@@ -871,10 +889,6 @@ class _Upper extends StatelessWidget {
           ),
         const SizedBox(height: 4),
         Text(facts.details, style: context.type.body(12, color: coverSoft)),
-        if (facts.sessions.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          WeekendTimeline(facts: facts),
-        ],
         if (facts.trackTimeUnavailable) ...[
           const SizedBox(height: 6),
           ExcludeSemantics(
@@ -893,9 +907,14 @@ class _Upper extends StatelessWidget {
 /// The expanded details with the readout and the Weekend action, for the
 /// reduced-motion cover, which crossfades them with the race bar's summary.
 class _Below extends StatelessWidget {
-  const _Below({required this.facts, required this.onOpen});
+  const _Below({
+    required this.facts,
+    required this.metrics,
+    required this.onOpen,
+  });
 
   final CoverFacts facts;
+  final CoverMetrics metrics;
   final VoidCallback onOpen;
 
   @override
@@ -906,22 +925,27 @@ class _Below extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         _Upper(facts: facts),
-        const SizedBox(height: 12),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ReadoutLabel(facts: facts, motion: motion),
-                  const SizedBox(height: 4),
-                  _SessionLink(facts: facts, motion: motion, onOpen: onOpen),
-                ],
+        SizedBox(height: 12 + metrics.lift),
+        SizedBox(
+          height: metrics.readout,
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (facts.countdown.isNotEmpty) ...[
+                      ReadoutCountdown(facts: facts, motion: motion),
+                      const SizedBox(height: 4),
+                    ],
+                    _SessionLink(facts: facts, motion: motion, onOpen: onOpen),
+                  ],
+                ),
               ),
-            ),
-            WeekendLink(onOpen: onOpen),
-          ],
+              WeekendLink(onOpen: onOpen),
+            ],
+          ),
         ),
       ],
     );
@@ -969,30 +993,15 @@ class _CompactRow extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                [
-                  facts.focusWord,
-                  if (focus != null) sessionCode(focus),
-                ].join('  ·  '),
-                maxLines: 1,
-                style: context.type.label(
-                  9 + 1.5 * roomy,
-                  color: context.palette.filmAccent,
-                  tracking: .9,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                facts.when(focus),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.type.timing(13 + 3 * roomy, color: coverWhite),
-              ),
-            ],
+          child: Text(
+            facts.when(focus),
+            semanticsLabel: [
+              if (focus != null) facts.name(focus),
+              facts.when(focus),
+            ].join(', '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.type.timing(13 + 3 * roomy, color: coverWhite),
           ),
         ),
         const SizedBox(width: 2),

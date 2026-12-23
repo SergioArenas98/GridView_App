@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import 'package:gridview/app/environment/app_environment.dart';
 import 'package:gridview/features/calendar/presentation/calendar_screen.dart';
 import 'package:gridview/features/calendar/presentation/grand_prix_detail_screen.dart';
-import 'package:gridview/features/circuits/presentation/circuit_detail_screen.dart';
 import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
 import 'package:gridview/features/home/presentation/home_screen.dart';
@@ -114,7 +113,6 @@ void main() {
         '/calendar/notyear/3', // non-numeric season
         '/drivers/BAD_ID', // not lowercase-kebab
         '/constructors/UPPER', // not lowercase-kebab
-        '/circuits/with space', // invalid characters
       ]) {
         await pumpApp(tester, initialLocation: location);
         expect(
@@ -202,10 +200,50 @@ void main() {
 
       await pumpApp(tester, initialLocation: '/constructors/scuderia-rossa');
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
-
-      await pumpApp(tester, initialLocation: '/circuits/northgate');
-      expect(find.byType(CircuitDetailScreen), findsOneWidget);
     });
+
+    testWidgets('a retired circuit link opens the Calendar', (
+      WidgetTester tester,
+    ) async {
+      for (final String location in <String>[
+        '/circuits/northgate',
+        '/circuits/BAD_ID',
+      ]) {
+        final GoRouter router = await pumpApp(
+          tester,
+          initialLocation: location,
+          disableAnimations: true,
+        );
+        expect(shellLocation(router), '/calendar', reason: location);
+        expect(find.byType(CalendarScreen), findsOneWidget, reason: location);
+        expect(tester.takeException(), isNull, reason: location);
+      }
+    });
+  });
+
+  testWidgets('no screen header offers an appearance control', (
+    WidgetTester tester,
+  ) async {
+    for (final String location in <String>[
+      '/',
+      '/calendar',
+      '/calendar/2026/3',
+      '/standings',
+      '/drivers/a-driver',
+      '/constructors/scuderia-rossa',
+    ]) {
+      await pumpApp(tester, initialLocation: location, disableAnimations: true);
+      expect(
+        find.byWidgetPredicate(
+          (Widget w) =>
+              w is Icon &&
+              (w.icon == Icons.light_mode_outlined ||
+                  w.icon == Icons.dark_mode_outlined),
+        ),
+        findsNothing,
+        reason: location,
+      );
+    }
   });
 
   group('component catalogue production exclusion', () {

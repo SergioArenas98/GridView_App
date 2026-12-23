@@ -464,6 +464,18 @@ abstract class AppLocalizations {
   /// **'Base'**
   String get fieldBase;
 
+  /// Circuit country field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get fieldCountry;
+
+  /// Circuit lap length field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Lap length'**
+  String get fieldLapLength;
+
   /// Circuit length field label.
   ///
   /// In en, this message translates to:
@@ -1238,35 +1250,11 @@ abstract class AppLocalizations {
   /// **'Year'**
   String get fieldLapRecordYear;
 
-  /// A clockwise circuit.
-  ///
-  /// In en, this message translates to:
-  /// **'Clockwise'**
-  String get circuitDirectionClockwise;
-
-  /// A counter-clockwise circuit.
-  ///
-  /// In en, this message translates to:
-  /// **'Counter-clockwise'**
-  String get circuitDirectionCounterClockwise;
-
-  /// Safe fallback for an unknown or unsupplied racing direction.
-  ///
-  /// In en, this message translates to:
-  /// **'Direction unavailable'**
-  String get circuitDirectionUnknown;
-
   /// Shown when the lap-record holder's name is not resolvable locally. Never the driver identifier.
   ///
   /// In en, this message translates to:
   /// **'Driver unavailable'**
   String get circuitLapRecordDriverUnavailable;
-
-  /// Shown when a circuit hosts no event in the selected season. A valid state, not an error.
-  ///
-  /// In en, this message translates to:
-  /// **'No Grand Prix this season'**
-  String get circuitNoRelatedGrandPrix;
 
   /// Accessibility label for opening a circuit's related Grand Prix.
   ///
@@ -1706,12 +1694,6 @@ abstract class AppLocalizations {
   /// **'Images'**
   String get settingsAcknowledgementsMedia;
 
-  /// Link row that opens a data source's published terms of use.
-  ///
-  /// In en, this message translates to:
-  /// **'Terms of use'**
-  String get settingsSourceTerms;
-
   /// Label for a copyright notice supplied by a data source, shown as published.
   ///
   /// In en, this message translates to:
@@ -1765,12 +1747,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Circuit outlines · Tomislav Bacinger'**
   String get settingsCircuitCredit;
-
-  /// Opens the offline licence and notice viewer.
-  ///
-  /// In en, this message translates to:
-  /// **'Licences and notices'**
-  String get settingsLicences;
 
   /// Media category: a driver portrait.
   ///
@@ -1909,12 +1885,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Source last updated'**
   String get horizonSourceUpdated;
-
-  /// Placeholder on a circuit stage or circuit card when GridView has no verified track outline for the venue.
-  ///
-  /// In en, this message translates to:
-  /// **'Track layout not available yet'**
-  String get circuitLayoutUnavailable;
 
   /// Race Weekend holding sheet, shown in place of a session's results. Status label while the session is running.
   ///
