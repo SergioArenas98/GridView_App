@@ -1,3 +1,8 @@
+import {
+  addedBindings,
+  canonical,
+  needsIdentityReview,
+} from './base-import-guard.mjs';
 import { validateLocalProposal } from './validator.mjs';
 import { open, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -429,35 +434,9 @@ export async function run(argv, env = process.env, dependencies = {}) {
       const current = (await call('/revisions/' + status.activeRevisionId)).data
         .revision.snapshot;
       const incoming = proposal.request.payload.baseArtifact.snapshot;
-      const ordered = (v) =>
-        Array.isArray(v)
-          ? v.map(ordered)
-          : v && typeof v === 'object'
-            ? Object.fromEntries(
-                Object.entries(v)
-                  .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-                  .map(([k, value]) => [k, ordered(value)]),
-              )
-            : v;
-      const same = (a, b) =>
-        JSON.stringify(ordered(a)) === JSON.stringify(ordered(b));
-      const newBindings = incoming.bindings.filter(
-        (b) => !current.bindings.some((old) => same(old.key, b.key)),
-      );
-      if (
-        incoming.drivers.some(
-          (d) =>
-            !current.drivers.some(
-              (old) => old.anchor.driverId === d.anchor.driverId,
-            ),
-        ) ||
-        newBindings.some((b) => b.key.entity === 'driver') ||
-        incoming.bindings.some((b) =>
-          current.bindings.some(
-            (old) => same(old.key, b.key) && old.targetId !== b.targetId,
-          ),
-        )
-      )
+      const same = (x, y) => canonical(x) === canonical(y);
+      const newBindings = addedBindings(current, incoming);
+      if (needsIdentityReview(current, incoming))
         throw new OperatorError(
           'Base import attempts a driver creation, driver binding or binding retarget. Use the explicit identity review workflow.',
         );

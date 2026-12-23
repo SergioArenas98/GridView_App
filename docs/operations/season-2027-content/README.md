@@ -12,24 +12,24 @@ procedure is in
 | --- | --- | ---: | --- | --- |
 | 3 new circuits: `bahrain-international`, `portimao`, `istanbul-park` | `lengthMeters` | 3 | [`circuits.template.json`](circuits.template.json) | the circuit's row in `content/registries/circuits.json` |
 | The same 3 circuits | `lapRecord`: `timeMillis`, `year`, `driverId` | 3 records | same file | same row |
-| 11 teams | `fullName`, `shortName`, `colorPrimary`, `powerUnit`, `base`, `chassis` | 66 | [`constructor-entries.template.json`](constructor-entries.template.json) | replaces `content/seasons/2027/constructor-entries.json`, then `status` becomes `curated` |
 
 - `lengthMeters` is a whole number of metres. The app draws a bundled outline
   only when it is within 2.5 % of this length.
 - `lapRecord.driverId` is a GridView driver id, or `null` when the holder has
   none. Leave the whole `lapRecord` out if it is not verified.
-- `colorPrimary` is lowercase `#rrggbb`.
-- The source for 2026 was the team and race pages of formula1.com. Record the
+- The source for 2026 was the race pages of formula1.com. Record the
   page and fetch time of each value, as
   `../curated-content-2026-12/review-record.json` does for 2026.
 - Add only the circuits the 2027 capture really lists.
 
-**The team fields are not visible to users yet.** The published 2026 season
-entries have `null` in all of them: `constructorSeasonEntries` in
-`services/edge-api/src/providers/jolpica/participants-normalizer.ts` does not
-read the curated file (ADR 0026 D8). The names and colours users see come from
-the shared `content/registries/constructors.json`. The 66 values are therefore
-not required to publish 2027: an empty `entries` list passes the import checks.
+**Team details stay empty (owner decision, 2026-12-23).** Jolpica F1 does not
+provide the full name, chassis, base, power unit, short name or colour of a
+season's team, and the app does not show them. Keep `entries` empty in
+`content/seasons/2027/constructor-entries.json` and set its `status` to
+`curated`, as in `driver-entries.json`. The import accepts that. The template
+[`constructor-entries.template.json`](constructor-entries.template.json) is not used.
+The team names
+and colours users see come from the shared `content/registries/constructors.json`.
 
 ## Only if the capture needs it
 

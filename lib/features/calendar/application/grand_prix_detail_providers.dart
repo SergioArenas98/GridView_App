@@ -99,6 +99,8 @@ final grandPrixControllerProvider = NotifierProvider.autoDispose
 ///   event never asks for a classification that does not exist;
 /// - a detail refresh that flips `hasResults` from false to true triggers
 ///   exactly one request, and no further local emission repeats it;
+/// - the race and the sprint are tracked apart: a round opened from a calendar
+///   row knows its race is due before the detail brings the sprint session;
 /// - a failed automatic attempt is not retried automatically; the user's retry
 ///   calls [refresh] directly.
 class GrandPrixResultsController extends Notifier<RefreshStatus> {
@@ -107,10 +109,9 @@ class GrandPrixResultsController extends Notifier<RefreshStatus> {
   final GrandPrixKey key;
 
   RemoteCancellation? _cancellation;
-  bool _requested = false;
 
-  /// Whether the one automatic on-demand request has already been scheduled.
-  bool get requested => _requested;
+  /// What the automatic on-demand request has already asked for, once each.
+  _Wanted _requested = (race: false, sprint: false);
 
   @override
   RefreshStatus build() {
@@ -135,7 +136,8 @@ class GrandPrixResultsController extends Notifier<RefreshStatus> {
   }
 
   void _evaluate() {
-    if (_requested) return;
+    // A refresh in flight evaluates again when it ends.
+    if (state.inProgress || (_requested.race && _requested.sprint)) return;
     final AsyncValue<List<RaceResult>> results = ref.read(
       grandPrixResultsCacheProvider(key),
     );
@@ -147,10 +149,15 @@ class GrandPrixResultsController extends Notifier<RefreshStatus> {
     if (!results.hasValue || !detail.hasValue) return;
 
     final _Wanted wanted = _wanted();
-    if (!wanted.race && !wanted.sprint) return;
+    final _Wanted missing = (
+      race: wanted.race && !_requested.race,
+      sprint: wanted.sprint && !_requested.sprint,
+    );
+    if (!missing.race && !missing.sprint) return;
 
-    _requested = true;
-    unawaited(refresh());
+    // An automatic follow-up does not retry what failed before it, so that
+    // failure stays reported.
+    unawaited(_refresh(missing, earlierFailure: state.lastFailure));
   }
 
   /// Which classifications this round can ask for now.
@@ -181,14 +188,24 @@ class GrandPrixResultsController extends Notifier<RefreshStatus> {
 
   Future<void> refresh() async {
     if (state.inProgress) return;
-    state = RefreshStatus.running;
-    final ResultRepository repository = ref.read(resultRepositoryProvider);
     final _Wanted wanted = _wanted();
     // A direct retry with nothing eligible still asks for the race, exactly as
     // before sprint results existed.
-    final bool race = wanted.race || !wanted.sprint;
+    await _refresh((
+      race: wanted.race || !wanted.sprint,
+      sprint: wanted.sprint,
+    ));
+  }
+
+  Future<void> _refresh(_Wanted wanted, {ApiFailure? earlierFailure}) async {
+    state = RefreshStatus.running;
+    _requested = (
+      race: _requested.race || wanted.race,
+      sprint: _requested.sprint || wanted.sprint,
+    );
+    final ResultRepository repository = ref.read(resultRepositoryProvider);
     final List<RefreshResult> outcomes = <RefreshResult>[
-      if (race)
+      if (wanted.race)
         await repository.refreshResults(
           season: key.season,
           round: key.round,
@@ -202,13 +219,16 @@ class GrandPrixResultsController extends Notifier<RefreshStatus> {
         ),
     ];
     if (!ref.mounted) return;
-    final ApiFailure? failure = outcomes
-        .whereType<RefreshFailure>()
-        .map((RefreshFailure f) => f.failure)
-        .firstOrNull;
+    final ApiFailure? failure =
+        outcomes
+            .whereType<RefreshFailure>()
+            .map((RefreshFailure f) => f.failure)
+            .firstOrNull ??
+        earlierFailure;
     state = failure == null
         ? RefreshStatus.idle
         : RefreshStatus.idle.failed(failure);
+    _evaluate();
   }
 }
 
