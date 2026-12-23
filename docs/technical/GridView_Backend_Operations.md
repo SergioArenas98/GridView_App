@@ -143,6 +143,9 @@ evidence privately before the recorded seven-day log retention expires.
 
 **Prepared 2026-12-22, not executed.** Every deployment, import, genesis and
 publication below needs its own authorization. Finish staging before production.
+Steps 2 to 4 were rehearsed on staging on 2026-12-23 with made-up 2027 content
+and a separate scratch catalog, then undone; see
+[the record](../operations/season-2027-content/staging-rehearsal-2026-12-23.md).
 
 **What stays separate and what does not.** Releases, sequencer state, ledger
 and lease are per season, so `/v1/seasons/2026/...` keeps serving 2026
@@ -199,7 +202,17 @@ amendment 2026-12-22). Each new driver needs its own candidate review after it.
 **2. Identity catalog.** Import, review, validate and activate the base import
 in the target installation
 ([identity runbook](../operations/GridView_Identity_Catalog_Runbook.md)). Check
-the export size against its 4 MiB limit first.
+the export size against its 4 MiB limit first. Two things to know:
+
+- **The Worker with 2027 bundled refuses the catalog active until then**
+  (`unsupported-runtime-base`), so every 2026 run fails between the deployment
+  of step 1's code and the activation. Published data keeps being served. Do the
+  deployment, import, validation and activation between two hourly ticks. The
+  same rule makes activation forward-only: a Worker built before the 2027
+  content refuses the new catalog.
+- `curatedImportTargets` in `scripts/identity/curated-base-import.ts` still pins
+  the revisions that were active before the 2026-12-20 import. Update the
+  parent of each environment in the content PR, or the builder stops.
 
 **3. Configuration.** Add 2027, never replace 2026:
 
@@ -236,7 +249,10 @@ follows the current season, so it never makes 2027's first release. Use one of:
 2027; `/v1/seasons/2026` is unchanged; the next cron tick reports season 2027.
 
 **Stopping.** Before step 5, redeploy the previous configuration: 2027 stays a
-season with no release. After step 5 the first release cannot be rolled back;
+season with no release. To remove the genesis record as well, take a recovery
+bookmark of the 2027 sequencer object before step 4 and restore it (rehearsed on
+staging 2026-12-23; needs a temporary deployment with
+`RECOVERY_RESTORE = "enabled"`). Do not restore the live catalog this way. After step 5 the first release cannot be rolled back;
 place a reconciliation hold on 2027 and fix forward. Returning `current` to
 2026 needs a new committed 2026 publication; an unchanged run publishes none.
 

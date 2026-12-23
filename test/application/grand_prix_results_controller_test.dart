@@ -439,6 +439,70 @@ void main() {
       },
     );
 
+    group('opened from a calendar row that has no sessions yet', () {
+      // What a first install holds: the calendar row says the round is a
+      // finished sprint weekend, and only the detail carries the sessions.
+      Map<String, dynamic> finished(Object? json) => <String, dynamic>{
+        ...json! as Map<String, dynamic>,
+        'hasResults': true,
+      };
+
+      Future<ProviderContainer> openFinishedSprintWeekend() async {
+        api.calendar = (String? etag) =>
+            modifiedFromFixture<List<GrandPrixSummaryDto>>(
+              'calendar/2026.json',
+              (Object? d) => <GrandPrixSummaryDto>[
+                for (final Object? e in d! as List<Object?>)
+                  GrandPrixSummaryDto.fromJson(finished(e)),
+              ],
+              etag: 'W/"cal"',
+            );
+        // The detail arrives after the race has been asked for.
+        api.grandPrix = (String? etag) async {
+          await Future<void>.delayed(const Duration(milliseconds: 30));
+          return modifiedFromFixture<GrandPrixDto>(
+            'grand-prix/sprint-weekend.json',
+            (Object? d) => GrandPrixDto.fromJson(finished(d)),
+            etag: 'W/"gp"',
+          );
+        };
+        final ProviderContainer c = at(afterSprint);
+        await c.read(calendarRepositoryProvider).refreshCalendar(2026);
+        _open(c, belgian);
+        return c;
+      }
+
+      test('the sprint is asked for once its session is known', () async {
+        api.results = (String? etag) => _raceResult();
+        api.sprintResults = (String? etag) => _sprintResult();
+        final ProviderContainer c = await openFinishedSprintWeekend();
+        await _settle(150);
+
+        expect(api.callsFor('results'), 1);
+        expect(api.callsFor('sprintResults'), 1);
+        expect(
+          c.read(grandPrixResultsControllerProvider(belgian)).inProgress,
+          isFalse,
+        );
+      });
+
+      test('a failed race request stays visible after the sprint', () async {
+        api.results = (String? etag) => RemoteFailure<RaceResultDto>(
+          const ApiFailure(kind: ApiFailureKind.serverUnavailable),
+        );
+        api.sprintResults = (String? etag) => _sprintResult();
+        final ProviderContainer c = await openFinishedSprintWeekend();
+        await _settle(150);
+
+        expect(api.callsFor('results'), 1, reason: 'never retried by itself');
+        expect(api.callsFor('sprintResults'), 1);
+        expect(
+          c.read(grandPrixResultsControllerProvider(belgian)).lastFailure?.kind,
+          ApiFailureKind.serverUnavailable,
+        );
+      });
+    });
+
     test('a 404 for the sprint is no sprint yet, never an error', () async {
       api.grandPrix = (String? etag) => _detail('sprint-weekend');
       final ProviderContainer c = at(afterSprint);
