@@ -4,8 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/api/errors/api_failure.dart';
-import '../../../../core/preferences/preference_values.dart';
-import '../../../../core/preferences/preferences_providers.dart';
 import '../../../../core/theme/red_horizon/data_state.dart';
 import '../../../../core/theme/red_horizon/red_horizon.dart';
 import '../../../../core/widgets/gv_primer_notice.dart';
@@ -84,20 +82,12 @@ class ProfileScreen<P> extends ConsumerWidget {
         ),
         actions: [
           if (badge.isNotEmpty)
-            Center(
-              child: Text(badge, style: context.type.label(7, tracking: .7)),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: horizonGutter),
+              child: Center(
+                child: Text(badge, style: context.type.label(7, tracking: .7)),
+              ),
             ),
-          IconButton(
-            tooltip: 'Appearance',
-            icon: Icon(
-              p.isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-            ),
-            onPressed: () => ref
-                .read(appPreferencesProvider.notifier)
-                .setTheme(
-                  p.isDark ? AppThemePreference.light : AppThemePreference.dark,
-                ),
-          ),
         ],
         backgroundColor: Colors.transparent,
         foregroundColor: p.ink,

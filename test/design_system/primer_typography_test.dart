@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gridview/core/theme/gv_font_licenses.dart';
 import 'package:gridview/core/theme/gv_primer_roles.dart';
 import 'package:gridview/core/theme/tokens/gv_primer_typography.dart';
 import 'package:gridview/features/dev/catalogue/primer_catalogue_section.dart';
@@ -71,7 +70,7 @@ void main() {
       final String pubspec = File('pubspec.yaml').readAsStringSync();
       expect(pubspec, contains('- family: Archivo'));
       expect(pubspec, contains('- asset: $archivoAsset'));
-      expect(pubspec, contains('- $archivoLicenseAsset'));
+      expect(pubspec, contains('- assets/fonts/archivo/OFL.txt'));
       expect(pubspec, isNot(contains('google_fonts')));
     });
 
@@ -249,39 +248,6 @@ void main() {
         narrow.style!.fontVariations,
         contains(const FontVariation('wdth', 72)),
       );
-    });
-  });
-
-  group('licence registration', () {
-    tearDown(() {
-      LicenseRegistry.reset();
-      debugResetBundledFontLicenses();
-    });
-
-    test('the Archivo OFL is listed with the app licences, once', () async {
-      LicenseRegistry.reset();
-      debugResetBundledFontLicenses();
-      registerBundledFontLicenses();
-      registerBundledFontLicenses(); // idempotent
-
-      final List<LicenseEntry> entries = await LicenseRegistry.licenses
-          .toList();
-      final List<LicenseEntry> archivo = entries
-          .where((LicenseEntry e) => e.packages.contains(archivoLicensePackage))
-          .toList();
-      expect(archivo, hasLength(1));
-      final String text = archivo.single.paragraphs
-          .map((LicenseParagraph p) => p.text)
-          .join('\n');
-      expect(text, contains('Copyright 2020 The Archivo Project Authors'));
-      expect(text, contains('SIL OPEN FONT LICENSE Version 1.1'));
-    });
-
-    test('bootstrap registers the font licences before the app runs', () {
-      final String source = File('lib/app/bootstrap.dart').readAsStringSync();
-      final int register = source.indexOf('registerBundledFontLicenses();');
-      expect(register, isNonNegative);
-      expect(register, lessThan(source.indexOf('await runBootstrap(')));
     });
   });
 }

@@ -164,7 +164,10 @@ class SettingsHorizonScaffold extends ConsumerWidget {
             ),
             body: SafeArea(
               top: false,
-              child: Center(
+              // Top-aligned: a page shorter than the screen starts right under
+              // the header instead of being centred in the space below it.
+              child: Align(
+                alignment: Alignment.topCenter,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 560),
                   child: child != null

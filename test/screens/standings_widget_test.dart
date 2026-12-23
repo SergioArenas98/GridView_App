@@ -1084,9 +1084,7 @@ void main() {
       expect(find.byIcon(Icons.refresh), findsNothing);
     });
 
-    testWidgets('rows and the appearance tile retain their tap targets', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('rows retain their tap targets', (WidgetTester tester) async {
       await pumpApp(
         tester,
         initialLocation: '/standings',
@@ -1096,7 +1094,6 @@ void main() {
         tester.getSize(_row('lando-norris')).height,
         greaterThanOrEqualTo(48),
       );
-      expect(tester.getSize(find.byType(StandingsTile)).height, 48);
     });
 
     testWidgets('a large text scale keeps position, name and points visible', (

@@ -245,14 +245,6 @@ void main() {
         ),
         false,
       ),
-      'Circuit detail': (
-        '/circuits/spa-francorchamps',
-        (
-          en: <String>['Circuit de Spa-Francorchamps'],
-          es: <String>['Circuit de Spa-Francorchamps'],
-        ),
-        false,
-      ),
       'Settings language': (
         '/settings/language',
         (

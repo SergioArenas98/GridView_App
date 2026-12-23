@@ -7,7 +7,6 @@ import '../../../features/shared/domain/entities/entity_profile.dart';
 import '../../../features/shared/domain/entities/enums.dart';
 import '../../../features/shared/domain/entities/grand_prix.dart';
 import '../../../features/shared/domain/entities/media.dart';
-import '../../../features/shared/domain/entities/race_result.dart';
 import '../../../features/shared/domain/entities/season_card.dart';
 import '../../../features/shared/domain/entities/session.dart';
 import '../../../features/shared/domain/media/media_presentation.dart';
@@ -442,59 +441,7 @@ class CalendarDao extends DatabaseAccessor<GridViewDatabase>
       season: season,
       relatedGrandPrix: event == null ? null : _relatedGrandPrixFrom(event),
       lapRecordDriverName: await _lapRecordDriverName(row.lapRecordDriverId),
-      publishedRaces: await _publishedRacesAt(circuitId),
     );
-  }
-
-  /// Up to [limit] cached race classifications, final or provisional, for
-  /// events held at [circuitId] in any stored season, newest first. Reads
-  /// only local tables; sprint documents are never substituted for a race.
-  Future<List<CircuitPublishedRace>> _publishedRacesAt(
-    String circuitId, {
-    int limit = 12,
-  }) async {
-    final results = attachedDatabase.raceResults;
-    final query =
-        select(grandPrixEvents).join(<Join<HasResultSet, dynamic>>[
-            innerJoin(
-              results,
-              results.grandPrixId.equalsExp(grandPrixEvents.id),
-            ),
-          ])
-          ..where(
-            grandPrixEvents.circuitId.equals(circuitId) &
-                results.sessionType.equals(SessionType.race.wire) &
-                results.status.isIn(<String>[
-                  ResultStatus.finalResult.wire,
-                  ResultStatus.provisional.wire,
-                ]),
-          )
-          ..orderBy(<OrderingTerm>[
-            OrderingTerm.desc(grandPrixEvents.season),
-            OrderingTerm.desc(grandPrixEvents.round),
-          ])
-          ..limit(limit);
-    final List<CircuitPublishedRace> races = <CircuitPublishedRace>[];
-    for (final TypedResult record in await query.get()) {
-      final GrandPrixRow event = record.readTable(grandPrixEvents);
-      final RaceResult? result = await attachedDatabase.resultsDao.raceResult(
-        record.readTable(results).id,
-      );
-      if (result == null || result.entries.isEmpty) continue;
-      races.add(
-        CircuitPublishedRace(
-          season: event.season,
-          round: event.round,
-          result: result,
-          eventName: event.name,
-          startDate: event.startDate,
-          endDate: event.endDate,
-          raceStart: event.summaryRaceStartTimeUtc,
-          timezone: event.timezone,
-        ),
-      );
-    }
-    return races;
   }
 
   /// The authoritative display name of the lap-record holder, or `null` when the
@@ -531,9 +478,6 @@ class CalendarDao extends DatabaseAccessor<GridViewDatabase>
         circuits,
         grandPrixEvents,
         attachedDatabase.drivers,
-        attachedDatabase.constructors,
-        attachedDatabase.raceResults,
-        attachedDatabase.raceResultEntries,
         attachedDatabase.circuitMedia,
         attachedDatabase.mediaAssets,
         attachedDatabase.mediaAssetVariants,

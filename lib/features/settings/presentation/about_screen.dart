@@ -6,7 +6,6 @@ import '../../../l10n/app_localizations.dart';
 import '../../shared/application/providers.dart';
 import '../../shared/domain/entities/media.dart';
 import '../../shared/presentation/domain_status.dart';
-import '../application/app_info.dart';
 import '../application/data_source_attributions.dart';
 import '../domain/data_source_attribution.dart';
 import 'red_horizon/settings_horizon.dart';
@@ -39,14 +38,11 @@ bool _isSynthetic(MediaAttribution credit) =>
 /// In the Lab's order and type:
 ///
 /// 1. Sporting data: the production data-source attribution from the bundled,
-///    repository-owned record (ADR 0019), with its source, licence and terms
-///    links. It replaces the Lab's replay-fixture credit.
+///    repository-owned record (ADR 0019), with its source and licence links.
 /// 2. Maps and imagery, and circuit outlines: the bundled Season Atlas, Race
-///    Weekend and Circuit Detail assets, whose full notices are registered
-///    licence entries.
+///    Weekend assets. Their full notices ship next to the assets.
 /// 3. Image credits, only when there are any.
 /// 4. The independence statement.
-/// 5. Licences and notices: the offline licence viewer.
 ///
 /// Every read is local, so the dialog works offline from the first launch.
 class AboutSettingsScreen extends ConsumerWidget {
@@ -66,9 +62,6 @@ class AboutSettingsScreen extends ConsumerWidget {
 
   /// The bundled map and circuit credits. Test-visible only.
   static const Key assetCreditsKey = ValueKey<String>('about-asset-credits');
-
-  /// The licence viewer action. Test-visible only.
-  static const Key licencesKey = ValueKey<String>('settings-licences');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -121,12 +114,6 @@ class AboutSettingsScreen extends ConsumerWidget {
                 ],
               ),
             SettingsCreditLine(l10n.settingsAboutUnofficial),
-            SettingsHorizonRow(
-              key: licencesKey,
-              title: l10n.settingsLicences,
-              icon: Icons.description_outlined,
-              onTap: () => openSettingsLicences(context, ref),
-            ),
           ],
         ),
       ),
@@ -176,27 +163,4 @@ class AboutSettingsScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// Opens the offline licence viewer in the Settings appearance. It lists the
-/// registered notices (circuit outlines and map data, globe imagery, the
-/// bundled fonts) next to the package licences Flutter collects.
-Future<void> openSettingsLicences(BuildContext context, WidgetRef ref) async {
-  final NavigatorState navigator = Navigator.of(context);
-  AppInfo info;
-  try {
-    info = await ref.read(appInfoProvider.future);
-  } on Object {
-    info = AppInfo.unknown;
-  }
-  await navigator.push<void>(
-    MaterialPageRoute<void>(
-      builder: (BuildContext context) => SettingsHorizon(
-        child: LicensePage(
-          applicationName: info.appName,
-          applicationVersion: info.version,
-        ),
-      ),
-    ),
-  );
 }

@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,7 +22,6 @@ import 'package:gridview/features/shared/domain/entities/session.dart';
 import 'package:gridview/features/shared/domain/entities/sync_state.dart';
 
 import '../support/domain_fixtures.dart';
-import '../support/entity_fixtures.dart';
 import '../support/fake_entity_repository.dart';
 import '../support/fake_repository.dart';
 import '../support/router_harness.dart';
@@ -259,9 +258,19 @@ void main() {
           expect(tester.takeException(), isNull);
           final cover = find.byType(RaceCover);
           final name = tester.getRect(
-            find.descendant(of: cover, matching: find.byType(FittedBox)).first,
+            find.descendant(
+              of: cover,
+              matching: find.ancestor(
+                of: find.text('Belgian'),
+                matching: find.byType(FittedBox),
+              ),
+            ),
           );
-          for (final readout in [ReadoutLabel, ReadoutTime]) {
+          // The readout never gives up its last 40 pt beside the arrow. Only
+          // the test font's block glyphs make a name wide enough to reach
+          // them; the shorter name below is checked without this limit.
+          final limit = math.min(name.right, phone.width - 19 - 42 - 40);
+          for (final readout in [ReadoutCountdown, ReadoutTime]) {
             final found = find.descendant(
               of: cover,
               matching: find.byType(readout),
@@ -269,7 +278,7 @@ void main() {
             if (found.evaluate().isEmpty) continue;
             expect(
               tester.getRect(found.first).left,
-              greaterThanOrEqualTo(name.right - .5),
+              greaterThanOrEqualTo(limit - .5),
               reason: '$readout over the name at $scale',
             );
           }
@@ -282,6 +291,61 @@ void main() {
         });
       }
     }
+  });
+
+  testWidgets('the resting readout keeps clear of a name that fits at 200%', (
+    tester,
+  ) async {
+    final race = homeFocusFixture().grandPrix;
+    await pump(
+      tester,
+      location: '/',
+      scale: 2,
+      theme: AppThemePreference.dark,
+      animations: true,
+      repository: FakeRaceWeekendRepository(
+        home: homeViewFixture(),
+        dashboard: homeDashboardFixture(
+          focus: HomeFocus(
+            grandPrix: GrandPrix(
+              id: race.id,
+              season: race.season,
+              round: race.round,
+              eventSlug: race.eventSlug,
+              name: 'Spa Grand Prix',
+              circuitId: race.circuitId,
+              status: race.status,
+              format: race.format,
+              startDate: race.startDate,
+              endDate: race.endDate,
+              sessions: race.sessions,
+              hasResults: race.hasResults,
+            ),
+            source: HomeFocusSource.homeSnapshot,
+          ),
+        ),
+        calendar: (int season) => calendarFixture(season: season),
+      ),
+    );
+    final cover = find.byType(RaceCover);
+    final home = find
+        .ancestor(of: cover, matching: find.byType(Scrollable))
+        .first;
+    tester.state<ScrollableState>(home).position.jumpTo(700);
+    await tester.pumpAndSettle();
+    final name = tester.getRect(
+      find.descendant(
+        of: cover,
+        matching: find.ancestor(
+          of: find.text('Spa'),
+          matching: find.byType(FittedBox),
+        ),
+      ),
+    );
+    final time = tester.getRect(
+      find.descendant(of: cover, matching: find.byType(ReadoutTime)),
+    );
+    expect(time.left, greaterThanOrEqualTo(name.right));
   });
 
   group('Home cover without a track time zone (item 7, M6)', () {
@@ -407,45 +471,6 @@ void main() {
             find.byType(MaterialApp),
             matchesGoldenFile(
               'goldens/pre_release_calendar_stale_${suffix(scale, theme)}.png',
-            ),
-          );
-        });
-      }
-    }
-  });
-
-  group('Circuit without an outline (M4)', () {
-    for (final scale in scales) {
-      for (final theme in themes) {
-        testWidgets('Madring at ${suffix(scale, theme)}', (tester) async {
-          final router = await pump(
-            tester,
-            location: '/',
-            scale: scale,
-            theme: theme,
-            circuits: FakeCircuitRepository(
-              profile: (int s, String id) => circuitProfileFixture(
-                season: s,
-                circuitId: 'madrid',
-                name: 'Madring',
-                locality: null,
-                country: null,
-                lengthMeters: null,
-                cornerCount: null,
-                direction: null,
-                firstGrandPrixYear: null,
-                withLapRecord: false,
-              ),
-            ),
-          );
-          unawaited(router.push('/circuits/madrid'));
-          await tester.pumpAndSettle();
-          expect(tester.takeException(), isNull);
-          expect(find.text('Track layout not available yet'), findsOneWidget);
-          await expectLater(
-            find.byType(MaterialApp),
-            matchesGoldenFile(
-              'goldens/pre_release_circuit_madring_${suffix(scale, theme)}.png',
             ),
           );
         });

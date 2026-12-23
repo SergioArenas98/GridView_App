@@ -8,9 +8,6 @@ import '../../../app/router/entity_navigation.dart';
 import '../../../app/router/route_paths.dart';
 import '../../../core/api/errors/api_failure.dart';
 import '../../../core/media/media_image_loader.dart';
-import '../../../core/preferences/preference_values.dart';
-import '../../../core/preferences/preferences_providers.dart';
-import '../../../core/preferences/preferences_repository.dart';
 import '../../../core/theme/red_horizon/data_state.dart';
 import '../../../core/theme/red_horizon/red_horizon.dart';
 import '../../../core/widgets/gv_primer_states.dart' show GvPrimerLoading;
@@ -74,21 +71,6 @@ class StandingsScreen extends ConsumerWidget {
     Future<void> refresh() =>
         ref.read(standingsControllerProvider(scope).notifier).refresh(selected);
 
-    Future<void> appearance() async {
-      final result = await ref
-          .read(appPreferencesProvider.notifier)
-          .setTheme(
-            Theme.of(context).brightness == Brightness.dark
-                ? AppThemePreference.light
-                : AppThemePreference.dark,
-          );
-      if (result == PreferenceWriteOutcome.failed && context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.settingsSaveFailed)));
-      }
-    }
-
     final tableState = teams ? state.constructors : state.drivers;
     final table = switch (tableState) {
       StandingsReady<ConstructorStandingEntry>() =>
@@ -107,7 +89,7 @@ class StandingsScreen extends ConsumerWidget {
         child: const Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            HorizonSkeleton(height: 168),
+            HorizonSkeleton(height: 134),
             SizedBox(height: 28),
             HorizonSkeleton(height: 54),
             SizedBox(height: 4),
@@ -165,7 +147,6 @@ class StandingsScreen extends ConsumerWidget {
               teams ? RoutePaths.constructor(id) : RoutePaths.driver(id),
               season: state.season,
             ),
-            onTheme: appearance,
             onRefresh: refresh,
             buildLabel: buildLabels.isEmpty ? null : buildLabels.join(' / '),
           ),

@@ -12,10 +12,8 @@ selection and scroll position.
 
 System Back at the root of Atlas or Standings switches to Home, as the
 Capsule's Home destination would, instead of closing the app; Back at Home
-closes the app. Screens above the shell (Race Weekend, profiles, Circuit
-Detail, Settings) pop first and keep their return targets. Circuit Detail's
-Locate in Season Atlas switches to the Atlas branch, so Back from there
-returns to Home with the located round still selected
+closes the app. Screens above the shell (Race Weekend, profiles, Settings)
+pop first and keep their return targets
 (`test/navigation/primary_back_test.dart`).
 
 On Android, the system sends Back to Flutter only while the framework says it
@@ -184,7 +182,7 @@ in `lib/app/router/route_paths.dart`; names in `route_names.dart`.
 | `/explore/circuits` | `explore-circuits` | Explore branch | `ExploreScreen(category: ExploreCategory.circuits)` |
 | `/drivers/:driverId` | `driver` | **root** (above shell) | `DriverDetailScreen` |
 | `/constructors/:constructorId` | `constructor` | **root** (above shell) | `ConstructorDetailScreen` |
-| `/circuits/:circuitId` | `circuit` | **root** (above shell) | `CircuitDetailScreen` |
+| `/circuits/:circuitId` | `circuit` | — | redirects to `/calendar` (retired in 2.1.3) |
 | `/settings` | `settings` | **root** (above shell) | `SettingsScreen` |
 | unmatched | — | root | `NotFoundScreen` (via `errorBuilder`) |
 
@@ -317,7 +315,7 @@ shell behaviour without creating a duplicate route.
 
 All three use stable identifiers through `RoutePaths`:
 
-- the circuit action opens `/circuits/<circuitId>`;
+- the circuit is a section of the page, not a link;
 - a result row's primary action opens `/drivers/<driverId>`;
 - the team name inside a result row is a **separate** hit area (at least
   48 logical pixels, with its own button semantics) that opens
@@ -448,7 +446,6 @@ The public detail routes are unchanged and still carry only a stable identifier:
 
 - `/drivers/:driverId`
 - `/constructors/:constructorId`
-- `/circuits/:circuitId`
 
 The detail resources are season-scoped, so the season travels as typed,
 runtime-only navigation metadata:
@@ -473,14 +470,11 @@ season-scoped request.
 |---|---|---|
 | Explore Drivers | Driver | `/drivers/<driverId>` |
 | Explore Teams | Team | `/constructors/<constructorId>` |
-| Explore Circuits | Circuit | `/circuits/<circuitId>` |
 | Standings row | Driver / Team | same, with the table's exact season |
 | Grand Prix result | Driver / Team | same, with the classification's season |
-| Grand Prix | Circuit | `/circuits/<circuitId>`, with the event's season |
 | Driver detail | Team | `/constructors/<constructorId>` |
 | Team detail | Driver | `/drivers/<driverId>` |
 | Driver / Team detail | Standings | `/standings/drivers|constructors/<season>` |
-| Circuit detail | Grand Prix | `/calendar/<season>/<round>` |
 
 Every route is built from a stable identifier through `RoutePaths`; no display
 name ever reaches a URL. Details remain on the root navigator above the shell, so

@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gridview/core/theme/red_horizon/red_horizon.dart';
 import 'package:gridview/features/home/application/home_championship_summary.dart';
 import 'package:gridview/features/home/presentation/widgets/red_horizon/championship_grid.dart';
 import 'package:gridview/features/home/presentation/widgets/red_horizon/race_strip.dart';
 import 'package:gridview/features/home/presentation/widgets/red_horizon/race_ticker.dart';
-import 'package:gridview/features/home/presentation/widgets/red_horizon/weekend_timeline.dart';
 import 'package:gridview/features/shared/domain/entities/enums.dart';
 import 'package:gridview/features/shared/domain/entities/home_dashboard.dart';
 import 'package:gridview/features/shared/domain/entities/race_result.dart';
@@ -42,7 +40,7 @@ void main() {
         latestCompleted: previous,
       ),
     );
-    expect(find.text('SCHEDULE ELAPSED'), findsWidgets);
+    expect(find.text('SCHEDULE ELAPSED'), findsNothing);
     expect(find.text('ELAPSED'), findsOneWidget);
     expect(find.text('NO UPCOMING EVENTS'), findsOneWidget);
     expect(find.text('01/2'), findsOneWidget);
@@ -224,18 +222,10 @@ void main() {
       findsNothing,
     );
     expect(find.bySemanticsLabel('Belgian Grand Prix'), findsOneWidget);
-    expect(find.byType(WeekendTimeline), findsOneWidget);
-  });
-
-  testWidgets('the cover appearance shortcut updates the production theme', (
-    tester,
-  ) async {
-    await pumpHome(tester);
-    final cover = find.byKey(const ValueKey<String>('home-dynamic-cover'));
-    expect(tester.element(cover).palette, same(redHorizonDark));
-    await tester.tap(find.byTooltip('Switch to light appearance'));
-    await tester.pumpAndSettle();
-    expect(tester.element(cover).palette, same(redHorizonLight));
+    expect(
+      find.descendant(of: cover, matching: find.textContaining('FINISHED')),
+      findsNothing,
+    );
   });
 
   test('championship differences require comparable published ranks', () {

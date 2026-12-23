@@ -359,9 +359,8 @@ happens before the widget is built, in a pure selector.
 - Accessibility is decided slot by slot: an image beside text that already names
   its subject is decorative, while a circuit layout diagram is informative.
 - Missing media never removes core text content.
-- Media attribution and licence notices are shown in Settings →
-  Acknowledgements; their wording and the provider restrictions are unchanged
-  by Primer V2.
+- Media attribution and the data-source credit are shown in Settings →
+  Acknowledgements. The app has no licence page since 2.1.3.
 
 Full architecture: [GridView_Media.md](GridView_Media.md).
 

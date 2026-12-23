@@ -88,7 +88,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final GoRouter router = await pumpApp(tester);
-    unawaited(router.push('/circuits/northgate'));
+    unawaited(router.push('/drivers/a-driver'));
     await tester.pumpAndSettle();
 
     await tester.pageBack();

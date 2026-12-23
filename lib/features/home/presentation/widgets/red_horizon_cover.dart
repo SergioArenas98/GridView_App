@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/red_horizon/red_horizon.dart';
 import '../../../../l10n/app_localizations.dart';
-import 'red_horizon/cover_kit.dart'
-    show AppearanceControl, CoverBrand, coverWhite, coverSoft;
+import 'red_horizon/cover_kit.dart' show CoverBrand, coverWhite, coverSoft;
 
 class HorizonHomeControls extends StatelessWidget {
   const HorizonHomeControls({
@@ -11,11 +10,10 @@ class HorizonHomeControls extends StatelessWidget {
     this.subtitle,
     this.environment,
     required this.onSettings,
-    required this.onAppearance,
   });
 
   final String? subtitle, environment;
-  final VoidCallback onSettings, onAppearance;
+  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +42,6 @@ class HorizonHomeControls extends StatelessWidget {
           icon: const Icon(Icons.settings_outlined, color: coverWhite),
           style: IconButton.styleFrom(minimumSize: const Size.square(48)),
         ),
-        AppearanceControl(onTheme: onAppearance),
       ],
     );
   }

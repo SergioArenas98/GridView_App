@@ -6,9 +6,6 @@ import '../../../app/router/entity_navigation.dart';
 import '../../../app/router/route_paths.dart';
 import '../../../core/api/errors/api_failure.dart';
 import '../../../core/media/media_image_loader.dart';
-import '../../../core/preferences/preference_values.dart';
-import '../../../core/preferences/preferences_providers.dart';
-import '../../../core/preferences/preferences_repository.dart';
 import '../../../core/theme/red_horizon/data_state.dart';
 import '../../../core/theme/red_horizon/red_horizon.dart';
 import '../../../core/time/session_time_scope.dart';
@@ -27,7 +24,6 @@ import '../application/grand_prix_detail_providers.dart';
 import 'atlas/atlas_facts.dart';
 import 'atlas/atlas_link.dart';
 import 'atlas/geo/geo_data.dart';
-import 'atlas/kit.dart';
 import 'atlas/season_atlas.dart';
 
 final atlasGeographyProvider = FutureProvider<GeoData>((ref) => GeoData.load());
@@ -63,7 +59,6 @@ class _AtlasContent extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final brightness = Theme.of(context).brightness;
     final environment = ref.watch(appEnvironmentProvider);
     final labels = [
       if (!environment.isProduction) environment.label,
@@ -72,21 +67,6 @@ class _AtlasContent extends ConsumerWidget {
     final buildLabel = labels.isEmpty ? null : labels.join(' / ');
     Future<void> refresh() =>
         ref.read(calendarControllerProvider.notifier).refresh();
-    Future<void> appearance() async {
-      final result = await ref
-          .read(appPreferencesProvider.notifier)
-          .setTheme(
-            brightness == Brightness.dark
-                ? AppThemePreference.light
-                : AppThemePreference.dark,
-          );
-      if (result == PreferenceWriteOutcome.failed && context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.settingsSaveFailed)));
-      }
-    }
-
     Widget? notice({
       bool refreshing = false,
       CalendarFailure? failure,
@@ -143,7 +123,6 @@ class _AtlasContent extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  AtlasControl(onTheme: appearance),
                 ],
               ),
             ),
@@ -290,7 +269,6 @@ class _AtlasContent extends ConsumerWidget {
                 season: ready.season,
               );
             },
-            onTheme: appearance,
             buildLabel: buildLabel,
           ),
           onRefresh: refresh,

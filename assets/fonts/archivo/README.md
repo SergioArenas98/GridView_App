@@ -37,12 +37,10 @@ modification of the Font Software under the OFL.
 
 ## Licence availability
 
-- `OFL.txt` is bundled as an asset and registered with Flutter's
-  `LicenseRegistry` at startup (`lib/core/theme/gv_font_licenses.dart`), so it
-  is listed with the package licences in any Flutter licence page.
+- `OFL.txt` is bundled as an asset, next to the font.
 - The font's own `name` table carries the copyright and licence notices.
-- The app currently has no screen that opens the licence page; adding one is a
-  separate decision (it needs new UI copy).
+- The app has no licence page (removed in 2.1.3), so the notice is not listed
+  on screen.
 
 ## Updating
 

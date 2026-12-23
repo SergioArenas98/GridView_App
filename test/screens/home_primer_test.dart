@@ -223,7 +223,7 @@ void main() {
         findsNothing,
       );
       expect(
-        find.descendant(of: cover, matching: find.text('FINISHED  ·  ')),
+        find.descendant(of: cover, matching: find.textContaining('FINISHED')),
         findsNothing,
       );
     });

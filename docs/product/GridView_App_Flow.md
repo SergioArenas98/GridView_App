@@ -330,7 +330,7 @@ The Grand Prix detail page contains:
 - Session schedule.
 - Event state.
 - Results when available.
-- Link to Circuit detail.
+- Circuit section (section 12).
 - Links to Driver and Team details from results.
 
 ### 7.4 Weekend-format adaptation
@@ -606,43 +606,10 @@ Recommended behavior:
 
 ## 12. Circuit flow
 
-```mermaid
-flowchart TD
-    A[Circuit entry point] --> B[Circuit detail]
-    B --> C[Circuit information]
-    B --> D[Layout image]
-    B --> E[Related current-season Grand Prix]
-    E --> F[Grand Prix detail]
-```
-
-### 12.1 Circuit entry points
-
-Circuit detail may be opened from:
-
-- Explore -> Circuits.
-- Calendar -> Grand Prix detail.
-- Home event card.
-- Future deep links.
-
-### 12.2 Circuit detail structure
-
-The screen should provide:
-
-- Circuit name.
-- Location and country.
-- Circuit layout or fallback.
-- Length and lap information.
-- Related current-season Grand Prix.
-- Selected historical fact when reliable.
-
-### 12.3 Circuit-to-event navigation
-
-The related Grand Prix opens from Circuit detail.
-
-When Circuit detail was originally opened from that same Grand Prix:
-
-- The application should avoid creating an endless `Grand Prix -> Circuit -> Grand Prix` duplicate stack.
-- It may return to the previous Grand Prix route when appropriate.
+There is no circuit screen. The circuit is a section at the bottom of Grand Prix
+detail: name, location, country, lap length, first Grand Prix and lap record.
+Missing values are omitted, and the section is not a link. An old
+`/circuits/{circuitId}` link opens the Calendar.
 
 ---
 

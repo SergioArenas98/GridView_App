@@ -618,7 +618,7 @@ Provide complete race-weekend information in one place.
   - Local timezone info if relevant.
 - Session schedule card.
 - Result section when available.
-- Circuit preview card with quick navigation to full circuit detail.
+- Circuit section at the bottom, not tappable (16.8).
 
 ### Visual direction
 
@@ -751,32 +751,11 @@ Use team color carefully, mainly as an accent rather than as a dominant full-scr
 
 ---
 
-## 16.8 Circuit detail
+## 16.8 Circuit section
 
-### Purpose
-
-Make circuit content informative and visually distinctive.
-
-### Recommended structure
-
-- Circuit name and location.
-- Circuit layout image.
-- Core facts card:
-  - Length.
-  - Laps.
-  - Race distance.
-- Related Grand Prix.
-- Optional historical fact.
-
-### Visual direction
-
-- Technical.
-- Clean.
-- Diagram-friendly.
-
-### Notes
-
-This is the ideal place to use line graphics, outlines and structured data styling.
+The circuit has no screen of its own. The section at the bottom of Race Weekend
+shows its name, location, country, lap length, first Grand Prix and lap record,
+and omits what is missing.
 
 ---
 

@@ -468,9 +468,10 @@ class TimingRow extends StatelessWidget {
   }
 }
 
+/// The figures of a published classification and whether it is final. Every
+/// value the document does not supply is left out.
 class SheetMasthead extends StatelessWidget {
-  const SheetMasthead({super.key, required this.link, required this.sheet});
-  final WeekendLink link;
+  const SheetMasthead({super.key, required this.sheet});
   final TimingSheet sheet;
 
   @override
@@ -478,16 +479,13 @@ class SheetMasthead extends StatelessWidget {
     final p = context.palette;
     final type = context.type;
     final r = sheet.result;
-    final f = link.facts;
     final leader = sheet.leader;
+    final classified = r.entries.where((e) => e.position != null).length;
     final status = switch (r.status) {
       ResultStatus.finalResult => 'FINAL',
       ResultStatus.provisional => 'PROVISIONAL',
       _ => null,
     };
-    final session = r.sessionType == SessionType.race ? 'GRAND PRIX' : 'SPRINT';
-    final title =
-        '$session · ${status == null ? '' : '$status '}CLASSIFICATION';
     final fastest = r.entries.where(sheet.fastest).firstOrNull;
     final cells = <(String, String, String?)>[
       if (leader?.laps case final laps?) ('DISTANCE', '$laps', 'LAPS'),
@@ -497,11 +495,8 @@ class SheetMasthead extends StatelessWidget {
           time,
           null,
         ),
-      (
-        'CLASSIFIED',
-        '${r.entries.where((e) => e.position != null).length}/${r.entries.length}',
-        null,
-      ),
+      if (classified > 0)
+        ('CLASSIFIED', '$classified/${r.entries.length}', null),
       if (fastest != null || r.fastestLap?.time != null)
         (
           'FASTEST LAP',
@@ -518,24 +513,13 @@ class SheetMasthead extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'R${f.number.padLeft(2, '0')} · ${f.place.toUpperCase()} · '
-                    '${f.circuitLabel?.toUpperCase() ?? ''}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: type.label(6.8, tracking: 1),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (status != null) MarkTag(status, color: p.sea),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(title, style: type.label(9.5, color: p.ink, tracking: 1.6)),
-            const SizedBox(height: 10),
+            if (status != null) ...[
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: MarkTag(status, color: p.sea),
+              ),
+              const SizedBox(height: 8),
+            ],
             IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

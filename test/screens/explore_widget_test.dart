@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gridview/core/api/errors/api_failure.dart';
 import 'package:gridview/core/widgets/widgets.dart';
-import 'package:gridview/features/circuits/presentation/circuit_detail_screen.dart';
+import 'package:gridview/features/calendar/presentation/calendar_screen.dart';
 import 'package:gridview/features/constructors/presentation/constructor_detail_screen.dart';
 import 'package:gridview/features/drivers/presentation/driver_detail_screen.dart';
 import 'package:gridview/features/explore/presentation/explore_collection_view.dart';
@@ -515,7 +515,7 @@ void _legacyTests() {
       expect(find.byType(ConstructorDetailScreen), findsOneWidget);
     });
 
-    testWidgets('a circuit row opens the circuit by stable id', (
+    testWidgets('a circuit row resolves to the Calendar', (
       WidgetTester tester,
     ) async {
       await pumpApp(
@@ -525,7 +525,7 @@ void _legacyTests() {
       );
       await tester.tap(find.text('Autodromo Nazionale Monza'));
       await tester.pumpAndSettle();
-      expect(find.byType(CircuitDetailScreen), findsOneWidget);
+      expect(find.byType(CalendarScreen), findsOneWidget);
     });
 
     testWidgets('the resolved season travels to the detail', (
@@ -608,7 +608,7 @@ void _legacyTests() {
     ) async {
       // Real Archivo metrics for the Primer navigation's fit (Step 55C.15).
       await loadArchivo(tester);
-      await pumpApp(
+      final GoRouter router = await pumpApp(
         tester,
         initialLocation: '/explore/circuits',
         surfaceSize: _shortSurface,
@@ -627,11 +627,9 @@ void _legacyTests() {
       final double before = await offset(tester);
       expect(before, greaterThan(0));
 
-      // The row fully on screen above the navigation after the drag (Primer
-      // rows are taller than the legacy cards).
-      await tester.tap(find.text('Circuit 3'));
+      unawaited(router.push('/drivers/max-verstappen'));
       await tester.pumpAndSettle();
-      expect(find.byType(CircuitDetailScreen), findsOneWidget);
+      expect(find.byType(DriverDetailScreen), findsOneWidget);
 
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -929,7 +927,7 @@ void _legacyTests() {
       // The resolved season the test drives, starting at 2026.
       final StreamController<int?> season = StreamController<int?>()..add(2026);
       addTearDown(season.close);
-      await pumpApp(
+      final GoRouter router = await pumpApp(
         tester,
         initialLocation: '/explore/circuits',
         surfaceSize: _shortSurface,
@@ -963,9 +961,9 @@ void _legacyTests() {
       await tester.pumpAndSettle();
       expect(offset(tester), closeTo(circuits2027, 1));
 
-      await tester.tap(find.text('Circuit 3'));
+      unawaited(router.push('/drivers/max-verstappen'));
       await tester.pumpAndSettle();
-      expect(find.byType(CircuitDetailScreen), findsOneWidget);
+      expect(find.byType(DriverDetailScreen), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(offset(tester), closeTo(circuits2027, 1));

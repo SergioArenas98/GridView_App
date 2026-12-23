@@ -190,56 +190,47 @@ void main() {
     expect(find.byType(DriverDetailScreen), findsOneWidget);
   });
 
-  testWidgets(
-    'constructor profile return preserves display mode and scroll through an appearance change',
-    (tester) async {
-      await pumpApp(
-        tester,
-        initialLocation: '/standings/constructors/2026',
-        surfaceSize: const Size(411, 480),
-        standings: FakeStandingsRepository(
-          drivers: (_) => driverStandingsFixture(),
-          constructors: (season) => [
-            for (var i = 0; i < 10; i++)
-              constructorStandingEntry(
-                season: season,
-                order: i,
-                position: i + 1,
-                constructorId: 'team-$i',
-                seasonName: 'Team $i',
-                points: 100 - i * 10,
-              ),
-          ],
-        ),
-      );
-      await _selectMode(tester, 'INT');
-      final tile = find.byType(StandingsTile);
-      final original = Theme.of(tester.element(tile)).brightness;
-      final heading = find.text('POS');
-      final originalInk = tester.widget<Text>(heading).style!.color;
-      await tester.tap(tile);
-      await tester.pumpAndSettle();
-      expect(Theme.of(tester.element(tile)).brightness, isNot(original));
-      expect(tester.widget<Text>(heading).style!.color, isNot(originalInk));
-      expect(
-        tester.getSemantics(_mode('INT')),
-        isSemantics(isSelected: true, isButton: true, hasTapAction: true),
-      );
+  testWidgets('constructor profile return preserves display mode and scroll', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      initialLocation: '/standings/constructors/2026',
+      surfaceSize: const Size(411, 480),
+      standings: FakeStandingsRepository(
+        drivers: (_) => driverStandingsFixture(),
+        constructors: (season) => [
+          for (var i = 0; i < 10; i++)
+            constructorStandingEntry(
+              season: season,
+              order: i,
+              position: i + 1,
+              constructorId: 'team-$i',
+              seasonName: 'Team $i',
+              points: 100 - i * 10,
+            ),
+        ],
+      ),
+    );
+    await _selectMode(tester, 'INT');
+    expect(
+      tester.getSemantics(_mode('INT')),
+      isSemantics(isSelected: true, isButton: true, hasTapAction: true),
+    );
 
-      _position(tester).jumpTo(250);
-      await tester.pumpAndSettle();
-      final offset = _position(tester).pixels;
-      await tester.tap(_row('team-2').hitTestable());
-      await tester.pumpAndSettle();
-      expect(find.byType(ConstructorDetailScreen), findsOneWidget);
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(_position(tester).pixels, offset);
-      expect(
-        tester.getSemantics(_mode('INT')),
-        isSemantics(isSelected: true, isButton: true, hasTapAction: true),
-      );
-      expect(find.text('Team 2'), findsOneWidget);
-    },
-  );
+    _position(tester).jumpTo(250);
+    await tester.pumpAndSettle();
+    final offset = _position(tester).pixels;
+    await tester.tap(_row('team-2').hitTestable());
+    await tester.pumpAndSettle();
+    expect(find.byType(ConstructorDetailScreen), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(_position(tester).pixels, offset);
+    expect(
+      tester.getSemantics(_mode('INT')),
+      isSemantics(isSelected: true, isButton: true, hasTapAction: true),
+    );
+    expect(find.text('Team 2'), findsOneWidget);
+  });
 }

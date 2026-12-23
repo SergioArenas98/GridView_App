@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
@@ -10,59 +9,6 @@ import '../../../home/presentation/widgets/red_horizon/last_race_kit.dart'
     show BladePainter;
 import 'atlas_facts.dart';
 import 'geo/geo_data.dart';
-
-/// The appearance control in an Atlas header: a 44 dp frosted tile in a 48 dp
-/// target.
-class AtlasControl extends StatelessWidget {
-  const AtlasControl({super.key, required this.onTheme});
-
-  final VoidCallback onTheme;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final ink = p.ink;
-    final label = p.isDark
-        ? 'Switch to light appearance'
-        : 'Switch to dark appearance';
-    return Tooltip(
-      message: label,
-      triggerMode: TooltipTriggerMode.manual,
-      child: SizedBox.square(
-        dimension: 48,
-        child: Center(
-          child: ClipRRect(
-            borderRadius: SurfaceCorner.button.circular,
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 13, sigmaY: 13),
-              child: Material(
-                color: p.surface.withValues(alpha: p.isDark ? .42 : .55),
-                shape: RoundedRectangleBorder(
-                  borderRadius: SurfaceCorner.button.circular,
-                  side: BorderSide(color: p.line.withValues(alpha: .7)),
-                ),
-                child: InkWell(
-                  onTap: onTheme,
-
-                  child: SizedBox.square(
-                    dimension: 44,
-                    child: Icon(
-                      p.isDark
-                          ? Icons.light_mode_outlined
-                          : Icons.dark_mode_outlined,
-                      size: 20,
-                      color: ink,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// A round's state in words, on a small blade: `NEXT`, `LIVE`, `COMPLETED`
 /// or `UPCOMING`. Never colour alone.

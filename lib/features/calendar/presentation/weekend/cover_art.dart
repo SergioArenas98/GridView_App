@@ -59,17 +59,6 @@ class CircuitShape {
 
   final List<Offset> points;
 
-  /// The direction of the outline's longest dimension, in radians.
-  late final double principalAngle = () {
-    var xx = 0.0, yy = 0.0, xy = 0.0;
-    for (final p in points) {
-      xx += p.dx * p.dx;
-      yy += p.dy * p.dy;
-      xy += p.dx * p.dy;
-    }
-    return .5 * math.atan2(2 * xy, xx - yy);
-  }();
-
   /// The longest run of the outline that stays within a hair of its chord:
   /// its two ends, in the shape's own units.
   late final (Offset, Offset) longestStraight = () {

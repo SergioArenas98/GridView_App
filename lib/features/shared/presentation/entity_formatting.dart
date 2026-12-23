@@ -59,13 +59,6 @@ class EntityFormatter {
     DriverRole.unknown || null => l10n.driverRoleUnknown,
   };
 
-  /// A circuit's racing direction. Unknown uses a localized safe fallback.
-  String direction(CircuitDirection? value) => switch (value) {
-    CircuitDirection.clockwise => l10n.circuitDirectionClockwise,
-    CircuitDirection.counterClockwise => l10n.circuitDirectionCounterClockwise,
-    CircuitDirection.unknown || null => l10n.circuitDirectionUnknown,
-  };
-
   /// A participation span, worded only from what has been observed (ADR 0026
   /// D6): a null start is "from the season start", a null end is no observed
   /// exit. Null/null is therefore "From season start" — never "Full season",

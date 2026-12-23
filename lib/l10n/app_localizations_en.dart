@@ -220,6 +220,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldBase => 'Base';
 
   @override
+  String get fieldCountry => 'Country';
+
+  @override
+  String get fieldLapLength => 'Lap length';
+
+  @override
   String get fieldLength => 'Length';
 
   @override
@@ -641,19 +647,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldLapRecordYear => 'Year';
 
   @override
-  String get circuitDirectionClockwise => 'Clockwise';
-
-  @override
-  String get circuitDirectionCounterClockwise => 'Counter-clockwise';
-
-  @override
-  String get circuitDirectionUnknown => 'Direction unavailable';
-
-  @override
   String get circuitLapRecordDriverUnavailable => 'Driver unavailable';
-
-  @override
-  String get circuitNoRelatedGrandPrix => 'No Grand Prix this season';
 
   @override
   String circuitOpenGrandPrix(String name) {
@@ -905,9 +899,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAcknowledgementsMedia => 'Images';
 
   @override
-  String get settingsSourceTerms => 'Terms of use';
-
-  @override
   String get settingsSourceCopyright => 'Copyright';
 
   @override
@@ -936,9 +927,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsCircuitCredit => 'Circuit outlines · Tomislav Bacinger';
-
-  @override
-  String get settingsLicences => 'Licences and notices';
 
   @override
   String get mediaCategoryPortrait => 'Portrait';
@@ -1030,9 +1018,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get horizonSourceUpdated => 'Source last updated';
-
-  @override
-  String get circuitLayoutUnavailable => 'Track layout not available yet';
 
   @override
   String get weekendHoldingRunningLabel => 'UNDER WAY';

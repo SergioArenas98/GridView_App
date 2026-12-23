@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/core/api/errors/api_failure.dart';
 import 'package:gridview/core/preferences/preference_values.dart';
+import 'package:gridview/core/theme/red_horizon/data_state.dart';
 import 'package:gridview/core/time/session_time.dart';
 import 'package:gridview/core/widgets/gv_primer_notice.dart';
 import 'package:gridview/features/calendar/application/grand_prix_detail_state.dart';
@@ -30,6 +31,8 @@ import 'package:gridview/features/shared/presentation/widgets/primer_detail_noti
 import 'package:gridview/l10n/app_localizations_en.dart';
 
 import '../support/domain_fixtures.dart';
+import '../support/entity_fixtures.dart';
+import '../support/fake_entity_repository.dart';
 import '../support/fake_repository.dart';
 import '../support/router_harness.dart';
 
@@ -175,6 +178,15 @@ Finder _pass(String id) => find
           (widget.key! as ValueKey<WeekendSession>).value.type.wire == id,
     )
     .first;
+
+/// A figure of the published classification's header, marked as final.
+Finder _masthead(String label) => find.ancestor(
+  of: find.text(label),
+  matching: find.ancestor(
+    of: find.text('FINAL'),
+    matching: find.byType(SheetMasthead),
+  ),
+);
 
 Future<void> _select(WidgetTester tester, SessionType type) async {
   await tester.tap(_pass(type.wire));
@@ -495,7 +507,7 @@ void main() {
       expect(find.byType(CommandCover), findsOneWidget);
       final cover = tester.widget<CommandCover>(find.byType(CommandCover));
       expect(NavDock.extents(cover.link.facts), (134.0, 46.0));
-      expect(find.text('GRAND PRIX · FINAL CLASSIFICATION'), findsOneWidget);
+      expect(_masthead('RACE TIME'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -511,10 +523,10 @@ void main() {
       );
       final cover = tester.widget<CommandCover>(find.byType(CommandCover));
       expect(cover.link.session?.type, SessionType.sprint);
-      expect(find.text('SPRINT · FINAL CLASSIFICATION'), findsOneWidget);
+      expect(_masthead('CLASSIFIED'), findsOneWidget);
       await tester.tap(find.byType(NowButton));
       await tester.pumpAndSettle();
-      expect(find.text('GRAND PRIX · FINAL CLASSIFICATION'), findsOneWidget);
+      expect(_masthead('RACE TIME'), findsOneWidget);
       expect(find.byType(NowButton), findsNothing);
     },
   );
@@ -530,37 +542,30 @@ void main() {
       );
       final cover = tester.widget<CommandCover>(find.byType(CommandCover));
       expect(cover.link.session?.type, SessionType.sprint);
-      expect(find.text('SPRINT · FINAL CLASSIFICATION'), findsOneWidget);
+      expect(_masthead('CLASSIFIED'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets(
-    'manual session survives appearance changes and has no unsupported controls',
-    (tester) async {
-      await _open(
-        tester,
-        repository: _repo(results: [_race()]),
-        now: DateTime.utc(2026, 8, 1),
-      );
-      await _select(tester, SessionType.qualifying);
-      expect(find.text('RACE AND SPRINT ONLY'), findsOneWidget);
-      expect(find.byType(TimingHeading), findsNothing);
-      await tester.tap(find.bySemanticsLabel('Switch to light appearance'));
-      await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<CommandCover>(find.byType(CommandCover))
-            .link
-            .session
-            ?.type,
-        SessionType.qualifying,
-      );
-      await tester.tap(find.byType(NowButton));
-      await tester.pumpAndSettle();
-      expect(find.text('GRAND PRIX · FINAL CLASSIFICATION'), findsOneWidget);
-    },
-  );
+  testWidgets('a manual session is kept and has no unsupported controls', (
+    tester,
+  ) async {
+    await _open(
+      tester,
+      repository: _repo(results: [_race()]),
+      now: DateTime.utc(2026, 8, 1),
+    );
+    await _select(tester, SessionType.qualifying);
+    expect(find.text('RACE AND SPRINT ONLY'), findsOneWidget);
+    expect(find.byType(TimingHeading), findsNothing);
+    expect(
+      tester.widget<CommandCover>(find.byType(CommandCover)).link.session?.type,
+      SessionType.qualifying,
+    );
+    await tester.tap(find.byType(NowButton));
+    await tester.pumpAndSettle();
+    expect(_masthead('RACE TIME'), findsOneWidget);
+  });
 
   testWidgets('an elapsed race without results has an unpublished state', (
     tester,
@@ -576,27 +581,260 @@ void main() {
     expect(find.byType(TimingHeading), findsNothing);
   });
 
-  testWidgets('a venue without an outline says so once geometry loads (M4)', (
-    tester,
-  ) async {
-    await _open(
+  group('classification header', () {
+    testWidgets('a final result shows its figures without titles', (
       tester,
-      repository: _repo(
-        detail: _detail(
-          circuitId: 'sepang',
-          circuit: const Circuit(id: 'sepang', name: 'Sepang International'),
+    ) async {
+      await _open(
+        tester,
+        repository: _repo(results: [_race()]),
+        now: DateTime.utc(2026, 8, 1),
+      );
+      final header = find.byType(SheetMasthead);
+      Finder within(String text) =>
+          find.descendant(of: header, matching: find.text(text));
+      expect(within('FINAL'), findsOneWidget);
+      expect(within('44'), findsOneWidget);
+      expect(within('1:25:03.456'), findsOneWidget);
+      expect(within('2/2'), findsOneWidget);
+      for (final removed in ['R13', 'CLASSIFICATION', 'SPA']) {
+        expect(
+          find.descendant(of: header, matching: find.textContaining(removed)),
+          findsNothing,
+          reason: removed,
+        );
+      }
+    });
+
+    testWidgets('a provisional result is marked PROVISIONAL', (tester) async {
+      await _open(
+        tester,
+        repository: _repo(results: [_race(status: ResultStatus.provisional)]),
+        now: DateTime.utc(2026, 8, 1),
+      );
+      expect(find.text('PROVISIONAL'), findsOneWidget);
+      expect(find.text('FINAL'), findsNothing);
+      expect(_key('timing-row-max-verstappen'), findsOneWidget);
+    });
+
+    testWidgets('an unknown status and missing figures are left out', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        repository: _repo(
+          results: [
+            _race(
+              status: ResultStatus.unknown,
+              entries: const [
+                RaceResultEntry(
+                  driverId: 'max-verstappen',
+                  constructorId: 'red-bull',
+                  driverName: 'Max Verstappen',
+                  status: FinishStatus.dnf,
+                ),
+              ],
+            ),
+          ],
         ),
-      ),
-    );
-    expect(_key('weekend-layout-unavailable'), findsOneWidget);
-    expect(find.text('Track layout not available yet'), findsOneWidget);
-    expect(find.text('Outline from bundled circuit geometry.'), findsNothing);
+        now: DateTime.utc(2026, 8, 1),
+      );
+      expect(find.byType(SheetMasthead), findsOneWidget);
+      expect(find.text('FINAL'), findsNothing);
+      expect(find.text('PROVISIONAL'), findsNothing);
+      for (final label in [
+        'DISTANCE',
+        'RACE TIME',
+        'CLASSIFIED',
+        'FASTEST LAP',
+      ]) {
+        expect(find.text(label), findsNothing, reason: label);
+      }
+      expect(tester.takeException(), isNull);
+    });
   });
 
-  testWidgets('a venue with an outline keeps its note (M4)', (tester) async {
-    await _open(tester);
-    expect(_key('weekend-layout-unavailable'), findsNothing);
-    expect(find.text('Outline from bundled circuit geometry.'), findsOneWidget);
+  group('circuit section', () {
+    Future<FakeCircuitRepository> openWith(
+      WidgetTester tester, {
+      List<RaceResult>? results,
+      GrandPrixDetailView? detail,
+      FakeCircuitRepository? circuits,
+      Locale locale = const Locale('en'),
+      double textScale = 1,
+      Size surfaceSize = _tall,
+    }) async {
+      final repository =
+          circuits ??
+          FakeCircuitRepository(
+            profile: (season, id) =>
+                circuitProfileFixture(season: season, circuitId: id),
+          );
+      await pumpApp(
+        tester,
+        initialLocation: '/calendar/2026/13',
+        repository: _repo(results: results, detail: detail),
+        circuits: repository,
+        clock: DateTime.utc(2026, 8, 1),
+        locale: locale,
+        textScale: textScale,
+        surfaceSize: surfaceSize,
+        disableAnimations: true,
+      );
+      return repository;
+    }
+
+    void expectFacts(String reason) {
+      for (final text in [
+        'Circuit de Spa-Francorchamps',
+        'Stavelot',
+        'Belgium',
+        '7.004 km',
+        '1950',
+        '1:46.286 · Valtteri Bottas · 2018',
+      ]) {
+        expect(
+          find.descendant(of: _key('gp-circuit'), matching: find.text(text)),
+          findsOneWidget,
+          reason: '$text, $reason',
+        );
+      }
+    }
+
+    testWidgets('follows every session, with and without results', (
+      tester,
+    ) async {
+      for (final results in <List<RaceResult>>[
+        const [],
+        [_race(), _sprint()],
+      ]) {
+        await unmountTestApp(tester);
+        final circuits = await openWith(tester, results: results);
+        for (final session in belgianSprintSessions()) {
+          await _select(tester, session.type);
+          expectFacts('${session.type.wire}, ${results.length} results');
+        }
+        // One on-demand refresh of exactly this circuit and season.
+        expect(circuits.detailRefreshes, [
+          (entityId: 'spa-francorchamps', season: 2026),
+        ]);
+      }
+    });
+
+    testWidgets('is the last thing on the page and cannot be tapped', (
+      tester,
+    ) async {
+      await openWith(tester, results: [_race()]);
+      final section = _key('gp-circuit');
+      expect(
+        tester.getRect(section).top,
+        greaterThan(tester.getRect(_key('timing-row-oscar-piastri')).bottom),
+      );
+      for (final type in [InkWell, GestureDetector, TextButton, IconButton]) {
+        expect(
+          find.descendant(of: section, matching: find.byType(type)),
+          findsNothing,
+          reason: '$type',
+        );
+        if (type == InkWell) {
+          expect(
+            find.ancestor(of: section, matching: find.byType(type)),
+            findsNothing,
+          );
+        }
+      }
+      expect(find.textContaining('Recorded winners'), findsNothing);
+      expect(find.textContaining('CORNERS'), findsNothing);
+    });
+
+    testWidgets('a circuit failure blocks neither programme nor results', (
+      tester,
+    ) async {
+      await openWith(
+        tester,
+        results: [_race()],
+        circuits: FakeCircuitRepository(
+          onRefreshDetail: (_, _) async => const RefreshFailure(
+            ApiFailure(kind: ApiFailureKind.networkUnavailable),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byType(CommandCover), findsOneWidget);
+      expect(_key('timing-row-max-verstappen'), findsOneWidget);
+      expect(find.byType(HorizonDataNotice), findsNothing);
+      // The event's own circuit summary still names the venue.
+      expect(
+        find.descendant(
+          of: _key('gp-circuit'),
+          matching: find.text(circuitSpa().name),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a stored circuit is shown while the refresh fails', (
+      tester,
+    ) async {
+      await openWith(
+        tester,
+        circuits: FakeCircuitRepository(
+          profile: (season, id) =>
+              circuitProfileFixture(season: season, circuitId: id),
+          onRefreshDetail: (_, _) async => const RefreshFailure(
+            ApiFailure(kind: ApiFailureKind.networkUnavailable),
+          ),
+        ),
+      );
+      expectFacts('offline');
+    });
+
+    testWidgets('missing values are omitted, never guessed', (tester) async {
+      await openWith(
+        tester,
+        circuits: FakeCircuitRepository(
+          profile: (season, id) => circuitProfileFixture(
+            season: season,
+            circuitId: id,
+            locality: null,
+            lengthMeters: null,
+            firstGrandPrixYear: null,
+            lapRecordDriverName: null,
+          ),
+        ),
+      );
+      final section = _key('gp-circuit');
+      for (final label in ['LOCATION', 'LAP LENGTH', 'FIRST GRAND PRIX']) {
+        expect(
+          find.descendant(of: section, matching: find.text(label)),
+          findsNothing,
+          reason: label,
+        );
+      }
+      expect(
+        find.descendant(of: section, matching: find.text('Belgium')),
+        findsOneWidget,
+      );
+      // An unresolved holder is left out, never shown by identifier.
+      expect(find.text('1:46.286 · 2018'), findsOneWidget);
+    });
+
+    testWidgets('reads in Spanish at 200% text on a narrow phone', (
+      tester,
+    ) async {
+      await openWith(
+        tester,
+        results: [_race()],
+        locale: const Locale('es'),
+        textScale: 2,
+        surfaceSize: const Size(320, 4000),
+      );
+      expect(tester.takeException(), isNull);
+      for (final label in ['PAÍS', 'LONGITUD DE VUELTA', 'RÉCORD DE VUELTA']) {
+        expect(find.text(label), findsOneWidget, reason: label);
+      }
+      expect(find.text('7,004 km'), findsOneWidget);
+    });
   });
 
   group('track time unavailable (item 7)', () {
@@ -798,7 +1036,7 @@ void main() {
         ),
         now: DateTime.utc(2026, 8, 1),
       );
-      expect(find.text('GRAND PRIX · FINAL CLASSIFICATION'), findsOneWidget);
+      expect(_masthead('RACE TIME'), findsOneWidget);
       expect(_key('timing-row-max-verstappen'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },

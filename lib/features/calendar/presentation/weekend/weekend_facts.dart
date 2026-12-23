@@ -8,7 +8,6 @@ import '../../../shared/domain/entities/circuit.dart';
 import '../../../shared/domain/entities/enums.dart';
 import '../../../shared/domain/entities/grand_prix.dart';
 import '../../../shared/domain/entities/race_result.dart';
-import '../../../shared/presentation/result_formatting.dart';
 import '../atlas/geo/geo_data.dart';
 import '../atlas/grand_prix_names.dart' show grandPrixPlace;
 
@@ -102,7 +101,6 @@ class WeekendFacts {
     required List<RaceResult> results,
     this.circuit,
     this.layout,
-    this.layoutResolved = true,
     this.total,
     this.summaryRaceStart,
     this.liveStatusFresh = true,
@@ -118,10 +116,6 @@ class WeekendFacts {
   final GrandPrix race;
   final Circuit? circuit;
   final CircuitLayout? layout;
-
-  /// Whether the bundled circuit geometry has loaded, so a null [layout]
-  /// means the venue has no verified outline rather than "not loaded yet".
-  final bool layoutResolved;
   final int? total;
   final DateTime clock;
   final SessionTimePresenter presenter;
@@ -250,15 +244,6 @@ class WeekendFacts {
     WeekendFormat.sprint => 'SPRINT WEEKEND',
     WeekendFormat.unknown => '',
   };
-  String? get venueLocation {
-    final parts = [
-      nonBlank(circuit?.locality),
-      nonBlank(circuit?.country) ?? GeoData.venueCountries[race.circuitId],
-    ];
-    final label = parts.whereType<String>().join(', ');
-    return nonBlank(label);
-  }
-
   String? get circuitLabel {
     final name = nonBlank(circuit?.name);
     if (name == null) return null;
@@ -267,12 +252,6 @@ class WeekendFacts {
         ? name
         : '$name · ${nonBlank(circuit?.country) ?? country}';
   }
-
-  double? get lengthKm =>
-      circuit?.lengthMeters == null ? null : circuit!.lengthMeters! / 1000;
-  int? get firstGrandPrix => circuit?.firstGrandPrixYear;
-  String? get lapRecord =>
-      ResultFormatter(presenter.locale).elapsed(circuit?.lapRecord?.time);
 
   bool get hasRaceDateOnly =>
       race.startDate == null && race.endDate == null && raceStart != null;

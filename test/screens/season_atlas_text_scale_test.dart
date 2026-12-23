@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gridview/core/preferences/preference_values.dart';
-import 'package:gridview/features/calendar/presentation/atlas/kit.dart';
 import 'package:gridview/features/calendar/presentation/atlas/panel/grand_prix_panel.dart';
 import 'package:gridview/features/calendar/presentation/atlas/season_atlas.dart';
 import 'package:gridview/features/shared/domain/entities/calendar_entry.dart';
@@ -63,20 +62,17 @@ void main() {
 
     final titleBox = tester.getRect(title);
     final atlasBox = tester.getRect(atlas);
-    final controlBox = tester.getRect(find.byType(AtlasControl));
 
     // Every control keeps its touch target and stays on screen.
     for (final target in [atlas, calendar]) {
       expect(tester.getSize(target).height, greaterThanOrEqualTo(44));
       expect(tester.getRect(target).right, lessThanOrEqualTo(width));
     }
-    expect(controlBox.width, greaterThanOrEqualTo(48));
-    expect(controlBox.right, lessThanOrEqualTo(width));
 
     // The header never reaches the round panel.
     final panel = tester.getRect(find.byType(GrandPrixPanel));
     expect(
-      [titleBox.bottom, atlasBox.bottom, controlBox.bottom],
+      [titleBox.bottom, atlasBox.bottom],
       everyElement(lessThan(panel.top)),
       reason: 'header over panel, $where',
     );
@@ -98,9 +94,10 @@ void main() {
             // The approved layout: one 64 dp row, switch beside the title.
             expect(stacked, isFalse, reason: 'switch moved at $where');
             final atlas = tester.getRect(viewOption(AtlasView.atlas));
-            final control = tester.getRect(find.byType(AtlasControl));
-            expect(atlas.center.dy, closeTo(control.center.dy, .5));
-            expect(control.bottom, lessThanOrEqualTo(64));
+            final title = tester.getRect(find.text('Season atlas'));
+            expect(atlas.center.dy, closeTo(32, 4));
+            expect(atlas.left, greaterThanOrEqualTo(title.right));
+            expect(atlas.bottom, lessThanOrEqualTo(64));
           }
           if (scale == 2.0 && width == 320) {
             expect(stacked, isTrue, reason: 'switch stayed beside at $where');
@@ -145,12 +142,8 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         expect(find.text('Season atlas'), findsOneWidget);
-        final control = tester.getRect(find.byType(AtlasControl));
-        if (scale == 1.0) {
-          // The control stays centred in the approved 64 dp row.
-          expect(control.center.dy, closeTo(32, .5));
-        }
-        expect(control.right, lessThanOrEqualTo(width));
+        final title = tester.getRect(find.text('Season atlas'));
+        expect(title.right, lessThanOrEqualTo(width));
       });
     }
   }

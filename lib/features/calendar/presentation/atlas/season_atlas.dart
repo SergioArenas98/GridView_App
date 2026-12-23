@@ -663,11 +663,11 @@ class AtlasHeaderMetrics {
   static const switchRow = 48.0;
 
   static const left = 16.0, right = 10.0;
-  static const _control = 48.0, _gap = 4.0, _factsPadding = 8.0;
+  static const _gap = 4.0, _factsPadding = 8.0;
 
   static const _default = AtlasHeaderMetrics(row: minimumRow, stacked: false);
 
-  /// Height of the title, facts and control row.
+  /// Height of the title, facts and switch row.
   final double row;
 
   /// Whether the Atlas/Calendar switch sits on its own row.
@@ -706,7 +706,7 @@ class AtlasHeaderMetrics {
     final content = (title.height + facts.height + _factsPadding)
         .ceilToDouble();
     final available = width - left - right;
-    final beside = available - _ViewToggle.widthOf(context) - _gap - _control;
+    final beside = available - _ViewToggle.widthOf(context) - _gap;
     return AtlasHeaderMetrics(
       row: math.max(minimumRow, content),
       stacked: beside < title.width,
@@ -798,8 +798,7 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
-          if (!metrics.stacked) ...[toggle, const SizedBox(width: 4)],
-          AtlasControl(onTheme: link.onTheme),
+          if (!metrics.stacked) toggle,
         ],
       ),
     );
@@ -822,9 +821,8 @@ class _Header extends StatelessWidget {
 }
 
 /// Atlas or calendar: the season by place or by date. The former Round /
-/// Season selector's leaning angles, on the same frosted glass as the
-/// appearance control beside it, so the two read as one family over any part
-/// of the globe.
+/// Season selector's leaning angles, on frosted glass, so it stays legible
+/// over any part of the globe.
 class _ViewToggle extends StatelessWidget {
   const _ViewToggle({required this.view, required this.onView});
   final AtlasView view;

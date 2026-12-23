@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/calendar/presentation/calendar_screen.dart';
 import '../../features/calendar/presentation/grand_prix_detail_screen.dart';
-import '../../features/circuits/presentation/circuit_detail_screen.dart';
 import '../../features/constructors/presentation/constructor_detail_screen.dart';
 import '../../features/drivers/presentation/driver_detail_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
@@ -239,22 +238,11 @@ GoRouter buildGridViewRouter({String initialLocation = RoutePaths.home}) {
           );
         },
       ),
+      // The circuit page was retired: a venue is shown on its Race Weekend.
       GoRoute(
         path: RoutePaths.circuitPattern,
         name: RouteNames.circuit,
-        parentNavigatorKey: rootNavigatorKey,
-        builder: (BuildContext context, GoRouterState state) {
-          final String? id = RouteParams.entityId(
-            state.pathParameters['circuitId'],
-          );
-          if (id == null) {
-            return const NotFoundScreen(kind: NotFoundKind.invalidParameters);
-          }
-          return CircuitDetailScreen(
-            circuitId: id,
-            originSeason: _originSeason(state),
-          );
-        },
+        redirect: (_, _) => RoutePaths.calendar,
       ),
       // Settings and every one of its sub-screens live on the root navigator.
       // The preference and Acknowledgements routes keep their URLs and present
@@ -307,11 +295,16 @@ GoRouter buildGridViewRouter({String initialLocation = RoutePaths.home}) {
           // Retired screens. Their credits moved into App information; the
           // others have no successor. An old link lands somewhere sensible
           // instead of on the not-found page.
-          GoRoute(
-            path: 'acknowledgements',
-            parentNavigatorKey: rootNavigatorKey,
-            redirect: (_, _) => RoutePaths.settingsAbout,
-          ),
+          for (final String retired in const <String>[
+            'acknowledgements',
+            'licences',
+            'licenses',
+          ])
+            GoRoute(
+              path: retired,
+              parentNavigatorKey: rootNavigatorKey,
+              redirect: (_, _) => RoutePaths.settingsAbout,
+            ),
           GoRoute(
             path: 'data',
             parentNavigatorKey: rootNavigatorKey,
