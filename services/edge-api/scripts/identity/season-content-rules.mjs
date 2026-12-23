@@ -16,7 +16,10 @@
 // It creates no GridView id. Anything else is listed as a question and blocks
 // the build. New drivers never block: they stay unmapped, and each gets its
 // own candidate review after the import.
-import { internalJolpicaNotice } from './jolpica-content-rules.mjs';
+import {
+  internalJolpicaNotice,
+  laterCircuitsNote,
+} from './jolpica-content-rules.mjs';
 
 const driverFacts = ['givenName', 'familyName', 'dateOfBirth'];
 const listed = {
@@ -457,6 +460,7 @@ export function buildSeasonContent(input) {
       ? {
           'circuit-registry': {
             ...registries.circuits,
+            note: registries.circuits.note + laterCircuitsNote(season),
             circuits: [...registries.circuits.circuits, ...addedCircuits],
           },
         }

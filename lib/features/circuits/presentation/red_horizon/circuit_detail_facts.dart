@@ -46,9 +46,11 @@ const Map<String, String> _outlineCountries = {
   'MC': 'Monaco',
   'MX': 'Mexico',
   'NL': 'Netherlands',
+  'PT': 'Portugal',
   'QA': 'Qatar',
   'SA': 'Saudi Arabia',
   'SG': 'Singapore',
+  'TR': 'Turkey',
   'US': 'United States',
 };
 

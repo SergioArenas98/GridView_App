@@ -187,6 +187,29 @@ void main() {
       );
     });
 
+    test('the 2027 venues match their lap length and name their country', () {
+      for (final (id, metres, country) in const [
+        ('bahrain-international', 5412, 'Bahrain'),
+        ('portimao', 4653, 'Portugal'),
+        ('istanbul-park', 5338, 'Turkey'),
+      ]) {
+        final layout = applicableCircuitLayout(geo, id, lengthMeters: metres);
+        expect(layout, isNotNull, reason: id);
+        final facts = CircuitDetailFacts(
+          profile: CircuitProfile(
+            circuit: Circuit(id: id, name: id),
+            season: 2027,
+          ),
+          locale: 'en',
+          seasonEvents: const [],
+          layout: layout,
+        );
+        expect(facts.location, country);
+        expect(facts.flag, isNotEmpty);
+        expect(facts.shape, isNotNull);
+      }
+    });
+
     test('venues without a verified outline get none, never a substitute', () {
       expect(applicableCircuitLayout(geo, 'madrid'), isNull);
       expect(applicableCircuitLayout(geo, 'sepang'), isNull);

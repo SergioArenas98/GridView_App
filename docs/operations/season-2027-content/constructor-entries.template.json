@@ -1,0 +1,138 @@
+{
+  "$schema": "../../../content/schemas/constructor-season-entries.schema.json",
+  "kind": "constructor-season-entries",
+  "status": "development",
+  "note": "EMPTY TEMPLATE for content/seasons/2027/constructor-entries.json. See README.md.",
+  "fieldProvenance": {
+    "fullName": "manual",
+    "shortName": "manual",
+    "colorPrimary": "manual",
+    "powerUnit": "manual",
+    "base": "manual",
+    "chassis": "manual"
+  },
+  "season": 2027,
+  "entries": [
+    {
+      "id": "2027-red-bull",
+      "season": 2027,
+      "constructorId": "red-bull",
+      "fullName": null,
+      "shortName": null,
+      "colorPrimary": null,
+      "powerUnit": null,
+      "base": null,
+      "chassis": null
+    },
+    {
+      "id": "2027-ferrari",
+      "season": 2027,
+      "constructorId": "ferrari",
+      "fullName": null,
+      "shortName": null,
+      "colorPrimary": null,
+      "powerUnit": null,
+      "base": null,
+      "chassis": null
+    },
+    {
+      "id": "2027-mercedes",
+      "season": 2027,
+      "constructorId": "mercedes",
+      "fullName": null,
+      "shortName": null,
+      "colorPrimary": null,
+      "powerUnit": null,
+      "base": null,
+      "chassis": null
+    },
+    {
+      "id": "2027-mclaren",
+      "season": 2027,
+      "constructorId": "mclaren",
+      "fullName": null,
+      "shortName": null,
+      "colorPrimary": null,
+      "powerUnit": null,
+      "base": null,
+      "chassis": null
+    },
+    {
+      "id": "2027-alpine",
+      "season": 2027,
+      "constructorId": "alpine",
+      "fullName": null,
+      "shortName": null,
+      "colorPrimary": null,
+      "powerUnit": null,
+      "base": null,
+      "chassis": null
+    },
+    {
+      "id": "2027-sauber",
+      "season": 2027,
+      "constructorId": "sauber",
+      "fullName": null,
+      "shortName": null,
+      "colorPrimary": null,
+      "powerUnit": null,
+      "base": null,
+      "chassis": null
+    },
+    {
+      "id": "2027-aston-martin",
+      "season": 2027,
+      "constructorId": "aston-martin",
+      "fullName": null,
+      "shortName": null,
+      "colorPrimary": null,
+      "powerUnit": null,
+      "base": null,
+      "chassis": null
+    },
+    {
+      "id": "2027-cadillac",
+      "season": 2027,
+      "constructorId": "cadillac",
+      "fullName": null,
+      "shortName": null,
+      "colorPrimary": null,
+      "powerUnit": null,
+      "base": null,
+      "chassis": null
+    },
+    {
+      "id": "2027-haas",
+      "season": 2027,
+      "constructorId": "haas",
+      "fullName": null,
+      "shortName": null,
+      "colorPrimary": null,
+      "powerUnit": null,
+      "base": null,
+      "chassis": null
+    },
+    {
+      "id": "2027-racing-bulls",
+      "season": 2027,
+      "constructorId": "racing-bulls",
+      "fullName": null,
+      "shortName": null,
+      "colorPrimary": null,
+      "powerUnit": null,
+      "base": null,
+      "chassis": null
+    },
+    {
+      "id": "2027-williams",
+      "season": 2027,
+      "constructorId": "williams",
+      "fullName": null,
+      "shortName": null,
+      "colorPrimary": null,
+      "powerUnit": null,
+      "base": null,
+      "chassis": null
+    }
+  ]
+}

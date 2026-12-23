@@ -2,7 +2,7 @@
  * ADR 0033 amendment A1 (owner rule of 2026-12-20): every published field
  * Jolpica F1 provides is copied by software from the pinned capture in
  * docs/operations/curated-content-2026-12/jolpica-2026-12-20/, never typed by
- * hand. This test re-derives the published files from that capture and
+ * hand. Several seasons together: test/season-2027/jolpica-content-seasons.test.ts. This test re-derives the published files from that capture and
  * requires them byte for byte, so a hand edit of a Jolpica field fails here.
  */
 import { readFileSync } from 'node:fs';
@@ -15,14 +15,19 @@ import {
   zoneDataNotice,
   type PinnedJolpica,
   type PublishedKind,
+  type SeasonKind,
 } from '../../../scripts/identity/jolpica-content-rules.mjs';
 import {
-  formatPublished,
+  derivedFiles,
   loadPinnedJolpica,
-  publishedFiles,
+  loadPublished,
+  pinnedSeasons,
+  registryFiles,
   repoRoot,
+  seasonFiles,
   zoneOf,
 } from '../../../scripts/identity/jolpica-content-files.mjs';
+import { bundledSeasons } from '../../../src/content/bundled-seasons';
 
 type Row = Record<string, unknown> & {
   id: string;
@@ -32,23 +37,40 @@ type Document = Record<string, unknown> & {
   note: string;
   fieldProvenance?: Record<string, string>;
 };
-const kinds = Object.keys(publishedFiles) as PublishedKind[];
-const text = (kind: PublishedKind) =>
-  readFileSync(join(repoRoot, publishedFiles[kind]), 'utf8');
+const files = { ...registryFiles, ...seasonFiles(2026) };
+const kinds = Object.keys(files) as PublishedKind[];
 const published = Object.fromEntries(
-  kinds.map((k) => [k, JSON.parse(text(k)) as Document]),
+  kinds.map((k) => [
+    k,
+    JSON.parse(readFileSync(join(repoRoot, files[k]), 'utf8')) as Document,
+  ]),
 ) as Record<PublishedKind, Document>;
 const jolpica = loadPinnedJolpica();
 const derive = (input: PinnedJolpica = jolpica) =>
-  deriveJolpicaContent(published, input, zoneOf);
+  deriveJolpicaContent(
+    {
+      registries: published,
+      seasons: [
+        {
+          season: 2026,
+          documents: published as Record<SeasonKind, Document>,
+          jolpica: input,
+        },
+      ],
+    },
+    zoneOf,
+  );
 
 describe('Jolpica-first published content (ADR 0033 amendment A1)', () => {
   it('equals the rule applied to the pinned values, byte for byte', () => {
-    const next = derive();
-    for (const kind of kinds)
-      expect(formatPublished(kind, next[kind]), publishedFiles[kind]).toBe(
-        text(kind),
-      );
+    const derived = derivedFiles(loadPublished());
+    expect(derived).toHaveLength(3 + 3 * pinnedSeasons.length);
+    for (const { path, text } of derived)
+      expect(text, path).toBe(readFileSync(join(repoRoot, path), 'utf8'));
+  });
+
+  it('pins a capture for every season the Worker bundles', () => {
+    expect(pinnedSeasons.map((p) => p.season)).toEqual(bundledSeasons());
   });
 
   it('refuses a capture that disagrees with a confirmed event locator', () => {
@@ -63,7 +85,7 @@ describe('Jolpica-first published content (ADR 0033 amendment A1)', () => {
       locality: string;
     }[];
     circuits.find((c) => c.circuitId === 'spa')!.locality = 'Stavelot';
-    const rows = derive({ ...jolpica, circuits })['circuit-registry']
+    const rows = derive({ ...jolpica, circuits }).registries['circuit-registry']
       .circuits as Row[];
     expect(rows.find((r) => r.id === 'spa-francorchamps')!.locality).toBe(
       'Stavelot',

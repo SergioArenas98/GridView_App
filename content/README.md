@@ -37,7 +37,8 @@ exactly as written), `derived` (computed by the generator from Jolpica values
 only: a full name, a venue zone from the coordinates) and `manual` (entered by
 hand from an official source, only where Jolpica has no such field). A
 `jolpica` or `derived` value is never edited by hand: re-run the generator on
-new pinned values instead.
+new pinned values instead. Each season has its own pinned values; a row of a
+shared registry follows the first season that maps it.
 
 **Licence (ADR 0019).** Values with `jolpica` provenance are adapted from
 Jolpica F1 and available under CC BY-NC-SA 4.0 (so are `derived` values). That adapted material, and

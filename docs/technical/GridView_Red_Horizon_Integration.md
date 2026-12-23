@@ -690,6 +690,14 @@ layout, for example, was 5 % longer than the current circuit. All 21 mapped
 0.1–0.7 %: Albert Park, Suzuka, Monaco, Silverstone, Spa and Monza. The other
 mapped outlines are also within 1 % of their current published lap lengths. That includes Barcelona after the 2023 chicane
 removal, Marina Bay after its 2023 change and Yas Marina after its 2021 change.
+The returning 2027 venues are bundled too: Bahrain (`bh-2002`), Portimão
+(`pt-2008`) and Istanbul Park (`tr-2005`) are within 0.2 %, 0.5 % and 0.7 % of
+their lap lengths in the same source. The last two were added to
+`circuits.json` from f1-circuits commit `87649744`, with the projection that
+reproduces the other 24 exactly: the centre is the mean of the source points,
+stored to 4 decimals, and each point is
+`((lon - centreLon) * 111320 * cos(centreLat), (lat - centreLat) * 110540)`
+from the unrounded centre, rounded to whole metres.
 Madring and Sepang have no verified outline. They keep the Lab's own Layered
 fallback: the same planes and title blade, with no circuit drawn. The mapping
 does not assign Sakhir's outline to the Bahrain-branded event at Sepang.

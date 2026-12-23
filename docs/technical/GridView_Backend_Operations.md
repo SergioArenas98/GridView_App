@@ -176,11 +176,16 @@ the list's digest, run it with `--approve <digest>`: only then are the files
 `curated`, and any change since gives another digest. Then:
 
 - copy the generated files over `content/`. They cover the mappings, evidence,
-  metadata, display names and the new circuit and event rows. Fill
-  `constructor-entries.json` by hand, and the length of each new circuit;
+  metadata, display names and the new circuit and event rows. Fill the manual
+  fields from the templates in
+  [`season-2027-content/`](../operations/season-2027-content/README.md), which
+  lists every one of them;
 - delete the staged `*.development.json` files whose rows are now published;
-- extend `scripts/identity/jolpica-content.mjs` to a second season: today it
-  refuses a circuit that 2026 does not map;
+- commit the generated `values.json` under `docs/operations/` and add 2027 to
+  `pinnedSeasons` in `scripts/identity/jolpica-content-files.mjs`. Then
+  `node scripts/identity/jolpica-content.mjs` must exit 0: it checks each
+  season against its own capture, and each shared registry row against the
+  first season that uses it;
 - add 2027 to `src/content/bundled-seasons.ts` and `source-spec.json`, and add
   its reviewed corpus profile (its counts are at the end of `approval.md`). Each
   profile counts only the circuits and events its own season maps, so 2026
