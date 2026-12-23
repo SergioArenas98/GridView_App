@@ -715,6 +715,48 @@ void main() {
     },
   );
 
+  testWidgets('a pit-lane starter says so instead of a grid number', (
+    tester,
+  ) async {
+    // Jolpica numbers pit-lane starters after the last grid slot, so with two
+    // cars the slot numbered 3 does not exist on the grid.
+    RaceResultEntry starter(String id, int position, int grid) =>
+        RaceResultEntry(
+          driverId: id,
+          constructorId: 'mclaren',
+          driverName: id,
+          constructorName: 'McLaren',
+          position: position,
+          gridPosition: grid,
+          status: FinishStatus.finished,
+        );
+    await _open(
+      tester,
+      location: '/calendar/2026/13?section=results',
+      repository: _repo(
+        results: [
+          _race(
+            entries: [
+              starter('max-verstappen', 1, 2),
+              starter('oscar-piastri', 2, 3),
+            ],
+          ),
+        ],
+      ),
+      now: DateTime.utc(2026, 8, 1),
+    );
+
+    await tester.tap(_key('timing-row-max-verstappen'));
+    await tester.pumpAndSettle();
+    expect(find.text('Grid 2'), findsOneWidget);
+    expect(find.text('Pit lane'), findsNothing);
+
+    await tester.tap(_key('timing-row-oscar-piastri'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pit lane'), findsOneWidget);
+    expect(find.text('Grid 3'), findsNothing);
+  });
+
   testWidgets(
     'rows navigate to existing profiles and Back preserves expanded result',
     (tester) async {
