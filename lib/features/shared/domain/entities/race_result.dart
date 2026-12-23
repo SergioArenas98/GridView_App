@@ -84,4 +84,15 @@ class RaceResult {
   final ResultStatus status;
   final List<RaceResultEntry> entries;
   final FastestLap? fastestLap;
+
+  /// Whether [entry] is known to have started from the pit lane.
+  ///
+  /// Jolpica numbers a pit-lane starter after the last grid slot, and the slot
+  /// they left stays empty, so a number beyond the count of classified cars is
+  /// a pit-lane start (22 cars, grid 23). It cannot tell when the pit-lane
+  /// start was set before the final grid: the slots close up and the number is
+  /// an ordinary last place. Jolpica's explicit flag is only in its alpha API,
+  /// which GridView does not read.
+  bool startedFromPitLane(RaceResultEntry entry) =>
+      (entry.gridPosition ?? 0) > entries.length;
 }

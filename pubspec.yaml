@@ -2,7 +2,7 @@ name: gridview
 description: "GridView - a Formula 1 season companion for Android."
 publish_to: "none"
 
-version: 2.1.1+13
+version: 2.1.2+14
 
 environment:
   sdk: ^3.12.0

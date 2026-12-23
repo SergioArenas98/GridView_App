@@ -97,7 +97,8 @@ The app showed all six sprints on first open, on an emulator against staging.
 
 ## What production needs
 
-Not done, and each step needs its own authorization.
+Each step needs its own authorization. Done on 2026-12-23, see "Production"
+below.
 
 1. **Deploy `master`.** Production runs PR #147, which has no sprint results.
    `wrangler.toml` has not changed since, and `master` accepts production's
@@ -115,3 +116,27 @@ Not done, and each step needs its own authorization.
 
 Corrections alone need steps 2 to 5; sprint results also need step 1. Users see
 sprints only with an app release that includes them: 2.1.1 does not.
+
+## Production, 2026-12-23
+
+Authorized by the owner and done the same day, in the order above.
+
+| Time (UTC) | Event |
+| --- | --- |
+| 16:00 | `master` `fa6c4d22` deployed as `07d8be01`; public output unchanged |
+| 16:01 | Operator hold, then release: a publication is due |
+| 16:17 | First run sees the three corrections and withholds the release |
+| 17:17 | No step: the publication was due at 17:19 |
+| 18:17 | Next run stages them; publication is `blocked` |
+| 18:24 | All 23 rounds equal staging's revisions; `accept-staged` on 6, 9 and 21 |
+| 19:17 | Publishes `pm1-000000000000a-cb56b42c` |
+
+The published data changed as on staging: three grid positions, six sprint
+results, and timestamps. Apart from media, bootstrap, home and status, which
+carry staging's synthetic media or run times, production and staging return the
+same data.
+
+App 2.1.2 shows "Pit lane" when a grid number is beyond the count of
+classified cars. Jolpica's `is_pit_lane_start` flag is only in its alpha API,
+so a pit-lane start set before the final grid is not recognized: Alonso in
+Barcelona 2026 started from the pit lane and is numbered 22 of 22.

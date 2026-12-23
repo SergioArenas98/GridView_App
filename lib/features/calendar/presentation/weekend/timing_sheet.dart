@@ -432,7 +432,12 @@ class TimingRow extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           if (entry.gridPosition case final grid?)
-                            Text('Grid $grid', style: type.body(11)),
+                            Text(
+                              sheet.result.startedFromPitLane(entry)
+                                  ? 'Pit lane'
+                                  : 'Grid $grid',
+                              style: type.body(11),
+                            ),
                           if (nonBlank(entry.dnfReason) case final reason?)
                             Text(reason, style: type.body(11)),
                           Wrap(
