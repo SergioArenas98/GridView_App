@@ -76,6 +76,42 @@ describe('the staged 2027 registry identities', () => {
   });
 });
 
+describe('the templates for the manual 2027 fields', () => {
+  type Row = Record<string, unknown>;
+  const repoFile = (path: string) =>
+    JSON.parse(
+      readFileSync(join(__dirname, '../../../..', path), 'utf8'),
+    ) as Record<'entries' | 'circuits' | 'constructors', Row[]>;
+  const folder = 'docs/operations/season-2027-content';
+
+  it('cover every published team and staged circuit, all still empty', () => {
+    const teams = repoFile('content/registries/constructors.json').constructors;
+    expect(
+      repoFile(`${folder}/constructor-entries.template.json`).entries,
+    ).toEqual(
+      teams.map(({ id }) => ({
+        id: `2027-${String(id)}`,
+        season: 2027,
+        constructorId: id,
+        fullName: null,
+        shortName: null,
+        colorPrimary: null,
+        powerUnit: null,
+        base: null,
+        chassis: null,
+      })),
+    );
+    expect(repoFile(`${folder}/circuits.template.json`).circuits).toEqual(
+      registry('circuits.development.json').circuits!.map(({ id }) => ({
+        id,
+        lengthMeters: null,
+        lapRecord: { driverId: null, timeMillis: null, year: null },
+        source: null,
+      })),
+    );
+  });
+});
+
 describe('the 2027 scaffold', () => {
   it('holds metadata and empty mappings, evidence and entries', () => {
     expect(readdirSync(dir).sort()).toEqual(

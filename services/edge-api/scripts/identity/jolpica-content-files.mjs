@@ -5,23 +5,35 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import tzlookup from 'tz-lookup';
-import { checkedZone } from './jolpica-content-rules.mjs';
+import { checkedZone, deriveJolpicaContent } from './jolpica-content-rules.mjs';
+import { capturedSeason } from './season-content-rules.mjs';
 
 export const repoRoot = resolve(import.meta.dirname, '../../../..');
-export const sourceDir = join(
-  repoRoot,
-  'docs/operations/curated-content-2026-12/jolpica-2026-12-20',
-);
-export const publishedFiles = Object.freeze({
+/**
+ * Every published season's pinned Jolpica values, ascending. A new season adds
+ * one entry here, with the values.json of its own capture.
+ */
+export const pinnedSeasons = Object.freeze([
+  Object.freeze({
+    season: 2026,
+    values:
+      'docs/operations/curated-content-2026-12/jolpica-2026-12-20/values.json',
+  }),
+]);
+export const registryFiles = Object.freeze({
   'driver-registry': 'content/registries/drivers.json',
   'constructor-registry': 'content/registries/constructors.json',
   'circuit-registry': 'content/registries/circuits.json',
-  'event-display-names': 'content/seasons/2026/event-display-names.json',
-  'provider-mappings': 'content/seasons/2026/provider-mappings.json',
-  'provider-evidence': 'content/seasons/2026/provider-evidence.json',
+});
+/** One season's own files that hold Jolpica values. */
+export const seasonFiles = (season) => ({
+  'event-display-names': `content/seasons/${season}/event-display-names.json`,
+  'provider-mappings': `content/seasons/${season}/provider-mappings.json`,
+  'provider-evidence': `content/seasons/${season}/provider-evidence.json`,
 });
 
-export const valuesFile = join(sourceDir, 'values.json');
+/** The 2026 pinned values. */
+export const valuesFile = join(repoRoot, pinnedSeasons[0].values);
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
@@ -157,6 +169,46 @@ export function loadPinnedJolpica(file = valuesFile) {
   )
     throw Error('not a pinned Jolpica values file');
   return values;
+}
+
+const parseAll = (root, files) =>
+  Object.fromEntries(
+    Object.entries(files).map(([kind, path]) => [
+      kind,
+      JSON.parse(readFileSync(join(root, path), 'utf8')),
+    ]),
+  );
+
+/** The published files of `pinned`'s seasons, each with its pinned values. */
+export function loadPublished(root = repoRoot, pinned = pinnedSeasons) {
+  return {
+    registries: parseAll(root, registryFiles),
+    seasons: pinned.map(({ season, values }) => {
+      const jolpica = loadPinnedJolpica(join(root, values));
+      const captured = capturedSeason(jolpica);
+      if (captured !== season)
+        throw new Error(`${values} is a capture of ${captured}, not ${season}`);
+      return {
+        season,
+        documents: parseAll(root, seasonFiles(season)),
+        jolpica,
+      };
+    }),
+  };
+}
+
+/** Each published file's path and the exact text the rule gives it. */
+export function derivedFiles(published) {
+  const { registries, seasons } = deriveJolpicaContent(published, zoneOf);
+  const files = (paths, documents) =>
+    Object.entries(paths).map(([kind, path]) => ({
+      path,
+      text: formatPublished(kind, documents[kind]),
+    }));
+  return [
+    ...files(registryFiles, registries),
+    ...seasons.flatMap((s) => files(seasonFiles(s.season), s.documents)),
+  ];
 }
 
 /** Serializes one published file the way the repository formats it. */

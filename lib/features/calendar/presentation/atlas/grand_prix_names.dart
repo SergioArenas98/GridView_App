@@ -38,6 +38,8 @@ const Map<String, ({String en, String es})> _names = {
   'las-vegas': (en: 'Las Vegas', es: 'Las Vegas'),
   'qatar': (en: 'Qatar', es: 'Catar'),
   'abu-dhabi': (en: 'Abu Dhabi', es: 'Abu Dabi'),
+  'portimao': (en: 'Portugal', es: 'Portugal'),
+  'istanbul-park': (en: 'Turkey', es: 'Turquía'),
 };
 
 /// The language the Atlas speaks: Spanish on a Spanish device, English
@@ -116,6 +118,8 @@ const _eventCodes = <String, String>{
   'las-vegas': 'LVG',
   'qatar': 'QAT',
   'abu-dhabi': 'ABU',
+  'portimao': 'POR',
+  'istanbul-park': 'TUR',
 };
 
 String atlasEventCode(GrandPrix race) => switch (race.circuitId) {

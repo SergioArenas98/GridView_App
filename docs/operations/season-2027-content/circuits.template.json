@@ -1,0 +1,36 @@
+{
+  "kind": "season-2027-manual-circuit-fields",
+  "note": "EMPTY TEMPLATE. Copy lengthMeters and lapRecord into the circuit's row of content/registries/circuits.json; source is for the review record. See README.md.",
+  "circuits": [
+    {
+      "id": "bahrain-international",
+      "lengthMeters": null,
+      "lapRecord": {
+        "driverId": null,
+        "timeMillis": null,
+        "year": null
+      },
+      "source": null
+    },
+    {
+      "id": "portimao",
+      "lengthMeters": null,
+      "lapRecord": {
+        "driverId": null,
+        "timeMillis": null,
+        "year": null
+      },
+      "source": null
+    },
+    {
+      "id": "istanbul-park",
+      "lengthMeters": null,
+      "lapRecord": {
+        "driverId": null,
+        "timeMillis": null,
+        "year": null
+      },
+      "source": null
+    }
+  ]
+}

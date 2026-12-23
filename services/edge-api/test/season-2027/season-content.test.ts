@@ -88,6 +88,7 @@ describe('a season that differs from the last one', () => {
     ]);
     expect(result.plan.addedEvents!.map((e) => e.id)).toEqual([
       'portuguese-grand-prix',
+      'turkish-grand-prix',
     ]);
     expect(result.plan.addedCircuits).toEqual([
       expect.objectContaining({
@@ -100,6 +101,10 @@ describe('a season that differs from the last one', () => {
         firstGrandPrixYear: 2004,
       }),
       expect.objectContaining({ id: 'portimao', timezone: 'Europe/Lisbon' }),
+      expect.objectContaining({
+        id: 'istanbul-park',
+        timezone: 'Europe/Istanbul',
+      }),
     ]);
     // Bahrain moved venue: the same event, now at its own circuit.
     expect(result.plan.events[15]).toMatchObject({
@@ -108,7 +113,7 @@ describe('a season that differs from the last one', () => {
     });
     const circuits = (result.documents as Documents)['circuit-registry']!
       .circuits as unknown[];
-    expect(circuits.slice(0, -2)).toEqual(registries.circuits.circuits);
+    expect(circuits.slice(0, -3)).toEqual(registries.circuits.circuits);
   });
 
   it.each([

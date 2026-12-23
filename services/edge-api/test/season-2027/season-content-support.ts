@@ -50,8 +50,12 @@ const staged = {
       name: 'Algarve International Circuit',
       countryCode: 'PT',
     },
+    { id: 'istanbul-park', name: 'Istanbul Park', countryCode: 'TR' },
   ],
-  events: [{ id: 'portuguese-grand-prix', name: 'Portuguese Grand Prix' }],
+  events: [
+    { id: 'portuguese-grand-prix', name: 'Portuguese Grand Prix' },
+    { id: 'turkish-grand-prix', name: 'Turkish Grand Prix' },
+  ],
 };
 
 /** 2027 content from a copy of the 2026 values, changed by `change`. */
@@ -108,17 +112,33 @@ export function as2027(values: Values): void {
       locality: 'Portimão',
       country: 'Portugal',
     },
+    {
+      circuitId: 'istanbul',
+      circuitName: 'Istanbul Park',
+      lat: '40.9517',
+      long: '29.405',
+      locality: 'Istanbul',
+      country: 'Turkey',
+    },
   );
   values.circuitFirstSeason.bahrain = '2004';
   values.circuitFirstSeason.portimao = '2020';
+  values.circuitFirstSeason.istanbul = '2005';
   Object.assign(values.races[15]!, {
     raceName: 'Bahrain Grand Prix',
     circuitId: 'bahrain',
   });
-  values.races.push({
-    round: '24',
-    raceName: 'Portuguese Grand Prix',
-    circuitId: 'portimao',
-  });
+  values.races.push(
+    {
+      round: '24',
+      raceName: 'Portuguese Grand Prix',
+      circuitId: 'portimao',
+    },
+    {
+      round: '25',
+      raceName: 'Turkish Grand Prix',
+      circuitId: 'istanbul',
+    },
+  );
   values.drivers = values.drivers.filter((d) => d.driverId !== 'bottas');
 }

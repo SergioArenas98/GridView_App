@@ -199,6 +199,42 @@ void main() {
     expect((published.lon, published.lat), (30, 21));
   });
 
+  test(
+    'the 2027 venues have a point, an outline, a place and a code',
+    () async {
+      // No circuit is stored yet, so everything comes from the bundled data.
+      final facts = AtlasFacts(
+        events: [
+          for (final (index, (name, circuitId)) in const [
+            ('Bahrain Grand Prix', 'bahrain-international'),
+            ('Portuguese Grand Prix', 'portimao'),
+            ('Turkish Grand Prix', 'istanbul-park'),
+          ].indexed)
+            calendarEntry(round: index + 1, name: name, circuitId: circuitId),
+        ],
+        geo: await GeoData.load(),
+        clock: DateTime.utc(2027),
+        time: const SessionTimePresenter(locale: 'en'),
+        results: const {},
+      );
+      expect(facts.hasUnmapped, isFalse);
+      expect(facts.headerFacts, startsWith('3 COUNTRIES'));
+      for (final (round, source, lon, lat, code, en, es) in const [
+        (1, 'bh-2002', 50.51, 26.03, 'BHR', 'Bahrain', 'Baréin'),
+        (2, 'pt-2008', -8.63, 37.23, 'POR', 'Portugal', 'Portugal'),
+        (3, 'tr-2005', 29.41, 40.96, 'TUR', 'Turkey', 'Turquía'),
+      ]) {
+        final event = facts.byNumber(round)!;
+        expect(event.layout?.source, source);
+        expect(event.where!.lon, closeTo(lon, .01));
+        expect(event.where!.lat, closeTo(lat, .01));
+        expect(event.code, code);
+        expect(event.placeIn('en'), en);
+        expect(event.placeIn('es'), es);
+      }
+    },
+  );
+
   test('only the matching published race classification can name a winner', () {
     final event = calendarEntry(
       round: 12,

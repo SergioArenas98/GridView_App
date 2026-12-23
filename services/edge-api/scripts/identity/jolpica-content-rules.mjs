@@ -3,11 +3,16 @@
 // copied by software from the pinned values, never typed by hand. Manual
 // values remain only where Jolpica has no such field.
 //
-// Pure: `deriveJolpicaContent` takes the parsed published documents, the
-// pinned Jolpica values (`jolpica-2026-12-20/values.json`, extracted from the
-// custody capture by `jolpica-content.mjs --extract`) and a zone lookup, and
-// returns new documents. It never
-// changes its input. `scripts/identity/jolpica-content.mjs` applies it to the
+// Pure: `deriveJolpicaContent` takes the parsed published documents, each
+// season's pinned Jolpica values (extracted from its custody capture by
+// `jolpica-content.mjs --extract`) and a zone lookup, and returns new
+// documents. It never changes its input.
+//
+// The registries are shared by every season. A row's values come from the
+// capture of the FIRST season whose mappings use it, so a later season adds
+// rows without changing the ones already published
+// (`season-content-rules.mjs` builds them the same way).
+// `scripts/identity/jolpica-content.mjs` applies it to the
 // repository; `test/identity/catalog/jolpica-content.test.ts` proves the
 // committed files equal its output.
 
@@ -30,17 +35,35 @@ export const zoneDataNotice =
 const evidenceDir =
   'docs/operations/curated-content-2026-12/jolpica-2026-12-20/';
 
-/** A Jolpica identifier to its GridView id, for one entity kind. */
-function targets(mappings, entity, providerField) {
-  const map = new Map();
-  for (const m of mappings.mappings)
-    if (
-      m.source === 'jolpica' &&
-      m.entity === entity &&
-      m.providerField === providerField
-    )
-      map.set(m.gridviewId, m.providerValue);
-  return map;
+const listed = {
+  driver: { field: 'driverId', table: 'drivers' },
+  constructor: { field: 'constructorId', table: 'constructors' },
+  circuit: { field: 'circuitId', table: 'circuits' },
+};
+
+const jolpicaMappings = (documents, entity) =>
+  documents['provider-mappings'].mappings.filter(
+    (m) => m.source === 'jolpica' && m.entity === entity,
+  );
+
+/**
+ * GridView id -> its Jolpica id and pinned values, from the first season that
+ * maps it. `seasons` is ascending.
+ */
+function firstSources(seasons, entity) {
+  const found = new Map();
+  for (const { season, documents, jolpica } of seasons)
+    for (const m of jolpicaMappings(documents, entity))
+      if (!found.has(m.gridviewId))
+        found.set(m.gridviewId, { season, key: m.providerValue, jolpica });
+  return found;
+}
+
+/** The source of one row that must have one. */
+function sourceOf(sources, id, entity) {
+  const source = sources.get(id);
+  if (!source) throw new Error(`No pinned season maps the ${entity} ${id}`);
+  return source;
 }
 
 function one(rows, key, value, what) {
@@ -98,9 +121,8 @@ function placeProvenance(row, provenance) {
   return out;
 }
 
-function drivers(document, jolpica, mappings) {
-  const ids = targets(mappings, 'driver', 'driverId');
-  const rows = jolpica.drivers;
+function drivers(document, seasons) {
+  const sources = firstSources(seasons, 'driver');
   return {
     ...document,
     fieldProvenance: {
@@ -115,9 +137,9 @@ function drivers(document, jolpica, mappings) {
       placeOfBirth: 'manual',
     },
     drivers: document.drivers.map((row) => {
-      const key = ids.get(row.id);
-      if (key === undefined) {
-        // No 2026 Jolpica identity (Jack Doohan): identity only, by hand.
+      const source = sources.get(row.id);
+      if (source === undefined) {
+        // No Jolpica identity in any season (Jack Doohan): identity only.
         if (
           Object.keys(row).some(
             (k) => !['id', 'fullName', 'provenance'].includes(k),
@@ -126,7 +148,8 @@ function drivers(document, jolpica, mappings) {
           throw new Error(`${row.id} has facts but no Jolpica mapping`);
         return placeProvenance(row, { fullName: 'manual' });
       }
-      const p = one(rows, 'driverId', key, 'driver');
+      const { key, jolpica } = source;
+      const p = one(jolpica.drivers, 'driverId', key, 'driver');
       const changes = {
         fullName: `${p.givenName} ${p.familyName}`,
         givenName: p.givenName,
@@ -166,9 +189,8 @@ function drivers(document, jolpica, mappings) {
   };
 }
 
-function constructors(document, jolpica, mappings) {
-  const ids = targets(mappings, 'constructor', 'constructorId');
-  const rows = jolpica.constructors;
+function constructors(document, seasons) {
+  const sources = firstSources(seasons, 'constructor');
   return {
     ...document,
     fieldProvenance: {
@@ -179,15 +201,15 @@ function constructors(document, jolpica, mappings) {
       colorPrimary: 'manual',
     },
     constructors: document.constructors.map((row) => {
-      const p = one(rows, 'constructorId', ids.get(row.id), 'constructor');
+      const { key, jolpica } = sourceOf(sources, row.id, 'constructor');
+      const p = one(jolpica.constructors, 'constructorId', key, 'constructor');
       return withValues(row, { name: p.name, nationality: p.nationality });
     }),
   };
 }
 
-function circuits(document, jolpica, mappings, zoneOf) {
-  const ids = targets(mappings, 'circuit', 'circuitId');
-  const rows = jolpica.circuits;
+function circuits(document, seasons, zoneOf) {
+  const sources = firstSources(seasons, 'circuit');
   return {
     ...document,
     fieldProvenance: {
@@ -203,8 +225,8 @@ function circuits(document, jolpica, mappings, zoneOf) {
       lapRecord: 'manual',
     },
     circuits: document.circuits.map((row) => {
-      const key = ids.get(row.id);
-      const p = one(rows, 'circuitId', key, 'circuit');
+      const { key, jolpica } = sourceOf(sources, row.id, 'circuit');
+      const p = one(jolpica.circuits, 'circuitId', key, 'circuit');
       const latitude = Number(p.lat);
       const longitude = Number(p.long);
       if (!Number.isFinite(latitude) || !Number.isFinite(longitude))
@@ -232,9 +254,19 @@ function circuits(document, jolpica, mappings, zoneOf) {
   };
 }
 
-function displayNames(document, jolpica, mappings) {
-  const locators = targets(mappings, 'event', 'eventLocator');
+function displayNames({ season, documents, jolpica }) {
+  const document = documents['event-display-names'];
+  const locators = new Map(
+    jolpicaMappings(documents, 'event').map((m) => [
+      m.gridviewId,
+      m.providerValue,
+    ]),
+  );
   const races = jolpica.races;
+  if (document.events.length !== races.length)
+    throw new Error(
+      `${season}: ${document.events.length} named events for ${races.length} captured races`,
+    );
   return {
     ...document,
     events: document.events.map(({ eventSlug }) => {
@@ -304,41 +336,81 @@ function withInternalNotice(document) {
   return { ...document, note: `${document.note} ${internalJolpicaNotice}` };
 }
 
+/** What the circuit registry's note says about the rows a later season added. */
+export const laterCircuitsNote = (season) =>
+  ` Circuits first used in ${season} are copied the same way from the pinned ${season} values.`;
+
+/** Every identity a season maps must be in that season's own capture. */
+function requireCaptured({ season, documents, jolpica }) {
+  for (const [entity, { field, table }] of Object.entries(listed))
+    for (const m of jolpicaMappings(documents, entity))
+      one(jolpica[table], field, m.providerValue, `${season} ${entity}`);
+}
+
+/** One season's own documents. The first season's note is fixed above. */
+function seasonDocuments(entry, isFirst) {
+  const names = displayNames(entry);
+  return {
+    'event-display-names': isFirst
+      ? { ...names, note: notes['event-display-names'] }
+      : withInternalNotice(names),
+    'provider-mappings': withInternalNotice(
+      entry.documents['provider-mappings'],
+    ),
+    'provider-evidence': withInternalNotice(
+      entry.documents['provider-evidence'],
+    ),
+  };
+}
+
 /**
  * The published documents under the Jolpica-first rule.
- * @param {Record<string, any>} documents by kind: driver-registry,
- *   constructor-registry, circuit-registry, event-display-names,
- *   provider-mappings, provider-evidence.
- * @param {{drivers: any[], constructors: any[], circuits: any[], races: any[],
- *   circuitFirstSeason: Record<string, string>}} jolpica the pinned values.
+ * @param {{registries: Record<string, any>, seasons: {season: number,
+ *   documents: Record<string, any>, jolpica: any}[]}} published
+ *   `registries` by kind; each season with its own documents by kind and its
+ *   own pinned values.
  * @param {(latitude: number, longitude: number) => string} zoneOf
  */
-export function deriveJolpicaContent(documents, jolpica, zoneOf) {
-  const mappings = documents['provider-mappings'];
-  const result = {
-    'driver-registry': drivers(documents['driver-registry'], jolpica, mappings),
-    'constructor-registry': constructors(
-      documents['constructor-registry'],
-      jolpica,
-      mappings,
-    ),
-    'circuit-registry': circuits(
-      documents['circuit-registry'],
-      jolpica,
-      mappings,
-      zoneOf,
-    ),
-    'event-display-names': displayNames(
-      documents['event-display-names'],
-      jolpica,
-      mappings,
-    ),
-    'provider-mappings': withInternalNotice(mappings),
-    'provider-evidence': withInternalNotice(documents['provider-evidence']),
+export function deriveJolpicaContent(published, zoneOf) {
+  const { registries } = published;
+  const seasons = [...published.seasons].sort((a, b) => a.season - b.season);
+  if (seasons.length === 0) throw new Error('No season');
+  if (new Set(seasons.map((s) => s.season)).size !== seasons.length)
+    throw new Error('A season is listed twice');
+  seasons.forEach(requireCaptured);
+  const circuitRegistry = circuits(
+    registries['circuit-registry'],
+    seasons,
+    zoneOf,
+  );
+  const sources = firstSources(seasons, 'circuit');
+  const usedFirstIn = new Set(
+    circuitRegistry.circuits.map((row) => sources.get(row.id).season),
+  );
+  const laterNotes = seasons
+    .slice(1)
+    .filter(({ season }) => usedFirstIn.has(season))
+    .map(({ season }) => laterCircuitsNote(season));
+  return {
+    registries: {
+      'driver-registry': {
+        ...drivers(registries['driver-registry'], seasons),
+        note: notes['driver-registry'],
+      },
+      'constructor-registry': {
+        ...constructors(registries['constructor-registry'], seasons),
+        note: notes['constructor-registry'],
+      },
+      'circuit-registry': {
+        ...circuitRegistry,
+        note: notes['circuit-registry'] + laterNotes.join(''),
+      },
+    },
+    seasons: seasons.map((entry, i) => ({
+      season: entry.season,
+      documents: seasonDocuments(entry, i === 0),
+    })),
   };
-  for (const kind of Object.keys(notes))
-    result[kind] = { ...result[kind], note: notes[kind] };
-  return result;
 }
 
 /** A valid IANA zone name the runtime knows, else an error. */

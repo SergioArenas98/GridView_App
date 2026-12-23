@@ -5,25 +5,36 @@ export interface PinnedJolpica {
   readonly drivers: readonly Json[];
   readonly constructors: readonly Json[];
   readonly circuits: readonly Json[];
-  /** `{round, raceName, circuitId}` per 2026 race. */
+  /** `{round, raceName, circuitId}` per race of the season. */
   readonly races: readonly Json[];
   /** Jolpica circuitId to the season of its earliest race. */
   readonly circuitFirstSeason: Readonly<Record<string, string>>;
 }
-export type PublishedKind =
-  | 'driver-registry'
-  | 'constructor-registry'
-  | 'circuit-registry'
-  | 'event-display-names'
-  | 'provider-mappings'
-  | 'provider-evidence';
+export type RegistryKind =
+  'driver-registry' | 'constructor-registry' | 'circuit-registry';
+export type SeasonKind =
+  'event-display-names' | 'provider-mappings' | 'provider-evidence';
+export type PublishedKind = RegistryKind | SeasonKind;
+export interface PublishedSeason {
+  readonly season: number;
+  readonly documents: Readonly<Record<SeasonKind, Json>>;
+}
+export interface Published {
+  readonly registries: Readonly<Record<RegistryKind, Json>>;
+  readonly seasons: readonly (PublishedSeason & {
+    readonly jolpica: PinnedJolpica;
+  })[];
+}
 export const jolpicaLicenceNotice: string;
 export const zoneDataNotice: string;
 export const internalJolpicaNotice: string;
 export const notes: Readonly<Record<string, string>>;
+export function laterCircuitsNote(season: number): string;
 export function deriveJolpicaContent(
-  documents: Readonly<Record<PublishedKind, Json>>,
-  jolpica: PinnedJolpica,
+  published: Published,
   zoneOf: (latitude: number, longitude: number) => string,
-): Record<PublishedKind, Json>;
+): {
+  registries: Record<RegistryKind, Json>;
+  seasons: PublishedSeason[];
+};
 export function checkedZone(zone: unknown, where: string): string;
