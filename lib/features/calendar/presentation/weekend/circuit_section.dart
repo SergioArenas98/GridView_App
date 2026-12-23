@@ -114,9 +114,12 @@ class _Facts extends StatelessWidget {
         return Wrap(
           spacing: 14,
           children: [
-            for (final (label, value) in facts)
+            for (final (i, (label, value)) in facts.indexed)
               SizedBox(
-                width: width,
+                // A last value on its own row takes the full width.
+                width: i.isEven && i == facts.length - 1
+                    ? constraints.maxWidth
+                    : width,
                 child: Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: MergeSemantics(
